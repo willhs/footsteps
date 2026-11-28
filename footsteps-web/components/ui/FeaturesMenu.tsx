@@ -76,13 +76,13 @@ export default function FeaturesMenu({
         </button>
       </div>
       {open && (
-        <div id="features-menu" className="flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto pr-1 sm:w-[232px]">
+        <div id="features-menu" className="flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto pr-1 sm:w-[232px] pointer-coarse:gap-0">
           {GROUPS.map((group) => (
             <Fragment key={group}>
               <span className="ov-eyebrow mt-1">{group}</span>
               {MENU_FLAGS.filter((f) => f.group === group).map((f) => (
-                <label key={f.name} className="flex cursor-pointer items-start gap-2 text-xs leading-snug" title={f.hint}>
-                  <input type="checkbox" className="mt-0.5 shrink-0" checked={isOn(f)} onChange={() => toggle(f)} />
+                <label key={f.name} className="ov-tap flex cursor-pointeritems-start gap-2 text-xs leading-snug pointer-coarse:items-center" title={f.hint}>
+                  <input type="checkbox" className="mt-0.5 shrink-0 pointer-coarse:mt-0" checked={isOn(f)} onChange={() => toggle(f)} />
                   <span>
                     {f.label}
                     {!f.live && chosen[f.name] !== loaded[f.name] && <span className="opacity-60"> · on reload</span>}

@@ -18,6 +18,10 @@ type BasicViewState = {
   bearing?: number;
 };
 
+/** How far from the pointer a pick reaches, CSS pixels. A finger: half the 44 px touch target of Apple's guidelines. */
+const MOUSE_PICKING_PX = 8;
+const TOUCH_PICKING_PX = 22;
+
 interface DeckGLViewProps {
   mode: '2d' | '3d';
   viewState: BasicViewState;
@@ -27,6 +31,8 @@ interface DeckGLViewProps {
   onClick?: DeckGLProps['onClick'];
   /** Called after every frame deck.gl draws (first-load marks). */
   onAfterRender?: () => void;
+  /** Pointing with a finger: picks reach as far as a fingertip. */
+  touch?: boolean;
   /** Redraw every frame (shader animation, e.g. flickering night lights). */
   animate?: boolean;
   /** Pointer handlers for the container, e.g. the hover card's. */
@@ -53,6 +59,7 @@ export default function DeckGLView({
   onClick,
   onAfterRender,
   animate = false,
+  touch = false,
   containerProps,
   unprojectRef,
   children,
@@ -119,7 +126,7 @@ export default function DeckGLView({
         ref={deckRef}
         _animate={animate}
         // Small, moving marks (people) need a forgiving click target.
-        pickingRadius={8}
+        pickingRadius={touch ? TOUCH_PICKING_PX : MOUSE_PICKING_PX}
         onLoad={handleLoad}
         views={is3D ? globeView : mapView}
         viewState={viewState}

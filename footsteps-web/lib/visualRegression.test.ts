@@ -2,7 +2,7 @@
 // Pins the pure parts of scripts/visual.mjs (docs/ops/visual-regression.md): the scene table, the URLs, and the image comparison
 // (identical passes, a changed colour fails and makes a diff sheet, a missing baseline is new). The browser run itself is the script.
 import sharp from 'sharp';
-import { MAX_DIFF_RATIO, SCENES, VIEWPORT, compareToBaseline, dataRoots, sceneUrl, toBaseline } from '../scripts/visual-lib.mjs';
+import { DEVICES, MAX_DIFF_RATIO, SCENES, VIEWPORT, compareToBaseline, dataRoots, sceneUrl, toBaseline } from '../scripts/visual-lib.mjs';
 
 /** A 320 x 200 picture: a dark ground with a lit disc, standing in for a screenshot. */
 async function picture(disc: [number, number, number] = [255, 220, 160]): Promise<Buffer> {
@@ -43,6 +43,12 @@ describe('scene table', () => {
 
   it('keeps the viewport the baselines were made at', () => {
     expect(VIEWPORT).toEqual({ width: 1280, height: 800 });
+    expect(DEVICES.phone.viewport).toEqual({ width: 390, height: 844 });
+  });
+
+  it('keeps one scene on a touch phone', () => {
+    expect(SCENES.filter((s) => s.device === 'phone').map((s) => s.interact)).toEqual(['tap']);
+    expect(DEVICES.phone).toMatchObject({ hasTouch: true, isMobile: true });
   });
 });
 

@@ -63,6 +63,11 @@ test('touch and pen never open it, nor does a pointer that cannot hover', () => 
   expect(coarse.unproject).not.toHaveBeenCalled();
 });
 
+test('says when nothing can hover, so a tap can stand in', () => {
+  expect(setup({ fine: false }).result.current.touch).toBe(true);
+  expect(setup().result.current.touch).toBe(false);
+});
+
 test('leaving the map closes it', () => {
   const { result } = setup();
   act(() => result.current.bind.onPointerMove(move()));

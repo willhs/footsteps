@@ -11,7 +11,7 @@ import { THEIR_GROUP_LABEL, type TheirGroup } from '@/lib/theirGroup';
 import { CloseIcon } from '@/components/ui/icons';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 export default function GroundingPanel({
   facts,
@@ -21,6 +21,7 @@ export default function GroundingPanel({
   day,
   portrait,
   place,
+  pointed,
   onClose,
 }: {
   facts: GroundingFacts | null;
@@ -36,6 +37,8 @@ export default function GroundingPanel({
   portrait?: { person: Person; year: number; lat: number } | null;
   /** The clicked place and slider year, for the dated sites nearby. */
   place?: { lat: number; lon: number; year: number } | null;
+  /** Touch screens only: what a mouse would show on hovering the tapped spot (the place card, a dwelling, a site). */
+  pointed?: ReactNode;
   onClose: () => void;
 }) {
   const count = (n: number) => Math.round(n).toLocaleString();
@@ -57,7 +60,7 @@ export default function GroundingPanel({
       aria-label="What we know here"
       className="ov-panel ov-panel-strong pointer-events-auto min-h-0 overflow-y-auto overscroll-contain p-0"
     >
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--ov-divider)] bg-[rgba(14,15,19,0.97)] py-2 pl-4 pr-2">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--ov-divider)] bg-[rgba(14,15,19,0.97)] py-2 pl-4 pr-2 pointer-coarse:py-0">
         <h2 className="ov-eyebrow">What we know here</h2>
         <button type="button" aria-label="Close grounding facts" title="Close" onClick={onClose} className="ov-icon-btn">
           <CloseIcon />
@@ -91,8 +94,10 @@ export default function GroundingPanel({
           </p>
         )}
 
+        {pointed}
+
         {facts ? (
-          <div className={person || group ? 'border-t border-[var(--ov-divider)] pt-3' : ''}>
+          <div className={person || group || pointed ? 'border-t border-[var(--ov-divider)] pt-3' : ''}>
             <div className="mb-1 flex items-center justify-between gap-2">
               <h3 className="ov-eyebrow">{modelled ? 'This ~55 km block' : 'This ~10 km cell'}</h3>
               {cellInfo.button}

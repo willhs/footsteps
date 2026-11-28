@@ -23,6 +23,8 @@ const RGB = OTHER_HUMANS_RGB;
 
 export type BandDatum = Band & { human: OtherHuman; people: number };
 type SiteDatum = Site & { human: OtherHuman; presence: number; active: boolean };
+const SITES_ID = 'other-humans-sites';
+const BANDS_ID = 'other-humans-bands';
 
 export type OtherHumansHover = ({ kind: 'site'; site: SiteDatum } | { kind: 'band'; band: BandDatum }) & {
   x: number;
@@ -133,13 +135,17 @@ export default function useOtherHumansLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, bandsFile, stepKa, Math.round(year / 1000)]);
 
-  const onSiteHover = useCallback((info: { object?: SiteDatum | null; x: number; y: number }) => {
-    setHover(info.object ? { kind: 'site', site: info.object, x: info.x, y: info.y } : null);
-  }, []);
-  const onBandHover = useCallback((info: { index: number; x: number; y: number }) => {
-    const band = info.index >= 0 ? data.bands[info.index] : undefined;
-    setHover(band ? { kind: 'band', band, x: info.x, y: info.y } : null);
-  }, [data]);
+  /** The site or band a deck.gl pick landed on: what hovering shows, and on touch screens what a tap shows. */
+  const pick = useCallback(
+    (info: { layer?: { id: string } | null; object?: unknown; index: number; x: number; y: number }): OtherHumansHover | null => {
+      const { x, y } = info;
+      if (info.layer?.id === SITES_ID) return info.object ? { kind: 'site', site: info.object as SiteDatum, x, y } : null;
+      const band = info.layer?.id === BANDS_ID && info.index >= 0 ? data.bands[info.index] : undefined;
+      return band ? { kind: 'band', band, x, y } : null;
+    },
+    [data],
+  );
+  const onHover = useCallback((info: Parameters<typeof pick>[0]) => setHover(pick(info)), [pick]);
 
   // The same instanced buffers our own fires use: position, radius, rank, colour.
   const fires = useMemo(() => {
@@ -176,16 +182,16 @@ export default function useOtherHumansLayer({
       fires.length
         ? [
             new FireLayer({
-              id: 'other-humans-bands',
+              id: BANDS_ID,
               data: fires as never,
               visibleFraction: 1,
               parameters: globe ? FIRE_BLEND : { ...FIRE_BLEND, ...OVER_GROUND },
               pickable: true,
-              onHover: onBandHover as never,
+              onHover: onHover as never,
             }),
           ]
         : [],
-    [fires, onBandHover, globe],
+    [fires, onHover, globe],
   );
 
   // Street zoom: each band in view becomes its people, as ours do (useGridLayer).
@@ -209,7 +215,7 @@ export default function useOtherHumansLayer({
       data.sites.length
         ? [
             new ScatterplotLayer<SiteDatum>({
-              id: 'other-humans-sites',
+              id: SITES_ID,
               data: data.sites,
               getPosition: (s) => s.position,
               // A dated find, not people: a small hollow ring, so it never reads as a population mark.
@@ -223,12 +229,12 @@ export default function useOtherHumansLayer({
               radiusUnits: 'pixels',
               parameters: globe ? {} : OVER_GROUND,
               pickable: true,
-              onHover: onSiteHover,
+              onHover,
               updateTriggers: { getRadius: year, getLineColor: [key, year], getLineWidth: year },
             }),
           ]
         : [],
-    [data, key, onSiteHover, year, globe],
+    [data, key, onHover, year, globe],
   );
 
   return {
@@ -241,6 +247,7 @@ export default function useOtherHumansLayer({
     people: walkers,
     above,
     hover: enabled ? hover : null,
+    pick,
     shown: shown.length > 0,
     /** Guessed bands drawn now (positions only matter to the empty-view check). */
     bands: enabled ? data.bands : [],

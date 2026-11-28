@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject, type P
 export type HoverPoint = { x: number; y: number; lon: number; lat: number };
 export type Unproject = (x: number, y: number) => [number, number] | null;
 
-/** Desktop only: a precise pointer that can hover. Touch and pen get no card. */
+/** A precise pointer that can hover. Without one (a phone, a tablet) a tap stands in for hovering. */
 const hasFinePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /**
@@ -25,10 +25,11 @@ export default function useHoverPoint({
   unprojectRef: MutableRefObject<Unproject | null>;
 }) {
   const [point, setPoint] = useState<HoverPoint | null>(null);
-  const [fine, setFine] = useState(false);
+  // Null until asked, after mount: the server-rendered page must not guess.
+  const [fine, setFine] = useState<boolean | null>(null);
   const last = useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
   const frame = useRef(0);
-  const on = enabled && fine;
+  const on = enabled && fine === true;
 
   useEffect(() => setFine(hasFinePointer()), []);
 
@@ -71,6 +72,8 @@ export default function useHoverPoint({
 
   return {
     point: on && !suspended ? point : null,
+    /** No pointer that can hover: what hovering shows is shown on tap instead (FootstepsViz). */
+    touch: fine === false,
     bind: { onPointerMove, onPointerDown: clear, onPointerLeave: clear },
   };
 }

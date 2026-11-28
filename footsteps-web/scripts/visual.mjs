@@ -20,7 +20,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from './static-server.mjs';
-import { SCENES, VIEWPORT, cacheElevationTiles, compareToBaseline, dataRoots, describeVerdict, findDataRoot, kib, sceneUrl } from './visual-lib.mjs';
+import { connectDeck, pickPerson } from './page-deck.mjs';
+import { DEVICES, SCENES, VIEWPORT, cacheElevationTiles, compareToBaseline, dataRoots, describeVerdict, findDataRoot, kib, sceneUrl } from './visual-lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
@@ -94,7 +95,7 @@ const pageReady = (page, scene) =>
         !!document.querySelector('canvas') &&
         document.querySelector('main')?.getAttribute('data-loading') === 'false' &&
         (!wait || !!document.querySelector(wait)) &&
-        (!waitText || new RegExp(waitText).test(document.body.innerText)),
+        (!waitText || new RegExp(waitText).test(document.querySelector('main').textContent)), // textContent: phones fold the counts
       { wait: scene.wait ?? null, waitText: scene.waitText ?? null },
     )
     .catch(() => false);
@@ -128,52 +129,6 @@ async function settle(page, net, scene) {
   }
 }
 
-/** The page's deck.gl `Deck`, found through React's own ref (no QA API in the app): same trick as scripts/measure-figures.mjs. */
-async function connectDeck(page) {
-  await page.waitForFunction(
-    () => {
-      for (const el of document.querySelectorAll('canvas')) {
-        let f = el[Object.keys(el).find((k) => k.startsWith('__reactFiber'))];
-        for (; f; f = f.return)
-          for (let h = f.memoizedState; h; h = h.next) {
-            if (h.memoizedState?.current?.deck?.layerManager) {
-              window.__deck = h.memoizedState.current.deck;
-              return true;
-            }
-          }
-      }
-      return false;
-    },
-    undefined,
-    { timeout: 30_000 },
-  );
-}
-
-/** The people drawn nearest the screen centre, as a place and a screen point that `pickObject` returns that person at. */
-const pickPerson = (page) =>
-  page.evaluate(() => {
-    const d = window.__deck;
-    const vp = d.getViewports()[0];
-    const layer = d.props.layers.flat(Infinity).find((l) => l?.id === 'people');
-    const cx = vp.width / 2;
-    const cy = vp.height / 2;
-    const near = [];
-    for (let i = 0; i < (layer?.props.data.length ?? 0); i++) {
-      const p = layer.props.data[i];
-      const [x, y] = vp.project([...p.position, 0]);
-      if (x > 300 && x < vp.width - 300 && y > 150 && y < vp.height - 150) near.push({ p, x, y, d2: (x - cx) ** 2 + (y - cy) ** 2 });
-    }
-    near.sort((a, b) => a.d2 - b.d2 || (a.p.id < b.p.id ? -1 : 1)); // nearest the centre; the id breaks ties the same way every run
-    for (const { x, y, p } of near.slice(0, 200)) {
-      for (let dy = -30; dy <= 30; dy += 6)
-        for (let dx = -30; dx <= 30; dx += 6) {
-          const hit = d.pickObject({ x: x + dx, y: y + dy, radius: 3, layerIds: ['people'] });
-          if (hit?.object) return { x: x + dx, y: y + dy, lon: p.position[0], lat: p.position[1] };
-        }
-    }
-    return null;
-  });
-
 async function openScene(page, net, scene) {
   await page.goto(sceneUrl(base, scene), { waitUntil: 'commit' });
   if (scene.interact === 'hover') {
@@ -185,14 +140,18 @@ async function openScene(page, net, scene) {
     // Street zoom: first find where a group stands (people exist only once the marks are built), then look at that spot closer.
     await settle(page, net, { ...scene, wait: null });
     await connectDeck(page);
-    const anchor = await pickPerson(page);
+    const anchor = await pickPerson(page, DEVICES.desktop.pickMargin);
     if (!anchor) throw new Error('no person on screen to select');
     await page.goto(sceneUrl(base, scene, { lat: anchor.lat, lon: anchor.lon, zoom: 16 }), { waitUntil: 'commit' });
     await settle(page, net, { ...scene, wait: null });
     await connectDeck(page);
-    const target = await pickPerson(page);
+    const target = await pickPerson(page, DEVICES.desktop.pickMargin);
     if (!target) throw new Error('no person to click at street zoom');
     await page.mouse.click(target.x, target.y);
+  } else if (scene.interact === 'tap') {
+    await settle(page, net, { ...scene, wait: null });
+    const { width, height } = DEVICES[scene.device].viewport;
+    await page.touchscreen.tap(width / 2, height / 2);
   }
 }
 
@@ -200,7 +159,8 @@ const rows = [];
 let failed = 0;
 try {
   for (const scene of scenes) {
-    const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    const { pickMargin, ...device } = DEVICES[scene.device ?? 'desktop'];
+    const context = await browser.newContext({ ...device, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -242,7 +202,7 @@ const baselineBytes = baselineFiles.reduce((n, f) => n + fs.statSync(path.join(B
 const report = [
   `# Visual regression ${update ? '(baselines updated)' : ''}`,
   '',
-  `${new Date().toISOString()} · ${base} · viewport ${VIEWPORT.width}x${VIEWPORT.height} · ${update ? 'updated' : 'compared'} ${rows.length} scene(s)`,
+  `${new Date().toISOString()} · ${base} · viewport ${VIEWPORT.width}x${VIEWPORT.height} (phone ${DEVICES.phone.viewport.width}x${DEVICES.phone.viewport.height}) · ${update ? 'updated' : 'compared'} ${rows.length} scene(s)`,
   '',
   '| scene | result | detail |',
   '|---|---|---|',

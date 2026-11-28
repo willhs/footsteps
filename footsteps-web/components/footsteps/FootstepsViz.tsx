@@ -48,9 +48,11 @@ import FeaturedPerson from './overlays/FeaturedPerson';
 import { personKey, pickFeatured, samePerson } from '@/lib/featuredPerson';
 import useRegionalGroup from './hooks/useRegionalGroup';
 import useLargestSettlement from './hooks/useLargestSettlement';
-import useOtherHumansLayer, { OTHER_HUMANS_RGB } from './hooks/useOtherHumansLayer';
+import useOtherHumansLayer, { OTHER_HUMANS_RGB, type OtherHumansHover } from './hooks/useOtherHumansLayer';
 import OtherHumansTooltip from './overlays/OtherHumansTooltip';
-import useHoverPoint, { type Unproject } from './hooks/useHoverPoint';
+import useHoverPoint, { type HoverPoint, type Unproject } from './hooks/useHoverPoint';
+import ClickOrTap from '@/components/ui/ClickOrTap';
+import usePublishHeight from './hooks/usePublishHeight';
 import useSolarClock from './hooks/useSolarClock';
 import useGroundLift from './hooks/useGroundLift';
 import { epochHour } from '@/lib/routine';
@@ -71,6 +73,7 @@ import { loadGroups, type GroupTable } from '@/lib/theirGroup';
 
 
 import ShelterTooltip from './overlays/ShelterTooltip';
+import { shelterHoverOf, type ShelterHover } from './layers/shelters';
 
 // The look follows zoom ('auto'). ?mode=units|grid|dots is a debug override
 // and also reveals the mode button.
@@ -90,6 +93,19 @@ const UNIT_KIND_LABEL: Record<number, string> = {
   [UnitKind.Camp]: 'A herding camp',
   [UnitKind.Glow]: 'A town or city',
 };
+
+/** What a click or tap picked on the map: the details panel is about it. */
+interface Selection {
+  place: [number, number];
+  /** The group mark or the person under the pointer, if any. */
+  group: { kind: number; people: number } | null;
+  person: Person | null;
+  /** Touch screens only: a dwelling, or a site or band of other humans, which a mouse reads by hovering. */
+  mark: Mark | null;
+}
+
+/** What was standing there in `year`; at another year it may not be, so its card shows only in that one. */
+type Mark = { year: number } & ({ kind: 'shelter'; hover: ShelterHover } | { kind: 'other'; hover: OtherHumansHover });
 
 interface FootstepsVizProps {
   /** Continuous year; data years are points along it. */
@@ -292,7 +308,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     } catch {}
   };
   const unprojectRef = useRef<Unproject | null>(null);
-  const { point: hoverPoint, bind: hoverBind } = useHoverPoint({
+  const { point: hoverPoint, touch, bind: hoverBind } = useHoverPoint({
     enabled: hoverCard,
     suspended: isZooming || isPanning,
     unprojectRef,
@@ -312,9 +328,16 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     routineEpoch,
   });
 
-  const [selectedPlace, setSelectedPlace] = useState<[number, number] | null>(null);
-  const [selectedGroup, setSelectedGroup] = useState<{ kind: number; people: number } | null>(null);
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const selectedPlace = selection?.place ?? null;
+  const selectedGroup = selection?.group ?? null;
+  const selectedPerson = selection?.person ?? null;
+  // Touch screens cannot hover: the tapped spot is the one the hover card (and its lines) are about.
+  const tappedPoint = useMemo(
+    () => (touch && hoverCard && selection ? { x: 0, y: 0, lon: selection.place[0], lat: selection.place[1] } : null),
+    [touch, hoverCard, selection],
+  );
+  const lookPoint = touch ? tappedPoint : hoverPoint;
   // `?theirgroup=1` (lib/theirGroup.ts, off until reviewed): what was recorded for the analog society of the person's group.
   // Fetched when a person is first opened, not on page load.
   const [groups, setGroups] = useState<GroupTable | null>(null);
@@ -365,6 +388,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   // The left column swaps its legend for the hover card while the cursor is on the map; over the column itself
   // (to reach the legend or "About the data") there is no card, so the legend comes back.
   const columnRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
+  usePublishHeight(controlsRef, '--ov-controls-h');
   const columnRight = columnRef.current?.getBoundingClientRect().right ?? 0;
   const onMap = (x: number) => x > columnRight + 8;
   // One thing at a time in the column: a hovered site, band or evidence mark beats the place card under it.
@@ -375,8 +400,19 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   // The explainer follows the cursor while it is on the map, and keeps the last spot when the cursor leaves for the panel.
   const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
   if (cardPoint) lastPointRef.current = { lon: cardPoint.lon, lat: cardPoint.lat };
-  const hoverRegion = useRegionalGroup(grid, hoverPoint, regionOn);
-  const hoverLargest = useLargestSettlement(grid, year, hoverPoint, settlements && (renderMode === 'auto' || renderMode === 'units'));
+  const hoverRegion = useRegionalGroup(grid, lookPoint, regionOn);
+  const hoverLargest = useLargestSettlement(grid, year, lookPoint, settlements && (renderMode === 'auto' || renderMode === 'units'));
+  const placeCard = (point: HoverPoint) => <HoverCard point={point} time={time} year={year} grid={grid} region={hoverRegion} largest={hoverLargest} />;
+  // On touch screens the details panel carries what hovering shows: the dwelling or site tapped, else the place card.
+  const mark = selection?.mark?.year === Math.round(time) ? selection.mark : null;
+  const pointed =
+    mark?.kind === 'other' ? (
+      <OtherHumansTooltip hover={mark.hover} />
+    ) : mark?.kind === 'shelter' ? (
+      <ShelterTooltip hover={mark.hover} table={closeUp.dwellings} />
+    ) : tappedPoint ? (
+      placeCard(tappedPoint)
+    ) : null;
 
   // Name tags beside the walkers at the closest zoom: imagined, like the people (layers/personTags.ts).
   // On by default; ?tags=0 turns them off (to compare frame rates, or for a plain view of the prints).
@@ -516,14 +552,22 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         unprojectRef={hoverCard ? unprojectRef : undefined}
         // Night lights flicker and bands/villages move on the GPU over the terrain; redraw continuously except in the Dots view.
         animate={renderMode !== 'dots'}
+        touch={touch}
         onClick={(info) => {
           if (!peopleView || !info.coordinate) return;
           const [lon, lat] = info.coordinate;
+          if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return;
           const person = info.layer?.id?.startsWith('people') ? (info.object as Person | undefined) : undefined;
-          setSelectedPerson(person ?? null);
           const group = info.object as { kind: number; people: number } | undefined;
-          setSelectedGroup(!person && group && typeof group.kind === 'number' ? group : null);
-          if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lat) <= 90) setSelectedPlace([lon, lat]);
+          const other = touch ? otherHumans.pick(info) : null;
+          const shelter = touch && closeUp.flags.shelters ? shelterHoverOf(info) : null;
+          const year = Math.round(time);
+          setSelection({
+            place: [lon, lat],
+            group: !person && group && typeof group.kind === 'number' ? group : null,
+            person: person ?? null,
+            mark: other ? { year, kind: 'other', hover: other } : shelter ? { year, kind: 'shelter', hover: shelter } : null,
+          });
         }}
       />
 
@@ -563,13 +607,11 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
       {/* Bottom-left stack: details panel above the legend, both above the timeline. */}
       <div
         ref={columnRef}
-        className="pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]"
+        className="ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]"
         style={{
           left: 'var(--ov-left)',
           right: 'var(--ov-right)',
           bottom: 'calc(var(--ov-timeline-h) + 8px)',
-          // stay clear of the year/population panel at the top
-          top: 'calc(var(--ov-top) + var(--ov-stats-h, 150px) + 8px)',
         }}
       >
         {peopleView && selectedPlace && (
@@ -615,11 +657,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                   })()
                 : null
             }
-            onClose={() => {
-              setSelectedPlace(null);
-              setSelectedGroup(null);
-              setSelectedPerson(null);
-            }}
+            pointed={pointed}
+            onClose={() => setSelection(null)}
           />
         )}
 
@@ -641,16 +680,10 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
             person={featured}
             year={Math.round(time)}
             routineMs={routineOn ? now.getTime() : undefined}
-            onOpen={() => {
-              setSelectedPerson(featured);
-              setSelectedGroup(null);
-              setSelectedPlace([featured.position[0], featured.position[1]]);
-            }}
+            onOpen={() => setSelection({ place: [featured.position[0], featured.position[1]], group: null, person: featured, mark: null })}
           />
         )}
-        {cardPoint && !featured && !(peopleView && selectedPlace) && (
-          <HoverCard point={cardPoint} time={time} year={year} grid={grid} region={hoverRegion} largest={hoverLargest} />
-        )}
+        {cardPoint && !featured && !(peopleView && selectedPlace) && placeCard(cardPoint)}
 
         {/* Legend: hidden while the details panel or the hover card is up, which need the height. */}
         {peopleView && !selectedPlace && !columnBusy && !featured ? (
@@ -666,17 +699,21 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                 </li>
               ))}
               {!showGlowLegend && blend.pickable && (
-                <li className="text-[var(--ov-text-3)]">Click a mark to name it</li>
+                <li className="text-[var(--ov-text-3)]">
+                  <ClickOrTap /> a mark to name it
+                </li>
               )}
               {closeUp.flags.shelters && shelters.length > 0 && (
-                <li className="text-[var(--ov-text-3)]">Dwellings: type modelled from analogs, place imagined. Hover one.</li>
+                <li className="text-[var(--ov-text-3)]">
+                  Dwellings: type modelled from analogs, place imagined. <ClickOrTap mouse="Hover" /> one.
+                </li>
               )}
             </ul>
             <button
               type="button"
               onClick={() => setNotesOpen(!notesOpen)}
               aria-expanded={notesOpen}
-              className="ov-note pointer-events-auto mt-1 flex items-center gap-1 text-[var(--ov-text-3)] hover:text-[var(--ov-text)]"
+              className="ov-note ov-tap pointer-events-auto mt-1 flex items-center gap-1 text-[var(--ov-text-3)] hover:text-[var(--ov-text)] pointer-coarse:-mb-2"
               data-testid="notes-toggle"
             >
               {modelled && <strong className="mr-1 font-semibold text-[var(--ov-amber)]">Modelled, not measured.</strong>}
@@ -708,7 +745,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
               <p className="ov-note mt-1">
                 <span style={{ color: `rgb(${OTHER_HUMANS_RGB.join(',')})` }}>●</span> Other kinds of human
                 (Neanderthals, Denisovans, Flores, Luzon), drawn like our own people · bands of ~15; numbers and places guessed.
-                {notesOpen && ' Places follow climate and habitat inside rough ranges drawn around known fossils and DNA. Ringed dots are key dated sites (hover for the find and source); brighter ones date to around the year shown. Fainter fires east of Borneo are hinted only by Denisovan DNA in Papuans today.'}
+                {notesOpen && ' Places follow climate and habitat inside rough ranges drawn around known fossils and DNA. Ringed dots are key dated sites (point at one for the find and source); brighter ones date to around the year shown. Fainter fires east of Borneo are hinted only by Denisovan DNA in Papuans today.'}
               </p>
             )}
             {notesOpen && <TerrainNote />}
@@ -723,7 +760,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
       </div>
 
       {/* Map controls */}
-      <div className="absolute z-30" style={{ top: 'var(--ov-top)', right: 'var(--ov-right)' }}>
+      <div ref={controlsRef} className="absolute z-30" style={{ top: 'var(--ov-top)', right: 'var(--ov-right)' }}>
         <VizToggles
           is3DMode={is3DMode}
           onModeChange={changeViewMode}

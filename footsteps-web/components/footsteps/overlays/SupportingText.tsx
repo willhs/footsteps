@@ -9,6 +9,7 @@ import { sunTimeLabel } from '@/lib/sunTime';
 import { Icon } from '@/components/ui/Icon';
 import { ZOOM } from '../hooks/peopleView';
 import { close3dNote } from '@/lib/close3d';
+import usePublishHeight from '../hooks/usePublishHeight';
 
 const LOD_SUMMARY: Record<number, string> = {
   0: 'LOD 0 · Regional clusters (~1° ≈ 111 km)',
@@ -86,17 +87,9 @@ function SupportingText({
   const [fieldsOn, setFieldsOn] = useState(false);
   // The left column (hover card, notes, legend) starts below this panel, whose height changes with its lines.
   const panelRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = panelRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const root = document.documentElement;
-    const observer = new ResizeObserver(() => root.style.setProperty('--ov-stats-h', `${Math.ceil(el.getBoundingClientRect().height)}px`));
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty('--ov-stats-h');
-    };
-  }, []);
+  usePublishHeight(panelRef, '--ov-stats-h');
+  // Small screens only (globals.css): the notes and counts are folded until asked for, as they took 44% of a phone screen.
+  const [moreOpen, setMoreOpen] = useState(false);
   const [treesOn, setTreesOn] = useState(false);
   useEffect(() => setTreesOn(flags().enabled('trees')), []);
   useEffect(() => setGroundOn(flags().enabled('ground')), []);
@@ -301,69 +294,80 @@ function SupportingText({
       {viewState.zoom >= ZOOM.groups && viewState.longitude !== undefined && (
         <SunTime lon={viewState.longitude} lat={viewState.latitude} now={now} />
       )}
-      {spread && (
-        <div className="ov-note mt-0.5" data-testid="spread-note" title={spread.title}>
-          {spread.label}
-        </div>
-      )}
-      {pastWater && (
-        <div className="ov-note mt-0.5" data-testid="pastwater-note" title={pastWater.title}>
-          {pastWater.label}
-        </div>
-      )}
-      {ice && (
-        <div className="ov-note mt-0.5" data-testid="ice-note" title={ice.title}>
-          {ice.label}
-        </div>
-      )}
-      {close3d && (
-        <div
-          className="ov-note mt-0.5"
-          data-testid="close3d-note"
-          title={note.title}
-        >
-          {note.label}
-        </div>
-      )}
-
-      {/* Progressive loading feedback */}
-      {progressiveRenderStatus &&
-        progressiveRenderStatus.rendered < progressiveRenderStatus.total && (
-          <div className="ov-note mt-2">
-            Loading settlements:{' '}
-            {(
-              (progressiveRenderStatus.rendered /
-                progressiveRenderStatus.total) *
-              100
-            ).toFixed(0)}
-            %
+      <button
+        type="button"
+        onClick={() => setMoreOpen((open) => !open)}
+        aria-expanded={moreOpen}
+        data-testid="stats-more-toggle"
+        className="ov-stats-toggle ov-note ov-tap pointer-events-auto -mb-2 text-[var(--ov-text-3)]"
+      >
+        {moreOpen ? 'Less ▴' : 'About this view ▾'}
+      </button>
+      <div className="ov-stats-more" data-open={moreOpen}>
+        {spread && (
+          <div className="ov-note mt-0.5" data-testid="spread-note" title={spread.title}>
+            {spread.label}
+          </div>
+        )}
+        {pastWater && (
+          <div className="ov-note mt-0.5" data-testid="pastwater-note" title={pastWater.title}>
+            {pastWater.label}
+          </div>
+        )}
+        {ice && (
+          <div className="ov-note mt-0.5" data-testid="ice-note" title={ice.title}>
+            {ice.label}
+          </div>
+        )}
+        {close3d && (
+          <div
+            className="ov-note mt-0.5"
+            data-testid="close3d-note"
+            title={note.title}
+          >
+            {note.label}
           </div>
         )}
 
-      {/* Technical details: secondary */}
-      <div className="ov-debug mt-2.5 space-y-0.5 border-t border-[var(--ov-divider)] pt-2 tabular-nums">
-        <div>
-          Zoom {viewState.zoom.toFixed(1)}x
-          {/* LOD and tile cache only describe the Dots tiles (cacheSize > 0). */}
-          {cacheSize > 0 && <> · {LOD_SUMMARY[lodLevel] ?? `LOD ${lodLevel}`}</>}
+        {/* Progressive loading feedback */}
+        {progressiveRenderStatus &&
+          progressiveRenderStatus.rendered < progressiveRenderStatus.total && (
+            <div className="ov-note mt-2">
+              Loading settlements:{' '}
+              {(
+                (progressiveRenderStatus.rendered /
+                  progressiveRenderStatus.total) *
+                100
+              ).toFixed(0)}
+              %
+            </div>
+          )}
+
+        {/* Technical details: secondary */}
+        <div className="ov-debug mt-2.5 space-y-0.5 border-t border-[var(--ov-divider)] pt-2 tabular-nums">
+          <div>
+            Zoom {viewState.zoom.toFixed(1)}x
+            {/* LOD and tile cache only describe the Dots tiles (cacheSize > 0). */}
+            {cacheSize > 0 && <> · {LOD_SUMMARY[lodLevel] ?? `LOD ${lodLevel}`}</>}
+          </div>
+          <div>
+            {countLabel}{' '}
+            <span className={`metric-value ${dotsFlash ? 'metric-flash' : ''}`}>
+              {displayDotCount.toLocaleString()}
+            </span>
+          </div>
+          {cacheSize > 0 && <div>
+            Cache:{' '}
+            <span title="Tiles held in memory">{cacheStats.tiles}</span>{' '}tiles ·{' '}
+            <span title="Approximate memory used">{formatBytes(cacheStats.bytes)}</span>{' '}·{' '}
+            <span title="Memory cache hits / misses">{cacheStats.hits}/{cacheStats.misses}</span>{' '}
+            <span title="Memory cache hit rate">
+              ({(cacheStats.hits + cacheStats.misses) > 0
+                ? Math.round((cacheStats.hits / (cacheStats.hits + cacheStats.misses)) * 100)
+                : 0}%)
+            </span>
+          </div>}
         </div>
-        <div>
-          {countLabel}{' '}
-          <span className={`metric-value ${dotsFlash ? 'metric-flash' : ''}`}>
-            {displayDotCount.toLocaleString()}
-          </span>
-        </div>
-        {cacheSize > 0 && <div>
-          Cache:{' '}
-          <span title="Tiles held in memory">{cacheStats.tiles}</span>{' '}tiles ·{' '}
-          <span title="Approximate memory used">{formatBytes(cacheStats.bytes)}</span>{' '}·{' '}
-          <span title="Memory cache hits / misses">{cacheStats.hits}/{cacheStats.misses}</span>{' '}
-          <span title="Memory cache hit rate">
-            ({(cacheStats.hits + cacheStats.misses) > 0
-              ? Math.round((cacheStats.hits / (cacheStats.hits + cacheStats.misses)) * 100)
-              : 0}%)
-          </span>
-        </div>}
       </div>
     </div>
   );

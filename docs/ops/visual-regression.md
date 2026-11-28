@@ -1,13 +1,13 @@
 ---
 id: visual-regression
 type: reference
-purpose: "Screenshot regression: ten fixed scenes (Units, Grid, Dots, close-up 3D, hover, a selected person) compared with committed baselines; how to run it, update baselines on purpose, and why CI does not run it"
-updated: 2026-11-21
+purpose: "Screenshot regression: eleven fixed scenes (Units, Grid, Dots, close-up 3D, hover, a selected person, a tap on a phone) compared with committed baselines; how to run it, update baselines on purpose, and why CI does not run it"
+updated: 2026-11-29
 ---
 
 # Visual regression
 
-`pnpm visual` (in `footsteps-web/`) opens ten fixed scenes in real headless Chromium on the real GPU, with real data, screenshots
+`pnpm visual` (in `footsteps-web/`) opens eleven fixed scenes in real headless Chromium on the real GPU, with real data, screenshots
 each once it has settled, and compares it with a committed baseline in `footsteps-web/e2e/visual/<scene>.webp`. It exits 1 if any scene
 differs by more than the tolerance, or has no baseline. It exists because many changes now land overnight with nobody looking: a
 change that moves pixels has to show up as a failing run with a picture, not as a surprise on the live site.
@@ -53,8 +53,12 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
   when more than **0.1 %** of its pixels differ (1,024 of 1,024,000). An unchanged tree gives 0 differing pixels
   on every scene (a few hundred is the worst seen on a loaded machine); a changed palette colour moves thousands.
 
-Viewport 1280 × 800, device scale 1, Chromium with the GPU flags `verify-dna-evidence.mjs` uses
+Viewport 1280 × 800, device scale 1 (a scene with `device: 'phone'`: 390 × 844, touch, device scale 1; `DEVICES` in
+`scripts/visual-lib.mjs`), Chromium with the GPU flags `verify-dna-evidence.mjs` uses
 (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`).
+
+**State on 2026-11-29:** the ten desktop baselines predate the 28 Nov default flip and fail on an unchanged tree
+(Steady `99bb9c38`). Until they are redone, compare a run's `*.actual.png` with a run made before your change.
 
 ## Scenes
 
@@ -68,6 +72,7 @@ Viewport 1280 × 800, device scale 1, Chromium with the GPU flags `verify-dna-ev
 | `croatia-50000bce-humans` | other kinds of human (Neanderthal bands) |
 | `rome-1000bce-hover` | the hover card (a real mouse move over the map) |
 | `rome-1000bce-person` | a selected person at street zoom: the person card. The person is found through the deck.gl layer data and clicked at its picked pixel; the choice is the person nearest the centre, ties by id |
+| `phone-rome-1000bce-tap` | the phone (`docs/ops/mobile.md`): a tap opens the place card in the details panel; the folded year panel and 44 px controls |
 
 The table is `SCENES` in `scripts/visual-lib.mjs`; add a scene there, run `pnpm visual --update --scenes <id>`, commit the baseline.
 
@@ -79,12 +84,12 @@ pnpm visual --update --scenes <ids>                # write e2e/visual/<id>.webp 
 git add footsteps-web/e2e/visual && git commit     # with the change that caused it, and say why in the message
 ```
 
-`--update` with no `--scenes` rewrites all ten: only do that when the whole look changed (a new viewport, a new encoder). Then run
+`--update` with no `--scenes` rewrites all of them: only do that when the whole look changed (a new viewport, a new encoder). Then run
 `pnpm visual` twice more: both must pass with no changes between them.
 
 ## Size
 
-Baselines are lossy WebP (quality 80), about 28–159 KiB each, **663 KiB** (680,000 bytes on disk) for the ten. Lossless PNGs of the same scenes
+Baselines are lossy WebP (quality 80), about 28–159 KiB each, **661 KiB** for the eleven. Lossless PNGs of the same scenes
 would be several MiB. Lossy is safe here because the fresh screenshot is encoded the same way before comparing.
 
 ## Why it is not in CI

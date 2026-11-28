@@ -316,7 +316,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       <button
         type="button"
         onClick={() => setEditing('')}
-        className="rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
+        className="ov-tap rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline pointer-coarse:-my-3 decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
         title="Type a year, e.g. 1347, 500 BCE or 12k BCE"
         data-testid="year-label"
       >

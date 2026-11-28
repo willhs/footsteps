@@ -2,7 +2,7 @@
 // the data folders the static server needs, and the image comparison. No browser here, so lib/visualRegression.test.ts can pin them.
 //
 // The data shape:
-//   Scene   = { id, label, year, lat?, lon?, zoom?, query?, wait?, interact? }     (a fixed place, year and view state)
+//   Scene   = { id, label, year, lat?, lon?, zoom?, query?, wait?, interact?, device? }   (a fixed place, year and view state)
 //   Verdict = { id, status: 'pass' | 'fail' | 'new', diffPixels, ratio, limit, ... }
 // A scene's URL always carries `still=1` (lib/still.ts: no time-based animation), so the same scene gives the same pixels.
 import fs from 'node:fs';
@@ -14,6 +14,15 @@ import sharp from 'sharp';
 
 export const VIEWPORT = { width: 1280, height: 800 };
 
+/**
+ * What a scene is shot on: the browser context's options, plus `pickMargin`, the screen edge a scripted pick keeps clear of
+ * (the panels). A scene names one with `device`; `desktop` when it does not.
+ */
+export const DEVICES = {
+  desktop: { viewport: VIEWPORT, deviceScaleFactor: 1, pickMargin: { x: 300, y: 150 } },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, pickMargin: { x: 30, y: 200 } },
+};
+
 /** pixelmatch's per-pixel colour distance (0 = identical only, 1 = anything): below this two pixels count as equal. */
 export const PIXEL_THRESHOLD = 0.1;
 /** A scene fails when more than this share of its pixels differ. A one-line colour change touches far more than this;
@@ -24,11 +33,11 @@ export const WEBP = { quality: 80, effort: 6, smartSubsample: false };
 
 /**
  * Scenes. `wait` = a selector, `waitText` = a regexp for the page text, that must be on screen before the scene counts as settled (a note, a card, marks drawn);
- * `interact` = a named step in visual.mjs run after the first settle (hover a place, click a person).
+ * `interact` = a named step in visual.mjs run after the first settle (hover a place, click a person, tap the map); `device` = a key of DEVICES.
  * Rome is the one place shown in every look, so the looks compare like for like.
  */
 /** The stats panel counts what is drawn: grid, Dots and Units draw their marks a moment after the data arrives, with no loading flag. */
-const DRAWN = '(?:Dots drawn|whole map) [1-9]';
+export const DRAWN = '(?:Dots drawn|whole map) [1-9]';
 
 export const SCENES = [
   { id: 'globe-1900', label: 'Globe, 1900', year: 1900, waitText: DRAWN },
@@ -39,8 +48,10 @@ export const SCENES = [
   { id: 'doggerland-10000bce-3d', label: 'Doggerland, 10,000 BCE, close-up 3D (sea level)', year: -10000, lat: 54.8, lon: 2.0, zoom: 9 },
   { id: 'uk-50000bce-empty', label: 'UK, 50,000 BCE, empty-view note', year: -50000, lat: 54, lon: -2, zoom: 7, wait: '[data-testid="empty-view-note"]' },
   { id: 'croatia-50000bce-humans', label: 'Croatia, 50,000 BCE, other humans', year: -50000, lat: 45.6, lon: 16, zoom: 6.5, waitText: DRAWN },
-  { id: 'rome-1000bce-hover', label: 'Rome, 1000 BCE, hover card', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'hover', wait: '[data-testid="hover-card"]' },
-  { id: 'rome-1000bce-person', label: 'Rome, 1000 BCE, a selected person', year: -1000, lat: 41.9, lon: 12.5, zoom: 12.8, interact: 'person', wait: '[aria-label="What we know here"]' },
+  { id: 'rome-1000bce-hover', label: 'Rome, 1000 BCE, hover card', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'hover', wait: '[data-testid="hover-card"]', waitText: DRAWN },
+  { id: 'rome-1000bce-person', label: 'Rome, 1000 BCE, a selected person', year: -1000, lat: 41.9, lon: 12.5, zoom: 12.8, interact: 'person', wait: '[aria-label="What we know here"]', waitText: DRAWN },
+  // The phone (docs/ops/mobile.md): the hover scene's view, where a tap stands in for hovering; folded year panel and 44 px controls.
+  { id: 'phone-rome-1000bce-tap', label: 'Phone: Rome, 1000 BCE, tapped', device: 'phone', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'tap', wait: '[aria-label="What we know here"] [data-testid="hover-card"]', waitText: DRAWN },
 ];
 
 /** The address of a scene. Everything is in the URL, so a failing scene can be opened by hand. */

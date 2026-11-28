@@ -34,7 +34,7 @@ export function useInfoNotes(label: string) {
         e.stopPropagation();
         setOpen((o) => !o);
       }}
-      className={`ov-icon-btn h-6 w-6 shrink-0 text-[13px] ${open ? 'text-[var(--ov-text)]' : ''}`}
+      className={`ov-icon-btn h-6 w-6 shrink-0 text-[13px] pointer-coarse:-my-2.5 ${open ? 'text-[var(--ov-text)]' : ''}`}
     >
       <Icon name="info" />
     </button>

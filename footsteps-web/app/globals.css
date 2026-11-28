@@ -190,13 +190,36 @@ main {
     border: 2px solid transparent;
     background-clip: padding-box;
   }
-  /* Year/population panel (top left): leave room for the controls on phones */
+  /* Year/population panel (top left): leave room for the controls on phones (114 px with 44 px buttons, and a gap) */
   .ov-stats {
-    max-width: calc(100vw - var(--ov-left) - var(--ov-right) - 164px);
+    max-width: calc(100vw - var(--ov-left) - var(--ov-right) - 122px);
   }
   @media (min-width: 640px) {
     .ov-stats {
       max-width: 300px;
+    }
+  }
+
+  /* Small screens: a phone upright (narrow) or on its side (short). The year panel folds its notes and counts. */
+  .ov-stats-toggle {
+    display: none;
+  }
+  @media (max-width: 639px), (max-height: 500px) {
+    .ov-stats-toggle {
+      display: block;
+    }
+    .ov-stats-more[data-open='false'] {
+      display: none;
+    }
+  }
+
+  /* The card stack (bottom left) starts below the year panel. On phones it spans the screen, so below the controls too. */
+  .ov-column {
+    top: calc(var(--ov-top) + var(--ov-stats-h, 150px) + 8px);
+  }
+  @media (max-width: 639px) {
+    .ov-column {
+      top: calc(var(--ov-top) + max(var(--ov-stats-h, 150px), var(--ov-controls-h, 0px)) + 8px);
     }
   }
 
@@ -360,6 +383,17 @@ main {
   .ov-swatch[aria-pressed='true'] {
     border-color: var(--ov-text);
     box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6);
+  }
+
+  /* A finger needs a 44 px target (Apple's Human Interface Guidelines). `.ov-tap` for controls with no other class. */
+  @media (pointer: coarse) {
+    .ov-seg-btn,
+    .ov-btn,
+    .ov-icon-btn,
+    .ov-tap {
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 
   .glass-panel {

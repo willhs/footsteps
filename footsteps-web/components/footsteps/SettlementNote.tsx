@@ -32,7 +32,7 @@ export function SettlementNote({ season, shelters = false, smoke = false }: { se
         onClick={() => setOpen(true)}
         aria-expanded={false}
         data-testid="settlement-note-toggle"
-        className="ov-panel ov-note pointer-events-auto flex shrink-0 items-center self-start gap-1.5 px-3 py-1.5 text-[var(--ov-text-2)] hover:text-[var(--ov-text)]"
+        className="ov-panel ov-note ov-tap pointer-events-auto flex shrink-0 items-center self-start gap-1.5 px-3 py-1.5 text-[var(--ov-text-2)] hover:text-[var(--ov-text)]"
       >
         <strong className="font-semibold">Settlements · modelled</strong>
         <span aria-hidden>ⓘ</span>
@@ -43,7 +43,8 @@ export function SettlementNote({ season, shelters = false, smoke = false }: { se
 
   return (
     <div
-      className="ov-panel pointer-events-auto max-w-xs shrink-0 self-start px-3.5 py-3"
+      // On phones it is taller than the space: it scrolls inside, so Pin and Close stay on screen.
+      className="ov-panel pointer-events-auto max-w-xs shrink-0 self-start px-3.5 py-3 max-sm:min-h-0 max-sm:shrink max-sm:overflow-y-auto max-sm:overscroll-contain"
       data-testid="settlement-note"
     >
       <div className="flex items-center justify-between gap-3">
@@ -54,7 +55,7 @@ export function SettlementNote({ season, shelters = false, smoke = false }: { se
             onClick={() => savePinned(!pinned)}
             aria-pressed={pinned}
             data-testid="settlement-note-pin"
-            className="ov-note text-[var(--ov-text-3)] hover:text-[var(--ov-text)]"
+            className="ov-note ov-tap text-[var(--ov-text-3)] hover:text-[var(--ov-text)]"
           >
             {pinned ? 'Pinned' : 'Pin'}
           </button>
@@ -66,7 +67,7 @@ export function SettlementNote({ season, shelters = false, smoke = false }: { se
             }}
             aria-label="Close"
             data-testid="settlement-note-close"
-            className="ov-note text-[var(--ov-text-3)] hover:text-[var(--ov-text)]"
+            className="ov-note ov-tap text-[var(--ov-text-3)] hover:text-[var(--ov-text)]"
           >
             <Icon name="close" />
           </button>
@@ -78,7 +79,7 @@ export function SettlementNote({ season, shelters = false, smoke = false }: { se
         <li>Foragers: mobile bands, gatherings and semi-settled groups (imagined mix).</li>
         <li>Where a group sits: flat ground near fresh water or coast, never in the sea (modelled rule, imagined spot).</li>
         <li>Households: about 4–5 people each, round a group&apos;s spot (imagined layout).</li>
-        <li>Hover a place to tint its regional group, a few hundred people (people modelled, edge imagined).</li>
+        <li>Regional group: a few hundred people round a place, on its card (people modelled, edge imagined).</li>
         <li>Farm layouts: scattered, hamlet or villages apart, by analog society (modelled; places imagined).</li>
         {shelters && (
           <li>

@@ -164,7 +164,7 @@ export function hoverCardRows(i: HoverCardInput): CardRow[] {
     rows.push({
       id: 'region',
       text: `Part of a regional group of about ${twoFigures(i.region.people)} people`,
-      detail: 'tinted on the map · the edge is imagined',
+      detail: 'its edge is imagined',
       evidence: 'modelled',
     });
   }

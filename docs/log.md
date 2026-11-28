@@ -4,6 +4,17 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] update | Real maps of people for 1950-2025 (GHS-POP) and modern cities
+
+Research 0021 (`docs/research/0021-modern-population-source/research.md`) picked GHS-POP R2023A (JRC, CC BY 4.0,
+scripted download) for the modern years; HYDE 3.5's own 1910-2025 grids are still behind the Yoda portal's bot check
+and are the fallback. `footstep-generator/modern_population.py` now builds 1950-2020 by 10 and 2025 (`MODERN_YEARS`):
+1980-2025 from GHS-POP summed to 5′ cells and scaled per UN region to UN WPP 2024; 1950-1970 a rough log1p blend of
+HYDE 1900 and GHS 1975. 1950/2000/2025 keep their UN targets. The readout says "rough" only from 1900 to 1980.
+The city catalogue gains GHS-UCDB R2024A figures for 1975-2025 (`anthropology/modern_cities.py`,
+`modern_cities.csv`): 588 Reba cities extended (only those with a 1900 figure), 1,316 new, so Lagos, Phoenix and the Pearl River Delta are named at
+2025. Task 0020; `docs/ops/grid-images.md`, `docs/ops/settlements.md`.
+
 ## [2026-11-29] refactor | The close-up 3D layer is built in one place
 
 `Close3DLayer` was created in `useTerrainLayers` and then cloned twice by id in `FootstepsViz` (light and lift; then dwellings,

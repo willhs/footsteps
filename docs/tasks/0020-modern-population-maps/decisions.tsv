@@ -9,3 +9,4 @@ step	what	why	evidence	result
 8	HYDE_TOTALS take decoded totals of the new images	Old images decoded 0.2% off the same UN targets; counter must match the image	check_cities.txt world old/new	done
 9	Same-name match within 100 km for cities	Guangzhou UCDB centroid is 44 km from the Reba point	test_same_name_matches_further_out	done
 10	Verified	pytest 684 pass; jest 894 pass; tsc, lint clean; screenshots Lagos/PRD/Phoenix 2025, 1960 rough	evidence/after-*.png	done
+11	Only Reba cities with a 1900 figure take a GHS centre	An earlier last figure was interpolated across the gap to 1975, inventing people at 1500-1900 (69 cities, +10.4 M at 1900)	evidence/br-history.js: no change at any year <= 1900 after the fix; test_a_reba_city_whose_figures_stop_before_1900_is_not_extended	done

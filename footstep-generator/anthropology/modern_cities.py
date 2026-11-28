@@ -82,6 +82,8 @@ def distance_km(a: dict, b: dict) -> float:
 def merge(cities: list[dict], centres: list[dict]) -> list[dict]:
     """Cities with modern figures added. Each Reba city takes at most one centre (the biggest, as
     `centres` is read biggest first); a centre with no Reba city within MATCH_KM becomes its own city.
+    Only a Reba city with a 1900 figure can take a centre: one whose figures stop earlier would be interpolated
+    across the gap to 1975 (cityPopulation), inventing people in years up to 1900 that had none.
     Idempotent: figures after 1900 and `ucdb:` cities from an earlier merge are dropped first."""
     old = [{**c, "observations": [o for o in c["observations"] if o[0] <= 1900]}
            for c in cities if not c["id"].startswith("ucdb:")]
@@ -91,7 +93,8 @@ def merge(cities: list[dict], centres: list[dict]) -> list[dict]:
     added = []
     for centre in centres:
         near = [(distance_km(c, centre), c) for c in old
-                if c["id"] not in taken and abs(c["lat"] - centre["lat"]) < 1]
+                if c["id"] not in taken and abs(c["lat"] - centre["lat"]) < 1
+                and c["observations"] and c["observations"][-1][0] == 1900]
         same = centre["name"].casefold()
         near = [(d, c) for d, c in near
                 if d <= MATCH_KM or (d <= NAME_MATCH_KM and c["name"].casefold() == same)]

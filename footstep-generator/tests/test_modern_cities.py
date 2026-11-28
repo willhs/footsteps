@@ -58,3 +58,21 @@ def test_committed_catalogue_names_lagos_and_phoenix_at_2025():
         assert names[name]["observations"][-1][0] == 2025, name
     assert names["Lagos"]["observations"][-1][1] > 10e6
     assert catalog["sources"]["ucdb"]["licence"] == "CC BY 4.0"
+
+
+def test_a_reba_city_whose_figures_stop_before_1900_is_not_extended():
+    # Extending it would interpolate its 1800 figure toward 1975 and invent people at 1850-1900.
+    cities = mc.merge([reba("Changzhou", 119.95, 31.78, obs=((1700, 200_000), (1800, 300_000)))],
+                      [centre(1, "Changzhou", 119.97, 31.8)])
+    old, new = cities
+    assert old["observations"] == [[1700, 200_000], [1800, 300_000]] and old["source"] == "chandler"
+    assert new["id"] == "ucdb:1" and new["observations"][0][0] == 1975
+
+
+def test_committed_catalogue_keeps_every_figure_up_to_1900_reachable_only_from_reba():
+    # No city figure after a Reba city's last one unless that last one is 1900 (no interpolation over 1900-1975 gaps).
+    catalog = json.loads((ROOT / "footsteps-web/public/settlements.json").read_text())
+    for city in catalog["cities"]:
+        years = [y for y, _ in city["observations"]]
+        if not city["id"].startswith("ucdb:") and any(y > 1900 for y in years):
+            assert 1900 in years, city["name"]

@@ -217,8 +217,9 @@ Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:
 **Modern cities.** Reba stops at 1900. `footstep-generator/anthropology/modern_cities.py` merges the committed
 `modern_cities.csv` (GHS-UCDB R2024A V1.2, JRC, CC BY 4.0: the 1,904 urban centres of at least 300,000 people in 2025,
 populations 1975-2025 every 5 years) into the catalogue: a centre within 25 km of a Reba city, or of the same name
-within 100 km, adds its figures to that city (698 do; Reba's 1900 figure then interpolates to 1975, giving a 1950
-figure), the rest are new `ucdb:` cities (1,206) that start in 1975. `settlements.py` runs the merge after a full
+within 100 km, adds its figures to that city (588 do; Reba's 1900 figure then interpolates to 1975, giving a 1950
+figure), the rest are new `ucdb:` cities (1,316) that start in 1975. Only a Reba city with a 1900 figure is extended:
+one whose figures stop earlier would be interpolated across the gap and gain people in years up to 1900. `settlements.py` runs the merge after a full
 build; `python footstep-generator/anthropology/modern_cities.py` reruns it on the committed catalogue (idempotent);
 `--extract GHS_UCDB_GLOBE_R2024A.gpkg` rebuilds the CSV. An urban centre is a whole conurbation: Shenzhen is inside
 the Pearl River Delta centre GHS names Guangzhou (43 M in 2025). Research 0021.

@@ -89,7 +89,12 @@ export function applyDetail(mesh: Mesh, material: MeshStandardMaterial, maps: Ma
     // The map holds shade / SHADE_MAX: scale it back up.
     material.color.setScalar(shadeMax);
   }
-  if (normal) material.normalMap = normal;
+  if (normal) {
+    material.normalMap = normal;
+    // flipY = false (glTF UVs) turns the map's V axis over: its green channel then points the wrong way, sinking the chin
+    // and lips. Negating Y puts the relief back (checked against the vertex-shaded face, 2026-11-28).
+    material.normalScale.set(1, -1);
+  }
   if (colour) {
     material.map = colour;
     material.vertexColors = false;

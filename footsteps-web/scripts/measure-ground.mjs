@@ -10,6 +10,7 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { flagQuery } from './flag-query.mjs';
 
 const args = process.argv.slice(2);
 const [base = 'http://localhost:4466', outDir = 'ground-out'] = args.filter((a) => !a.startsWith('--'));
@@ -69,7 +70,7 @@ const results = [];
 for (const scene of SCENES) {
   for (const zoom of ZOOMS) {
     for (const after of [false, true]) {
-      const url = `${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=${zoom}&year=${scene.year}${after ? '&ground=1' : ''}`;
+      const url = `${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=${zoom}&year=${scene.year}&${new URLSearchParams(flagQuery('ground', after))}`;
       await page.goto(url);
       await page.waitForLoadState('networkidle').catch(() => {});
       await page.waitForTimeout(Number(process.env.SETTLE ?? 6000));

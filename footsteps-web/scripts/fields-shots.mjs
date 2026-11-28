@@ -6,6 +6,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
 import { VIEWPORT, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -46,7 +47,7 @@ try {
       page.on('requestfailed', (r) => { done(); errors.push(`failed: ${r.url()} ${r.failure()?.errorText ?? ''}`); });
       page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(scene.zoom), hover: '0', still: '1' });
-      if (on) q.set('fields', '1');
+      for (const [k, v] of Object.entries(flagQuery('fields', on))) q.set(k, v);
       // --query a=1&b=2: extra flags for both shots.
       for (const [k, v] of new URLSearchParams(arg('query') ?? '')) q.set(k, v);
       await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });

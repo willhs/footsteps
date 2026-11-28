@@ -11,6 +11,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
 import { VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -81,14 +82,16 @@ async function fps(page, ms = 6000) {
 const results = {};
 try {
   for (const scene of SCENES.filter((s) => !wanted || wanted.includes(s.id))) {
-    for (const [name, query] of [['off', { still: '1' }], ['on', { still: '1', weather: '1' }], ['on_ground', { still: '1', weather: '1', ground: '1' }]]) {
+    // Ground off in off/on so the only difference is the weather (both are on by default since 2026-11-28).
+    const noGround = flagQuery('ground', false);
+    for (const [name, query] of [['off', { still: '1', ...noGround, ...flagQuery('weather', false) }], ['on', { still: '1', ...noGround }], ['on_ground', { still: '1' }]]) {
       const page = await open(scene, query);
       const file = path.join(outDir, `${scene.id}_${name}.png`);
       await page.screenshot({ path: file });
       console.log(file);
       await page.close();
     }
-    const page = await open(scene, { weather: '1' });
+    const page = await open(scene, flagQuery('weather', true));
     const frames = [];
     for (let i = 0; i < 4; i++) {
       if (i) await page.waitForTimeout(3000);
@@ -103,7 +106,8 @@ try {
     console.log(scene.id, `pixels that differ between the first and last frame: ${differ} of ${a.length / 3}`);
     if (argv.includes('--fps')) {
       results[scene.id].fps = {};
-      for (const [name, query] of [['off', {}], ['on', { weather: '1' }], ['ground', { ground: '1' }], ['ground+weather', { ground: '1', weather: '1' }]]) {
+      const [groundOff, groundOn, weatherOff, weatherOn] = [flagQuery('ground', false), flagQuery('ground', true), flagQuery('weather', false), flagQuery('weather', true)];
+      for (const [name, query] of [['off', { ...groundOff, ...weatherOff }], ['on', { ...groundOff, ...weatherOn }], ['ground', { ...groundOn, ...weatherOff }], ['ground+weather', { ...groundOn, ...weatherOn }]]) {
         const runs = [];
         for (let r = 0; r < 3; r++) {
           const p = await open(scene, query, 14);

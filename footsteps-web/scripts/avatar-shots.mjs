@@ -17,6 +17,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
 import { cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -177,7 +178,7 @@ try {
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => m.type() === 'error' && !/anthropology|api\//.test(m.text()) && errors.push(m.text()));
-      const target = await select(page, s, await approach(page, s, flag === 'on' ? { avatar: '3d', still: '1' } : { still: '1' }));
+      const target = await select(page, s, await approach(page, s, flag === 'on' ? { avatar: '3d', still: '1' } : { ...flagQuery('avatar', false), still: '1' }));
       row.person = { ...target.person, card: target.card };
       if (flag === 'on') row.point = { x: target.x, y: target.y };
       if (flag === 'on') {

@@ -8,7 +8,8 @@ updated: 2026-11-28
 # URL flags
 
 Every query parameter the app reads is defined in the browser-safe `footsteps-web/lib/flagRegistry.js` `FLAGS` registry (also re-exported by `scripts/flags-lib.mjs`), and `lib/flags.test.ts` fails if the code reads a parameter that is not in the registry or
-not in this page (or the reverse). **Adding a flag: add it to `FLAGS`, add a row here, then run the sweep.** No flag changes a default
+not in this page (or the reverse). **Adding a flag: add it to `FLAGS`, add a row here, then run the sweep.** A proof-shot script that shoots a look on and off asks `scripts/flag-query.mjs` `flagQuery(name, on)` for the parameter
+(an off switch needs `=0` to turn off; leaving it out means on). No flag changes a default
 by being listed; "Reviewed" is whether Will has looked at the look on prod.
 
 **Reviewed 2026-11-28:** Will kept 15 features and they are now on by default (the off switches below, from `sky` to `langs`, plus `humans`);

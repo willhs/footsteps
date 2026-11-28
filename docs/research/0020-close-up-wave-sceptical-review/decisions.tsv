@@ -1,0 +1,13 @@
+#	decision	why	evidence	result
+1	Review on prod, not a local build	Prod runs 256f3bc (this branch's base) with all published data; the worktree has no terrain pyramid or grid images	curl /version.txt = 256f3bc; data/tiles absent in worktree	All 26 scene pairs driven on prod
+2	"Off" = ?name=0, not leaving the flag out	72546d4 made 15 features default-on; parseFlags treats an off-switch as on unless its value is "0"	lib/flags.ts parseFlags	Premise corrected in the note
+3	Wait for drawn groups, not network quiet	First pass shot 27 scenes with "Groups, whole map 0": the grid worker builds units after the images arrive	evidence/review-a,b,c results.json	Driver waits for /whole map [1-9]/ (120 s cap)
+4	Run the scenes serially	Three parallel browsers slowed group building and muddied settle times	review-a/b/c vs review	One sequential run
+5	Fix the shot scripts here	Small, clearly safe, behaviour-preserving for their intent; every off/on pair was on/on	grep of q.set(flag,'1') in scripts	flag-query.mjs + lib/flagQuery.test.ts (27 tests pass)
+6	File, don't fix, fields-vs-trees at Memphis	Root cause unknown (depth or frame budget) in Close3DLayer; not a small safe fix	bisect sheet evidence/probe/nilebisect_sheet.png	Steady d303a6d0
+7	Shelters scored caveat, not broken	Probe shows 34 houses drawn at opacity 1; visible at z18	evidence/probe/house18_sheet.png	Steady 560ea650
+8	Do not re-baseline pnpm visual	Two scenes are harness bugs, the local data lacks the default-on pyramid, globe-1900 changes come from data reruns: not "clearly intended"	evidence/visual.log, visual-diffs.png	Steady 99bb9c38
+9	Smoke check for past-water frames as WARN	The full smoke gates CI on main (memory: 28 Nov CI deadlock); a FAIL would block deploys until the edge entry expires	ci.yml live_smoke; evidence/smoke-pastwater.txt	WARN lines, 13 of 16 stale today
+10	No Cloudflare purge or version bump for the cached 404s	They expire within ~24 h (max-age 86400 from before 3f8d757); purge is outward-facing and needs credentials	curl -I age header	Steady 443888c1 to confirm
+11	First load scored unproven, not regressed	5.1 s locally and on prod, but load average 35 on 18 cores; the worker is CPU-bound	evidence/first-load-*.txt, uptime	Steady 941a379d
+12	fps judged after 25 s settle	18.5 fps at 15 s was tile building; 67-101 fps at 25 s	evidence/fps-headed/results.json	Reported both

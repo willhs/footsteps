@@ -2,6 +2,7 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
 import { dataRoots, cacheElevationTiles } from './visual-lib.mjs';
 const out = path.resolve(process.argv.filter(a => !a.startsWith('--'))[2] ?? 'trees-out');
@@ -19,7 +20,7 @@ const scenes = [
   {id:'canada-14',lat:54,lon:-105,zoom:14,year:1800},
 ].filter(s=>!process.env.SCENE || s.id===process.env.SCENE);
 try {
-  for (const scene of scenes) for (const variant of ['off','trees','plants']) {
+  for (const scene of scenes) for (const variant of ['off','trees']) { // `plants` was removed 2026-11-28
     const context = await browser.newContext({viewport:{width:1440,height:900}});
     const page = await context.newPage();
     await cacheElevationTiles(context, path.join(out,'dem-cache'));
@@ -31,7 +32,7 @@ try {
       if (/shader|GLSL|TreeLayer|ERROR:/.test(m.text())) fs.appendFileSync(path.join(out,'shader.log'),`${m.type()}: ${m.text()}\n`);
       if(m.type()==='error' && /shader|GLSL|TreeLayer|Error:/.test(m.text())) errors.push(m.text());
     });
-    const q = new URLSearchParams({...Object.fromEntries(Object.entries(scene).filter(([k])=>k!=='id')),still:'1',...(variant==='off'?{}:{[variant]:'1'})});
+    const q = new URLSearchParams({...Object.fromEntries(Object.entries(scene).filter(([k])=>k!=='id')),still:'1',...flagQuery('trees', variant==='trees')});
     await page.goto(`${base}/?${q}`);
     await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-loading')==='false',null,{timeout:90000});
     await page.waitForFunction(()=> {

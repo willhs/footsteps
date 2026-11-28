@@ -79,6 +79,17 @@ for y in -10000 -8000 -4000; do
   elif [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid adjusted $y"
   else echo "FAIL grid adjusted $y"; fail=1; fi
 done
+# Past-water Earth frames (`terrain_image.py --pastwater`, on by default since 2026-11-28): every year a scenario repaints, asked with the
+# app's ?v= (TERRAIN_VERSION in lib/constants.ts). On 2026-11-28 the edge kept 404s for these from before publishing (research 0020);
+# a WARN, not a FAIL, because this live smoke gates CI on main and a stale edge entry would block every deploy until it expired.
+TERRAIN_V=$(sed -n 's/^export const TERRAIN_VERSION = \([0-9]*\);/\1/p' "$ROOT/footsteps-web/lib/constants.ts")
+if [[ $QUICK == 0 ]]; then
+  for y in $(cat "$ROOT"/footsteps-web/public/pastwater/*.json | tr -d '\n ' | grep -oE '"years":\[[-0-9,]*\]' | grep -oE -- '-?[0-9]+' | sort -un); do
+    magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/pastwater/earth_${y}.webp?v=${TERRAIN_V:-0}" 2>/dev/null | od -An -tx1 | tr -d ' \n') || magic=""
+    if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   terrain pastwater $y"
+    else echo "WARN terrain pastwater $y missing or a cached 404 (the app falls back to the ordinary Earth image)"; fi
+  done
+fi
 # Hover card lookups (footstep-generator/habitat_lookup.py): lossless WebP, one per
 # 1,000-year step (0..102 ka BP, habitat_meta.json maxKa) and one per HYDE year.
 for k in $(seq 0 $HABITAT_LAST_BP); do

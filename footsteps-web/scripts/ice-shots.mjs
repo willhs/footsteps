@@ -7,6 +7,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
 import { VIEWPORT, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -40,7 +41,7 @@ try {
       page.on('requestfinished', done);
       page.on('requestfailed', done);
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(scene.zoom), mode: 'units', still: '1' });
-      if (on) q.set('ice', '1');
+      for (const [k, v] of Object.entries(flagQuery('ice', on))) q.set(k, v);
       await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });
       await page.waitForFunction(() => /(?:Dots drawn|whole map) [1-9]/.test(document.body.innerText), undefined, { timeout: 120_000 }).catch(() => {});
       if (on) await page.waitForSelector('[data-testid="ice-note"]', { timeout: 60_000 }).catch(() => {});

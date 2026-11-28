@@ -6,6 +6,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
 import { VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -49,7 +50,7 @@ try {
       page.on('requestfailed', done);
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(scene.zoom), utc: String(scene.utc) });
       if (!moving) q.set('still', '1');
-      if (on) q.set('sky', '1');
+      for (const [k, v] of Object.entries(flagQuery('sky', on))) q.set(k, v);
       for (const [k, v] of extra) q.set(k, v);
       await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });
       await page.waitForSelector('main[data-loading="false"]', { timeout: 120_000 }).catch(() => {});

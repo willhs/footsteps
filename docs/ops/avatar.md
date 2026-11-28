@@ -71,11 +71,14 @@ person's colours on the CPU, so the same files serve every person.
 **Garment pieces** (`footstep-generator/avatar/pieces.mjs`), made from each body in its bind pose so they fit and bend
 with the rig; no CC0 clothing exists for this skeleton:
 
-- *Shells* (tops, trousers, hood, the toga/shawl drape): the body's own triangles inside a region, pushed out 1-3.5 cm
-  along their normals. The body file carries `_COVER`, a bit per fitted piece on each vertex well inside its region; the
+- *Shells* (tops, trousers, hood, the toga/shawl drape): the body's own triangles inside a region, cut along the region's
+  smooth edge (so hems, cuffs, necklines and the hood's face opening are clean lines, not the body's triangle steps),
+  pushed out 1-3.5 cm along their normals, then smoothed into cloth (`CLOTH_SMOOTH`: 24 Laplacian rounds, never closer
+  to the skin than 60% of the push), so they bridge the body's hollows instead of showing its muscles; normals come from
+  the smoothed cloth and the painted muscle shading is dropped. The body file carries `_COVER`, a bit per fitted piece on each vertex well inside its region; the
   viewer drops body triangles a worn piece covers entirely, so skin never pokes through cloth.
 - *Lathes* (loincloth, skirts, string skirt, cape, cloak): rings round the body from a top height to a hem, at each height
-  just wider than the body (sampled from its vertices), never narrower than the ring above, flaring as they fall; capes and
+  just wider than the body (sampled from its vertices), never narrower than the ring above, flaring as they fall, radii smoothed down the rows (`DOWN_SMOOTH_PASSES`); capes and
   cloaks are open at the front and come in to the neck. Each vertex copies the nearest body vertex's weights (calves and
   feet count as the thigh), blended 55% with the pelvis below the hips so a skirt does not split between the legs. A
   string skirt's strands are trim and shadow stripes.
@@ -263,6 +266,5 @@ total 1,677 KiB. `pnpm visual` (flag off): all ten scenes pass, `rome-1000bce-pe
 - Shell pieces follow the body's triangles, so their edges are stepped at close range (the trim band hides most of it);
   kneeling and crouching push knees through long skirts and capes bunch on the back.
 - Keyframed work is coarse: hands near, not on, the work (no IK). The sit clip has no seat.
-- Shell hems are stepped (they follow body triangles) and fitted shells keep the body's muscle relief; both show more in
-  the large view. Smoothing hem outlines and shell normals in `pieces.mjs` is the next step for cloth.
+- Lathe pieces still step a little where a cloak's front edge meets the arm.
 - Eyes do not move (no eye bones). No footwear on the figure yet (the footprints have it: `lib/footwear.ts`).

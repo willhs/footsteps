@@ -90,32 +90,159 @@ export function coverBits(body) {
 
 const SHADE_MAX = 1.5;
 
+/** Where a shell's region ends: the mask's half-way line, which the cut edge follows. */
+const EDGE = 0.5;
+/**
+ * Smoothing a shell into cloth: rounds of moving each vertex toward the average of its neighbours (Laplacian), so cloth
+ * bridges the body's hollows (between the abdominal muscles, under the pectorals, the collarbones) instead of tracing them.
+ * Each round may move a vertex at most this share of the way. A vertex is never let closer to the body than CLEAR_SHARE of
+ * its push, so the cloth cannot sink into the skin.
+ */
+const CLOTH_SMOOTH = { rounds: 24, step: 0.5, clearShare: 0.6 };
+/** Vertices this close (metres) are one point: the body repeats vertices along its texture seams. */
+const SAME_POINT_M = 1e-5;
+
+/** Interpolate two body vertices' skin weights at t: joints merged, the four strongest kept. */
+function mixWeights(body, a, b, t) {
+  const w = new Map();
+  for (const [v, share] of [[a, 1 - t], [b, t]])
+    for (let k = 0; k < 4; k++) if (body.W[v][k]) w.set(body.J[v][k], (w.get(body.J[v][k]) ?? 0) + body.W[v][k] * share);
+  const top = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4);
+  const sum = top.reduce((x, [, v]) => x + v, 0);
+  const J = [0, 0, 0, 0];
+  const W = [0, 0, 0, 0];
+  top.forEach(([j, v], k) => {
+    J[k] = j;
+    W[k] = v / sum;
+  });
+  return { J, W };
+}
+
+/**
+ * A fitted piece: the body triangles inside its region, cut along the region's smooth edge (so hems, cuffs and necklines
+ * are clean lines, not the body's triangle steps), pushed out along the normals, then smoothed into cloth.
+ */
 export function shellGeometry(body, spec) {
-  const keep = [];
-  const inside = (i) => spec.mask(body.P[i], 0) > 0.5;
-  for (let t = 0; t < body.idx.length; t += 3) if (inside(body.idx[t]) && inside(body.idx[t + 1]) && inside(body.idx[t + 2])) keep.push(body.idx[t], body.idx[t + 1], body.idx[t + 2]);
-  const remap = new Map();
-  for (const i of keep) if (!remap.has(i)) remap.set(i, remap.size);
-  const n = remap.size;
-  const g = { POSITION: new Float32Array(n * 3), NORMAL: new Float32Array(n * 3), COLOR_0: new Float32Array(n * 3), JOINTS_0: new Uint16Array(n * 4), WEIGHTS_0: new Float32Array(n * 4), indices: new Uint32Array(keep.map((i) => remap.get(i))) };
-  for (const [src, dst] of remap) {
-    const p = body.P[src];
-    const v = body.N[src];
-    const push = spec.push(p[1]);
-    for (let k = 0; k < 3; k++) {
-      g.POSITION[dst * 3 + k] = p[k] + v[k] * push;
-      g.NORMAL[dst * 3 + k] = v[k];
+  const m = body.P.map((p) => spec.mask(p, 0));
+  const verts = []; // { P, N, J, W, push, base, baseN } for each output vertex
+  const fromBody = new Map();
+  const onEdge = new Map();
+  const bodyVert = (i) => {
+    if (!fromBody.has(i)) {
+      fromBody.set(i, verts.length);
+      verts.push({ P: [...body.P[i]], N: [...body.N[i]], J: [...body.J[i]], W: [...body.W[i]] });
     }
-    // Cloth: most of the body's painted muscle shading gone.
-    const shade = 1 + (body.C[src][0] * SHADE_MAX - 1) * 0.3;
-    g.COLOR_0.set([shade / SHADE_MAX, 1, Math.min(1, spec.trim(p))], dst * 3);
-    g.JOINTS_0.set(body.J[src], dst * 4);
-    g.WEIGHTS_0.set(body.W[src], dst * 4);
+    return fromBody.get(i);
+  };
+  // The point on edge a-b where the mask crosses EDGE, shared by both triangles on that edge.
+  const edgeVert = (a, b) => {
+    const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+    if (!onEdge.has(key)) {
+      const t = (EDGE - m[a]) / (m[b] - m[a]);
+      const lerp = (u, v) => u.map((x, k) => x + (v[k] - x) * t);
+      const n = lerp(body.N[a], body.N[b]);
+      const len = Math.hypot(...n) || 1;
+      onEdge.set(key, verts.length);
+      verts.push({ P: lerp(body.P[a], body.P[b]), N: n.map((x) => x / len), ...mixWeights(body, a, b, t) });
+    }
+    return onEdge.get(key);
+  };
+  const tris = [];
+  for (let t = 0; t < body.idx.length; t += 3) {
+    const tri = [body.idx[t], body.idx[t + 1], body.idx[t + 2]];
+    const ins = tri.map((i) => m[i] >= EDGE);
+    const count = ins.filter(Boolean).length;
+    if (count === 0) continue;
+    if (count === 3) {
+      tris.push(tri.map(bodyVert));
+      continue;
+    }
+    // Rotate so the odd vertex out comes first, keeping the winding.
+    const odd = count === 1 ? ins.indexOf(true) : ins.indexOf(false);
+    const [a, b, c] = [tri[odd], tri[(odd + 1) % 3], tri[(odd + 2) % 3]];
+    const ab = edgeVert(a, b);
+    const ac = edgeVert(a, c);
+    if (count === 1) tris.push([bodyVert(a), ab, ac]);
+    else tris.push([ab, bodyVert(b), bodyVert(c)], [ab, bodyVert(c), ac]);
   }
-  return { geo: g, vertices: n, triangles: keep.length / 3 };
+  const n = verts.length;
+  // Push out along the normal; remember the skin point and how far is the least the cloth may come in.
+  for (const v of verts) {
+    v.base = [...v.P];
+    v.baseN = [...v.N];
+    v.push = spec.push(v.P[1]);
+    v.P = v.P.map((x, k) => x + v.N[k] * v.push);
+  }
+  // Points that are one (texture seams) move together; neighbours come from the triangles.
+  const pointOf = new Int32Array(n);
+  const points = new Map();
+  verts.forEach((v, i) => {
+    const key = v.base.map((x) => Math.round(x / SAME_POINT_M)).join(',');
+    if (!points.has(key)) points.set(key, points.size);
+    pointOf[i] = points.get(key);
+  });
+  const np = points.size;
+  const nbrs = Array.from({ length: np }, () => new Set());
+  const boundary = new Uint8Array(np);
+  const edgeUse = new Map();
+  for (const tri of tris)
+    for (let k = 0; k < 3; k++) {
+      const a = pointOf[tri[k]];
+      const b = pointOf[tri[(k + 1) % 3]];
+      nbrs[a].add(b);
+      nbrs[b].add(a);
+      const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+      edgeUse.set(key, (edgeUse.get(key) ?? 0) + 1);
+    }
+  for (const [key, uses] of edgeUse)
+    if (uses === 1) for (const p of key.split('-')) boundary[Number(p)] = 1;
+  const pos = Array.from({ length: np }, () => [0, 0, 0]);
+  const rep = new Int32Array(np);
+  verts.forEach((v, i) => {
+    pos[pointOf[i]] = [...v.P];
+    rep[pointOf[i]] = i;
+  });
+  for (let round = 0; round < CLOTH_SMOOTH.rounds; round++) {
+    const next = pos.map((p, i) => {
+      // The cut edge only smooths along itself, so hems stay where the region says.
+      const ring = [...nbrs[i]].filter((j) => !boundary[i] || boundary[j]);
+      if (!ring.length) return p;
+      const avg = [0, 1, 2].map((k) => ring.reduce((a, j) => a + pos[j][k], 0) / ring.length);
+      const q = p.map((x, k) => x + (avg[k] - x) * CLOTH_SMOOTH.step);
+      const v = verts[rep[i]];
+      const out = q.reduce((a, x, k) => a + (x - v.base[k]) * v.baseN[k], 0);
+      const least = v.push * CLOTH_SMOOTH.clearShare;
+      return out < least ? q.map((x, k) => x + (least - out) * v.baseN[k]) : q;
+    });
+    for (let i = 0; i < np; i++) pos[i] = next[i];
+  }
+  // Normals from the smoothed cloth (area-weighted), shared across seams.
+  const nrm = Array.from({ length: np }, () => [0, 0, 0]);
+  for (const tri of tris) {
+    const [a, b, c] = tri.map((i) => pos[pointOf[i]]);
+    const u = b.map((x, k) => x - a[k]);
+    const w = c.map((x, k) => x - a[k]);
+    const f = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    for (const i of tri) for (let k = 0; k < 3; k++) nrm[pointOf[i]][k] += f[k];
+  }
+  const g = { POSITION: new Float32Array(n * 3), NORMAL: new Float32Array(n * 3), COLOR_0: new Float32Array(n * 3), JOINTS_0: new Uint16Array(n * 4), WEIGHTS_0: new Float32Array(n * 4), indices: new Uint32Array(tris.flat()) };
+  verts.forEach((v, i) => {
+    const pt = pointOf[i];
+    const nn = nrm[pt];
+    const len = Math.hypot(...nn) || 1;
+    g.POSITION.set(pos[pt], i * 3);
+    g.NORMAL.set(nn.map((x) => x / len), i * 3);
+    // Cloth is plain: none of the body's painted muscle shading (the smoothed normals give the light its shape).
+    g.COLOR_0.set([1 / SHADE_MAX, 1, Math.min(1, spec.trim(v.base))], i * 3);
+    g.JOINTS_0.set(v.J, i * 4);
+    g.WEIGHTS_0.set(v.W, i * 4);
+  });
+  return { geo: g, vertices: n, triangles: tris.length };
 }
 
 const SEG = 36;
+/** Passes of a 1-2-1 average down a hanging piece's rows (each row is 3.5 cm). */
+const DOWN_SMOOTH_PASSES = 4;
 
 /** The body's reach in each of SEG directions round (0, zc) at height y: how far out a ring must be to clear it. */
 function reachAt(body, y, zc, { shoulders }) {
@@ -141,7 +268,6 @@ export function latheGeometry(body, spec, { pelvisJoint, jointIndex }) {
   const rows = Math.max(4, Math.round((spec.top - spec.hem) / 0.035));
   const zc = -0.03;
   const verts = [];
-  let prev = null;
   const ringAngles = [];
   for (let s = 0; s <= SEG; s++) {
     const th = (s / SEG) * Math.PI * 2 - Math.PI; // -π..π, 0 = front (+z)
@@ -150,19 +276,35 @@ export function latheGeometry(body, spec, { pelvisJoint, jointIndex }) {
   // Leave the front open for capes and cloaks: angles within `open` of the front are skipped.
   const arc = spec.open ? ringAngles.filter((th) => Math.abs(th) >= spec.open) : ringAngles;
   const backFirst = spec.open ? [...arc.filter((t) => t > 0), ...arc.filter((t) => t < 0)] : arc; // one continuous strip round the back
+  // Each ring's radii first, then smoothed down the piece, so the outline falls in a line rather than stepping row by row
+  // as the body's reach changes (a cloak's front edge, a skirt's side).
+  const rings = [];
   for (let r = 0; r <= rows; r++) {
     const y = spec.top + (spec.hem - spec.top) * (r / rows);
     const reach = reachAt(body, y, zc, spec);
     const drop = spec.top - y;
-    const ring = backFirst.map((th) => {
-      const s = Math.min(SEG - 1, Math.max(0, Math.round(((th + Math.PI) / (Math.PI * 2)) * SEG) % SEG));
-      // Smooth across neighbours so a ring is not jagged.
-      const near = [-2, -1, 0, 1, 2].map((k) => reach[(s + k + SEG) % SEG]);
-      let rad = Math.max(...near) + spec.margin + spec.flare * drop;
-      if (spec.shoulders) rad += 0.03 * Math.abs(Math.sin(th)); // clear the hanging arms
-      return rad;
-    });
-    if (prev) for (let k = 0; k < ring.length; k++) ring[k] = Math.max(ring[k], prev[k] + (spec.shoulders ? 0 : 0.0));
+    rings.push(
+      backFirst.map((th) => {
+        const s = Math.min(SEG - 1, Math.max(0, Math.round(((th + Math.PI) / (Math.PI * 2)) * SEG) % SEG));
+        // Smooth across neighbours so a ring is not jagged.
+        const near = [-2, -1, 0, 1, 2].map((k) => reach[(s + k + SEG) % SEG]);
+        let rad = Math.max(...near) + spec.margin + spec.flare * drop;
+        if (spec.shoulders) rad += 0.03 * Math.abs(Math.sin(th)); // clear the hanging arms
+        return rad;
+      }),
+    );
+  }
+  for (let pass = 0; pass < DOWN_SMOOTH_PASSES; pass++) {
+    const prevRings = rings.map((ring) => [...ring]);
+    // Never pulled in below what clears the body (the unsmoothed radius), only filled out.
+    for (let r = 1; r < rows; r++) rings[r] = rings[r].map((rad, k) => Math.max(rad, 0.25 * prevRings[r - 1][k] + 0.5 * prevRings[r][k] + 0.25 * prevRings[r + 1][k]));
+  }
+  let prev = null;
+  for (let r = 0; r <= rows; r++) {
+    const y = spec.top + (spec.hem - spec.top) * (r / rows);
+    const drop = spec.top - y;
+    const ring = rings[r];
+    if (prev) for (let k = 0; k < ring.length; k++) ring[k] = Math.max(ring[k], prev[k]);
     // Capes come in at the top towards the neck.
     const neckIn = spec.shoulders ? smooth(0, 0.08, drop) : 1;
     ring.forEach((rad, k) => {

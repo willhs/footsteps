@@ -1,0 +1,6 @@
+step	what	why	evidence	result
+1	Source: GHS-POP R2023A 30ss WGS84 for 1975-2025	Only candidate with open scripted download, CC BY 4.0, 5-year epochs	curl 200 on jeodpp FTP; Yoda/DOI pages return Anubis challenge	picked
+2	Fallback: HYDE 3.5 1910-2025 (Will downloads by hand)	Same method as 1900 and earlier; bot check blocks scripts	curl of geo.public.data.uu.nl and doi.org/10.24416/UU01-AEZZIT shows anubis	documented
+3	1950-1970 as log1p blend of HYDE 1900 and GHS 1975	No reachable gridded source before 1975; a blend moves growth toward where it went	GHS epochs start 1975 (FTP listing)	planned, labelled rough
+4	Keep existing UN_TOTALS for 1950/2000/2025	Acceptance: world total unchanged	WPP2024 CSV differs <=0.3%	planned
+5	Modern cities from GHS-UCDB R2024A v1.2	Same source family as the grid, CC BY 4.0, names + 1975-2030 populations; UN WUP file 404s	population.un.org/wup Download/Files 404	planned

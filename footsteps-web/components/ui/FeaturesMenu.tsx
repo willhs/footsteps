@@ -81,7 +81,7 @@ export default function FeaturesMenu({
             <Fragment key={group}>
               <span className="ov-eyebrow mt-1">{group}</span>
               {MENU_FLAGS.filter((f) => f.group === group).map((f) => (
-                <label key={f.name} className="ov-tap flex cursor-pointeritems-start gap-2 text-xs leading-snug pointer-coarse:items-center" title={f.hint}>
+                <label key={f.name} className="ov-tap flex cursor-pointer items-start gap-2 text-xs leading-snug pointer-coarse:items-center" title={f.hint}>
                   <input type="checkbox" className="mt-0.5 shrink-0 pointer-coarse:mt-0" checked={isOn(f)} onChange={() => toggle(f)} />
                   <span>
                     {f.label}

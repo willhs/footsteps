@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] update | Phone check: small fixes, a phone visual scene, and what still breaks
+
+Five scenes in headless Chromium dressed as a phone (not a real one). Fixed: the year panel folds its notes on small screens; a tap
+now shows what hovering shows (place card, dwellings, other humans); touch targets are 44 px; the settlement note scrolls. `pnpm
+visual` gained `phone-rome-1000bce-tap`, and its hover and person scenes now wait for groups before interacting. Open: landscape,
+frame rate (about 12 fps), 6-17 s until groups appear, no Earth on the 3D globe. See `docs/ops/mobile.md`.
+
 ## [2026-11-29] update | Real maps of people for 1950-2025 (GHS-POP) and modern cities
 
 Research 0021 (`docs/research/0021-modern-population-source/research.md`) picked GHS-POP R2023A (JRC, CC BY 4.0,

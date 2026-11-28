@@ -19,7 +19,8 @@ type BasicViewState = {
 };
 
 export default function useGlobeViewState() {
-  // Use the same initial state for static HTML and the first client render.
+  // The page snapshot's view (the URL's lat/lon/zoom, else the globe). Since 9bd8879 this reads the URL on the first render;
+  // safe because FootstepsViz mounts only after app/page.tsx's effect (`started`), so it is never in the static HTML.
   const [viewState, setViewState] = useState<ViewState>(() =>
     parseInitialViewState(),
   );

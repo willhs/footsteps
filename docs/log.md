@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] refactor | The close-up 3D layer is built in one place
+
+`Close3DLayer` was created in `useTerrainLayers` and then cloned twice by id in `FootstepsViz` (light and lift; then dwellings,
+clearings, fields, hover), with the flag combinations spelled out inline. The rules are now `footsteps-web/lib/closeUp.ts` (tested) and
+the finished layer comes from `hooks/useCloseUp.ts`; the year's ground, past water and ice moved to `hooks/useCloseUpGround.ts`, and
+`useTerrainLayers` draws only the flat Earth. No visual change intended: 20 close-up scenes across the flags gave identical deck.gl layer
+dumps before and after.
+
+Kept as it was, and worth a look: with `?settlements=0` and trees on, the dwellings are still drawn (without homes3d, fields or hearths).
+`pnpm visual`'s committed baselines were already stale before this change (all ten scenes differ on the untouched tree), as research 0020
+found; the comparison here is before against after on the same machine.
+
 ## [2026-11-29] update | "Their group" on the person card; groups, belief, trade and conflict counted
 
 The ethnography export goes from 25 to 41 variables: EA032, who did which work by sex (EA044-054, exported and shown nowhere), the share of

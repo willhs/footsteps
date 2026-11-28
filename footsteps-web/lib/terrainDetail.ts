@@ -9,7 +9,7 @@
 // era coast (ETOPO 4′) stay at their own resolution inside the ratio.
 //
 // `recolour` is the rule both the flat map's shader (layers/TerrainDetailLayer.ts, `RECOLOUR_GLSL`) and the
-// close-up 3D ground (lib/close3d.ts via useTerrainLayers) apply: change one, change the other.
+// close-up 3D ground (lib/close3d.ts via useCloseUpGround.ts) apply: change one, change the other.
 
 export const DETAIL_MIN_ZOOM = 3;
 export const DETAIL_MAX_ZOOM = 8;

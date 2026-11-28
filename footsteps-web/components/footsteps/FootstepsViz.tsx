@@ -5,10 +5,11 @@ import { flags } from '@/lib/flags';
 import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import { FIRST_GLOBE, FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
 import { prefetchAfterFirstPeople } from '@/lib/lazyModule';
-import useTerrainLayers, { CLOSE3D_MODULE } from '@/components/footsteps/hooks/useTerrainLayers';
+import useTerrainLayers from '@/components/footsteps/hooks/useTerrainLayers';
+import { useCloseUp, useCloseUpScene } from '@/components/footsteps/hooks/useCloseUp';
 
 import { getViewMode, setViewMode } from '@/lib/viewModeStore';
-import { WebMercatorViewport, type LayersList, type PickingInfo } from '@deck.gl/core';
+import { WebMercatorViewport, type LayersList } from '@deck.gl/core';
 import { bandsInView, emptyViewNote, peopleInView } from '@/lib/emptyView';
 import SupportingText from '@/components/footsteps/overlays/SupportingText';
 import DeckGLView from '@/components/footsteps/views/DeckGLView';
@@ -22,7 +23,8 @@ import useHumanLayers from '@/components/footsteps/hooks/useHumanLayers';
 import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
 import { seaLevelAt } from '@/lib/climate';
-import { CLOSE3D_ZOOM, EXAGGERATION, SKY_FULL_ZOOM, farMultiplier, pitchForZoom } from '@/lib/close3d';
+import { EXAGGERATION, SKY_FULL_ZOOM, farMultiplier, pitchForZoom } from '@/lib/close3d';
+import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
 import { heightAt } from '@/lib/groundHeights';
 import { reanchor } from './views/liftAnchor';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
@@ -52,9 +54,7 @@ import useHoverPoint, { type Unproject } from './hooks/useHoverPoint';
 import useSolarClock from './hooks/useSolarClock';
 import useGroundLift from './hooks/useGroundLift';
 import { epochHour } from '@/lib/routine';
-import NightExtension from './layers/NightExtension';
-import { sunPosition } from '@/lib/sunTime';
-import { sceneLight, skyBackdrop } from '@/lib/sky';
+import { skyBackdrop } from '@/lib/sky';
 import { setSolarClockAt, solarClockParams } from '@/lib/solarClock';
 import { DEFAULT_DIAL_HOUR, dialInstant, hourParam, skyPhase, type DialSun } from '@/lib/timeOfDay';
 import parseInitialViewState from '@/lib/parseInitialViewState';
@@ -67,15 +67,10 @@ import { iceNote } from '@/lib/iceSheets';
 import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
-import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
 
-import useLand from './hooks/useLand';
-import { shelterHoverOf, type ShelterHover } from './layers/shelters';
 
 import ShelterTooltip from './overlays/ShelterTooltip';
-
-const NIGHT = new NightExtension();
 
 // The look follows zoom ('auto'). ?mode=units|grid|dots is a debug override
 // and also reveals the mode button.
@@ -177,43 +172,41 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const [totalPopulation, setTotalPopulation] = useState<number>(0);
   const [yearChangedAt, setYearChangedAt] = useState<number>(() => Date.now());
 
-  // Zoomed in, the map shows the 3D landscape (lib/close3d.ts); ?close3d=0 keeps it flat.
-  const [close3dOn, setClose3dOn] = useState(false);
-  useEffect(() => setClose3dOn(flags().enabled('close3d')), []);
-  // `?sky=1` (lib/sky.ts, off until reviewed on prod): the close-up lit by the sun clock, hazed into a sky, with moving water. It also
-  // tilts the close-up further from zoom 11 so the horizon is in frame.
-  const [skyOn, setSkyOn] = useState(false);
-  useEffect(() => setSkyOn(flags().enabled('sky')), []);
+  // Zoomed in, the close-up: the 3D landscape and what stands on it (hooks/useCloseUp.ts, rules in lib/closeUp.ts). This
+  // component keeps its camera: the lift, the far plane and zooming onto the ground.
+  const closeUp = useCloseUp({ zoom: viewState.zoom, globe: is3DMode, settlements });
+  const { on: close3d, onMap: closeUpOnMap, lit } = closeUp.rules;
+  const skyOn = closeUp.flags.sky;
   // The close-up never tilts by itself as you zoom (removed 2026-11-28: a tilt that changes with zoom made it hard to zoom onto a
   // group). A right-drag still tilts by hand, and the sky shows once the horizon is in frame.
   const autoTilt = false;
-  const close3d = close3dOn && !is3DMode && viewState.zoom >= CLOSE3D_ZOOM - 0.5;
   const closePitch = autoTilt ? pitchForZoom(viewState.zoom, skyOn) : viewState.pitch ?? 0;
   // With the sky the camera looks out to the horizon; draw the ground only as far as the haze leaves it visible (rounded, so
   // the view is not rebuilt every frame of a zoom).
-  const farZ = skyOn && close3d ? Math.round(farMultiplier(closePitch) * 100) / 100 : undefined;
+  const farZ = lit ? Math.round(farMultiplier(closePitch) * 100) / 100 : undefined;
   const farZMultiplier = farZ !== undefined && farZ < 1.01 ? farZ : undefined;
   const tiltForZoom = useMemo(() => (autoTilt ? (zoom: number) => pitchForZoom(zoom, skyOn) : undefined), [autoTilt, skyOn]);
   // The close-up ground's drawn height (lib/groundHeights.ts, exaggerated as drawn; the sea's surface at 0), for zooming onto what is under the cursor.
   const groundZ = useMemo(() => (tiltForZoom ? (lon: number, lat: number) => { const h = heightAt(lon, lat); return h === null ? null : Math.max(0, h) * EXAGGERATION; } : undefined), [tiltForZoom]);
   // With the sky tilt the camera is low; lift it by the ground under it so it never stands inside a mountain (deck.gl measures it from sea level).
-  const groundLift = useGroundLift(skyOn && close3d, viewState.longitude, viewState.latitude, viewState.zoom, closePitch, typeof window === 'undefined' ? 800 : window.innerHeight);
+  const groundLift = useGroundLift(lit, viewState.longitude, viewState.latitude, viewState.zoom, closePitch, typeof window === 'undefined' ? 800 : window.innerHeight);
   // A view the map moved keeps the lift it was moved with (views/liftAnchor.ts: re-described on the ground when not animating), so the
   // camera does not jump; a view set any other way (the URL, the tour) starts from `full`. Either way never below the camera's clearance.
   const liftAnchor = useRef<{ longitude: number; latitude: number; zoom: number; lift: number } | null>(null);
   const anchor = liftAnchor.current;
   const anchored = anchor && anchor.longitude === viewState.longitude && anchor.latitude === viewState.latitude && anchor.zoom === viewState.zoom ? anchor.lift : null;
-  const lift = skyOn && close3d ? Math.max(groundLift.min, anchored ?? groundLift.full) : 0;
+  const lift = lit ? Math.max(groundLift.min, anchored ?? groundLift.full) : 0;
   const liftRef = useRef(0);
   liftRef.current = lift;
   const viewStateRef = useRef(viewState);
   viewStateRef.current = viewState;
-  const deckViewState = close3dOn && !is3DMode
-    ? { ...viewState, pitch: closePitch, ...(skyOn && close3d ? { position: [0, 0, lift] as [number, number, number] } : {}) }
+  const deckViewState = closeUpOnMap
+    ? { ...viewState, pitch: closePitch, ...(lit ? { position: [0, 0, lift] as [number, number, number] } : {}) }
     : viewState;
   /** How long after the map stops moving its lift is re-described on the ground (longer than a scroll's pause between wheel steps). */
   const REANCHOR_AFTER_MS = 900;
-  const liftOnAt = useCallback((zoom: number) => skyOn && close3dOn && !is3DMode && zoom >= CLOSE3D_ZOOM - 0.5, [skyOn, close3dOn, is3DMode]);
+  // `lit` at another zoom than the one on screen.
+  const liftOnAt = useCallback((zoom: number) => skyOn && closeUpOnMap && zoom >= CLOSE_UP_FROM_ZOOM, [skyOn, closeUpOnMap]);
 
   // A moment after the map stops moving, describe the view again with its target on the ground the centre looks at: the camera stays
   // put (views/liftAnchor.ts). Not while it moves: deck drags in a plane at the lift's height, a new centre or zoom cancels its animations,
@@ -264,28 +257,11 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     (hour: number) => setDialSun((sun) => ({ hour, lon: lightLon, lat: sun?.lat ?? lightLat })),
     [lightLon, lightLat],
   );
-  // The light, the night shading and the firelight all follow the sun clock, which the dial sets.
-  const light = useMemo(
-    () => (skyOn && close3d ? sceneLight(lightLon, lightLat, now.getTime()) : null),
-    [skyOn, close3d, lightLon, lightLat, now],
-  );
 
   // The Earth of each era is the only background (the flat "Plain" fill was removed on 2026-11-28).
-  const backgroundLayers = useTerrainLayers(time, close3d);
-  // The close-up's code is not in the first load; fetch it once the first people are drawn, so zooming in does not wait.
-  useEffect(() => (close3dOn ? prefetchAfterFirstPeople(CLOSE3D_MODULE) : undefined), [close3dOn]);
+  const terrain = useTerrainLayers(time, close3d);
   // `?avatar=3d`: fetch the 3D person's code once the people are up, so a click shows the figure without waiting for it.
   useEffect(() => (flags().enabled('avatar') ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), []);
-  const shadedBackground = useMemo(() => {
-    const nightSun = sunPosition(now);
-    const props = { extensions: [NIGHT], nightSun };
-    return backgroundLayers.map((layer) => {
-      if (light && layer.id === 'close3d') return layer.clone({ ...props, light, groundTop: lift } as typeof props);
-      // Keep a layer's own extensions (the flat backdrop's SkyTint under the close-up) beside the night shading, and give it the light.
-      const own = (layer.props.extensions ?? []).filter((e) => e !== NIGHT);
-      return layer.clone({ ...props, extensions: [NIGHT, ...own], ...(light && own.length ? { skyLight: light } : {}) } as typeof props);
-    });
-  }, [backgroundLayers, now, light, lift]);
 
   const { layers: humanLayers, stableLODLevel } = useHumanLayers({
     enabled: renderMode === 'dots',
@@ -336,25 +312,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     routineEpoch,
   });
 
-  // Close-up dwellings (`?shelters=1`, off by default until reviewed): type modelled from analogs, place imagined (lib/dwellings.ts).
-  const [sheltersOn, setSheltersOn] = useState(false);
-  const [treesOn, setTreesOn] = useState(false);
-  useEffect(() => setTreesOn(flags().enabled('trees')), []);
-  useEffect(() => setSheltersOn(flags().enabled('shelters')), []);
-  const [dwellings, setDwellings] = useState<DwellingTable | null>(null);
-  useEffect(() => {
-    if (sheltersOn || treesOn) loadDwellings().then(setDwellings).catch((error) => console.warn('[shelters] failed to load', error));
-  }, [sheltersOn, treesOn]);
-  const [shelterHover, setShelterHover] = useState<ShelterHover | null>(null);
-  // Close-up fields, gardens and paths (`?fields=1`, off by default until reviewed): imagined layout, farmed share from HYDE (layers/fields.ts).
-  const [fieldsOn, setFieldsOn] = useState(false);
-  useEffect(() => setFieldsOn(flags().enabled('fields')), []);
-  // The dwelling under the cursor is gone when the set changes (a pan, zoom out or scrub): drop its card rather than leave it stale.
-
-  // Hearth smoke and, at night, firelight (`?smoke=1`, off by default until reviewed): imagined (lib/hearths.ts).
-  const [smokeOn, setSmokeOn] = useState(false);
-  useEffect(() => setSmokeOn(flags().enabled('smoke')), []);
-
   const [selectedPlace, setSelectedPlace] = useState<[number, number] | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<{ kind: number; people: number } | null>(null);
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
@@ -378,19 +335,28 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     season,
     households: settlements,
     routineEpoch,
-    dwellings: ((sheltersOn && settlements) || treesOn) && close3d ? dwellings : null,
-    homes3d: sheltersOn && settlements && close3d && !!dwellings,
-    onGround: close3d,
-    fields: fieldsOn && settlements && close3d,
-    smoke: smokeOn && settlements,
+    ...closeUp.people,
     setFeatureCount,
     setTotalPopulation,
     setMetricsLoading,
   });
 
-  const land = useLand({ enabled: fieldsOn && settlements && close3d, inView, season, grid });
+  const { layers: sceneBackground, light, shelterHover } = useCloseUpScene({
+    closeUp,
+    time,
+    backdrop: terrain.layers,
+    era: terrain.era,
+    now,
+    longitude: lightLon,
+    latitude: lightLat,
+    lift,
+    shelters,
+    inView,
+    grid,
+    season,
+  });
 
-  const smokeLayers = useSmokeLayer({ enabled: smokeOn && !is3DMode && blend.people > 0, hearths, zoom: viewState.zoom, seaLevel: seaLevelAt(clampTime(time)), onGround: close3d });
+  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, zoom: viewState.zoom, seaLevel: seaLevelAt(clampTime(time)), onGround: close3d });
 
   // The regional group (the level above a camp, ?settlements=1 only): a hover-card line for the group under the cursor. Close in,
   // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a
@@ -403,7 +369,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const onMap = (x: number) => x > columnRight + 8;
   // One thing at a time in the column: a hovered site, band or evidence mark beats the place card under it.
   const otherHover = otherHumans.hover && onMap(otherHumans.hover.x) ? otherHumans.hover : null;
-  const shelterInfo = sheltersOn && !otherHover && shelterHover && shelters.length && onMap(shelterHover.x) ? shelterHover : null;
+  const shelterInfo = closeUp.flags.shelters && !otherHover && shelterHover && shelters.length && onMap(shelterHover.x) ? shelterHover : null;
   const cardPoint = hoverCard && !otherHover && !shelterInfo && hoverPoint && onMap(hoverPoint.x) ? hoverPoint : null;
   const columnBusy = Boolean(cardPoint || otherHover || shelterInfo || tooltipData);
   // The explainer follows the cursor while it is on the map, and keeps the last spot when the cursor leaves for the panel.
@@ -516,25 +482,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     }, 400);
     return () => window.clearTimeout(timer);
   }, [emptyCheck, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, otherHumans.bands, modelled]);
-  // The dwellings stand on the close-up ground, so they ride in its layer (it samples the relief under each).
-  useEffect(() => setShelterHover(null), [shelters]);
-  // The fields and paths are draped on the same ground (`?fields=1`).
-  const sceneBackground = useMemo(
-    () =>
-      ((sheltersOn || treesOn) && shelters.length) || land
-        ? shadedBackground.map((layer) =>
-            layer.id === 'close3d'
-              ? layer.clone({
-                  shelters: sheltersOn ? shelters : [],
-                  clearings: treesOn ? shelters.map((s) => ({ position: s.position, radius: Math.max(18, s.size[0] * 2) })) : [],
-                  onHover: (info: PickingInfo) => setShelterHover(shelterHoverOf(info)),
-                  ...(land ? { land } : {}),
-                })
-              : layer,
-          )
-        : shadedBackground,
-    [shadedBackground, sheltersOn, treesOn, shelters, land],
-  );
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
@@ -683,12 +630,12 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         )}
         {/* The settlement model's one-line note, above the hover card. */}
         {settlements && renderMode !== 'dots' && renderMode !== 'grid' && (
-          <SettlementNote season={season} shelters={sheltersOn} smoke={smokeOn} />
+          <SettlementNote season={season} shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
         )}
         {/* Hover card, docked here rather than following the cursor; the details panel takes its place while open. */}
         {tooltipData && <PopulationTooltip data={tooltipData} onClose={() => setTooltipData(null)} />}
         {otherHover && <OtherHumansTooltip hover={otherHover} />}
-        {shelterInfo && <ShelterTooltip hover={shelterInfo} table={dwellings} />}
+        {shelterInfo && <ShelterTooltip hover={shelterInfo} table={closeUp.dwellings} />}
         {featured && (
           <FeaturedPerson
             person={featured}
@@ -721,7 +668,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
               {!showGlowLegend && blend.pickable && (
                 <li className="text-[var(--ov-text-3)]">Click a mark to name it</li>
               )}
-              {sheltersOn && shelters.length > 0 && (
+              {closeUp.flags.shelters && shelters.length > 0 && (
                 <li className="text-[var(--ov-text-3)]">Dwellings: type modelled from analogs, place imagined. Hover one.</li>
               )}
             </ul>

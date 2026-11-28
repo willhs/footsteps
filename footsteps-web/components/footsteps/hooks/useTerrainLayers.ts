@@ -2,9 +2,7 @@
 
 import { flags } from '@/lib/flags';
 
-import { biomeCorrectionKey, withBiomeCorrections } from '@/lib/biomeNotes';
-
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { lazy, useLazy } from '@/lib/lazyModule';
 import { COORDINATE_SYSTEM, type Layer } from '@deck.gl/core';
 import { BitmapLayer, PathLayer } from '@deck.gl/layers';
@@ -12,27 +10,17 @@ import { TERRAIN_VERSION, TERRAIN_YEARS } from '@/lib/constants';
 import { clampTime, terrainBracket } from '@/lib/time';
 import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
-import { makeGround } from '@/lib/eraGround';
-import { habitatStep, habitatUrl } from '@/lib/habitat';
-import { loadLookup } from '@/lib/habitatImages';
 
-import { lakePlaneFor, loadPastWater, pastWaterEpochs, pastWaterTerrainYear, type PastWaterLayers } from '@/lib/pastWater';
-import { iceBounds, iceEpochAt, iceOverlayPixels, iceShareAt, loadIceAt, type IceMask } from '@/lib/iceSheets';
+import { pastWaterTerrainYear } from '@/lib/pastWater';
+import { iceBounds, iceEpochAt, iceOverlayPixels, loadIceAt, type IceMask } from '@/lib/iceSheets';
 import {
   DETAIL_REF_URL,
   loadDetailManifest,
   blobPixels,
-  photoWeight,
-  recolour,
-  sampleDetail,
-  WEIGHT_TAP_PX,
   type DetailManifest,
-  type DetailPixels,
 } from '@/lib/terrainDetail';
 
-// The close-up 3D ground (mesh layers, glTF loaders) and the colour pyramid's layer load on first use (lib/lazyModule.ts,
-// docs/ops/first-load.md). FootstepsViz prefetches the close-up after the first people are on screen.
-export const CLOSE3D_MODULE = lazy(() => import('../layers/Close3DLayer'));
+// The colour pyramid's layer loads on first use (lib/lazyModule.ts, docs/ops/first-load.md).
 const DETAIL_MODULE = lazy(() => import('../layers/TerrainDetailLayer'));
 
 // One natural-colour Earth per terrain year (footstep-generator/terrain_image.py).
@@ -100,21 +88,6 @@ function loadTerrain(year: number): Promise<ImageBitmap> {
 
 type Pair = { y0: number; y1: number };
 
-// Era images as pixels, for the close-up 3D ground's colours (decoded only when it is on).
-const pixels = new Map<number, Uint8ClampedArray>();
-function eraPixels(year: number): Uint8ClampedArray | null {
-  const hit = pixels.get(year);
-  if (hit) return hit;
-  const bmp = bitmaps.get(year);
-  if (!bmp) return null;
-  const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(bmp, 0, 0);
-  const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
-  pixels.set(year, data);
-  return data;
-}
-
 /** The pyramid's manifest and reference photo, loaded once (null until both are in, or when tiles are off). */
 type DetailSource = { manifest: DetailManifest; ref: ImageBitmap; refPixels: { rgba: Uint8ClampedArray; width: number; height: number } };
 let detailPromise: Promise<DetailSource> | null = null;
@@ -176,32 +149,22 @@ function loadCoastline(): Promise<[number, number][][]> {
   return coastPromise;
 }
 
-/** Background layers for terrain mode at continuous `time`. `close3d`: draw the tilted 3D
- * landscape (lib/close3d.ts) in place of the flat relief and coastline. */
-export default function useTerrainLayers(time: number, close3d = false): Layer[] {
+/** The era on screen, for the close-up 3D ground (useCloseUpGround.ts). */
+export type TerrainEra = {
+  /** The terrain years of the two images. */
+  shown: Pair;
+  lower: ImageBitmap;
+  upper: ImageBitmap;
+  /** The colour pyramid's reference photo (`?terrain_tiles=`), or null. */
+  refPixels: DetailSource['refPixels'] | null;
+  /** The ice of the epoch the year shows (`?ice=`), or null. */
+  ice: { bp: number; masks: IceMask[] } | null;
+};
+
+/** The flat Earth at continuous `time`, and the era it shows (null, with no layers, until its images are decoded).
+ * `close3d`: the 3D ground is on screen (useCloseUp.ts), so this is only the backdrop under it: no relief, ice or coastline. */
+export default function useTerrainLayers(time: number, close3d = false): { layers: Layer[]; era: TerrainEra | null } {
   const { y0, y1 } = terrainBracket(time);
-  const ka = habitatStep(Math.round(clampTime(time)));
-  const [habitat, setHabitat] = useState<{ ka: number; rgba: Uint8ClampedArray } | null>(null);
-  useEffect(() => {
-    if (!close3d) return;
-    let live = true;
-    loadLookup(habitatUrl(ka))
-      .then((rgba) => live && setHabitat({ ka, rgba }))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, [close3d, ka]);
-  // The past-water patches (~105 KB) are fetched only with the flag and the close-up on; the water exists only in its epochs.
-  const [lakeLayers, setLakeLayers] = useState<PastWaterLayers | null>(null);
-  useEffect(() => {
-    if (!close3d || !pastWaterOn()) return;
-    let live = true;
-    loadPastWater().then((layers) => live && setLakeLayers(layers)).catch((error) => console.warn('[terrain] no past water', error));
-    return () => {
-      live = false;
-    };
-  }, [close3d]);
   // The ice of the epoch the year shows: masks and overlay pictures, loaded when the epoch changes.
   const iceBp = iceEpochAt(clampTime(time))?.bp ?? null;
   const [ice, setIce] = useState<{ bp: number; masks: IceMask[]; bitmaps: ImageBitmap[] } | null>(null);
@@ -217,11 +180,6 @@ export default function useTerrainLayers(time: number, close3d = false): Layer[]
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the ice depends on the epoch, not on every tick of `time`
   }, [iceBp]);
   const iceShown = ice && ice.bp === iceBp ? ice : null;
-  const iceCover = useMemo(() => (iceShown ? { key: `ice${iceShown.bp}`, shareAt: (lon: number, lat: number) => iceShareAt(iceShown.masks, lon, lat) } : null), [iceShown]);
-  const epochs = pastWaterEpochs(clampTime(time)).join(',');
-  const lakeSea = Math.round(seaLevelAt(clampTime(time)) * 10) / 10;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the water depends on the active epochs (and the sea, for marine ones), not on every tick of `time`
-  const lake = useMemo(() => lakePlaneFor(lakeLayers, clampTime(time), lakeSea), [lakeLayers, epochs, lakeSea]);
   // The pair on screen: the wanted one once both images are decoded, until then
   // the last complete pair (never a blank frame while scrubbing).
   const [shown, setShown] = useState<Pair | null>(null);
@@ -261,42 +219,15 @@ export default function useTerrainLayers(time: number, close3d = false): Layer[]
     if (flags().enabled('coast')) loadCoastline().then(setCoast);
   }, []);
 
-  // Blend weight quantised so the 3D ground is rebuilt at most ~20 times across a terrain step.
-  const fq = shown ? Math.round(Math.min(1, Math.max(0, (clampTime(time) - shown.y0) / Math.max(1, shown.y1 - shown.y0))) * 20) / 20 : 0;
-  // Sea level to 0.5 m: it only gates the shelf rule in `recolour`, so the ground is not rebuilt every frame of a scrub.
-  const seaQ = Math.round(seaLevelAt(clampTime(time)) * 2) / 2;
-  // The biome corrections change at a few fixed dates: rebuild the ground when the set that holds changes, not per frame. Any year with
-  // the same key gives the same corrections, so the memo may keep the year it was built at.
-  const biomeKey = biomeCorrectionKey(clampTime(time));
-  const biomeYear = clampTime(time);
-  const ground = useMemo(() => {
-    if (!close3d || !shown || !habitat) return null;
-    const lo = eraPixels(shown.y0);
-    const hi = eraPixels(shown.y1);
-    const bmp = bitmaps.get(shown.y0);
-    if (!lo || !hi || !bmp) return null;
-    return {
-      key: `${shown.y0}-${shown.y1}-${fq}-${habitat.ka}-${biomeKey}-${detail ? `d${seaQ}` : ''}`,
-      // Known biases of the biome model (the Green Sahara, the Sahel, the prairie, the mammoth steppe) corrected for the trees and ground cover.
-      ground: withBiomeCorrections(makeGround(lo, hi, bmp.width, bmp.height, fq, habitat.rgba, detail?.refPixels ?? null, seaQ), biomeYear),
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- biomeYear matters only through biomeKey
-  }, [close3d, shown, habitat, fq, detail, seaQ, biomeKey]);
-
-  const close3dModule = useLazy(CLOSE3D_MODULE, close3d);
   const detailModule = useLazy(DETAIL_MODULE, !!detail && !close3d);
-  if (!shown) return [];
-  const lower = bitmaps.get(shown.y0);
-  const upper = bitmaps.get(shown.y1);
-  if (!lower || !upper) return [];
+  const lower = shown && bitmaps.get(shown.y0);
+  const upper = shown && bitmaps.get(shown.y1);
+  if (!shown || !lower || !upper) return { layers: [], era: null };
+  const era: TerrainEra = { shown, lower, upper, refPixels: detail?.refPixels ?? null, ice: iceShown };
   const span = shown.y1 - shown.y0;
   const f = span > 0 ? Math.min(1, Math.max(0, (clampTime(time) - shown.y0) / span)) : 0;
 
-  // Under the close-up with `?sky=1` the flat backdrop shows beyond the 3D tiles: it hazes into the sky like the ground (the page passes
-  // `skyLight`; without it the extension does nothing).
-  const backdropSky = close3d && close3dModule ? { extensions: [close3dModule.SKY_TINT] } : {};
   const common = {
-    ...backdropSky,
     bounds: [-180, -90, 180, 90] as [number, number, number, number],
     _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
     pickable: false,
@@ -324,8 +255,9 @@ export default function useTerrainLayers(time: number, close3d = false): Layer[]
       }),
     );
   }
-  // Not under the close-up 3D: its ground takes the pyramid's colour itself, and flat tiles under it would only be fetched and hidden.
-  if (detail && !close3d && detailModule) {
+  // Under the close-up nothing else flat: its ground takes the pyramid's colour and the ice itself, and flat tiles would only be hidden.
+  if (close3d) return { layers, era };
+  if (detail && detailModule) {
     const TerrainDetailLayer = detailModule.default;
     layers.push(
       new TerrainDetailLayer({
@@ -340,16 +272,8 @@ export default function useTerrainLayers(time: number, close3d = false): Layer[]
       }),
     );
   }
-  if (close3d) {
-    // Mounted before the ground is ready, so the elevation tiles stream while the era pixels and habitat lookup decode.
-    // Until its code is in (a deep link straight to the close-up), the flat era images stand in, as while the ground decodes.
-    if (!close3dModule) return layers;
-    const Close3DLayer = close3dModule.default;
-    layers.push(new Close3DLayer({ id: 'close3d', ground: ground?.ground ?? null, groundKey: ground?.key ?? '', colourTiles: typeof window !== 'undefined' && flags().enabled('terrain_tiles'), seaLevel: seaLevelAt(clampTime(time)), lake, ice: iceCover, trees: typeof window !== 'undefined' && flags().enabled('trees'), rivers: typeof window === 'undefined' || flags().enabled('rivers'), detail: typeof window !== 'undefined' && flags().enabled('ground'), weather: typeof window !== 'undefined' && flags().enabled('weather') }));
-    return layers;
-  }
   layers.push(new TerrainReliefLayer({ id: 'terrain-relief', lower, upper, progress: f, seaLevel: seaLevelAt(clampTime(time)) }));
-  // Over the relief, under people: white ice with a blue-grey edge, one picture per patch (not under the close-up: its ground is the ice).
+  // Over the relief, under people: white ice with a blue-grey edge, one picture per patch.
   iceShown?.masks.forEach((m, i) => {
     layers.push(new BitmapLayer({
       id: `ice-${m.id}`,
@@ -377,5 +301,5 @@ export default function useTerrainLayers(time: number, close3d = false): Layer[]
       }),
     );
   }
-  return layers;
+  return { layers, era };
 }

@@ -23,8 +23,8 @@ import { groundAt, rememberGround } from '@/lib/groundHeights';
 import { loadDetailManifest, loadDetailPixels, type DetailPixels } from '@/lib/terrainDetail';
 import { coarsenFar, type TileIndex } from '@/lib/demLod';
 import { cellHeightsFor, smoothSnowLine, type CellHeight } from '@/lib/snowLine';
+import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
 import {
-  CLOSE3D_ZOOM,
   DEM_MAX_REQUESTS,
   DEM_TILE_URLS,
   EXAGGERATION,
@@ -89,7 +89,7 @@ type Built = { key: string; mesh: TerrainMesh; meshProp: object };
 
 const GROUND_DETAIL = new GroundDetail();
 const SKY_LIGHT = new SkyLight();
-/** Also given to the flat era backdrop under the close-up (hooks/useTerrainLayers.ts), so the plain beyond the 3D tiles hazes too. */
+/** Also given to the flat era backdrop under the close-up (hooks/useCloseUp.ts), so the plain beyond the 3D tiles hazes too. */
 export const SKY_TINT = new SkyTint();
 const FIELD_DETAIL = new FieldDetail();
 const SHELTER_MESHES = shelterMeshes();
@@ -428,7 +428,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
 
   renderLayers() {
     const { zoom, latitude } = this.context.viewport as unknown as { zoom: number; latitude: number };
-    if (zoom < CLOSE3D_ZOOM - 0.5) return null;
+    if (zoom < CLOSE_UP_FROM_ZOOM) return null;
     const { ground: bare, groundKey, seaLevel, lake = null, ice = null, trees = false, clearings = NO_CLEARINGS, detail = false, weather = false, shelters = [], colourTiles = false, light = null, groundTop = 0, land = null } = this.props;
     const lit = light !== null;
     const ground = bare && ice ? withIce(bare, ice) : bare;

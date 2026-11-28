@@ -38,6 +38,9 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   late atlas responses cannot replace it. Day requests are scoped to the person.
   The portrait's palette (skin, hair, clothing, hair style) lives in `lib/avatar.ts` `portraitLooks`, shared with the 3D figure:
   its random draw order is the SVG's, so do not reorder draws (the `rome-1000bce-person` visual scene catches it).
+- The close-up scene is built in one place: rules in `lib/closeUp.ts`, the finished `Close3DLayer` in
+  `components/footsteps/hooks/useCloseUp.ts` (ground data in `useCloseUpGround.ts`). Add new close-up props and flag combinations there;
+  do not clone the layer by id or combine its flags in `FootstepsViz`.
 - `?avatar=3d` (off until reviewed; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`, `avatarScene.ts`,
   three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
   colours). Assets in `public/avatar/` come from `../footstep-generator/avatar/build.mjs` (pinned sha256, vertex colours, no textures).

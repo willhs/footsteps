@@ -11,6 +11,14 @@ From zoom 8 on the flat map the ground is drawn as a 3D landscape (`footsteps-we
 right-drag still tilts it by hand): the tilt that grew with zoom made zooming onto a group hard (Will). `?tilt=1` brings that tilt back
 (`pitchForZoom`, 55° from zoom 8), and `?sky=1` tilts as before, since its sky needs the horizon in frame.
 
+**Where it is put together** (since 2026-11-29). `footsteps-web/lib/closeUp.ts` holds the rules: which flags and which view switch on
+the ground, the sky's light, homes, fields and hearths, and what stands on the ground (dwellings, tree clearings).
+`components/footsteps/hooks/useCloseUp.ts` builds the one `Close3DLayer` with all of it: `useCloseUp` (before the people are built, and
+saying what `useGridLayer` must build) and `useCloseUpScene` (the finished background, shaded by night). The year's ground, past water
+and ice come from `hooks/useCloseUpGround.ts`; the flat Earth under it from `hooks/useTerrainLayers.ts`. A new thing on the ground goes
+in these, not as a clone of the layer elsewhere. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
+layer (`hooks/useSmokeLayer.ts`).
+
 Zooming on the tilted map (`?tilt=1` or `?sky=1`; `components/footsteps/views/tiltController.ts`): the zoom sets the tilt itself, holds the point where the cursor
 meets the 3D ground (the loaded relief, `lib/groundHeights.ts` `heightAt`; sea level put the spot well beyond the group pointed at), and
 zooming in glides that point halfway to the middle of the screen per zoom level, so a group aimed at near the horizon comes in front of

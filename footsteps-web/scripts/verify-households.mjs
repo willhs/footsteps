@@ -2,6 +2,7 @@
 // node scripts/verify-households.mjs http://localhost:4444 /absolute/evidence/path
 // Headless by default (measured 2026-11-21: headless Chrome gets 60 rAF/s and the Metal GPU); HEADED=1 shows the window.
 import { chromium } from '@playwright/test';
+import { flagQuery } from './flag-query.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -47,11 +48,11 @@ const scenes = [
 ].filter((scene) => !process.env.ONLY || scene.name.includes(process.env.ONLY));
 try {
   for (const scene of scenes) {
-    for (const flag of ['&settlements=1', '']) {
-      if (flag === '' && (scene.hover || !scene.name.includes('close'))) continue;
-      const label = `${scene.name}${flag ? '' : '-default'}`;
+    for (const on of [true, false]) {
+      if (!on && (scene.hover || !scene.name.includes('close'))) continue;
+      const label = `${scene.name}${on ? '' : '-off'}`;
       const start = errors.length;
-      await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}${scene.q}${flag}`);
+      await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}${scene.q}&${new URLSearchParams(flagQuery('settlements', on))}`);
       await page.getByTestId('year-label').click();
       await page.getByTestId('year-input').fill(scene.year);
       await page.getByTestId('year-input').press('Enter');

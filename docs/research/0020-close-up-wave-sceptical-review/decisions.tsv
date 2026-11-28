@@ -11,3 +11,7 @@
 10	No Cloudflare purge or version bump for the cached 404s	They expire within ~24 h (max-age 86400 from before 3f8d757); purge is outward-facing and needs credentials	curl -I age header	Steady 443888c1 to confirm
 11	First load scored unproven, not regressed	5.1 s locally and on prod, but load average 35 on 18 cores; the worker is CPU-bound	evidence/first-load-*.txt, uptime	Steady 941a379d
 12	fps judged after 25 s settle	18.5 fps at 15 s was tile building; 67-101 fps at 25 s	evidence/fps-headed/results.json	Reported both
+13	Review: correct the sky score	A hand tilt stops at 57.4 deg (deck maxPitch 60); the horizon needs ~72+	job evidence/tilt/sheet.png, tilt.txt; FootstepsViz.tsx:188	Horizon and haze unreachable; Steady b1274c9d
+14	Review: fix four verify-*.mjs too	Same on-vs-on fault as the shot scripts; the note claimed all were fixed	scripts/verify-{shelters,food,households,language-expansions}.mjs	Use flagQuery
+15	Review: pnpm visual failures are not from this branch	Same command at merge-base 256f3bc	job evidence/merge-base/visual.log	10/10 fail, identical pixel counts
+16	Review: run the two checks implement left out	Both were doable: a right-drag probe and terrain-bench on prod	job evidence/tilt, evidence/terrain-bench	Scores updated

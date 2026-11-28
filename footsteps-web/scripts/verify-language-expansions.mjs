@@ -4,6 +4,7 @@
 //   pnpm --dir footsteps-web exec next dev -p 4455
 //   node footsteps-web/scripts/verify-language-expansions.mjs http://localhost:4455 /absolute/evidence [https://footsteps.willhs.me]
 import { chromium } from '@playwright/test';
+import { flagQuery } from './flag-query.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -40,7 +41,7 @@ try {
     for (const scene of SCENES) {
       tableFetches.length = 0;
       const name = `${scene.name}-${flag ? 'langs-deep' : 'no-flag'}`;
-      await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=units&close3d=0${flag ? '&langs=deep' : ''}`);
+      await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=units&close3d=0&${new URLSearchParams(flag ? { langs: 'deep' } : flagQuery('langs', false))}`);
       await page.getByTestId('year-label').click();
       await page.getByTestId('year-input').fill(scene.year);
       await page.getByTestId('year-input').press('Enter');

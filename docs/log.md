@@ -4,6 +4,50 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] research | Sceptical review of the close-up wave: one bug, one broken fallback, scripts that compared on with on
+
+Research 0020 drove each close-up feature of 20-24 Nov on prod (256f3bc), default vs `?name=0` (they are on by default since 28 Nov;
+the tour is removed), with screenshots, console errors and pixel diffs (`footsteps-web/scripts/closeup-review.mjs`), plus headed fps.
+No shader or page error in 52 loads. Scores: works as claimed: smoke, avatar, terrain tiles; works with caveats: trees (speckle at
+z14), sky (lighting and water work; horizon and haze unreachable since the auto-tilt went; `sky=0` draws the Bay of Naples as land), ground and weather (subtle), shelters (drawn but
+~5 dark px at village zoom, readable at z18), ice and past water (global status notes; 13 of 16 past-water Earth frames are cached 404s
+at the edge); broken: fields at the Nile (Memphis 3000 BCE) vanish whenever trees are on; unproven: first load (5.1 s to first people
+vs 0.74 s claimed, but measured at load 35) and close-up time to detail. Headed fps with every close-up look on: Rome z14 ~91 vs ~103
+off, Memphis z13 67-101 vs 116-140 once settled (18 fps in the first ~15 s).
+
+Fixed here: every `*-shots.mjs` / `measure-*` script and four `verify-*.mjs` shot "off" by leaving the flag out, which now means on; `scripts/flag-query.mjs`
+reads the registry and `lib/flagQuery.test.ts` checks every boolean flag through `parseFlags`. `scripts/smoke.sh` now WARNs on each
+past-water Earth frame at the app's `?v=`. `pnpm visual` fails all ten scenes; not re-baselined (two scenes are harness bugs). Nine
+follow-ups filed in Steady.
+
+| Feature | Score | Follow-up |
+|---|---|---|
+| smoke, 3D person, terrain tiles | works as claimed | |
+| trees | works with caveats (speckle at z14) | |
+| ground, weather | works with caveats (subtle; motion not checked) | |
+| routine | works (shallow check) | |
+| sky | lighting and water work; horizon and haze unreachable; `sky=0` broken at Naples | b1274c9d, c5a0233e |
+| shelters | works with caveats (unreadable at village zoom) | 560ea650 |
+| ice, past water | works with caveats (global notes; cached 404s) | 314d3f97, 443888c1 |
+| fields | broken at Memphis with trees on | d303a6d0 |
+| first load | unproven (loaded machine) | 941a379d |
+| close-up time to detail | cold 2.25-3.35 s vs 2.43 claimed, warm slower; loaded machine | 941a379d |
+| tour | removed 28 Nov | |
+| `pnpm visual` | fails 10/10, same at 256f3bc | 99bb9c38 |
+
+## [2026-11-28] update | Docs synced with the 2026-11-28 direction
+
+Will picked, row by row, between the docs and the direction set on 2026-11-28. `vision.md` keeps "an instantiation of the data, as
+accurate as possible" as the base and adds best-guess, plausible and simple after 1900; it gains "How it looks" (realism up close,
+short text with icons and ⓘ, culture and language cautious short term and planned long term), uncertainty as the opt-in `?explain=1`
+panel, and "Open questions" (explainer default, paths). Tufte's data ink becomes a rule for data viz anywhere, not the map's look
+(`design-philosophy.md`, `design-system.md`). `.gent/rules.md` gains "Ways of working" (code style, flags as staging, merging), and
+`AGENTS.md` is synced to it (it had drifted).
+
+## [2026-11-28] update | Timeline checks: New Zealand from 1300, the Congo forest's collapse, cited farming fronts
+
+Research 0019 checked four timeline points against papers found through OpenAlex. South America (Monte Verde, Prates 2020) and the Lapita and East Polynesia dates already matched. New Zealand is now empty before 1300 (Pacific rat dates ~1280 CE; HYDE had people at 1200). The Congo rainforest moves toward a quarter of HYDE's 400 CE people from 400 to 1000 CE and back to HYDE by 1400 (Seidensticker et al. 2021, read in full), in `lib/regionTotals.ts`, where HYDE grew it threefold. The Neolithic front dates in `food/crops.py` now cite an abstract each; the gate is unchanged. See [research 0019](../research/0019-farming-fronts-and-the-congo/research.md).
+
 ## [2026-11-28] research | Strategic overview: what next after two weeks of building
 
 Research 0018 (`docs/research/0018-strategic-overview-2026-11/research.md`): a ranked memo read at `3f8d757`. Five next

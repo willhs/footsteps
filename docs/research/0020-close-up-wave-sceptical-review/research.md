@@ -13,9 +13,9 @@ Vision alignment: Footsteps, the close-up scene (goal f0043c47).
 
 **Verdict:** nothing in the wave crashes or fails to compile any more (52 loads on prod, no shader or page error), and most features do
 what their job said. One real bug (fields disappear at the Nile when trees are on), one broken off-switch fallback (`sky=0` at Naples),
-one feature that draws but cannot be seen at the zoom it is meant for (dwellings), and two operational faults (edge-cached 404s for
+one feature that draws but cannot be seen at the zoom it is meant for (dwellings), one feature half unreachable (the sky's horizon and haze), and two operational faults (edge-cached 404s for
 published data, every proof-shot script comparing "on" with "on") were found. The tour is gone. First-load and close-up speed claims
-are unproven on this machine (load average 35). Seven follow-ups are filed in Steady; the shot scripts are fixed here.
+are unproven on this machine (heavily loaded). Nine follow-ups are filed in Steady; the shot scripts are fixed here.
 
 ## Premise check
 
@@ -42,7 +42,7 @@ Confidence: **seen** = observed on prod in screenshots or layer counts; **measur
 | Feature (job) | Job's claim | What prod shows | Score |
 |---|---|---|---|
 | trees (75b2602e) | shaded impostors by biome, clearings, LOD, ≤5 fps cost | Rome z14: crowns darken the woodland, gone with `trees=0` (seen). Amazon, Germany z14: crowns read as fine green speckle, hard to tell from off (seen; diff 5-6%). **Hides the fields at Memphis** (below). | works with caveats |
-| sky (718b4a74) | sun-clock light, haze into a sky at 74° tilt, water glint and foam | Light changes the whole frame (21-65% of pixels). Naples bay is sea with sky on (seen). The auto-tilt was removed on 28 Nov, so the horizon and haze only show after a right-drag tilt: **not re-tested**. With `sky=0` the open Bay of Naples draws as mottled green land (seen). | works with caveats; horizon unproven; `sky=0` broken |
+| sky (718b4a74) | sun-clock light, haze into a sky at 74° tilt, water glint and foam | Light changes the whole frame (21-65% of pixels). Naples bay is sea with sky on (seen). **The horizon, sky backdrop and haze into it never show**: auto-tilt is off since 28 Nov, a right-drag stops at deck.gl's 60° cap (57.4° measured, Naples and Alps), and the horizon needs ~72° or more (`SKY_PITCH` 74) (seen + inferred). With `sky=0` the open Bay of Naples draws as mottled green land (seen). | lighting and water work; horizon and haze **unreachable**; `sky=0` broken |
 | ground | biome surface detail | 2-4.5% of pixels change at Nile and Britain z14; subtle; no errors (seen). | works with caveats (subtle) |
 | weather (559f608e) | cloud shadows by rainfall, gusts | 3-7% of pixels change; cloud shadows are not obvious in a still frame (seen). Motion not checked. | works with caveats |
 | shelters | one dwelling per household, typed from analogs | At a village of ~700 (Rome 1000 BCE, z16) on vs off differ in 0.04% of pixels. The 34 wood gable houses in view are drawn (layer present, opacity 1; probe) but are ~5 dark px on dark ground. They read at z18 (seen). | works with caveats: unreadable at village zoom |
@@ -50,12 +50,12 @@ Confidence: **seen** = observed on prod in screenshots or layer counts; **measur
 | smoke (21d7ac10) | plume per hearth, warm light pools at night | Rome 100 CE night z14: warm pools with smoke on, none with `smoke=0` (seen). Faint grey puffs in the Rome village. The Meseta night scene had no group in frame (nothing proved there). | works as claimed |
 | avatar (c06d78c9, a5f3291c) | rigged 3D figure in the person card | The featured card shows the 3D figure; `avatar=0` shows the drawing (seen). First-frame time and its fps not re-measured. | works as claimed |
 | ice (980ccec1) | dated margins, overlay with edge, groups kept off | Europe 20,000 BCE z4: white overlay with a blue-grey edge (seen). `ice=0` still shows white because the Earth image paints glacial ice itself. The note "Ice sheets ... 415 groups unplaced" shows at every year to 1900 and in every view. | works with caveats (global note) |
-| past water (8fba4b00) | Mega-Chad, LGM lakes, Mesopotamian coast | Chad 6000 BCE: groups kept off the lake with it on, scattered over it with `pastwater=0` (seen). 13 of 16 repainted Earth frames are **cached 404s at the edge** (origin has them; measured with curl); one 404 makes the app use the plain image for the whole session (inferred, `useTerrainLayers.ts`). The note names Mexico's lakes in every view of 4000 BCE-1900. | works with caveats |
+| past water (8fba4b00) | Mega-Chad, LGM lakes, Mesopotamian coast | Chad 6000 BCE: groups kept off the lake with it on, scattered over it with `pastwater=0` (seen). 13 of 16 repainted Earth frames are **cached 404s at the edge** (origin has them; measured with curl); if the first one a session asks for is a 404, the app uses the plain image for every year after; a later 404 falls back for that year only (inferred, `useTerrainLayers.ts`). The note names Mexico's lakes in every view of 4000 BCE-1900. | works with caveats |
 | terrain tiles | sharper photo z3-8 | Nile z6: sharp photo on, blurred era image off (seen). | works as claimed |
 | routine | people follow a daily routine | people stand in different places on vs off (seen); not followed through a day. | works (shallow check) |
 | tour (3ec5bbd3) | nine-stop guided tour | Removed 28 Nov (72546d4); `?tour=1` changes nothing (0 px). | moot |
 | first load (efa84100) | first people 0.74 s (local) | First people 5.08 s median on prod and 5.09 s on the local build (measured, 3 runs); images in at 0.03-0.27 s. `spread`, `ice`, `pastwater` off do not explain it. Machine at load average 35 on 18 cores. | unproven: re-measure |
-| close-up speed (c054aabf) | tilted z10 to detail in ~2.4 s cold | Not re-measured with `terrain-bench.mjs`. Groups drawn 4-31 s after load in the close-up scenes on prod (headless, loaded machine). | unproven |
+| close-up speed (c054aabf) | tilted z10 to detail in ~2.4 s cold | `terrain-bench.mjs` on prod (`terrain_tiles=0`, headless, load 12-14): zoom 10 cold 2.25-3.35 s (claim: 2.43 median, 3.02 worst), warm 1.06-1.63 s (claim 0.71) (measured). The bench's `3d` view no longer tilts, so it is not the same view. Groups drawn 4-97 s after load in the close-up scenes on prod (headless, loaded machine). | cold close to claim, warm slower; unproven on a quiet machine |
 
 Frame rate, headed, all close-up looks on / all `=0`, still and dragging (measured):
 
@@ -74,7 +74,9 @@ So the looks cost 15-40% once settled; the first half-minute at Memphis is slow 
 - **Every proof-shot script compared "on" with "on".** `sky-`, `fields-`, `smoke-`, `ice-`, `pastwater-`, `weather-shots.mjs`, `measure-ground`,
   `measure-trees` and `avatar-shots` shot "off" by leaving the flag out (or "on" with `=1`); since 28 Nov both mean on. Fixed here: `scripts/flag-query.mjs`
   asks the registry how to turn a flag on or off, and `lib/flagQuery.test.ts` runs every boolean flag through the real `parseFlags` both ways.
-  `verify-flags.mjs` was already registry-driven and right.
+  `verify-shelters`, `verify-food`, `verify-households` and `verify-language-expansions` had the same fault and use the helper too.
+  `verify-food` and `verify-language-expansions` still fail on stale card wording (filed; their off paths were checked on prod).
+  `verify-flags.mjs` was already registry-driven and right. `verify-sun-seasons.mjs` still passes the removed `seasons` flag (not changed).
 - **`pnpm visual` fails all 10 scenes** (baselines from 24 Nov, before the flip). Not re-baselined: the hover scene shoots before any group is
   drawn, the person scene cannot select a person, the local data lacks the terrain pyramid that is now on by default, and globe-1900 also moved
   with the Australia and modern-years data. Filed.
@@ -91,8 +93,10 @@ So the looks cost 15-40% once settled; the first half-minute at Memphis is slow 
 - 941a379d Re-measure first load on a quiet machine (M)
 - 314d3f97 Status notes name past water and ice from the other side of the world (S)
 - 443888c1 Confirm the cached 404s cleared (XS)
+- b1274c9d Sky horizon and haze unreachable: restore a tilt or remove the code (S, Will's call)
+- b992cced verify-food and verify-language-expansions expect old card wording (XS)
 
 ## Not checked
 
-Sky horizon after a manual tilt; weather and water in motion; avatar first-frame time; close-up time to detail (`terrain-bench.mjs`);
+Weather and water in motion; avatar first-frame time; close-up time to detail on a quiet machine;
 fast-4G first load; the Meseta night smoke scene (no group in frame).

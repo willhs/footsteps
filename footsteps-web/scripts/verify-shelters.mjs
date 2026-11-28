@@ -1,6 +1,7 @@
 // Real-data browser proof of the close-up shelters (?shelters=1); data stays on production, the app runs locally.
 //   node footsteps-web/scripts/verify-shelters.mjs http://localhost:4444 /abs/evidence [sceneName]
 import { chromium } from '@playwright/test';
+import { flagQuery } from './flag-query.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -38,7 +39,7 @@ const results = [];
 for (const s0 of SCENES.filter((s) => !only || s.name === only)) {
   const s = { ...s0, zoom: process.env.ZOOM && !process.env.AT ? Number(process.env.ZOOM) : s0.zoom, tag: process.env.ZOOM ? `-z${process.env.ZOOM}` : '' };
   for (const shelters of process.env.OFF ? [true, false] : [true]) {
-    await page.goto(`${base}/?year=${s.year}&lat=${s.lat}&lon=${s.lon}&zoom=${s.zoom}&hover=0${shelters ? '&shelters=1' : ''}`, { timeout: 180000, waitUntil: 'domcontentloaded' });
+    await page.goto(`${base}/?year=${s.year}&lat=${s.lat}&lon=${s.lon}&zoom=${s.zoom}&hover=0&${new URLSearchParams(flagQuery('shelters', shelters))}`, { timeout: 180000, waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 120000 }).catch(() => {});
     while (inflight.size) await Promise.all([...inflight]);
     await page.waitForFunction(() => !/loading/i.test(document.body.innerText), undefined, { timeout: 270000 }).catch(() => console.warn('still loading', s.name));

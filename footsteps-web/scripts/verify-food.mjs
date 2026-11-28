@@ -1,6 +1,7 @@
 // Real local habitat/population and generated food export; no substituted API responses.
 // node footsteps-web/scripts/verify-food.mjs http://localhost:4444 /absolute/evidence
 import { chromium } from '@playwright/test';
+import { flagQuery } from './flag-query.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -17,10 +18,10 @@ try {
     { name: 'mexico', lat: 18, lon: -99, year: '3000 BCE', expected: /maize/i, mode: 'grid' },
     { name: 'europe', lat: 47, lon: 8, year: '20000 BCE', expected: /reindeer|horse|bison|grass seeds|berries|roots/i, mode: 'units' },
     { name: 'dots', lat: 33, lon: 36, year: '8000 BCE', expected: /wheat.*barley.*goat/i, mode: 'dots' },
-    { name: 'default', lat: 33, lon: 36, year: '8000 BCE', mode: 'units' },
+    { name: 'default', /* food off */ lat: 33, lon: 36, year: '8000 BCE', mode: 'units' },
   ]) {
     requests.length = 0;
-    await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=${scene.mode}&close3d=0${scene.name === 'default' ? '' : '&food=1'}`);
+    await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=${scene.mode}&close3d=0&${new URLSearchParams(flagQuery('food', scene.name !== 'default'))}`);
     await page.getByTestId('year-label').click();
     await page.getByTestId('year-input').fill(scene.year);
     await page.getByTestId('year-input').press('Enter');

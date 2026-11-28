@@ -30,8 +30,12 @@ async function open(scene, on, viewport) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route(/\/(grid|terrain|habitat|fauna|food|pmtiles|api)\//, async (route) => {
     const url = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) })
-      .catch(() => {});
+    try {
+      await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) });
+    } catch (error) {
+      // A request still in flight when its page closed; anything else shows up as a missing block.
+      if (!page.isClosed()) errors.push(String(error.message).split('\n')[0]);
+    }
   });
   await page.goto(`${base}/?${scene.query}&hover=0&still=1&${new URLSearchParams(flagQuery('theirgroup', on))}`, { timeout: 180000, waitUntil: 'domcontentloaded' });
   const featured = page.getByTestId('featured-person');

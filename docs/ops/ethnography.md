@@ -13,14 +13,20 @@ reconstruction**. The day API reads it for "Imagine their day" ([below](#in-the-
 
 Code: `footstep-generator/anthropology/ethnography.py` builds the export, `deploy/budgie/api/analogs.py` ranks it (in the API directory so the
 day API image ships it; `ethnography.py` re-exports it). It extends the anthropology atlas, see below.
-Tests: `footstep-generator/tests/test_ethnography.py`.
+Tests: `footstep-generator/tests/test_ethnography.py`. The app reads it too, for [their group on the person card](#their-group-on-the-person-card).
 
 ```bash
 poetry install
-poetry run python footstep-generator/anthropology/ethnography.py fetch   # 5 zips (~17 MB) -> data/raw/dplace/
-poetry run python footstep-generator/anthropology/ethnography.py         # -> deploy/budgie/api/ethnography.json.gz (0.2 MB, committed)
+poetry run python footstep-generator/anthropology/ethnography.py fetch     # 5 zips (~17 MB) -> data/raw/dplace/
+poetry run python footstep-generator/anthropology/ethnography.py           # -> deploy/budgie/api/ethnography.json.gz (0.2 MB, committed)
+poetry run python footstep-generator/anthropology/ethnography.py coverage  # societies per world region, per constant (below)
+poetry run python footstep-generator/anthropology/settlements.py --dwellings  # -> footsteps-web/public/dwellings.json, groups.json
 poetry run pytest footstep-generator/tests/test_ethnography.py -q
 ```
+
+`FOOTSTEPS_RAW=/some/dir` reads and fetches the raw zips somewhere else (a job workspace, where `data/raw` is a link to the primary
+checkout). `fetch` takes each dataset's `main`; to reproduce the committed file, download `archive/<commit>.zip` for the commits in
+`datasets.*.commit`.
 
 ## The ethnographic present is not the past
 
@@ -64,10 +70,10 @@ commit read. Societies are merged across datasets by D-PLACE's `xd_id` (same soc
 groups the Atlas lacks. Every society lists up to five of its source works (`sources`, resolved in `bib`; `n_sources` is the full
 count) and every variable names its codebook entry (`variables.*.id`, with the code labels read from each dataset's `codes.csv`).
 
-## The 29 columns (25 variables)
+## The variables
 
-"Coverage" is societies with a value, of 1,404. The mix is five Atlas variables (share of subsistence from gathering, hunting,
-fishing, herding, agriculture, as the middle of D-PLACE's percentage bands) so 25 variables in 29 columns.
+41 columns. "Coverage" is societies with a value, of 1,404; the export records it too (`variables.*.coverage`). The subsistence mix is five
+Atlas variables (share from gathering, hunting, fishing, herding, agriculture, as the middle of D-PLACE's percentage bands).
 
 | Constant ([human-constants](../philosophy/human-constants.md)) | Key (D-PLACE id) | Coverage |
 |---|---|---|
@@ -79,17 +85,64 @@ fishing, herding, agriculture, as the middle of D-PLACE's percentage bands) so 2
 | Habitat | `house_plan` (EA079), `house_walls` (EA081), `house_roof` (EA083) | 1,195 / 1,080 / 1,158 |
 | Groups | `community_size` (EA031) | 610 |
 | Groups | `descent` (EA043), `marital_residence` (EA012) | 1,272 / 1,265 |
+| Groups | `levels_within_local` (EA032: independent families, extended families, clan-barrios) | 1,166 |
 | Groups | `camp_size_aggregated` (B011), `cooperating_group` (B010): Binford foragers | 293 / 224 |
 | Politics and philosophy | `levels_beyond_local` (EA033), `class_differences` (EA066) | 1,154 / 1,107 |
 | Religion and ritual | `high_gods` (EA034) | 775 |
-| War and conflict | `internal_war` (SCCS891), `external_war_attacking` (SCCS892) | 160 / 157 |
-| Markets and trade | `trade_as_food` (SCCS1), `trade_in_subsistence` (SCCS732) | 183 / 93 |
+| War and conflict | `internal_war` (SCCS891), `external_war_attacking` (SCCS892), `external_war_attacked` (SCCS893) | 160 / 157 / 153 |
+| Markets and trade | `trade_as_food` (SCCS1), `trade_share` (SCCS819, % of subsistence from trade), `trade_in_subsistence` (SCCS732) | 183 / 186 / 93 |
+| Markets and trade | `market_within` (SCCS1733), `market_outside` (SCCS1734): market exchange in and beyond the community | 96 / 99 |
+| Gender | `sex_*` (EA044-054): who did each task, by sex: metalwork, weaving, leatherwork, pottery, boats, houses, gathering, hunting, fishing, animal husbandry, agriculture | 575-976 each |
 | Daily schedule | `mobility` (B009), `moves_per_year` (B013) | 334 / 258 |
 | Place, time, density | `density_per_km2` (B008) | 334 |
 
 Ways of life: `foraging` 378, `fishing` 111, `herding` 98, `farming` 713, `urban` 104 (an indigenous town over 5,000 people, EA031 of
 7 or 8; the Atlas has no category for cities, so the `urban` pool is Aztec, Inca, Babylonians, Hausa, Punjabi, ...). Non-Atlas groups
 take foraging or fishing from Binford's "most important activity".
+
+SCCS's other resolved warfare ratings (SCCS1648-1650) are left out: their codes are quarter-point averages with "unclear" values mixed in,
+and after those they cover no more societies than SCCS891-893.
+
+## Groups, belief, trade, conflict: is there enough to show?
+
+Societies carrying at least one variable for the constant, by world region (D-PLACE's `region` is a WGSRPD level-2 area; these are level 1).
+The second number is among the 425 societies the settlement model draws groups from, which is all a person card can quote
+(`ethnography.py coverage` prints the full table with each variable).
+
+| | Africa | Europe | Temp. Asia | Trop. Asia | Australasia | Pacific | N. America | S. & C. America | Total |
+|---|---|---|---|---|---|---|---|---|---|
+| societies | 548 / 94 | 42 / 24 | 83 / 45 | 187 / 63 | 58 / 21 | 51 / 20 | 320 / 114 | 115 / 44 | 1,404 / 425 |
+| Groups | 544 / 94 | 42 / 24 | 83 / 45 | 186 / 63 | 43 / 21 | 50 / 20 | 316 / 114 | 113 / 44 | 1,377 / 425 |
+| Belief | 289 / 66 | 39 / 24 | 62 / 37 | 104 / 47 | 11 / 9 | 31 / 17 | 164 / 74 | 75 / 36 | 775 / 310 |
+| Trade | 44 / 19 | 6 / 3 | 23 / 17 | 34 / 18 | 3 / 2 | 11 / 8 | 33 / 15 | 32 / 18 | 186 / 100 |
+| Conflict | 38 / 18 | 6 / 3 | 22 / 16 | 29 / 17 | 3 / 2 | 11 / 8 | 33 / 15 | 31 / 18 | 173 / 97 |
+
+- **Groups: yes, built.** Every drawn society has something. Taken one by one: marital residence 380, levels above the community 376,
+  community size 355, Binford camp size 154. A card still needs "not recorded".
+- **Belief: not on its own.** 73% of drawn societies, but it is one coarse code (a high god, and whether it cared about morals). Shown as
+  "their belief" it would read as far more than that. Thinnest in Australasia (9 of 21). Needs another source (Pulotu, Seshat) first.
+- **Trade: no.** 100 of 425 (24%): three cards in four would say "not recorded". Europe 3, Australasia 2.
+- **Conflict: no.** 97 of 425 (23%), the same shape. Borrowing a neighbour's code would put war on people nobody recorded it for.
+
+## Their group on the person card
+
+`?theirgroup=1`, off until reviewed (Features menu "Their group"). A block on the clicked person's card (not the small featured card):
+
+- **Household and group** here ("Household of 5 in a band of 21"): imagined and modelled (`layers/households.ts`, the settlement model). The
+  line is left out when the card's head count is below the household size: thin cells show "Band of 2" while a band of 30 is drawn.
+- **"Recorded for the X (region, year)"**, from the analog society the settlement model drew *that group* from: group size (Binford camp
+  size when most gathered, else Atlas community size), moves a year (Binford), where couples lived (EA012), authority above the
+  community (EA033). A missing value says "not recorded" (moves are left out instead).
+- Labelled "Modelled · the ethnographic present is not the past"; the full caveat and the method are behind the card's ⓘ.
+- No block for other kinds of human, or with `?settlements=0` (no analog). No map geometry or borders. No work by sex.
+
+The analog travels `Units.society` → `buildUnitMorph` → `MorphGroupInView.society` → `Person.society`, an index into `dwellings.json`'s
+order; `lib/theirGroup.ts` looks the society up by id in `public/groups.json` (29 KB, fetched when a person is first opened).
+It comes from the group as drawn, corrections included, not from the anthropology atlas (built from the raw images), so it cannot
+disagree with the map about which people are there. The analog is only as near as the settlement model's pool: regional mixes rank
+distance and way of life, so farmers near Ulaanbaatar can be drawn from the Garo of north-east India.
+
+Browser check, three example people: `pnpm --dir footsteps-web build && node footsteps-web/scripts/verify-their-group.mjs /abs/evidence`.
 
 ## How analogs are ranked
 
@@ -143,8 +196,8 @@ and era always get the same societies, which keeps the day cache valid.
   and farming only, with the study range, scope and sources. Herding, fishing and cities have no figure, so the key is left out and the model is
   told to give no hours. `recalled` figures and `sex_note` never reach the API (`time_use.py` filters them). The farming row is from Agta
   foragers who took up farming and says so.
-- **No work is assigned by sex.** Neither source passes a sex difference to the prompt (the ethnography export holds no sex variables; the
-  YAML's `sex_note` is dropped), and the system prompt forbids it.
+- **No work is assigned by sex.** Neither source passes a sex difference to the prompt (the export's `sex_*` variables are not in
+  `grounding.TRAIT_KEYS`, which a test checks; the YAML's `sex_note` is dropped), and the system prompt forbids it.
 - **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (2,000, estimated at 4 characters a token). Typical prompts are
   900-1,100 tokens; the largest modelled-era cells reach about 2,150 with three societies, so `fit_budget` drops the lowest-ranked society
   (keeping at least one) until it fits. A test samples 300 cells and eras.
@@ -162,5 +215,6 @@ and era always get the same societies, which keeps the day cache valid.
   deep past and none is a Paleolithic forager. Binford's foragers are 19th-20th century people pushed to marginal land.
 - **SCCS values are matched by `xd_id`**, which can pair a different community or year than the Atlas coded.
 - **Coverage varies** by variable (above); a missing code is left out, never zeroed.
-- **Not used:** the Atlas's sex-difference variables (EA044-054, left out until gender is shown with care), games (EA035), the SCCS's other
-  ~1,700 variables, and Pulotu (Pacific religion). See [human-constants](../philosophy/human-constants.md#what-d-place-can-ground).
+- **Exported but shown nowhere:** the Atlas's sex-difference variables (EA044-054, until gender is shown with care), and the belief, trade
+  and conflict variables (above). **Not used:** games (EA035), the SCCS's other ~1,700 variables, and Pulotu (Pacific religion). See
+  [human-constants](../philosophy/human-constants.md#what-d-place-can-ground).

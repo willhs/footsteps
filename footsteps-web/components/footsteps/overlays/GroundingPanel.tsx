@@ -7,6 +7,7 @@ import { AVATAR_3D } from './avatarLazy';
 import { FIGURE_NOTE, type CardFact, type Person, type PersonCard } from '../layers/people';
 import { FactList, useInfoNotes } from './CardFacts';
 import type { IconName } from '@/lib/icons';
+import { THEIR_GROUP_LABEL, type TheirGroup } from '@/lib/theirGroup';
 import { CloseIcon } from '@/components/ui/icons';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
@@ -47,6 +48,7 @@ export default function GroundingPanel({
     ? [
         `Head count: ${modelled ? 'modelled' : 'a HYDE estimate'}. Age, role and place in camp are drawn from a modelled age structure for their way of life.`,
         ...person.notes,
+        ...(person.theirGroup?.notes ?? []),
         FIGURE_NOTE,
       ]
     : [];
@@ -76,6 +78,7 @@ export default function GroundingPanel({
               </div>
             </div>
             {personInfo.panel(personNotes)}
+            {person.theirGroup && <TheirGroupBlock group={person.theirGroup} />}
             {day && <PersonDay request={day} modelled={modelled} />}
           </div>
         )}
@@ -110,6 +113,19 @@ export default function GroundingPanel({
         {place && <EvidenceNearby lat={place.lat} lon={place.lon} year={place.year} />}
       </div>
     </section>
+  );
+}
+
+/** "Their group" (`?theirgroup=1`, lib/theirGroup.ts): the household drawn here, then what was recorded for the analog. */
+function TheirGroupBlock({ group }: { group: TheirGroup }) {
+  return (
+    <div aria-label="Their group" role="group" data-testid="their-group" className="border-t border-[var(--ov-divider)] pt-3">
+      <h3 className="ov-eyebrow">Their group</h3>
+      <p className="ov-note mb-1.5 text-[var(--ov-text-3)]">{THEIR_GROUP_LABEL}</p>
+      {group.household && <FactList facts={[group.household]} className="mb-1.5" />}
+      <p className="ov-note mb-0.5 text-[var(--ov-text-2)]">{group.recordedFor}</p>
+      <FactList facts={group.rows} />
+    </div>
   );
 }
 

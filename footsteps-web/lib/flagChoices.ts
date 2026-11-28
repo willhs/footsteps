@@ -33,6 +33,7 @@ const MENU_LABELS: readonly Omit<MenuFlag, 'on' | 'defaultOn'>[] = [
   { name: 'humans', live: true, group: 'People', label: 'Other humans', hint: 'Neanderthals, Denisovans, Homo floresiensis and Homo luzonensis: guessed bands and key dated sites, until each was last seen' },
   { name: 'routine', group: 'People', label: 'Daily routine', hint: 'People follow a day by the local sun time: asleep, hearth, play, trips' },
   { name: 'avatar', group: 'People', label: '3D person', hint: 'An animated 3D figure in the person card instead of the drawing' },
+  { name: 'theirgroup', group: 'People', label: 'Their group', hint: 'On a clicked person’s card: household, and what was recorded for a society like their group (modelled)' },
   { name: 'ice', group: 'Data', label: 'Ice sheets', hint: 'Dated ice-sheet edges, 0-80,000 years ago (PaleoMIST)' },
   { name: 'pastwater', group: 'Data', label: 'Past lakes and coasts', hint: 'Dated past water: Lake Mega-Chad, European glacial lakes, the Mesopotamian coast' },
   { name: 'spread', group: 'Data', label: 'Climate-adjusted spread', hint: 'HYDE people moved by climate then vs now, 10,000-4,000 BCE (modelled)' },

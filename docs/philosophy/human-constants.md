@@ -41,7 +41,7 @@ Ten mockups, one per constant, with a feasibility verdict each and a shortlist o
 
 ## What D-PLACE can ground
 
-[D-PLACE](../ops/ethnography.md) records how 1,404 societies lived, mostly 1850-1950, coded the same way so they can be compared. We turned 25 of its variables into an export and a "nearest known analog" for a place, year and way of life. It can show **what a way of life looked like somewhere**, never **what happened at this place**: the ethnographic present is not the past, and each coded value is a coarse category for one community.
+[D-PLACE](../ops/ethnography.md) records how 1,404 societies lived, mostly 1850-1950, coded the same way so they can be compared. We turned 41 of its variables into an export and a "nearest known analog" for a place, year and way of life. It can show **what a way of life looked like somewhere**, never **what happened at this place**: the ethnographic present is not the past, and each coded value is a coarse category for one community.
 
 | Constant | What D-PLACE gives | How well |
 |---|---|---|
@@ -56,7 +56,10 @@ Ten mockups, one per constant, with a feasibility verdict each and a shortlist o
 | **Daily schedule** | Binford: mobile or settled, moves per year (258-334 foragers) | **Weak.** Seasonal rhythm for foragers only; no hours. Time-allocation studies would be the real source |
 | **Place, time, density** | Binford population density for 334 foragers | **Weak.** A sanity check for forager density, not a map |
 | **Climate** | A modelled 1900-1949 climate and a biome at each society | **Used for matching only**, not as climate data |
-| **Gender, Social activities, Archetypes** | Sex differences in tasks and games exist in the Atlas (EA044-054, EA035) | **Not ingested.** Gender especially needs careful handling (see below) |
+| **Gender, Social activities, Archetypes** | Sex differences in tasks and games exist in the Atlas (EA044-054, EA035) | **Tasks by sex ingested (2026-11-29), shown nowhere;** games not ingested. Gender especially needs careful handling (see below) |
+
+Since 2026-11-29, Groups is on the person card as a "their group" block (`?theirgroup=1`, off until reviewed). Belief, trade and conflict
+were counted per world region and are not enough to show yet: [feasibility](../ops/ethnography.md#groups-belief-trade-conflict-is-there-enough-to-show).
 
 Verdict: a "nearest known analog" is feasible as a **details-panel fact** ("a society like this: the Kazakh, c. 1910") for Groups, Habitat, Food, Politics and, with caveats, War. It is not map data. See the three sanity checks and the limits in [ethnography](../ops/ethnography.md).
 

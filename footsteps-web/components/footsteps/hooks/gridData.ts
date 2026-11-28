@@ -401,7 +401,8 @@ export async function decodeYearGrid(year: number, settlements = false, sites = 
   const catalogRead = settlements ? loadSettlementCatalog() : null;
   // Deep time needs the year's habitat; in HYDE years far-from-analog foragers read it (lib/settlements.ts FAR_FORAGER_KM).
   const habitatRead = settlements ? readPixels(habitatUrl(habitatStep(year)), 'Settlement climate') : null;
-  // Only the close-up shelters read it (?shelters=1); the model runs without it if the small file is missing.
+  // Records which analog each group was drawn from (the close-up shelters and the person card's "their group" read it);
+  // the model runs without it if the small file is missing.
   const dwellingsRead = settlements ? loadDwellings().catch(() => null) : null;
   if (modelled) void warmSiteImages();
   // Unread promises must not report as unhandled while the grid decodes; each is awaited (and its error thrown) below.

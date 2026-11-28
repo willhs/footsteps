@@ -61,6 +61,12 @@ export const ICON_GLYPHS = {
   'other-human': '🦴',
   now: '🕒',
 
+  // Their group, on the person card (lib/theirGroup.ts)
+  household: '👪',
+  moves: '🚶',
+  residence: '🤝',
+  authority: '👑',
+
   // Footwear (lib/footwear.ts)
   barefoot: '👣',
   wraps: '🥾',

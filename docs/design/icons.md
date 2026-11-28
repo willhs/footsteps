@@ -90,6 +90,7 @@ an open set covers it (no), or it needs our own prehistoric drawing (yes). "In c
 | Potter | `potter` (in code) | 🏺 | no | a plain pot outline (the emoji amphora is Classical) |
 | Builder | `builder` (in code) | 🪵 | partly | posts and a lashing |
 | Young child, child, elder | `young-child`, `child`, `elder` (in code) | 🍼 🧒 🧓 | no | figure at three heights; avoid faces |
+| Their group: household, camp moves, home after marriage, wider authority | `household`, `moves`, `residence`, `authority` (in code) | 👪 🚶 🤝 👑 | partly | the crown reads as a modern king; a staff or stool would suit a petty chief better |
 
 ### Dwellings and shelters (`lib/dwellings.ts` shapes)
 

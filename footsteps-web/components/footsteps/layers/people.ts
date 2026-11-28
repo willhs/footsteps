@@ -16,6 +16,8 @@ import { sunShadowNow } from '@/lib/sunShadow';
 import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, hearthOf, householdsOf, type Household } from './households';
 import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
+import { NO_SOCIETY } from '@/lib/dwellings';
+import { theirGroup, type GroupTable, type TheirGroup } from '@/lib/theirGroup';
 
 export type Person = {
   id: number;
@@ -33,6 +35,10 @@ export type Person = {
   gait: number; // hash in [0, 1) of their spot: sets how they walk (lib/gait.ts), shared with the shader
   /** Index of their household within the group; set only with `households` (`?settlements=1`). Imagined layout. */
   household?: number;
+  /** That household's size (households.ts), imagined. */
+  householdSize?: number;
+  /** The analog society their group was drawn from, as `Units.society` (settlement model only; lib/theirGroup.ts). */
+  society?: number;
   /** Another kind of human (lib/otherHumans.ts); unset for Homo sapiens. Their band is a guess. */
   kindOfHuman?: OtherHuman['id'];
 };
@@ -46,6 +52,8 @@ export type GroupInView = {
   lat: number;
   kind: number;
   people: number;
+  /** The analog society the settlement model drew the group from (`Units.society`); `NO_SOCIETY` or unset for none. */
+  society?: number;
   /** Override the age structure the group's people are drawn from; by default it follows the group's kind, place and year. */
   ageStructure?: AgeStructureId;
 };
@@ -106,6 +114,7 @@ export type MorphGroupInView = {
   kind: number;
   from: number;
   to: number;
+  society?: number;
 };
 
 /** How many individuals a group of `people` is drawn as (none for a glow or a sparse cell). */
@@ -141,7 +150,7 @@ export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: 
     const n = Math.max(nFrom, nTo);
     if (!n) continue;
     const bucket = (i: number) => (i < nFrom && i < nTo ? steady : i < nFrom ? leaving : entering);
-    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from };
+    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society };
     for (const person of generate(group, n, id, year, layout)) {
       if (drawn >= MAX_PEOPLE) return { steady, leaving, entering };
       bucket(person.id - id).push(person);
@@ -234,7 +243,8 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
       groupPeople: g.people,
       color: child ? [255, 244, 222, 235] : elder ? [222, 214, 200, 235] : [255, 226, 170, 245],
       radius: child ? 5 : 7.5,
-      ...(home && { household: home.index }),
+      ...(home && { household: home.index, householdSize: home.size }),
+      ...(g.society !== undefined && g.society !== NO_SOCIETY && { society: g.society }),
       // Its own stream, so adding it left everyone's place, age and role as they were.
       footwear: footwearFor({ year, lat: g.lat, lon: g.lon, kind: g.kind, age, roll: rng(groupSeed(g.lon, g.lat) + i * 104729 + 1)() }),
     };
@@ -279,7 +289,7 @@ export function describePerson(p: Person, routineMs?: number) {
 export type CardFact = { icon: IconName; text: string; label: string };
 
 /** The card's picture-first summary: a title, a few icon facts, and the caveats that sit behind its ⓘ. */
-export type PersonCard = { title: string; detail: string; facts: CardFact[]; notes: string[] };
+export type PersonCard = { title: string; detail: string; facts: CardFact[]; notes: string[]; theirGroup?: TheirGroup };
 
 /** An icon per role (roles are drawn in `role()` above). */
 const ROLE_ICON: Record<string, IconName> = {
@@ -318,8 +328,9 @@ export const FIGURE_NOTE = 'The figure is an imagined illustration, not a likene
 const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** The person card as icons and short labels; every caveat goes in `notes`, shown only behind the ⓘ. */
-export function personCard(p: Person, routineMs?: number): PersonCard {
+export function personCard(p: Person, routineMs?: number, groups?: GroupTable | null): PersonCard {
   const { title, detail } = describePerson(p, routineMs);
+  const their = groups ? theirGroup(p, groups) : undefined;
   const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
   const shoes = FOOTWEAR[p.footwear] ?? 'barefoot';
   const people = Math.round(p.groupPeople).toLocaleString();
@@ -337,7 +348,7 @@ export function personCard(p: Person, routineMs?: number): PersonCard {
     FOOTWEAR_NOTE,
     ...(routineMs !== undefined ? [ROUTINE_NOTE] : []),
   ];
-  return { title, detail, facts, notes };
+  return { title, detail, facts, notes, ...(their && { theirGroup: their }) };
 }
 
 // --- layer: people as footprints that walk and stop in real time (GPU) ---

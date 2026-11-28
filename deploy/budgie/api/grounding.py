@@ -8,8 +8,9 @@ Data shape (one direction of flow):
     Setting.way + time_use.json (from time_use.yaml) --time_use_facts()--> {"hours_per_day", "sources", ...} | None
 
 Either may be None (no analog pool, no measured hours): the prompt then omits the key rather than
-inviting the model to invent it. Roles are never assigned by sex here: the ethnography export
-carries no sex-difference variables (docs/ops/ethnography.md) and time_use.json has no sex note.
+inviting the model to invent it. Roles are never assigned by sex here: only the traits in TRAIT_KEYS are
+passed on, none of them the export's sex-difference variables (`sex_*`, docs/ops/ethnography.md), and
+time_use.json has no sex note.
 """
 from __future__ import annotations
 

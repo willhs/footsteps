@@ -23,6 +23,7 @@ export function samePerson(a: Person, b: Person): boolean {
     a.footwear === b.footwear &&
     a.gait === b.gait &&
     a.household === b.household &&
+    a.society === b.society &&
     a.kindOfHuman === b.kindOfHuman &&
     a.ageStructure === b.ageStructure
   );

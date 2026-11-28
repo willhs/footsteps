@@ -221,7 +221,9 @@ poetry run pytest footstep-generator/tests/test_settlements.py -q
 ```
 
 Raw CSVs land in `data/raw/reba/` and are not committed. Rebuild after any change to
-`deploy/budgie/api/ethnography.json.gz` or `analogs.py`; the catalog records the export's SHA-256.
+`deploy/budgie/api/ethnography.json.gz` or `analogs.py`; the catalog records the export's SHA-256. If the change only adds variables
+the ranking does not read, check that `build_profiles` gives the same result with the old and new export and update only the recorded
+hash (done on 2026-11-29). `--dwellings` also writes `public/groups.json` ([ethnography.md](ethnography.md#their-group-on-the-person-card)).
 
 ## Browser check
 

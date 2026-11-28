@@ -117,8 +117,47 @@ VARIABLES: tuple[Variable, ...] = (
     Variable("moves_per_year", "Binford", "B013", "Daily schedule", "number", "moves"),
     Variable("density_per_km2", "Binford", "B008", "Place, time, density", "number", "people/km2"),
     Variable("cooperating_group", "Binford", "B010", "Groups", "number", "people"),
+    Variable("levels_within_local", "EA", "EA032", "Groups"),
+    # Who did which work, by sex, as recorded for that society. Exported only: nothing shows them or sends them to a model.
+    *(Variable(f"sex_{work}", "EA", f"EA{n:03d}", "Gender") for n, work in enumerate(
+        ("metalwork", "weaving", "leatherwork", "pottery", "boatbuilding", "housebuilding",
+         "gathering", "hunting", "fishing", "animal_husbandry", "agriculture"), start=44)),
+    Variable("trade_share", "SCCS", "SCCS819", "Markets and trade"),
+    Variable("external_war_attacked", "SCCS", "SCCS893", "War and conflict"),
+    Variable("market_within", "SCCS", "SCCS1733", "Markets and trade"),
+    Variable("market_outside", "SCCS", "SCCS1734", "Markets and trade"),
 )
 BY_KEY = {v.key: v for v in VARIABLES}
+SEX_DIVISION_KEYS = tuple(v.key for v in VARIABLES if v.key.startswith("sex_"))
+
+# The four constants the Groups/Belief/Trade/Conflict question is about, and the variables that speak to each.
+CONSTANT_KEYS: dict[str, tuple[str, ...]] = {
+    "groups": ("community_size", "camp_size_aggregated", "marital_residence", "levels_beyond_local"),
+    "belief": ("high_gods",),
+    "trade": ("trade_as_food", "trade_share", "market_outside", "trade_in_subsistence"),
+    "conflict": ("internal_war", "external_war_attacking", "external_war_attacked"),
+}
+
+# D-PLACE's `region` is a level-2 area of the WGSRPD (World Geographical Scheme for Recording Plant Distributions);
+# this is that scheme's level 1.
+WORLD_REGIONS: dict[str, tuple[str, ...]] = {
+    "Africa": ("Northern Africa", "Macaronesia", "West Tropical Africa", "West-Central Tropical Africa",
+               "Northeast Tropical Africa", "East Tropical Africa", "South Tropical Africa", "Southern Africa",
+               "Middle Atlantic Ocean", "Western Indian Ocean"),
+    "Europe": ("Northern Europe", "Middle Europe", "Southwestern Europe", "Southeastern Europe", "Eastern Europe"),
+    "Temperate Asia": ("Siberia", "Russian Far East", "Middle Asia", "Caucasus", "Western Asia", "Arabian Peninsula",
+                       "China", "Mongolia", "Eastern Asia"),
+    "Tropical Asia": ("Indian Subcontinent", "Indo-China", "Malesia", "Papuasia"),
+    "Australasia": ("Australia", "New Zealand"),
+    "Pacific": ("Southwestern Pacific", "South-Central Pacific", "Northwestern Pacific", "North-Central Pacific"),
+    "North America": ("Subarctic America", "Western Canada", "Eastern Canada", "Northwestern U.S.A.",
+                      "North-Central U.S.A.", "Northeastern U.S.A.", "Southwestern U.S.A.", "South-Central U.S.A.",
+                      "Southeastern U.S.A.", "Mexico"),
+    "South and Central America": ("Central America", "Caribbean", "Northern South America", "Western South America",
+                                  "Brazil", "Southern South America", "Subantarctic Islands"),
+}
+WORLD_REGION_OF = {area: world for world, areas in WORLD_REGIONS.items() for area in areas}
+DRAWN = ROOT / "footsteps-web" / "public" / "dwellings.json"  # lists the societies the app draws groups from
 BINFORD_MIX = {"B001": "gathering", "B002": "hunting", "B003": "fishing"}  # percent, sums to 100
 
 URBAN_COMMUNITY_CODES = (7, 8)  # EA031: indigenous towns over 5,000 or cities over 50,000
@@ -292,6 +331,7 @@ def build_export() -> dict:
                           "licence": DATASET_NOTES[ds][2], "url": _REPO + ZIPS[ds].stem.split("-")[-1],
                           "commit": zip_commit(ds)} for ds in DATASET_KEYS},
         "variables": {v.key: {"dataset": v.dataset, "id": v.var, "constant": v.constant, "kind": v.kind,
+                              "coverage": sum(v.key in s["values"] for s in societies),
                               **({"unit": v.unit} if v.unit else {}),
                               **({"codes": labels[v.dataset][v.var]} if v.kind == "code" else {})}
                       for v in VARIABLES},
@@ -300,13 +340,45 @@ def build_export() -> dict:
     }
 
 
+def coverage_by_region(societies: list[dict], keys: Iterable[str]) -> dict[str, int]:
+    """Societies per world region carrying at least one of `keys`. A region outside the scheme raises."""
+    out = dict.fromkeys(WORLD_REGIONS, 0)
+    keys = tuple(keys)
+    for s in societies:
+        out[WORLD_REGION_OF[s["region"]]] += any(k in s["values"] for k in keys)
+    return out
+
+
+def coverage_tables(export: dict, drawn_ids: set[str]) -> str:
+    """Markdown: for each constant and variable, how many societies carry it per world region, over all societies and
+    over the ones the app draws groups from (the only ones a person card can quote). docs/ops/ethnography.md."""
+    pools = {"all societies": export["societies"],
+             "societies the app draws groups from": [s for s in export["societies"] if s["id"] in drawn_ids]}
+    lines = []
+    for title, societies in pools.items():
+        lines += [f"**Coverage in {title}** (n = {len(societies)})", "",
+                  "| Constant or variable | " + " | ".join(WORLD_REGIONS) + " | Total |",
+                  "|---|" + "---|" * (len(WORLD_REGIONS) + 1)]
+        sizes = Counter(WORLD_REGION_OF[s["region"]] for s in societies)
+        lines.append("| societies | " + " | ".join(str(sizes[r]) for r in WORLD_REGIONS) + f" | {len(societies)} |")
+        for constant, keys in CONSTANT_KEYS.items():
+            for label, wanted in [(f"**{constant}** (any)", keys), *((f"`{k}`", (k,)) for k in keys)]:
+                n = coverage_by_region(societies, wanted)
+                lines.append(f"| {label} | " + " | ".join(str(n[r]) for r in WORLD_REGIONS) + f" | {sum(n.values())} |")
+        lines.append("")
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=["fetch", "build"], default="build")
+    parser.add_argument("command", nargs="?", choices=["fetch", "build", "coverage"], default="build")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
     if args.command == "fetch":
         return build.fetch(DOWNLOADS)
+    if args.command == "coverage":
+        print(coverage_tables(load(args.out), {r[0] for r in json.loads(DRAWN.read_text())["societies"]}))
+        return None
     export = build_export()
     args.out.write_bytes(gzip.compress(json.dumps(export, separators=(",", ":")).encode(), mtime=0))
     ways = Counter(s["way"] for s in export["societies"])

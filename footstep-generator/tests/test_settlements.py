@@ -94,6 +94,22 @@ def test_site_diagnostic_reads_habitat_pixels_and_retains_source_societies(tmp_p
     assert result["checks"][0]["societies"]["a"]["name"] == "Recorded analog"
 
 
+def test_groups_table_gives_the_recorded_group_values_of_the_same_societies_with_unknowns_left_null():
+    catalog = json.loads(settlements.OUT.read_text())
+    export = settlements.load()
+    table = json.loads(settlements.GROUPS.read_text())
+    assert table == settlements.build_groups(catalog, export), "run settlements.py --dwellings"
+    dwellings = json.loads(settlements.DWELLINGS.read_text())
+    assert [r[0] for r in table["societies"]] == [r[0] for r in dwellings["societies"]]
+    rows = {r[0]: dict(zip(table["columns"], r)) for r in table["societies"]}
+    kung = rows["xd1"]
+    assert (kung["name"], kung["region"], kung["camp_size_aggregated"], kung["marital_residence"]) == ("!Kung", "Southern Africa", 24.3, 2)
+    by_id = {s["id"]: s["values"] for s in export["societies"]}
+    unknown = [(sid, key) for sid, row in rows.items() for key in settlements.GROUP_VALUES if key not in by_id[sid]]
+    assert unknown and all(rows[sid][key] is None for sid, key in unknown)
+    assert "not the past" in table["caveat"]
+
+
 def test_dwellings_table_lists_exactly_the_societies_the_catalog_names_with_their_house_codes():
     catalog = json.loads(settlements.OUT.read_text())
     table = json.loads(settlements.DWELLINGS.read_text())

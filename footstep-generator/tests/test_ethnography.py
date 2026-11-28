@@ -160,7 +160,36 @@ def test_variables_each_ground_a_constant_in_the_constants_doc():
     doc = (ROOT / "docs" / "philosophy" / "human-constants.md").read_text()
     constants = set(re.findall(r"^\| \*\*(.+?)\*\* \|", doc, re.M))
     assert {v["constant"] for v in REAL["variables"].values()} <= constants
-    assert len(eth.VARIABLES) - len(eth.SUBSISTENCE_KEYS) + 1 == 25  # the task's "about 15-25", the five-part mix counted once
+    assert set(REAL["variables"]) == {v.key for v in eth.VARIABLES}, "rebuild ethnography.json.gz"
+
+
+def test_group_belief_work_war_and_trade_variables_are_exported_with_their_coverage():
+    variables = REAL["variables"]
+    wanted = {"EA012", "EA032", "EA033", "EA034", *(f"EA{n:03d}" for n in range(44, 55)),
+              "SCCS1", "SCCS732", "SCCS819", "SCCS891", "SCCS892", "SCCS893", "SCCS1733", "SCCS1734"}
+    assert wanted <= {v["id"] for v in variables.values()}
+    for key, var in variables.items():
+        assert var["coverage"] == sum(key in s["values"] for s in REAL["societies"]) > 0, key
+    assert variables["sex_hunting"]["id"] == "EA051" and variables["sex_agriculture"]["id"] == "EA054"
+    assert eth.OUT.stat().st_size < 300_000  # the API image ships it
+
+
+def test_coverage_counts_societies_per_world_region_and_every_region_has_a_place():
+    everywhere = eth.coverage_by_region(REAL["societies"], ())
+    assert sum(everywhere.values()) == 0  # and no society's region is missing from the scheme (it would raise)
+    toy = [{"region": "Southern Africa", "values": {"high_gods": 1}}, {"region": "Siberia", "values": {"internal_war": 2}},
+           {"region": "China", "values": {}}]
+    assert eth.coverage_by_region(toy, ("high_gods",))["Africa"] == 1
+    assert eth.coverage_by_region(toy, ("high_gods", "internal_war"))["Temperate Asia"] == 1
+    table = eth.coverage_tables(REAL, {"xd1"})
+    assert "| `high_gods` | 289 |" in table and "(n = 1)" in table
+
+
+def test_no_sex_division_variable_reaches_the_day_prompt_or_the_web_tables():
+    import grounding
+    import settlements
+    assert len(eth.SEX_DIVISION_KEYS) == 11
+    assert not set(eth.SEX_DIVISION_KEYS) & (set(grounding.TRAIT_KEYS) | set(settlements.GROUP_VALUES))
 
 
 def test_way_of_life_agrees_with_the_atlas_for_every_society_it_already_uses():

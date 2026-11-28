@@ -46,6 +46,19 @@ The constants not given a page of their own: **climate** is already on the map (
 **politics** shows up in 03 (levels) and the atlas's polity names; **gathering resources** is the way-of-life mix the
 app already has, and feeds 01, 02 and 07; **social activities** and **archetypes** live inside 01's clock and 10's roles.
 
+## Update 2026-11-29: what the data allows for 03, 04, 05, 06 and 10
+
+The mockups above are unchanged. With the variables ingested, coverage was counted among the 425 societies the app draws groups from
+([per region](../../ops/ethnography.md#groups-belief-trade-conflict-is-there-enough-to-show)):
+
+| # | Constant | Societies with data | Verdict now |
+|---|---|---|---|
+| 03 | Groups | 425 of 425 | **First slice built:** a "their group" block on the person card (`?theirgroup=1`, off until reviewed). No rings, no map geometry |
+| 04 | Religion and ritual | 310 (one high-god code) | Not enough on its own: one coarse code would read as "their belief" |
+| 05 | War and conflict | 97 | Not enough: most cards would be "not recorded" |
+| 06 | Markets and trade | 100 | Not enough, as above |
+| 10 | Who did what | EA044–EA054 exported (575–976 of all 1,404 each) | Data ingested; shown nowhere. The "opt-in, sourced, show the range" rule below still applies |
+
 ## Gender and war, across all ten
 
 **Gender.** One rule held up on every page: the default view shows the whole group, as the day API does now (commit `4a654a6`).
@@ -64,9 +77,8 @@ It is a separate line labelled "people, not goods", because hiding it would misr
 
 - **Data shape:** each page is driven by one `ERAS` table (the same 10 years, 50,000 BCE to 1900 CE) plus small lookup
   tables. If one graduates, that maps onto an atlas field per 5° cell × era, the same shape as `/api/anthropology`.
-- **A good first step for all of them:** ingest more fields from the D-PLACE EA zip the atlas build already downloads
-  (EA012, EA032–EA034, EA044–EA054). That one change moves 03, 04 and 10 from "can get it" towards "have it". SCCS
-  (warfare, for 05) is a separate D-PLACE dataset, not fetched yet.
+- **A good first step for all of them:** ingest more fields from D-PLACE (EA012, EA032–EA034, EA044–EA054, and SCCS warfare
+  and trade). **Done 2026-11-29** in the ethnography export ([ethnography.md](../../ops/ethnography.md)); see the update below.
 - **Known gap in the mocks:** the details panel covers everything east of ~95°E at world zoom, so most showcase places
   are in Africa, Europe, West Asia and the Americas. The real app pans; the mocks don't.
 

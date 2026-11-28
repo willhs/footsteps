@@ -1,0 +1,163 @@
+// The person card's "their group" block (`?theirgroup=1`, off until reviewed). docs/ops/ethnography.md "Their group".
+//
+// Two kinds of line, kept apart:
+//   - the household and the group's size are MODELLED / IMAGINED (layers/households.ts, the settlement model);
+//   - the rest was RECORDED for one society, the analog the settlement model drew the group from (`Units.society`), and is
+//     said as such: "recorded for the X", never as a fact about these people. The ethnographic present is not the past.
+// A value D-PLACE does not have is said to be "not recorded", never guessed. Nothing here assigns work by sex.
+//
+// The data is `public/groups.json` (footstep-generator/anthropology/settlements.py `build_groups`): codes from D-PLACE's
+// Binford (B009, B011, B013) and Ethnographic Atlas (EA012, EA031, EA033) datasets; the words for them are here.
+import type { CardFact, Person } from '@/components/footsteps/layers/people';
+import { WAY_OF_KIND } from '@/components/footsteps/layers/units';
+import { loadDwellings, type DwellingTable } from './dwellings';
+import { LOOKS } from './waysOfLife';
+
+export type GroupSociety = {
+  name: string;
+  year: number | null;
+  region: string;
+  /** Binford B011: people camping or living together when most gathered in the year. */
+  campSize: number | null;
+  /** Binford B009: 1 mobile, 2 sedentary. */
+  mobility: number | null;
+  /** Binford B013: camp moves a year. */
+  moves: number | null;
+  /** EA031: band of the mean local community size. */
+  communitySize: number | null;
+  /** EA012: where couples usually lived after marriage. */
+  residence: number | null;
+  /** EA033: levels of authority beyond the local community. */
+  levelsAbove: number | null;
+};
+
+export type GroupFile = {
+  version: 1;
+  caveat: string;
+  columns: string[];
+  societies: [string, string, number | null, string, number | null, number | null, number | null, number | null, number | null, number | null][];
+};
+
+/** `societies[i]` is the society `Units.society === i` means (the dwelling table's order). */
+export type GroupTable = { caveat: string; societies: (GroupSociety | undefined)[] };
+
+export function parseGroups(file: GroupFile, dwellings: Pick<DwellingTable, 'societies'>): GroupTable {
+  const byId = new Map(
+    file.societies.map(([id, name, year, region, campSize, mobility, moves, communitySize, residence, levelsAbove]) => [
+      id,
+      { name, year, region, campSize, mobility, moves, communitySize, residence, levelsAbove },
+    ]),
+  );
+  return { caveat: file.caveat, societies: dwellings.societies.map((s) => byId.get(s.id)) };
+}
+
+let request: Promise<GroupTable> | undefined;
+/** `/groups.json` (about 30 KB) with the dwelling table that indexes it, fetched once per page. A failed fetch is retried. */
+export function loadGroups(): Promise<GroupTable> {
+  if (!request)
+    request = Promise.all([
+      loadDwellings(),
+      fetch('/groups.json').then(async (response) => {
+        if (!response.ok) throw new Error(`Groups: HTTP ${response.status}`);
+        const file: GroupFile = await response.json();
+        if (file.version !== 1) throw new Error('Unsupported groups table');
+        return file;
+      }),
+    ])
+      .then(([dwellings, file]) => parseGroups(file, dwellings))
+      .catch((error) => {
+        request = undefined;
+        throw error;
+      });
+  return request;
+}
+
+/** EA031's bands, in people. */
+export const COMMUNITY_SIZE_WORDS: Record<number, string> = {
+  1: 'under 50', 2: '50–99', 3: '100–199', 4: '200–399', 5: '400–1,000', 6: '1,000–5,000', 7: '5,000–50,000', 8: 'over 50,000',
+};
+/** EA012, from the codebook's definitions. */
+export const RESIDENCE_WORDS: Record<number, string> = {
+  1: 'Couples lived by the husband’s mother’s brother',
+  2: 'Couples lived with either family',
+  3: 'Couples lived with the wife’s family or the husband’s uncle',
+  4: 'Couples lived with the husband’s father’s or uncle’s family',
+  5: 'Couples lived with the wife’s mother’s family',
+  6: 'Couples set up a home of their own',
+  7: 'Husband and wife kept separate homes',
+  8: 'Couples lived with the husband’s father’s family',
+  9: 'Couples lived with the wife’s family',
+  10: 'Couples lived with the husband’s family',
+};
+/** EA033, with the codebook's examples. */
+export const LEVELS_ABOVE_WORDS: Record<number, string> = {
+  1: 'No authority above the local community',
+  2: 'One level of authority above (like a petty chiefdom)',
+  3: 'Two levels of authority above (like a larger chiefdom)',
+  4: 'Three levels of authority above (like a state)',
+  5: 'Four levels of authority above (like a large state)',
+};
+
+export const THEIR_GROUP_LABEL = 'Modelled · the ethnographic present is not the past';
+/** The data's licence asks for attribution wherever it is shown. */
+const SOURCE_NOTE = 'Records: D-PLACE (d-place.org), CC BY-NC 4.0: the Ethnographic Atlas (Murdock et al. 1999) and Binford 2001.';
+
+export type TheirGroup = {
+  /** The household and group drawn here: imagined and modelled, not from the analog. Left out where the card's own head
+   * count is smaller than the household (a thin cell, people.ts `nominalPeople`), which would read as a contradiction. */
+  household?: CardFact;
+  /** "Recorded for the Hadza (East Tropical Africa, 1920s)": who the rows below are about. */
+  recordedFor: string;
+  rows: CardFact[];
+  /** Behind the card's ⓘ. */
+  notes: string[];
+};
+
+const count = (n: number) => Math.round(n).toLocaleString('en-US');
+
+function sizeRow(s: GroupSociety): CardFact {
+  const label = 'Group size recorded';
+  if (s.campSize !== null) {
+    const n = count(s.campSize);
+    const text = s.mobility === 1 ? `Came together in camps of about ${n} each year`
+      : s.mobility === 2 ? `Lived in settlements of about ${n}`
+      : `About ${n} together when most gathered`;
+    return { icon: 'people', text, label };
+  }
+  const band = s.communitySize === null ? undefined : COMMUNITY_SIZE_WORDS[s.communitySize];
+  return { icon: 'people', text: band ? `Communities of ${band} people` : 'Community size: not recorded', label };
+}
+
+function movesRow(s: GroupSociety): CardFact[] {
+  if (s.moves === null) return [];
+  const moves = Math.round(s.moves);
+  const text = moves === 0 ? 'Did not move camp in the year' : moves === 1 ? 'Moved camp about once a year' : `Moved camp about ${moves} times a year`;
+  return [{ icon: 'moves', text, label: 'Moves' }];
+}
+
+const recordedYear = (year: number | null) => (year === null ? '' : `, ${year < 0 ? `${-year} BCE` : year}`);
+
+/** Undefined when there is nothing honest to say: another kind of human (no recorded society is like them), or a person
+ * whose group the model drew from no society (`?settlements=0`). */
+export function theirGroup(p: Person, table: GroupTable): TheirGroup | undefined {
+  const s = p.society === undefined ? undefined : table.societies[p.society];
+  if (!s || p.kindOfHuman || p.householdSize === undefined) return undefined;
+  const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
+  const group = Math.round(p.groupPeople);
+  const household: CardFact = { icon: 'household', text: `Household of ${p.householdSize} in a ${mark} of ${count(group)}`, label: 'Household' };
+  return {
+    ...(group >= p.householdSize && { household }),
+    recordedFor: `Recorded for the ${s.name} (${s.region}${recordedYear(s.year)})`,
+    rows: [
+      sizeRow(s),
+      ...movesRow(s),
+      { icon: 'residence', text: (s.residence !== null && RESIDENCE_WORDS[s.residence]) || 'Home after marriage: not recorded', label: 'After marriage' },
+      { icon: 'authority', text: (s.levelsAbove !== null && LEVELS_ABOVE_WORDS[s.levelsAbove]) || 'Wider authority: not recorded', label: 'Wider authority' },
+    ],
+    notes: [
+      `Their group: the model drew this group from the ${s.name}, a recorded people with a similar way of life, picked by place or climate. Household size is imagined around the hunter-gatherer average of about 4.5 (Hamilton et al. 2007).`,
+      table.caveat,
+      SOURCE_NOTE,
+    ],
+  };
+}

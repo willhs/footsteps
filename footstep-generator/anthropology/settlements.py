@@ -23,6 +23,7 @@ from analogs import load, nearest_analogs  # noqa: E402
 RAW = ROOT / "data/raw/reba"
 OUT = ROOT / "footsteps-web/public/settlements.json"
 DWELLINGS = ROOT / "footsteps-web/public/dwellings.json"
+GROUPS = ROOT / "footsteps-web/public/groups.json"
 REBA = {
     "modelski": ("https://ndownloader.figshare.com/files/5356132", "f5757dbeeeacb6dc33c26522866eff57"),
     "chandler": ("https://ndownloader.figshare.com/files/5407640", "aeff29534fb11c4f320cd79fbcba9c8b"),
@@ -194,17 +195,36 @@ def build_catalog(raw: Path = RAW) -> dict:
             }}
 
 
+def drawn_societies(catalog: dict, export: dict) -> list[dict]:
+    """Every society the catalog draws a settlement from, sorted by id."""
+    used = {c["society"] for profile in [*catalog["climate"].values(), *(p for row in catalog["regions"].values() for p in row)]
+            for c in profile["components"]}
+    by_id = {s["id"]: s for s in export["societies"]}
+    return [by_id[sid] for sid in sorted(used)]
+
+
+GROUP_VALUES = ("camp_size_aggregated", "mobility", "moves_per_year", "community_size", "marital_residence",
+                "levels_beyond_local")
+
+
+def build_groups(catalog: dict, export: dict) -> dict:
+    """What was recorded about each drawn society's groups (Binford B011, B009, B013; Ethnographic Atlas EA031, EA012,
+    EA033), for the person card's "their group" block (`?theirgroup=1`). Codes only (the words are in
+    `lib/theirGroup.ts`); null means not recorded. Looked up by society id."""
+    rows = [[s["id"], s["name"], s.get("year"), s["region"], *(s["values"].get(key) for key in GROUP_VALUES)]
+            for s in drawn_societies(catalog, export)]
+    return {"version": 1, "caveat": export["caveat"], "columns": ["id", "name", "year", "region", *GROUP_VALUES],
+            "societies": rows}
+
+
 def build_dwellings(catalog: dict, export: dict) -> dict:
     """House codes (Ethnographic Atlas EA079 plan, EA081 walls, EA083 roof) of every society the catalog draws a
     settlement from, for the close-up shelters (`?shelters=1`). Small: the web table is the societies the catalog
     names (about 425 of 1,404), as `[id, name, year recorded, plan, walls, roof]` rows; a missing code is null.
     The list order is the index `Units.society` carries, so keep it sorted and stable."""
-    used = {c["society"] for profile in [*catalog["climate"].values(), *(p for row in catalog["regions"].values() for p in row)]
-            for c in profile["components"]}
-    by_id = {s["id"]: s for s in export["societies"]}
     rows = []
-    for sid in sorted(used):
-        s = by_id[sid]
+    for s in drawn_societies(catalog, export):
+        sid = s["id"]
         v = s["values"]
         rows.append([sid, s["name"], s.get("year"), v.get("house_plan"), v.get("house_walls"), v.get("house_roof")])
     codes = {key: {k: label for k, label in export["variables"][name]["codes"].items()}
@@ -214,9 +234,12 @@ def build_dwellings(catalog: dict, export: dict) -> dict:
 
 
 def write_dwellings(catalog: dict, out: Path = DWELLINGS) -> dict:
-    table = build_dwellings(catalog, load())
+    """Writes the two per-society web tables side by side: `dwellings.json` and `groups.json`."""
+    export = load()
+    table = build_dwellings(catalog, export)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(table, ensure_ascii=False, separators=(",", ":")) + "\n")
+    for path, content in ((out, table), (out.with_name(GROUPS.name), build_groups(catalog, export))):
+        path.write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n")
     return {"societies": len(table["societies"]), "bytes": out.stat().st_size, "output": str(out)}
 
 
@@ -269,7 +292,7 @@ def main() -> None:
     parser.add_argument("--raw", type=Path, default=RAW)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--dwellings", action="store_true",
-                        help="Rewrite only dwellings.json from the shipped catalog (needs no raw Reba files)")
+                        help="Rewrite only dwellings.json and groups.json from the shipped catalog (needs no raw Reba files)")
     parser.add_argument("--regions", action="store_true",
                         help="Rebuild only the regional profiles, keeping the shipped catalog's cities and climate bins (needs no raw Reba files)")
     parser.add_argument("--check-sites", type=Path, help="Inspect shipped catalog against real habitat pixels; write diagnostic JSON without rebuilding")

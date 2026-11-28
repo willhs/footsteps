@@ -68,6 +68,7 @@ import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
+import { loadGroups, type GroupTable } from '@/lib/theirGroup';
 
 import useLand from './hooks/useLand';
 import { shelterHoverOf, type ShelterHover } from './layers/shelters';
@@ -357,6 +358,13 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const [selectedPlace, setSelectedPlace] = useState<[number, number] | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<{ kind: number; people: number } | null>(null);
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
+  // `?theirgroup=1` (lib/theirGroup.ts, off until reviewed): what was recorded for the analog society of the person's group.
+  // Fetched when a person is first opened, not on page load.
+  const [groups, setGroups] = useState<GroupTable | null>(null);
+  const wantsGroups = !!selectedPerson;
+  useEffect(() => {
+    if (wantsGroups && flags().enabled('theirgroup')) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
+  }, [wantsGroups]);
   const screenSize =
     typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight };
   const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths } = useGridLayer({
@@ -629,7 +637,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                 placed: selectedGroup.kind !== UnitKind.Glow,
               }
             }
-            person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined) : null}
+            person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups) : null}
             portrait={
               selectedPerson
                 ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }

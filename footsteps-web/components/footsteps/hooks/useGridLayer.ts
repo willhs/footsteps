@@ -381,7 +381,7 @@ export default function useGridLayer({
     const pad = 0.05;
     const { west, south, east, north } = bounds;
     const pos = morphScene.data.attributes.getPosition.value;
-    const { kind, people: to, fromPeople: from } = morphScene.data.info;
+    const { kind, people: to, fromPeople: from, society } = morphScene.data.info;
     const groups: MorphGroupInView[] = [];
     for (let i = 0; i < kind.length; i++) {
       const lon = pos[i * 2];
@@ -389,7 +389,7 @@ export default function useGridLayer({
       if (lon < west - pad || lon > east + pad || lat < south - pad || lat > north + pad) continue;
       if (from[i] > 0 || to[i] > 0) {
         const [x, y] = sited(lon, lat, kind[i]);
-        groups.push({ lon: x, lat: y, kind: kind[i], from: from[i], to: to[i] });
+        groups.push({ lon: x, lat: y, kind: kind[i], from: from[i], to: to[i], society: society[i] });
       }
     }
     return peopleForMorph(groups, morphScene.y1, households ? 'households' : 'hearths');

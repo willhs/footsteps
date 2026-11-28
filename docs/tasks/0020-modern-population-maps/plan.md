@@ -30,26 +30,26 @@ Vision alignment: On a new endeavour — Want to reach my potential with softwar
 - [x] Write docs/research/0021-modern-population-source/research.md with the pick and the fallback.
 
 ### Phase 2: people images
-- [ ] Rewrite `modern_population.py`: read GHS-POP 30″ GeoTIFFs from their zips (`tifffile`), sum 10×10 blocks to 5′,
+- [x] Rewrite `modern_population.py`: read GHS-POP 30″ GeoTIFFs from their zips (`tifffile`), sum 10×10 blocks to 5′,
       blend 1950-1970, scale to UN regional targets, encode with `grid_image.quantise`, copy 1900 land use.
-- [ ] Tests in `footstep-generator/tests/test_modern_population.py`: block sum keeps totals, blend endpoints, region
+- [x] Tests in `footstep-generator/tests/test_modern_population.py`: block sum keeps totals, blend endpoints, region
       scaling hits targets, empty cells stay empty.
-- [ ] Build all nine years; check Lagos/Shenzhen/Phoenix cells, totals, MAX_PEOPLE.
+- [x] Build all nine years; check Lagos/Shenzhen/Phoenix cells, totals, MAX_PEOPLE.
 
 ### Phase 3: app
-- [ ] `MODERN_YEARS` → 1950…2020 by 10 plus 2025; `HYDE_TOTALS` gets the new years' decoded totals.
-- [ ] `TimeReadout`: "rough" only for 1900-1975 (the blend); from 1975 the tooltip names GHS-POP.
-- [ ] Web tests pass.
+- [x] `MODERN_YEARS` → 1950…2020 by 10 plus 2025; `HYDE_TOTALS` gets the new years' decoded totals.
+- [x] `TimeReadout`: "rough" only for 1900-1975 (the blend); from 1975 the tooltip names GHS-POP.
+- [x] Web tests pass.
 
 ### Phase 4: modern cities
-- [ ] `anthropology/modern_cities.py`: UCDB gpkg → committed `modern_cities.csv` (centres ≥ `MIN_PEOPLE` in 2025),
+- [x] `anthropology/modern_cities.py`: UCDB gpkg → committed `modern_cities.csv` (centres ≥ `MIN_PEOPLE` in 2025),
       and a merge into the catalogue; `settlements.py` calls the merge so a rebuild keeps it.
-- [ ] Tests; `cityPopulation` gives Lagos and Phoenix at 2025.
+- [x] Tests; `cityPopulation` gives Lagos and Phoenix at 2025.
 
 ### Phase 5: wrap
-- [ ] Docs: grid-images.md, settlements.md, vision.md line, AGENTS.md line, log fragment.
-- [ ] Screenshot of the app at 2025 near Lagos (UI label changed).
-- [ ] Publish to budgie with `GRID_ONLY=1 scripts/deploy-budgie.sh` if reachable (after the code commit).
+- [x] Docs: grid-images.md, settlements.md, vision.md line, AGENTS.md line, log fragment.
+- [x] Screenshot of the app at 2025 near Lagos (UI label changed).
+- [ ] Publish to budgie with `GRID_ONLY=1 scripts/deploy-budgie.sh` (after the code commit; see the job summary for whether it ran).
 
 ## Assumptions
 

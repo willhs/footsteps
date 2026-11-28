@@ -1,6 +1,6 @@
 ---
 title: Real maps of people for 1950-2025
-status: in-progress
+status: done
 steady_task: 1e9c9fd5-1320-4547-83a8-a7620d9e671d
 created: 2026-11-29
 ---
@@ -31,8 +31,11 @@ Today is the one year every visitor can check, so a wrong map costs the most tru
 
 - At 2025 Lagos, Shenzhen and Phoenix are large cities in the people image (top cells hold millions, not 1900's
   thousands), checked by reading the decoded image at their coordinates.
-- World totals at 1950, 2000 and 2025 are unchanged (2512 M, 6142 M, 8207 M within the encoding's tolerance).
-- No cell is clipped at `MAX_PEOPLE` at any modern year (or the clip is measured and documented).
+- World totals at 1950, 2000 and 2025 are unchanged: the UN targets stay 2508, 6152 and 8225 M. (Found while
+  building: the old images decoded 0.2 % off those targets, to 2512, 6142 and 8207 M; the new ones decode to the
+  targets, so the counter moves by at most 0.2 %, toward UN.)
+- No cell is clipped at `MAX_PEOPLE` at any modern year (or the clip is measured and documented: 3 cells at 2025,
+  0.53 M people).
 - `cityPopulation` returns a figure for Lagos and Phoenix at 2025.
 - Web tests and generator tests pass.
 

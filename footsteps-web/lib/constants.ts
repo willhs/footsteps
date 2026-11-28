@@ -16,10 +16,12 @@ export const MODELLED_YEARS: readonly number[] = Array.from({ length: 90 }, (_, 
 export const MODEL_NOTES_URL =
   'https://github.com/willhs/footsteps/blob/main/docs/research/0002-pre-hyde-population-model/research.md';
 
-// Rough people images after HYDE's last year (footstep-generator/modern_population.py): the 1900 grid
-// scaled per UN region to UN WPP 2024 totals. An approximation that carries the timeline to today; no
-// terrain or land-use change of their own (land use is 1900's).
-export const MODERN_YEARS: readonly number[] = [1950, 2000, 2025];
+// People images after HYDE's last year (footstep-generator/modern_population.py, research 0021): from 1980
+// GHS-POP R2023A (JRC), each scaled per UN region to UN WPP 2024 totals; 1950-1970 a rough per-cell blend of
+// HYDE 1900 and GHS-POP 1975. No terrain or land-use change of their own (land use is 1900's).
+export const MODERN_YEARS: readonly number[] = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020, 2025];
+// The first modern year mapped from GHS-POP; the years between 1900 and this one are labelled rough.
+export const GHS_POP_FROM = 1980;
 
 // Every year that has a population image: modelled, measured (HYDE), then the rough modern years.
 export const PEOPLE_YEARS: readonly number[] = [...MODELLED_YEARS, ...TARGET_YEARS, ...MODERN_YEARS];

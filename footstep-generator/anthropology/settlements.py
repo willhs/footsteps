@@ -19,6 +19,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy/budgie/api"))
 from analogs import load, nearest_analogs  # noqa: E402
+from modern_cities import merge_catalog  # noqa: E402
 
 RAW = ROOT / "data/raw/reba"
 OUT = ROOT / "footsteps-web/public/settlements.json"
@@ -319,7 +320,7 @@ def main() -> None:
             if hashlib.md5(body).hexdigest() != checksum:
                 raise ValueError(f"Checksum mismatch: {source}")
             (args.raw / f"{source}.csv").write_bytes(body)
-    catalog = build_catalog(args.raw)
+    catalog = merge_catalog(build_catalog(args.raw))  # Reba stops at 1900; GHS-UCDB adds 1975-2025
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n")
     print(json.dumps(write_dwellings(catalog, args.out.parent / "dwellings.json")))

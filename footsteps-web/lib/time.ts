@@ -29,8 +29,11 @@ export const HYDE_TOTALS: Record<number, number> = {
   1100: 407.23e6, 1200: 455.6e6, 1300: 467.94e6, 1400: 453.33e6,
   1500: 516.03e6, 1600: 530.95e6, 1700: 608.84e6, 1800: 991.54e6,
   1900: 1730.31e6,
-  // Not HYDE: HYDE 1900 scaled per region to UN WPP 2024 (modern_population.py).
-  1950: 2512e6, 2000: 6142e6, 2025: 8207e6,
+  // Not HYDE: GHS-POP from 1980, a rough HYDE 1900 → GHS 1975 blend for 1950-1970, each scaled per region to
+  // UN WPP 2024 (modern_population.py). The 1900-scaled images these replaced decoded to 2512, 6142 and 8207 M
+  // against the same UN targets (2508, 6152, 8225 M); 2025 is 1 M short of its target from 3 cells over MAX_PEOPLE.
+  1950: 2508e6, 1960: 3015e6, 1970: 3695e6, 1980: 4447e6, 1990: 5328e6,
+  2000: 6152e6, 2010: 7021e6, 2020: 7888e6, 2025: 8224e6,
 };
 
 /** World total at a people-image year. Measured years have no range (low = high). */

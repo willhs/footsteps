@@ -112,12 +112,29 @@ with a cited first-settlement year; `gridDataFrom` leaves their cells empty befo
 Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). Not fixed:
 Greenland is empty in 800 CE though Dorset people lived there.
 
-## After 1900 (rough modern years)
+## After 1900 (modern years)
 
-HYDE stops at 1900. `footstep-generator/modern_population.py` writes `humans_1950/2000/2025.webp` by scaling
-HYDE's 1900 image per UN region (six lon/lat boxes) to UN WPP 2024 totals, so world and regional totals are
-right but where people live is 1900's pattern. It also copies `landuse_1900.png` and `habitat/use_1900.webp`
-to the new years. The app lists them as `MODERN_YEARS` and labels those years "rough". To rebuild and publish:
+HYDE stops at 1900. `footstep-generator/modern_population.py` writes `humans_<year>.webp` for 1950-2020 by 10 and
+2025 (`MODERN_YEARS`), each scaled per UN region (six lon/lat boxes, `region_of`) to UN WPP 2024 totals
+(`UN_TOTALS`; 1950, 2000 and 2025 keep the figures shown since the slider first reached 2025). Research 0021.
 
-    python footstep-generator/modern_population.py   # reads data/tiles/grid/humans_1900.webp, ~1 min
+- **1980-2025: GHS-POP R2023A** (JRC, CC BY 4.0): the epoch's 30″ grid summed to 5′ cells (each pixel to the cell
+  holding its centre). The UN factors are 0.95-1.03, so the map is GHS's. Measured counts per census unit, placed
+  by built-up area; the app shows no label on these years.
+- **1950-1970: rough.** No open gridded source a script can fetch (GHS starts 1975; HYDE 3.5's modern grids are
+  behind a bot check). Each cell is a log1p blend of HYDE 1900 and GHS 1975 at the year's share of 1900→1975, then
+  scaled to UN. The app labels 1900-1980 "rough". Places founded after 1900 (Brasília) grow too early.
+- `MAX_PEOPLE` (5 M per cell) holds to 2020 (densest 4.6 M). At 2025 three cells pass it (Dhaka 5.3 M, Karachi 5.2 M,
+  Kinshasa 5.1 M) and are clipped: 0.53 M people of 8.2 B, kept rather than re-encoding every year. Images are 1.5-1.7 MB,
+  not ~1 MB, because GHS has people thinly in far more cells than HYDE.
+- Land use and `habitat/use_<year>.webp` are copies of 1900's (modern farmland is not built yet).
+
+To rebuild and publish (~3 min per GHS year; ~3.4 GB of downloads, kept out of git):
+
+    mkdir -p data/raw/ghs-pop && cd data/raw/ghs-pop && for y in 1975 1980 1990 2000 2010 2020 2025; do \
+      curl -fO "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E${y}_GLOBE_R2023A_4326_30ss/V1-0/GHS_POP_E${y}_GLOBE_R2023A_4326_30ss_V1_0.zip"; done; cd -
+    python footstep-generator/modern_population.py   # reads data/tiles/grid/humans_1900.webp and data/raw/ghs-pop/
     GRID_ONLY=1 scripts/deploy-budgie.sh
+
+The grid images are cached for a day plus a week's stale-while-revalidate (`deploy/budgie/Caddyfile`), so a
+repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing.

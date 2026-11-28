@@ -199,7 +199,7 @@ Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:
 
 ## What changes
 
-- **Named cities** (Reba et al. 2016, Chandler + Modelski, ≤1900 CE) appear as cyan circles with
+- **Named cities** (Reba et al. 2016, Chandler + Modelski, ≤1900 CE; from 1975 the GHS Urban Centre Database R2024A, see below) appear as cyan circles with
   a "modelled" population label from zoom 6. Each city takes its people from grid cells within
   100 km, nearest first; a city that cannot be filled shows "(budget limited)". Populations are
   interpolated only between observations ≤500 years apart and never extrapolated.
@@ -212,7 +212,16 @@ Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:
 
 ## Regenerate the catalog
 
-`footsteps-web/public/settlements.json` is committed (a static model input, about 4 MB).
+`footsteps-web/public/settlements.json` is committed (a static model input, about 4.6 MB).
+
+**Modern cities.** Reba stops at 1900. `footstep-generator/anthropology/modern_cities.py` merges the committed
+`modern_cities.csv` (GHS-UCDB R2024A V1.2, JRC, CC BY 4.0: the 1,904 urban centres of at least 300,000 people in 2025,
+populations 1975-2025 every 5 years) into the catalogue: a centre within 25 km of a Reba city, or of the same name
+within 100 km, adds its figures to that city (698 do; Reba's 1900 figure then interpolates to 1975, giving a 1950
+figure), the rest are new `ucdb:` cities (1,206) that start in 1975. `settlements.py` runs the merge after a full
+build; `python footstep-generator/anthropology/modern_cities.py` reruns it on the committed catalogue (idempotent);
+`--extract GHS_UCDB_GLOBE_R2024A.gpkg` rebuilds the CSV. An urban centre is a whole conurbation: Shenzhen is inside
+the Pearl River Delta centre GHS names Guangzhou (43 M in 2025). Research 0021.
 
 ```bash
 python3 footstep-generator/anthropology/settlements.py --fetch   # pinned CSVs, MD5-checked

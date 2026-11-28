@@ -23,8 +23,8 @@ Me, mostly. It's a personal way to explore history. Others are welcome, but I do
 - **How we know.** Most of this is a well-grounded guess. The map draws no uncertainty by default; how each part is estimated is
   explained in the opt-in "How we estimate this" panel (`?explain=1`, [estimate-panel.md](../ops/estimate-panel.md))
 
-Today people are measured from 10,000 BCE to 1900 CE (HYDE 3.5), modelled before that back to 100,000 BCE, and roughly scaled from
-1900 to 2025.
+Today people are measured from 10,000 BCE to 1900 CE (HYDE 3.5), modelled before that back to 100,000 BCE, and measured again from 1980 to 2025 (GHS-POP, JRC, scaled to UN totals), with
+a rough blend between 1900 and 1980.
 
 Beyond where and how many, [human-constants.md](human-constants.md) lists the parts of life every human has had (daily routine, food, groups, ritual, conflict, trade and more) that Footsteps could show.
 

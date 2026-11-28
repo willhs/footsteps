@@ -4,3 +4,8 @@ step	what	why	evidence	result
 3	1950-1970 as log1p blend of HYDE 1900 and GHS 1975	No reachable gridded source before 1975; a blend moves growth toward where it went	GHS epochs start 1975 (FTP listing)	planned, labelled rough
 4	Keep existing UN_TOTALS for 1950/2000/2025	Acceptance: world total unchanged	WPP2024 CSV differs <=0.3%	planned
 5	Modern cities from GHS-UCDB R2024A v1.2	Same source family as the grid, CC BY 4.0, names + 1975-2030 populations; UN WUP file 404s	population.un.org/wup Download/Files 404	planned
+6	Scale GHS too, not just the blend	Counter and regional totals already use UN WPP; GHS factors 0.93-1.03 so the map stays GHS	build log factors	done
+7	Accept 3 clipped cells at 2025	Raising MAX_PEOPLE changes decoding for every year; loss 0.53 M of 8.2 B	clip check: Dhaka 5.31 M, Karachi 5.16 M, Kinshasa 5.07 M	accepted, documented
+8	HYDE_TOTALS take decoded totals of the new images	Old images decoded 0.2% off the same UN targets; counter must match the image	check_cities.txt world old/new	done
+9	Same-name match within 100 km for cities	Guangzhou UCDB centroid is 44 km from the Reba point	test_same_name_matches_further_out	done
+10	Verified	pytest 684 pass; jest 894 pass; tsc, lint clean; screenshots Lagos/PRD/Phoenix 2025, 1960 rough	evidence/after-*.png	done

@@ -2,7 +2,7 @@
 
 An interactive globe of historical human population. Prioritise clear quantitative
 storytelling: pixels should communicate data, not decoration. The current data
-covers 10,000 BCE–1900 CE (30 years, measured: HYDE); the slider and terrain reach back to 100,000 BCE,
+covers 10,000 BCE–1900 CE (30 years, measured: HYDE) and 1980–2025 (GHS-POP, `footstep-generator/modern_population.py`, research 0021; 1950–1970 a rough blend); the slider and terrain reach back to 100,000 BCE,
 and before HYDE (`HYDE_MIN` in `lib/time.ts`) the people are a labelled MODEL (`evidenceAt` is `'modelled'`,
 the counter shows a low–high range). The present is aspirational.
 Read [docs/philosophy/vision.md](docs/philosophy/vision.md) first: it is the one

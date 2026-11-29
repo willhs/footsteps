@@ -3,17 +3,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { iceEpochAt, loadIceAt, type IceMask } from '@/lib/iceSheets';
 import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
-import { maskInBox } from '@/lib/inView';
+import { globeWindow, maskInBox, maskOnGlobe } from '@/lib/inView';
 import { padRegion, viewBounds } from './peopleView';
 
 /** "Near the view": this share of the screen's span beyond each edge still counts (a judgement: a lake just off screen). */
 const NEAR_MARGIN = 0.25;
 
 type View = Parameters<typeof viewBounds>[0];
+type Mask = Parameters<typeof maskInBox>[0];
 
 /** Which past-water epochs and whether the year's ice have anything on or near the screen. Nothing until their masks load. */
 export default function useScenariosInView(
-  year: number, view: View, size: { width: number; height: number } | null | undefined, waterOn: boolean, iceOn: boolean,
+  year: number, view: View, size: { width: number; height: number } | null | undefined, globe: boolean, waterOn: boolean, iceOn: boolean,
 ): { water: number[]; ice: boolean } {
   const [lakes, setLakes] = useState<PastWaterLayers | null>(null);
   const needLakes = waterOn && pastWaterEpochs(year).length > 0;
@@ -38,18 +39,23 @@ export default function useScenariosInView(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the masks depend on the epoch, not on the year
   }, [iceOn, bp]);
 
-  // Snapped outward to whole degrees, so small pans keep the same box and nothing is scanned again.
-  const box = size ? padRegion(viewBounds(view, size.width, size.height), NEAR_MARGIN) : null;
-  const boxKey = box ? [box.west, box.south, box.east, box.north].join() : '';
+  // The flat map is a lon/lat box; the globe is tested on the sphere (a box there would reach round the far side).
+  // The key changes only with about a degree of pan or a step of zoom, so small moves scan nothing again.
+  const sphere = size && globe ? globeWindow(view, size.width, size.height, NEAR_MARGIN) : null;
+  const box = size && !globe ? padRegion(viewBounds(view, size.width, size.height), NEAR_MARGIN) : null;
+  const areaKey = sphere
+    ? ['globe', Math.round(sphere.longitude), Math.round(sphere.latitude), sphere.halfX.toPrecision(2), sphere.halfY.toPrecision(2)].join()
+    : box ? [box.west, box.south, box.east, box.north].join() : '';
+  const seen = (mask: Mask) => (sphere ? maskOnGlobe(mask, sphere) : !!box && maskInBox(mask, box));
   const water = useMemo(
-    () => (!box || !needLakes || !lakes ? [] : pastWaterEpochs(year).filter((id) => lakes.epochs.some((e) => e.id === id && maskInBox(e.lake, box)))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `boxKey` stands for `box`
-    [boxKey, year, needLakes, lakes],
+    () => (!needLakes || !lakes ? [] : pastWaterEpochs(year).filter((id) => lakes.epochs.some((e) => e.id === id && seen(e.lake)))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `areaKey` stands for `seen`
+    [areaKey, year, needLakes, lakes],
   );
   const iceInView = useMemo(
-    () => !!box && iceOn && ice !== null && ice.bp === bp && ice.masks.some((m) => maskInBox(m, box)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `boxKey` stands for `box`
-    [boxKey, bp, iceOn, ice],
+    () => iceOn && ice !== null && ice.bp === bp && ice.masks.some(seen),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `areaKey` stands for `seen`
+    [areaKey, bp, iceOn, ice],
   );
   return { water, ice: iceInView };
 }

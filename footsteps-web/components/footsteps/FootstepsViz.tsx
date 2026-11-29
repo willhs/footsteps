@@ -489,7 +489,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
 
   const peopleView = renderMode === 'auto' || renderMode === 'units';
   // The past-water and ice notes name only what is on or near the screen.
-  const scenariosInView = useScenariosInView(year, viewState, screenSize, pastWaterOn, iceOn);
+  const scenariosInView = useScenariosInView(year, viewState, screenSize, is3DMode, pastWaterOn, iceOn);
   const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
   // From 10,000 BCE people are HYDE's (measured); before that they are the model's.

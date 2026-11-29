@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | Past-water and ice notes only where they are on screen; "unplaced" no longer blames the sea on them
+
+The status notes now show only with the scenario's water or ice on or near the screen, name no count, and their hover text says in plain words
+what the whole-map count of groups not drawn means. Root cause of the large late-Holocene "under the ice" counts: a cell with no dry spot was
+counted whenever it lay inside a patch's bounding box, so all-sea coastal cells were not drawn and blamed on ice or past water. Now the water
+or ice must be what took the ground (`siteRanking.ts`). At 1900: 1,274 groups (153,253 people) → 207 (572), mountain icefields. Details in
+`ops/ice-sheets.md` and `ops/past-water.md`.
+
 ## [2026-11-29] update | `pnpm visual` repaired and re-baselined after the default flip
 
 All 11 baselines remade and read by eye (Steady 99bb9c38); `docs/ops/visual-regression.md` is current.

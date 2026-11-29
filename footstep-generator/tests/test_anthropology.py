@@ -224,10 +224,10 @@ def test_endpoint_fill_0_never_calls_the_model_but_still_serves_the_languages(se
     assert atlas.GLOTTOLOG in body["sources"] and body["sources"][atlas.GLOTTOLOG]["licence"].startswith("CC BY 4.0")
 
 
-def test_endpoint_respects_the_shared_daily_cap(server, monkeypatch):
+def test_endpoint_respects_the_gapfill_daily_cap(server, monkeypatch):
     base, calls = server
     monkeypatch.setenv(day_api.KEY_ENV, "test")
-    monkeypatch.setattr(day_api, "DAILY_CAP", 0)
+    monkeypatch.setattr(day_api, "GAPFILL_DAILY_CAP", 0)
     status, body = get(f"{base}/api/anthropology?lat=-20&lon=21&year=1900")
     assert status == 200 and body["gapfill"] == "capped" and not calls
     assert body["fields"]["subsistence"]["source"] == atlas.HYDE
@@ -245,9 +245,9 @@ def test_day_prompt_carries_the_record_and_keeps_its_cache_key(server, monkeypat
     base, calls = server
     monkeypatch.setenv(day_api.KEY_ENV, "test")
     f = {"lat": 32.5, "lon": 44.4, "year": -2500, "cellPeople": 900, "neighbourhoodPeople": 5000,
-         "densityClass": "dense", "person": {"age": 30, "female": True, "role": "potter", "groupKind": 1,
-                                             "groupPeople": 200}}
-    key_before = day_api.cache_key(f)
+         "densityClass": "village", "person": {"age": 30, "female": True, "role": "potter", "groupKind": 1,
+                                               "groupPeople": 200}}
+    key_before = day_api.cache_key(day_api.parse_day(f))
     req = urllib.request.Request(f"{base}/api/day", data=json.dumps(f).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req) as res:
@@ -255,4 +255,4 @@ def test_day_prompt_carries_the_record_and_keeps_its_cache_key(server, monkeypat
     user = calls[-1]["user"]
     facts = json.loads(user.split("\n\n", 1)[1])["what_we_know_about_this_region_and_era"]
     assert facts["polity"]["source"] == atlas.SESHAT and facts["subsistence"]["source"] == atlas.HYDE
-    assert day_api.cache_key(f) == key_before
+    assert day_api.cache_key(day_api.parse_day(f)) == key_before

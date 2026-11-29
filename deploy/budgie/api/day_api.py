@@ -1,21 +1,22 @@
 """Footsteps 'Imagine their day' and anthropology API.
 
 POST /api/day with the grounding facts for one clicked person returns a short,
-clearly speculative day-in-the-life written by Claude. Results are cached by
-place x era x way of life x role x age band x sex, so most clicks never reach
-the model, and a hard daily cap bounds spend.
+clearly speculative day-in-the-life written by Claude. The request is checked and
+reduced to a `Day` (closed sets, ranges, rounded values); the prompt is written from
+that alone and the cache key covers all of it. A daily cap bounds spend.
 
 GET /api/anthropology?lat=&lon=&year= returns the sourced record for that 5-degree
 cell and era (atlas.py). Fields no dataset covers are gap-filled by the model on the
-first request per cell x era, cached, and counted against the same daily cap; `&fill=0` skips
-the model (the hover card's language line wants only sourced fields).
+first request per cell x era, cached, and counted against a daily cap of their own; `&fill=0`
+skips the model (the page's portraits and hover card pass it).
 
 Env:
   OPENROUTER_API_KEY  required for real generations (absent -> canned demo text)
   DAY_MODEL           OpenRouter model id, default anthropic/claude-haiku-5.5
                       (~0.05c per day; Sonnet 5.5 ~1c, Opus 5.5 ~2c)
   DAY_FALLBACK_MODEL  used if the first declines or fails, default anthropic/claude-sonnet-5.5
-  DAY_DAILY_CAP       new generations per UTC day (default 200)
+  DAY_DAILY_CAP       new days per UTC day (default 150)
+  DAY_GAPFILL_DAILY_CAP  new atlas gap-fills per UTC day (default 50)
   DAY_DB              sqlite path (default /data/days.db)
   ANTHROPOLOGY_ATLAS  atlas path (default anthropology.json.gz beside this file)
   ETHNOGRAPHY_EXPORT  D-PLACE societies (default ethnography.json.gz beside this file)
@@ -23,15 +24,19 @@ Env:
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import math
 import os
 import sqlite3
 import threading
 import time
+from dataclasses import astuple, dataclass
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any, Literal
 from urllib.parse import parse_qs, urlsplit
 
 import analogs
@@ -42,9 +47,15 @@ MODEL = os.environ.get("DAY_MODEL", "anthropic/claude-haiku-5.5")
 FALLBACK_MODEL = os.environ.get("DAY_FALLBACK_MODEL", "anthropic/claude-sonnet-5.5")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 KEY_ENV = "OPENROUTER_API_KEY"
-DAILY_CAP = int(os.environ.get("DAY_DAILY_CAP", "200"))
+DAILY_CAP = int(os.environ.get("DAY_DAILY_CAP", "150"))
+GAPFILL_DAILY_CAP = int(os.environ.get("DAY_GAPFILL_DAILY_CAP", "50"))
 DB_PATH = os.environ.get("DAY_DB", "/data/days.db")
-PER_IP_PER_HOUR = 30
+PER_IP_PER_HOUR = 30  # counted per budget
+# Connection limits: the largest request body, how long a silent socket is kept, and connections served at once.
+MAX_BODY_BYTES = 8192
+REQUEST_TIMEOUT_S = 30
+MAX_THREADS = 32
+BUSY_REPLY = b"HTTP/1.0 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
 ATLAS_PATH = os.environ.get("ANTHROPOLOGY_ATLAS", str(Path(__file__).with_name("anthropology.json.gz")))
 ATLAS = atlas.Atlas.load(ATLAS_PATH)
 ETHNOGRAPHY = analogs.load(Path(os.environ.get("ETHNOGRAPHY_EXPORT", analogs.OUT)))
@@ -55,7 +66,7 @@ PROMPT_TOKEN_BUDGET = 2000
 CHARS_PER_TOKEN = 4
 
 # Bump when the prompt changes so days written under an old prompt aren't served.
-PROMPT_VERSION = 3
+PROMPT_VERSION = 4
 # Separate version for modelled years (before HYDE): bumping it leaves HYDE-era days cached.
 DEEP_PROMPT_VERSION = 1
 
@@ -67,7 +78,8 @@ the person's age, sex and role) plus well-established general knowledge of how p
 lived in that region and period. Where knowledge is thin (deep prehistory, sparse \
 regions), stay general and say so in the uncertainty note rather than inventing \
 specifics. Do not invent named historical events or famous people. Do not give the \
-person a name. Avoid stereotypes; keep the role you are given. Do not divide work by \
+person a name or an exact age (the age given is a range). Avoid stereotypes; \
+keep the role you are given. Do not divide work by \
 sex for anyone in the scene: describe other group members by role or age (adults, \
 children, elders), never as "the men" doing one task and "the women" another. Plain, warm, concrete English; present tense. Keep it short: 5 to 7 schedule \
 entries of one sentence each."""
@@ -142,81 +154,184 @@ SCHEMA = {
 }
 
 _lock = threading.Lock()
-_ip_hits: dict[str, list[float]] = {}
+_ip_hits: dict[tuple[str, str], list[float]] = {}
 
 
 def db() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, timeout=10)
     con.execute("create table if not exists days (key text primary key, body text, model text, created text)")
-    con.execute("create table if not exists spend (day text primary key, n integer)")
+    con.execute("create table if not exists budget (day text, kind text, n integer, primary key (day, kind))")
     con.execute("create table if not exists anthro (key text primary key, body text, model text, created text)")
     return con
 
 
-def cache_key(f: dict) -> str:
-    year = int(f["year"])
-    era = round(year / 50) * 50 if year > -2000 else round(year / 500) * 500
-    age = int(f["person"]["age"])
-    age_band = "child" if age < 13 else "youth" if age < 20 else "adult" if age < 50 else "elder"
-    parts = [
-        PROMPT_VERSION,
-        round(float(f["lat"]), 1),
-        round(float(f["lon"]), 1),
-        era,
-        f["person"]["groupKind"],
-        f["person"]["role"],
-        age_band,
-        "f" if f["person"]["female"] else "m",
-    ]
+# --- the day request ----------------------------------------------------------------------------
+# The page builds a request from its own data (FootstepsViz.tsx), so each field has a closed set or a range.
+
+# Roles drawn by footsteps-web/components/footsteps/layers/people.ts.
+ROLES = frozenset({
+    "young child", "child", "elder",
+    "forager", "hunter", "gatherer", "toolmaker", "fire-keeper", "fisher",
+    "herder", "shepherd", "milker", "weaver", "tanner",
+    "farmer", "potter", "builder",
+})
+# layers/units.ts UnitKind: band, village, herding camp. A city glow (2) has no individual people.
+GROUP_KINDS = frozenset({0, 1, 3})
+# layers/grounding.ts densityClass; "unknown" when the page has no grid for the place.
+DENSITY_CLASSES = frozenset({"band", "village", "glow", "unknown"})
+MAX_AGE = 100  # footsteps-web/lib/demography.json max_age
+# The largest count the page can read: 3x3 modelled blocks of 36 cells, each at grid_image.MAX_PEOPLE.
+MAX_PEOPLE = 9 * 36 * 5_000_000
+MAX_LON = 540  # the flat map repeats, so a click can land one world copy to either side
+# Age bands by their lowest age. The prompt is given the band, never the exact age.
+AGE_BANDS = {0: "under 2", 2: "2 to 4", 5: "5 to 12", 13: "13 to 19", 20: "20 to 49", 50: "50 or more"}
+ADULT_BAND_FROM = 13
+PLACE_STEPS_PER_DEGREE = 10
+# Years sharing a day: 500-year steps up to 2000 BCE, 50-year steps after.
+COARSE_YEARS_UNTIL, COARSE_YEAR_STEP, FINE_YEAR_STEP = -2000, 500, 50
+
+# The page's confidence notes (layers/grounding.ts), chosen here; the request's wording is never used.
+ADJUSTED_LABEL = "Adjusted spread (modelled on HYDE)"  # lib/adjustedSpread.ts
+DATA_NOTES = {
+    "adjusted": f"{ADJUSTED_LABEL}: HYDE's people for this year moved within a continent-scale region toward where "
+                "the climate then let people live, keeping the region's total. Moved people are spread evenly over "
+                "~55 km blocks; this cell's count is a model output, not HYDE's estimate.",
+    "modelled": "Modelled, not measured: this count is a model output (plant productivity, climate and when people "
+                "arrived, scaled to a published world total). No one has seen people here.",
+    "before_1ce": "Before 1 CE, HYDE population values are modelled from sparse evidence; local counts are "
+                  "especially uncertain.",
+    "historical": "Historical HYDE population estimates are modelled; local counts are uncertain, not a census of "
+                  "this cell.",
+    "recent": "HYDE estimates use more recent demographic evidence, but local counts remain modelled estimates.",
+}
+
+
+@dataclass(frozen=True)
+class Day:
+    """Everything about one request that the prompt is written from, and nothing else of it. `cache_key`
+    covers every field, so two requests that share a cached day would have sent the same prompt."""
+    year: int                  # floored to its year step, so it stays in the same atlas era
+    lat: float                 # floored to 0.1 degree, so it stays in the same atlas cell
+    lon: float
+    cell_people: int           # counts are to two significant figures
+    neighbourhood_people: int
+    group_people: int
+    density_class: str
+    data_note: str             # a DATA_NOTES key
+    age_from: int              # an AGE_BANDS key
+    female: bool
+    role: str
+    group_kind: int
+    kind_of_human: str | None  # an OTHER_HUMANS key; None for Homo sapiens
+
+
+def _number(fields: dict[str, Any], name: str, low: float, high: float) -> float:
+    value = fields.get(name)
+    # A bool is an int, so it is named. NaN fails the comparison.
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+        raise ValueError(f"{name} must be a number from {low} to {high}")
+    return value
+
+
+def _choice(fields: dict[str, Any], name: str, allowed: frozenset) -> Any:
+    value = fields.get(name)
+    if type(value) not in (str, int) or value not in allowed:
+        raise ValueError(f"{name} is not one of the allowed values")
+    return value
+
+
+def _about(count: float) -> int:
+    n = round(count)
+    return n if n < 100 else round(n, 2 - len(str(n)))
+
+
+def _data_note(year: int, confidence: object) -> str:
+    # Only the page knows it is showing the adjusted spread; it says so by how its note starts.
+    if isinstance(confidence, str) and confidence.startswith(f"{ADJUSTED_LABEL}:"):
+        return "adjusted"
     if year < atlas.HYDE_FIRST:
+        return "modelled"
+    return "before_1ce" if year < 1 else "historical" if year < 1800 else "recent"
+
+
+def parse_day(body: object) -> Day:
+    """The request body as a `Day`; ValueError for anything missing or outside its set or range."""
+    if not isinstance(body, dict) or not isinstance(person := body.get("person"), dict):
+        raise ValueError("expected an object with a person")
+    year = math.floor(_number(body, "year", atlas.FIRST_YEAR, atlas.LAST_YEAR))
+    year_step = FINE_YEAR_STEP if year > COARSE_YEARS_UNTIL else COARSE_YEAR_STEP
+    lat = _number(body, "lat", -90, 90)
+    lon = _number(body, "lon", -MAX_LON, MAX_LON)
+    if not -180 <= lon <= 180:
+        lon = (lon + 180) % 360 - 180
+    age = _number(person, "age", 0, MAX_AGE)
+    female = person.get("female")
+    if type(female) is not bool:
+        raise ValueError("female must be true or false")
+    kind = person.get("kindOfHuman")
+    return Day(
+        year=year // year_step * year_step,
+        lat=math.floor(lat * PLACE_STEPS_PER_DEGREE) / PLACE_STEPS_PER_DEGREE,
+        lon=math.floor(lon * PLACE_STEPS_PER_DEGREE) / PLACE_STEPS_PER_DEGREE,
+        cell_people=_about(_number(body, "cellPeople", 0, MAX_PEOPLE)),
+        neighbourhood_people=_about(_number(body, "neighbourhoodPeople", 0, MAX_PEOPLE)),
+        group_people=_about(_number(person, "groupPeople", 0, MAX_PEOPLE)),
+        density_class=_choice(body, "densityClass", DENSITY_CLASSES),
+        data_note=_data_note(year, body.get("confidence")),
+        age_from=max(start for start in AGE_BANDS if start <= age),
+        female=female,
+        role=_choice(person, "role", ROLES),
+        group_kind=_choice(person, "groupKind", GROUP_KINDS),
+        # An id this server does not know is read as Homo sapiens.
+        kind_of_human=kind if isinstance(kind, str) and kind in OTHER_HUMANS else None,
+    )
+
+
+def cache_key(day: Day) -> str:
+    parts = [PROMPT_VERSION, *astuple(day)]
+    if day.year < atlas.HYDE_FIRST:
         parts.append(f"deep{DEEP_PROMPT_VERSION}")
-    if kind := other_human(f):
-        parts.append(f"kind:{kind}")
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:32]
 
 
-def other_human(f: dict) -> str | None:
-    """The clicked person's kind of human when it is not Homo sapiens (a known id), else None."""
-    kind = f.get("person", {}).get("kindOfHuman")
-    return kind if kind in OTHER_HUMANS else None
-
-
-def prompt(f: dict, record: dict | None = None) -> str:
-    y = int(f["year"])
-    when = f"{-y} BCE" if y < 0 else f"{y} CE"
-    p = f["person"]
-    who = ("girl" if p["female"] else "boy") if p["age"] < 13 else ("woman" if p["female"] else "man")
-    deep = y < atlas.HYDE_FIRST
+def prompt(day: Day, record: dict | None = None) -> str:
+    when = f"{-day.year} BCE" if day.year < 0 else f"{day.year or 1} CE"
+    if day.age_from < ADULT_BAND_FROM:
+        who = "girl" if day.female else "boy"
+    else:
+        who = "woman" if day.female else "man"
+    age = f"aged {AGE_BANDS[day.age_from]}"
+    deep = day.year < atlas.HYDE_FIRST
     # Modelled years are read per 0.5 degree block (~55 km), HYDE years per ~10 km cell.
     block, group = ("~55km_block", "blocks") if deep else ("~10km_cell", "cells")
     facts = {
         "year": when,
-        "place": f"latitude {float(f['lat']):.2f}, longitude {float(f['lon']):.2f}",
-        f"people_in_this_{block}": round(float(f.get("cellPeople", 0))),
-        f"people_in_surrounding_3x3_{group}": round(float(f.get("neighbourhoodPeople", 0))),
-        "density_class": f.get("densityClass", "unknown"),
+        "place": f"latitude {day.lat:.1f}, longitude {day.lon:.1f}",
+        f"people_in_this_{block}": day.cell_people,
+        f"people_in_surrounding_3x3_{group}": day.neighbourhood_people,
+        "density_class": day.density_class,
         # Everyone is a forager before farming, whatever size the mark: a big band, not a village.
-        "group": f"{'a foraging band' if deep or p['groupKind'] == 0 else 'a village'} of about {round(float(p['groupPeople']))} people",
-        "person": f"a {who} of about {p['age']}, role: {p['role']}",
-        "data_confidence_note": f.get("confidence", ""),
+        "group": f"{'a foraging band' if deep or day.group_kind == 0 else 'a village'} of about {day.group_people} people",
+        "person": f"a {who} {age}, role: {day.role}",
+        "data_confidence_note": DATA_NOTES[day.data_note],
     }
     if deep:
         facts["head_counts"] = "modelled, not measured: a model of where foragers would live, scaled to a published total"
-    if kind := other_human(f):
-        adjective, name = OTHER_HUMANS[kind]
+    if day.kind_of_human:
+        adjective, name = OTHER_HUMANS[day.kind_of_human]
         # Our own head counts and later recorded foragers describe Homo sapiens, not them.
         for k in list(facts):
             if k.startswith("people_in_") or k == "density_class":
                 del facts[k]
         facts["kind_of_human"] = f"{name}: another kind of human, not Homo sapiens"
-        facts["person"] = (f"a {adjective} {who}" if adjective else f"a {who} of {name}") + f" of about {p['age']}, role: {p['role']}"
-        facts["group"] = f"a band of about {round(float(p['groupPeople']))} {name}"
+        facts["person"] = (f"a {adjective} {who}" if adjective else f"a {who} of {name}") + f" {age}, role: {day.role}"
+        facts["group"] = f"a band of about {day.group_people} {name}"
         facts["head_counts"] = "guessed: no census of them exists; their band, its size and its place are guesses"
     if record:
         # Real data with its sources, plus any cached model gap-fill (marked "model"), so the
         # day agrees with the portrait drawn from the same record.
         facts["what_we_know_about_this_region_and_era"] = atlas.known_facts(record)
-        if not other_human(f):
+        if not day.kind_of_human:
             facts.update(grounding_facts(record))
     return fit_budget(facts)
 
@@ -259,11 +374,11 @@ def fit_budget(facts: dict) -> str:
     return text
 
 
-def demo(f: dict) -> dict:
+def demo(day: Day) -> dict:
     return {
         "summary": "Demo text: the server has no API key yet, so this is a placeholder.",
         "schedule": [
-            {"time": "Morning", "activity": f"The {f['person']['role']} wakes as the camp stirs."},
+            {"time": "Morning", "activity": f"The {day.role} wakes as the camp stirs."},
             {"time": "Evening", "activity": "Everyone gathers around the fire to eat."},
         ],
         "grounded_in": ["placeholder"],
@@ -307,27 +422,30 @@ def call_model(system: str, user: str, schema: dict, name: str) -> tuple[dict, s
     return json.loads(choice["message"]["content"]), body.get("model", MODEL)
 
 
-def generate(f: dict, record: dict | None = None) -> tuple[dict, str]:
-    system = SYSTEM + (DEEP_SYSTEM if int(f["year"]) < atlas.HYDE_FIRST else "") + GROUNDING_SYSTEM
-    if other_human(f):
+def generate(day: Day, record: dict | None = None) -> tuple[dict, str]:
+    system = SYSTEM + (DEEP_SYSTEM if day.year < atlas.HYDE_FIRST else "") + GROUNDING_SYSTEM
+    if day.kind_of_human:
         system += OTHER_HUMAN_SYSTEM
-    return call_model(system, prompt(f, record), SCHEMA, "day_in_the_life")
+    return call_model(system, prompt(day, record), SCHEMA, "day_in_the_life")
 
 
-def reserve_generation(con: sqlite3.Connection, ip: str) -> str | None:
-    """Count one new model call against the per-IP and daily caps; the reason if refused."""
+def reserve_generation(con: sqlite3.Connection, ip: str, kind: Literal["day", "gapfill"]) -> str | None:
+    """Count one new model call against `kind`'s per-IP and daily caps; the reason if refused. Call only
+    for a checked request that missed the cache."""
+    cap = {"day": DAILY_CAP, "gapfill": GAPFILL_DAILY_CAP}[kind]
     now = time.time()
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with _lock:
-        hits = [t for t in _ip_hits.get(ip, []) if now - t < 3600]
+        hits = [t for t in _ip_hits.get((kind, ip), []) if now - t < 3600]
         if len(hits) >= PER_IP_PER_HOUR:
             return "Too many new generations from you this hour. Try again later."
-        n = (con.execute("select n from spend where day = ?", (today,)).fetchone() or [0])[0]
-        if n >= DAILY_CAP:
+        n = (con.execute("select n from budget where day = ? and kind = ?", (today, kind)).fetchone() or [0])[0]
+        if n >= cap:
             return "Today's budget for new generations is used up. Come back tomorrow; cached results still work."
         hits.append(now)
-        _ip_hits[ip] = hits
-        con.execute("insert into spend(day, n) values(?, 1) on conflict(day) do update set n = n + 1", (today,))
+        _ip_hits[(kind, ip)] = hits
+        con.execute("insert into budget(day, kind, n) values(?, ?, 1) on conflict(day, kind) do update set n = n + 1",
+                    (today, kind))
         con.commit()
     return None
 
@@ -347,7 +465,7 @@ def cached_record(con: sqlite3.Connection, lat: float, lon: float, year: int) ->
 
 def anthropology(con: sqlite3.Connection, lat: float, lon: float, year: int, ip: str, fill: bool = True) -> dict | None:
     """Record for a cell x era, gap-filling once (cached) when a key and budget allow. `fill=False` (query `fill=0`)
-    never calls the model: for readers that only want the sourced fields, like the hover card, which fires per cell."""
+    never calls the model: for lookups made as the visitor moves about (portraits, the hover card)."""
     record = ATLAS.record(lat, lon, year)
     if record is None:
         return None
@@ -361,7 +479,7 @@ def anthropology(con: sqlite3.Connection, lat: float, lon: float, year: int, ip:
         return {**record, "gapfill": "skipped"}
     if not os.environ.get(KEY_ENV):
         return {**record, "gapfill": "off", "gapfill_note": "No model key on this server; unknown fields stay empty."}
-    if refused := reserve_generation(con, ip):
+    if refused := reserve_generation(con, ip, "gapfill"):
         return {**record, "gapfill": "capped", "gapfill_note": refused}
     try:
         fill, model = call_model(atlas.GAPFILL_SYSTEM, atlas.gapfill_prompt(record), atlas.GAPFILL_SCHEMA,
@@ -383,7 +501,35 @@ def parse_place(query: str) -> tuple[float, float, int]:
     return lat, lon, year
 
 
+class Server(ThreadingHTTPServer):
+    """A thread per connection, up to `max_threads`; a connection past that gets a 503 and is closed."""
+
+    def __init__(self, address, handler, max_threads: int = MAX_THREADS):
+        self._free = threading.BoundedSemaphore(max_threads)
+        super().__init__(address, handler)
+
+    def process_request(self, request: Any, client_address) -> None:
+        if not self._free.acquire(blocking=False):
+            with contextlib.suppress(OSError):
+                request.sendall(BUSY_REPLY)
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:  # no thread started, so none will release
+            self._free.release()
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._free.release()
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = REQUEST_TIMEOUT_S
+
     def _send(self, code: int, body: dict) -> None:
         data = json.dumps(body).encode()
         self.send_response(code)
@@ -422,30 +568,28 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.rstrip("/") != "/api/day":
             return self._send(404, {"error": "not found"})
         try:
-            length = min(int(self.headers.get("Content-Length", "0")), 8192)
-            f = json.loads(self.rfile.read(length))
-            key = cache_key(f)
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= MAX_BODY_BYTES:
+                raise ValueError("body length")
+            day = parse_day(json.loads(self.rfile.read(length)))
         except Exception:
             return self._send(400, {"error": "Bad request."})
 
         con = db()
+        key = cache_key(day)
         row = con.execute("select body, model from days where key = ?", (key,)).fetchone()
         if row:
             return self._send(200, {**json.loads(row[0]), "model": row[1], "cached": True})
 
         live = bool(os.environ.get(KEY_ENV))
         if not live:
-            return self._send(200, {**demo(f), "model": "demo", "cached": False})
+            return self._send(200, {**demo(day), "model": "demo", "cached": False})
 
-        if refused := reserve_generation(con, self.client_ip()):
+        if refused := reserve_generation(con, self.client_ip(), "day"):
             return self._send(429, {"error": refused})
 
         try:
-            record = cached_record(con, float(f["lat"]), float(f["lon"]), int(f["year"]))
-        except (KeyError, ValueError):
-            record = None  # out of the atlas's range: the day still works without it
-        try:
-            body, model = generate(f, record)
+            body, model = generate(day, cached_record(con, day.lat, day.lon, day.year))
         except Exception as e:  # keep the reason short; details go to the log
             print("generate failed:", repr(e), flush=True)
             return self._send(502, {"error": "Couldn't imagine this day right now."})
@@ -459,6 +603,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
-    print(f"day api on :8000 model={MODEL} cap={DAILY_CAP}/day live={bool(os.environ.get(KEY_ENV))} "
-          f"atlas v{ATLAS.version} ({len(ATLAS.cells)} cells)", flush=True)
-    ThreadingHTTPServer(("0.0.0.0", 8000), Handler).serve_forever()
+    print(f"day api on :8000 model={MODEL} caps={DAILY_CAP} days, {GAPFILL_DAILY_CAP} gap-fills a day "
+          f"live={bool(os.environ.get(KEY_ENV))} atlas v{ATLAS.version} ({len(ATLAS.cells)} cells)", flush=True)
+    Server(("0.0.0.0", 8000), Handler).serve_forever()

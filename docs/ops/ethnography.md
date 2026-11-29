@@ -183,7 +183,11 @@ of life is not in the sample near a place, the best score is low and the warning
 
 ## In the day prompt
 
-`deploy/budgie/api/grounding.py` + `day_api.prompt()` (prompt version 3). For a click, the atlas record gives the cell, era and way of life
+`deploy/budgie/api/grounding.py` + `day_api.prompt()` (prompt version 4). The request is first reduced to a `day_api.Day`
+(`parse_day`: each field from a closed set or range, counts to two significant figures, age as a band, year and place floored
+so they stay in the same atlas era and cell, the confidence note chosen by the server). The prompt is written from that and
+the cache key covers every field of it. A new field the prompt should see goes on `Day`; a new role the page draws goes in
+`day_api.ROLES` (a test compares the two). For a click, the atlas record gives the cell, era and way of life
 (HYDE rule; "mixed" is farming); `Atlas.environment` gives the climate (modelled years: Krapp biome and Beyer temperature and rain, so an
 ice-age cell is matched on its ice-age climate; HYDE years: only the present-day TEOW biome). The ranking runs at the cell centre, so one cell
 and era always get the same societies, which keeps the day cache valid.
@@ -202,7 +206,7 @@ and era always get the same societies, which keeps the day cache valid.
   900-1,100 tokens; the largest modelled-era cells reach about 2,150 with three societies, so `fit_budget` drops the lowest-ranked society
   (keeping at least one) until it fits. A test samples 300 cells and eras.
 - Deploy: push to `main` (the API image is built by `.github/workflows/deploy-budgie.yml`). The Dockerfile copies `analogs.py`, `grounding.py`, `ethnography.json.gz` and `time_use.json`
-  (a test checks the list). Old cached days are not served (`PROMPT_VERSION` 3).
+  (a test checks the list). Old cached days are not served (`PROMPT_VERSION` 4).
 
 ## Limits
 

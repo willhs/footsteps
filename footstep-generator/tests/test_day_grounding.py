@@ -24,13 +24,17 @@ SEX_WORDS = re.compile(r"\b(men|women|man|woman|male|female|sex|sexes|girls|boys
 
 def request(lat: float, lon: float, year: int, **person) -> dict:
     return {"lat": lat, "lon": lon, "year": year, "cellPeople": 900, "neighbourhoodPeople": 5000,
-            "densityClass": "sparse",
+            "densityClass": "band",
             "person": {"age": 30, "female": True, "role": "gatherer", "groupKind": 0, "groupPeople": 40, **person}}
 
 
+def prompt_for(f: dict) -> str:
+    day = day_api.parse_day(f)
+    return day_api.prompt(day, day_api.ATLAS.record(day.lat, day.lon, day.year))
+
+
 def facts_of(f: dict) -> dict:
-    record = day_api.ATLAS.record(f["lat"], f["lon"], f["year"])
-    return json.loads(day_api.prompt(f, record).split("\n\n", 1)[1])
+    return json.loads(prompt_for(f).split("\n\n", 1)[1])
 
 
 KALAHARI = grounding.Setting("foraging", -17.5, 22.5, -6000, "Tropical xerophytic shrubland", 22.0, 250.0)
@@ -140,7 +144,7 @@ def test_prompt_for_herders_has_analogs_but_no_hours():
 
 
 def test_prompt_without_an_atlas_record_has_no_grounding():
-    facts = json.loads(day_api.prompt(request(0, -160, 1900), None).split("\n\n", 1)[1])
+    facts = json.loads(day_api.prompt(day_api.parse_day(request(0, -160, 1900)), None).split("\n\n", 1)[1])
     assert not {"nearest_recorded_societies", "typical_adult_time_use"} & set(facts)
 
 
@@ -171,8 +175,8 @@ def test_generate_sends_the_grounding_system_and_facts_to_the_model(monkeypatch)
     sent = {}
     monkeypatch.setattr(day_api, "call_model", lambda system, user, schema, name: sent.update(
         system=system, user=user) or ({}, "m"))
-    f = request(-17.5, 22.5, 1900)
-    day_api.generate(f, day_api.ATLAS.record(f["lat"], f["lon"], f["year"]))
+    day = day_api.parse_day(request(-17.5, 22.5, 1900))
+    day_api.generate(day, day_api.ATLAS.record(day.lat, day.lon, day.year))
     assert day_api.GROUNDING_SYSTEM in sent["system"]
     assert "nearest_recorded_societies" in sent["user"]
 
@@ -197,8 +201,7 @@ def sample_requests(n: int = 300):
 
 def test_every_sampled_prompt_fits_the_token_budget():
     for f in sample_requests():
-        record = day_api.ATLAS.record(f["lat"], f["lon"], f["year"])
-        text = day_api.prompt(f, record)
+        text = prompt_for(f)
         facts = json.loads(text.split("\n\n", 1)[1])
         kept = len(facts.get("nearest_recorded_societies", {}).get("societies", []))
         assert len(text) <= day_api.PROMPT_TOKEN_BUDGET * day_api.CHARS_PER_TOKEN or kept == 1, (f, len(text))
@@ -206,11 +209,10 @@ def test_every_sampled_prompt_fits_the_token_budget():
 
 def test_over_budget_prompts_drop_the_lowest_ranked_societies_but_keep_one(monkeypatch):
     f = request(-17.5, 22.5, 1900)
-    record = day_api.ATLAS.record(f["lat"], f["lon"], f["year"])
-    full = json.loads(day_api.prompt(f, record).split("\n\n", 1)[1])["nearest_recorded_societies"]["societies"]
+    full = facts_of(f)["nearest_recorded_societies"]["societies"]
     assert len(full) == 3
     monkeypatch.setattr(day_api, "PROMPT_TOKEN_BUDGET", 1)
-    kept = json.loads(day_api.prompt(f, record).split("\n\n", 1)[1])["nearest_recorded_societies"]["societies"]
+    kept = facts_of(f)["nearest_recorded_societies"]["societies"]
     assert kept == full[:1]
 
 
@@ -234,16 +236,17 @@ def test_a_neanderthal_day_says_so_and_drops_our_head_counts_and_analogs():
     f = request(44.5, 4.8, -50000, kindOfHuman="neanderthals", groupPeople=15)
     facts = facts_of(f)
     assert "Neanderthals" in facts["kind_of_human"] and "not Homo sapiens" in facts["kind_of_human"]
-    assert facts["person"].startswith("a Neanderthal woman of about 30")
+    assert facts["person"].startswith("a Neanderthal woman aged 20 to 49")
     assert facts["group"] == "a band of about 15 Neanderthals"
     assert "guessed" in facts["head_counts"]
     assert not any(k.startswith("people_in_") for k in facts) and "density_class" not in facts
     assert "nearest_recorded_societies" not in facts
-    assert day_api.cache_key(f) != day_api.cache_key(request(44.5, 4.8, -50000, groupPeople=15))
+    sapiens = request(44.5, 4.8, -50000, groupPeople=15)
+    assert day_api.cache_key(day_api.parse_day(f)) != day_api.cache_key(day_api.parse_day(sapiens))
 
 
 def test_latin_named_kinds_read_naturally_and_unknown_kinds_are_ignored():
     facts = facts_of(request(-8.5, 120.5, -70000, kindOfHuman="floresiensis", female=False, groupPeople=15))
-    assert facts["person"].startswith("a man of Homo floresiensis of about 30")
+    assert facts["person"].startswith("a man of Homo floresiensis aged 20 to 49")
     plain = facts_of(request(44.5, 4.8, -50000, kindOfHuman="martians"))
     assert "kind_of_human" not in plain

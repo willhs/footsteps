@@ -52,9 +52,11 @@ The task notes called D-PLACE CC-BY; the current D-PLACE datasets are CC BY-NC.
 - **Climate** (TEOW): biome at the nearest society within 1,000 km; flagged as present-day, and
   colder/drier before 8000 BCE.
 - **Seshat**: the cell holding a Seshat site gets polity and technology for eras the site covers.
-- **Model gap-fill**: on the first request for a cell × era, if a key is set and the day API's
-  daily cap allows, one Haiku call fills the `none` fields from the real facts. Cached in the
-  API's SQLite (`anthro` table); data always wins over the model; polity is never model-filled.
+- **Model gap-fill**: on the first request for a cell × era without `fill=0`, if a key is set and
+  the gap-fill daily cap allows (`DAY_GAPFILL_DAILY_CAP`, apart from the days' `DAY_DAILY_CAP`), one
+  Haiku call fills the `none` fields from the real facts. Cached in the API's SQLite (`anthro` table);
+  data always wins over the model; polity is never model-filled. The page's portraits and hover card
+  pass `fill=0`, so they show cached gap-fills and start none.
 - **Confidence** (`derived`): high for a Seshat site in CE eras or a recent nearby ethnography;
   medium for CE eras with an analogue; low otherwise.
 

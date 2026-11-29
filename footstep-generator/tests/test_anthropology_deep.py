@@ -286,7 +286,7 @@ def post(base: str, f: dict) -> dict:
 
 
 def request_for(year: int, **over) -> dict:
-    return {"lat": 47.5, "lon": 2.5, "year": year, "cellPeople": 900, "neighbourhoodPeople": 5000, "densityClass": "sparse",
+    return {"lat": 47.5, "lon": 2.5, "year": year, "cellPeople": 900, "neighbourhoodPeople": 5000, "densityClass": "band",
             "person": {"age": 30, "female": True, "role": "hunter", "groupKind": 1, "groupPeople": 40}, **over}
 
 
@@ -332,16 +332,20 @@ def test_day_in_hyde_years_keeps_its_prompt_and_cache_key(server):
     assert "Palaeolithic" not in day["system"]
     facts = json.loads(day["user"].split("\n\n", 1)[1])
     assert "people_in_this_~10km_cell" in facts and "head_counts" not in facts
-    assert day_api.cache_key(request_for(-30000)) != day_api.cache_key(request_for(-31000))
+    assert key_for(-30000) != key_for(-31000)
+
+
+def key_for(year: int) -> str:
+    return day_api.cache_key(day_api.parse_day(request_for(year)))
 
 
 def test_day_cache_keys_for_deep_years_carry_their_own_prompt_version(monkeypatch):
-    before = day_api.cache_key(request_for(-30000))
+    before = key_for(-30000)
     monkeypatch.setattr(day_api, "DEEP_PROMPT_VERSION", day_api.DEEP_PROMPT_VERSION + 1)
-    assert day_api.cache_key(request_for(-30000)) != before
-    hyde = day_api.cache_key(request_for(-2500))
+    assert key_for(-30000) != before
+    hyde = key_for(-2500)
     monkeypatch.setattr(day_api, "DEEP_PROMPT_VERSION", day_api.DEEP_PROMPT_VERSION + 1)
-    assert day_api.cache_key(request_for(-2500)) == hyde  # HYDE-era days stay cached
+    assert key_for(-2500) == hyde  # HYDE-era days stay cached
 
 
 # --- builder (deep.py) ----------------------------------------------------------------------

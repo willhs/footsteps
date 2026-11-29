@@ -1,8 +1,9 @@
 'use client';
 
 // The anthropology atlas record (GET /api/anthropology) for a place and year:
-// real sources where they exist, model gap-fill elsewhere. One record per
-// 5-degree cell x era, so records are cached here by that key.
+// real sources where they exist, plus any model gap-fill the API already holds.
+// Portraits appear as the visitor moves about, so the lookup passes `fill=0`
+// and never starts one. One record per 5-degree cell x era, cached by that key.
 import { useEffect, useState } from 'react';
 
 type Field<T> = { value: T | null; source: string; note?: string };
@@ -56,7 +57,7 @@ function fetchRecord(
     const y = Math.round(
       Math.min(ATLAS_LAST_YEAR, Math.max(ATLAS_FIRST_YEAR, year)),
     );
-    const q = `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&year=${y}`;
+    const q = `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&year=${y}&fill=0`;
     p = fetch(`/api/anthropology?${q}`)
       .then((r) => (r.ok ? (r.json() as Promise<AtlasRecord>) : null))
       .then((rec) => (rec && rec.fields ? rec : null))

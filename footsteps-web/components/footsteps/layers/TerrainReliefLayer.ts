@@ -1,6 +1,7 @@
 import { COORDINATE_SYSTEM, CompositeLayer, type UpdateParameters } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
-import { BitmapLayer, type BitmapLayerProps } from '@deck.gl/layers';
+import type { BitmapLayer, BitmapLayerProps } from '@deck.gl/layers';
+import ViewBitmapLayer from './ViewBitmapLayer';
 import { TERRAIN_DESATURATE, TERRAIN_TINT } from '@/lib/eraGround';
 import { DEM_MAX_REQUESTS, DEM_TILE_URLS } from '@/lib/close3d';
 
@@ -80,7 +81,7 @@ const relief = {
   },
 } as const;
 
-class ReliefBitmapLayer extends BitmapLayer<ReliefProps> {
+class ReliefBitmapLayer extends ViewBitmapLayer<ReliefProps> {
   static layerName = 'ReliefBitmapLayer';
 
   getShaders() {

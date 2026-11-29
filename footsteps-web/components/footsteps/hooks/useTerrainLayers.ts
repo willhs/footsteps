@@ -5,7 +5,8 @@ import { flags } from '@/lib/flags';
 import { useEffect, useState } from 'react';
 import { lazy, useLazy } from '@/lib/lazyModule';
 import { COORDINATE_SYSTEM, type Layer } from '@deck.gl/core';
-import { BitmapLayer, PathLayer } from '@deck.gl/layers';
+import { PathLayer } from '@deck.gl/layers';
+import ViewBitmapLayer from '../layers/ViewBitmapLayer';
 import { TERRAIN_VERSION, TERRAIN_YEARS } from '@/lib/constants';
 import { clampTime, terrainBracket } from '@/lib/time';
 import { seaLevelAt } from '@/lib/climate';
@@ -236,7 +237,7 @@ export default function useTerrainLayers(time: number, close3d = false): { layer
   };
   // Ids by year: a year's texture is uploaded once and survives role changes.
   const layers: Layer[] = [
-    new BitmapLayer({
+    new ViewBitmapLayer({
       ...common,
       id: `terrain-${shown.y0}`,
       image: lower,
@@ -246,7 +247,7 @@ export default function useTerrainLayers(time: number, close3d = false): { layer
   ];
   if (f > 0.002 && upper !== lower) {
     layers.push(
-      new BitmapLayer({
+      new ViewBitmapLayer({
         ...common,
         id: `terrain-${shown.y1}`,
         image: upper,
@@ -275,7 +276,7 @@ export default function useTerrainLayers(time: number, close3d = false): { layer
   layers.push(new TerrainReliefLayer({ id: 'terrain-relief', lower, upper, progress: f, seaLevel: seaLevelAt(clampTime(time)) }));
   // Over the relief, under people: white ice with a blue-grey edge, one picture per patch.
   iceShown?.masks.forEach((m, i) => {
-    layers.push(new BitmapLayer({
+    layers.push(new ViewBitmapLayer({
       id: `ice-${m.id}`,
       image: iceShown.bitmaps[i],
       bounds: iceBounds(m),

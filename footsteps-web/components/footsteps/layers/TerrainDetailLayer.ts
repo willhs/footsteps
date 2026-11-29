@@ -1,6 +1,7 @@
 import { COORDINATE_SYSTEM, CompositeLayer, type UpdateParameters } from '@deck.gl/core';
 import { TileLayer } from '@deck.gl/geo-layers';
-import { BitmapLayer, type BitmapLayerProps } from '@deck.gl/layers';
+import type { BitmapLayer, BitmapLayerProps } from '@deck.gl/layers';
+import ViewBitmapLayer from './ViewBitmapLayer';
 import {
   DETAIL_MAX_ZOOM,
   DETAIL_MIN_ZOOM,
@@ -58,7 +59,7 @@ const detail = {
 } as const;
 
 /** One pyramid tile: the photo recoloured by each era image (lib/terrainDetail.ts `recolour`), then cross-faded. */
-class DetailBitmapLayer extends BitmapLayer<TileProps> {
+class DetailBitmapLayer extends ViewBitmapLayer<TileProps> {
   static layerName = 'DetailBitmapLayer';
 
   getShaders() {

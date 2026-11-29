@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] update | Groups of the view are built before the whole map
+
+The worker built every group on Earth, for both years either side of the time shown, before drawing any. It now builds the
+cells in view first and the whole years after; the groups are identical. Phone check on a loaded Mac, groups on the map:
+Rome zoom 9 77.0 s -> 18.4 s, Nile zoom 12 71.4 s -> 29.7 s. New load mark `footsteps:first-groups` and
+`groupsOnMapMs` in `phone-check.mjs`. See `docs/ops/mobile.md`.
+
 ## [2026-11-29] fix | verify-food and verify-language-expansions: current hover-card wording
 
 The hover card no longer says "recalled" (food) or "Languages spreading here" (expansions). Food's card ends "possible foods · 5° model, not a measured diet", so `verify-food.mjs` now asserts that. The expansions line is "Spreading: Family (from …)" with the detail "cited · rough areas", and the `langs` flag is on by default (`?langs=0` turns it off), so `verify-language-expansions.mjs` expects the new wording and no longer passes `?langs=deep`.

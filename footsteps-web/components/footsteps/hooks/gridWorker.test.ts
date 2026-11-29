@@ -1,0 +1,82 @@
+/** @jest-environment node */
+// A view's groups are answered before any whole year is built: a whole year takes many seconds that nothing can interrupt.
+import type { GridData, YearInputs } from './gridData';
+import type { GridReply } from './gridWorker';
+import { WayOfLife } from '@/lib/waysOfLife';
+
+const mockRead = jest.fn();
+jest.mock('./gridData', () => ({ ...jest.requireActual('./gridData'), readYearGrid: (...args: unknown[]) => mockRead(...args) }));
+
+const replies: GridReply[] = [];
+const scope = { postMessage: (reply: GridReply) => replies.push(reply), onmessage: null as ((e: { data: unknown }) => void) | null };
+Object.assign(globalThis, { self: scope });
+
+const cells = (): GridData => ({
+  length: 1,
+  cellIds: Uint32Array.of(576 * 4320 + 2310),
+  positions: Float32Array.of(12.5, 42),
+  people: Float32Array.of(300),
+  ways: Uint8Array.of(WayOfLife.Forager),
+  cellDeg: 360 / 4320,
+  total: 300,
+});
+const arrive = new Map<number, () => void>();
+const send = (data: unknown) => scope.onmessage!({ data });
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const kinds = () => replies.map((r) => ('view' in r ? 'view' : 'snapshot' in r ? `snapshot ${r.year}` : 'data' in r ? `data ${r.year}` : 'error' in r ? 'error' : 'morph'));
+const pair = { fromYear: -2000, toYear: -1000, region: { west: 10, south: 40, east: 15, north: 45 }, season: 'off' };
+
+beforeAll(async () => {
+  await import('./gridWorker');
+});
+beforeEach(() => {
+  replies.length = 0;
+  arrive.clear();
+  mockRead.mockReset().mockImplementation((year: number) => {
+    const data = cells();
+    const inputs = new Promise<YearInputs>((resolve, reject) => {
+      arrive.set(year, () => (year === 9999 ? reject(new Error('HTTP 404')) : resolve({ year, data })));
+    });
+    return { data: Promise.resolve(data), inputs };
+  });
+  send({ settlements: false, sites: true, pastWater: false, spread: false }); // forgets every year
+});
+
+test('the view is answered before a whole year whose files came in first', async () => {
+  send({ id: 'view-1', view: true, ...pair });
+  send({ year: -1000 });
+  await settle();
+  arrive.get(-1000)!();
+  await settle();
+  expect(kinds()).toEqual(['data -1000']); // built whole now, it would hold the view up
+  arrive.get(-2000)!();
+  await settle();
+  expect(kinds()).toEqual(['data -1000', 'view', 'snapshot -1000']);
+  expect(mockRead).toHaveBeenCalledTimes(2); // one read a year, shared by the view and the whole
+  const view = replies[1] as Extract<GridReply, { view: unknown }>;
+  expect(view.view.data.length).toBeGreaterThan(0);
+});
+
+test('the view morph equals the morph made later from the whole years', async () => {
+  send({ id: 'view-1', view: true, ...pair });
+  await settle();
+  arrive.get(-2000)!();
+  arrive.get(-1000)!();
+  await settle();
+  send({ id: 'morph-2', ...pair });
+  await settle();
+  for (const year of [-2000, -1000]) arrive.get(year)!();
+  await settle();
+  const [view, morph] = replies as [Extract<GridReply, { view: unknown }>, Extract<GridReply, { morph: unknown }>];
+  expect(morph.morph).toEqual(view.view.data);
+});
+
+test('a view that cannot be built says so and does not hold the whole years back', async () => {
+  send({ id: 'view-1', view: true, ...pair, fromYear: 9999 });
+  send({ year: -1000 });
+  await settle();
+  arrive.get(-1000)!();
+  arrive.get(9999)!();
+  await settle();
+  expect(kinds()).toEqual(['data -1000', 'error', 'snapshot -1000']);
+});

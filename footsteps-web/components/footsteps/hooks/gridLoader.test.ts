@@ -5,7 +5,7 @@ const sent: unknown[] = [];
 const worker = { onmessage: null as Listener, onerror: null, postMessage: (m: unknown) => sent.push(m), terminate() {} };
 jest.mock('./gridWorkerClient', () => ({ createGridWorker: () => worker }));
 
-import { loadGrid, loadGridData } from './gridLoader';
+import { loadGrid, loadGridData, loadViewMorph } from './gridLoader';
 
 const grid = (year: number) => ({ year, length: 1 }) as never;
 const reply = (data: unknown) => worker.onmessage?.({ data });
@@ -40,4 +40,16 @@ it('rejects the grid when the year fails', async () => {
   const data = loadGridData(100);
   reply({ year: 100, error: 'HTTP 404' });
   await expect(data).rejects.toThrow('HTTP 404');
+});
+
+it('asks for the view alone only while a year is still to be built', async () => {
+  const region = { west: 10, south: 40, east: 15, north: 45 };
+  sent.length = 0;
+  const view = loadViewMorph(200, 300, region)!;
+  expect(sent).toEqual([{ id: expect.any(String), fromYear: 200, toYear: 300, region, season: 'off', view: true }]);
+  reply({ id: (sent[0] as { id: string }).id, view: { data: 'groups' } });
+  await expect(view).resolves.toEqual({ data: 'groups' });
+  // Both years held (from the tests above), or a region as wide as the world: nothing to get ahead of.
+  expect(loadViewMorph(-1000, 0, region)).toBeNull();
+  expect(loadViewMorph(200, 300, { west: -180, south: -90, east: 180, north: 90 })).toBeNull();
 });

@@ -20,6 +20,8 @@ const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
 const PHONE = { ...DEVICES.phone, deviceScaleFactor: 3 }; // a real phone's pixel count, for the frame rate
 const CPU_SLOWDOWN = 4;
 const FPS_SAMPLE_MS = 4000;
+/** Where the groups start to fade in (peopleView.ts ZOOM.unitsIn). */
+const GROUPS_ZOOM = 5.6;
 const SETTLE_QUIET_MS = 1500;
 const SETTLE_TIMEOUT_MS = 120_000;
 /** The smallest comfortable touch target, CSS pixels (Apple Human Interface Guidelines). */
@@ -196,7 +198,12 @@ try {
     await page.goto(url, { waitUntil: 'commit' });
     const mark = await page.waitForFunction(() => performance.getEntriesByName('footsteps:first-people')[0]?.startTime, undefined, { timeout: SETTLE_TIMEOUT_MS });
     row.firstPeopleMs = Math.round(await mark.jsonValue());
+    // When the groups of the view are on the map (close enough in to show them); `groupsMs` is the whole map's counter.
+    const onMap = scene.zoom >= GROUPS_ZOOM
+      ? page.waitForFunction(() => performance.getEntriesByName('footsteps:first-groups')[0]?.startTime, undefined, { timeout: SETTLE_TIMEOUT_MS }).then((at) => at.jsonValue()).then(Math.round)
+      : null;
     row.groupsMs = await groupsDrawn(page);
+    row.groupsOnMapMs = await onMap;
     row.settled = await settle(page, net);
     await page.waitForTimeout(1500);
     row.fps = await fps(page);
@@ -248,7 +255,7 @@ try {
       await page.screenshot({ path: path.join(out, 'globe-3d.png') });
     }
     report.scenes.push(row);
-    console.log(`${scene.id.padEnd(24)} first people ${row.firstPeopleMs} ms · groups ${row.groupsMs} ms · ${row.fps} fps · ${row.layout.overlaps.length} overlap(s) · ${row.layout.small.length} small target(s)${errors.length ? ` · errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    console.log(`${scene.id.padEnd(24)} first people ${row.firstPeopleMs} ms · groups ${row.groupsOnMapMs ?? '-'} ms on map, ${row.groupsMs} ms counted · ${row.fps} fps · ${row.layout.overlaps.length} overlap(s) · ${row.layout.small.length} small target(s)${errors.length ? ` · errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
     await context.close();
   }
 } finally {

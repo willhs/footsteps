@@ -1,5 +1,5 @@
 import { type GridData, type YearGrid } from './gridData';
-import { type GridReply } from './gridWorker';
+import { type GridReply, type ViewMorph } from './gridWorker';
 import { createGridWorker } from './gridWorkerClient';
 import type { MorphPoints } from './unitMorph';
 import type { Region } from './unitRegion';
@@ -21,6 +21,10 @@ let worker: Worker | null = null;
 const morphs = new Map<
   string,
   { resolve: (data: MorphPoints) => void; reject: (error: Error) => void }
+>();
+const views = new Map<
+  string,
+  { resolve: (view: ViewMorph) => void; reject: (error: Error) => void }
 >();
 let morphId = 0;
 // A year's decoded grid arrives before its units (the settlement model, which waits on the site and water images):
@@ -59,17 +63,35 @@ export async function loadUnitMorph(
   });
 }
 
-export function loadGrid(year: number): Promise<YearGrid> {
-  const inFlight = pending.get(year);
-  if (inFlight) return inFlight.promise;
+/** The groups round `region` alone, without waiting for either year's whole map (seconds of building): drawn until the
+ * ordinary morph is in. Null when there is nothing to get ahead of: both years are held, or the region is the whole world. */
+export function loadViewMorph(
+  fromYear: number,
+  toYear: number,
+  region: Region,
+  season: Season = 'off',
+): Promise<ViewMorph> | null {
+  if (region.east - region.west >= 360 || (cache.has(fromYear) && cache.has(toYear))) return null;
+  const id = `view-${++morphId}`;
+  return new Promise((resolve, reject) => {
+    const grid = startWorker();
+    views.set(id, { resolve, reject });
+    grid.postMessage({ id, fromYear, toYear, region, season, view: true });
+  });
+}
+
+function startWorker(): Worker {
   if (!worker) {
     worker = createGridWorker();
     worker.onmessage = ({ data }: MessageEvent<GridReply>) => {
       if ('id' in data) {
-        const request = morphs.get(data.id);
+        const morph = morphs.get(data.id);
+        const view = views.get(data.id);
         morphs.delete(data.id);
-        if ('error' in data) request?.reject(new Error(data.error));
-        else request?.resolve(data.morph);
+        views.delete(data.id);
+        if ('error' in data) (morph ?? view)?.reject(new Error(data.error));
+        else if ('view' in data) view?.resolve(data.view);
+        else morph?.resolve(data.morph);
         return;
       }
       if ('data' in data) {
@@ -98,12 +120,20 @@ export function loadGrid(year: number): Promise<YearGrid> {
       pending.clear();
       early.clear();
       dataWaiters.clear();
-      for (const request of morphs.values()) request.reject(error);
+      for (const request of [...morphs.values(), ...views.values()]) request.reject(error);
       morphs.clear();
+      views.clear();
       worker?.terminate();
       worker = null;
     };
   }
+  return worker;
+}
+
+export function loadGrid(year: number): Promise<YearGrid> {
+  const inFlight = pending.get(year);
+  if (inFlight) return inFlight.promise;
+  const grid = startWorker();
   const cached = cache.get(year);
   if (cached) {
     cache.delete(year);
@@ -117,6 +147,6 @@ export function loadGrid(year: number): Promise<YearGrid> {
     reject = onReject;
   });
   pending.set(year, { promise, resolve, reject });
-  worker.postMessage({ year });
+  grid.postMessage({ year });
   return promise;
 }

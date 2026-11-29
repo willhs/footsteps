@@ -57,12 +57,14 @@ jest.mock('./gridWorkerClient', () => ({
           | { year: number }
           | {
               id: string;
+              view?: true;
               fromYear: number;
               toYear: number;
               region: unknown;
             },
       ) {
         if ('id' in request) {
+          if (request.view) return; // the view-first answer is covered in gridWorker.test.ts and gridLoader.test.ts
           worker.onmessage?.({
             data: {
               id: request.id,

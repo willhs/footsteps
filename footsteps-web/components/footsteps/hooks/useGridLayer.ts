@@ -11,7 +11,7 @@ import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
-import { loadGrid, loadUnitMorph } from './gridLoader';
+import { loadGrid, loadUnitMorph, loadViewMorph } from './gridLoader';
 import type { MorphPoints } from './unitMorph';
 import { WORLD, type Region } from './unitRegion';
 import {
@@ -127,6 +127,8 @@ export default function useGridLayer({
   inView: GroupsInView | null;
   /** One hearth per household in view, where its dwelling would stand (`?smoke=1`; else empty). */
   hearths: readonly Hearth[];
+  /** The groups of the continuous-time morph are drawn (the `first-groups` load mark). */
+  groupsShown: boolean;
 } {
   const blend = viewBlend(view.zoom, mode);
   const style: GridStyle = mode === 'grid' ? 'grid' : 'units';
@@ -170,8 +172,16 @@ export default function useGridLayer({
       return;
     }
     let live = true;
+    let whole = false;
+    // First the view's own groups (a first load, or a year not built yet), then the ordinary morph from the whole years.
+    loadViewMorph(y0, y1, region, season)
+      ?.then((view) => {
+        if (live && !whole) setMorphScene({ y0, y1, region, ...view });
+      })
+      .catch((error) => console.warn('[grid] failed to build the view', y0, y1, error));
     Promise.all([loadUnitMorph(y0, y1, region, season), loadGrid(y0), loadGrid(y1)])
       .then(([data, from, to]) => {
+        whole = true;
         if (live) setMorphScene({ y0, y1, region, data, citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] });
       })
       .catch((error) => console.warn('[grid] failed to morph', y0, y1, error));
@@ -564,6 +574,7 @@ export default function useGridLayer({
     shelters,
     inView,
     hearths,
+    groupsShown: unitsContinuous && units > 0 && !!morphScene && morphScene.data.length > 0,
   };
 }
 

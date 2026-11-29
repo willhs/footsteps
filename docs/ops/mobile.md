@@ -73,11 +73,28 @@ first people, 5.5 to 17 s for groups and 4 to 30 fps. Nothing in this change was
 
 With the CPU not slowed the frame rate barely moved (12 to 15), so it is not mainly the slowed CPU.
 
+## Groups: the view first (2026-11-29, Steady `9f9b3431`)
+
+The worker used to build every group on Earth (1.3-1.8 million, twice, for the two years either side) before any was drawn. It
+now builds the cells in view first (`loadViewMorph`, `yearUnits(inputs, region)`), draws them, then builds the whole years. The
+groups are the same ones either way (`viewUnits.test.ts`; `viewUnits.real.test.ts` on the shipped data).
+
+One run each, same Mac, heavily loaded (load average 55-95 before, about 130 after), so compare the pairs, not the seconds:
+
+| Scene | Groups on the map, before | after |
+|---|---|---|
+| Rome, zoom 9 | 77.0 s | 18.4 s |
+| Nile close-up, zoom 12 | 71.4 s | 29.7 s (first people 28.1 s) |
+
+The report's `groupsOnMapMs` is the mark `footsteps:first-groups`; `groupsMs` is still the whole map's counter.
+The table above this section predates it and counts `groupsMs`.
+
 ## Open
 
 - A real phone: Will to try it.
 - A phone layout for the card stack, landscape included (Steady `0647727c`).
 - A lighter default view on phones and weak GPUs (Steady `9d8504a2`).
-- Groups take many seconds to appear (Steady `9f9b3431`).
+- The groups of a view still wait for both years either side to be read and decoded, several seconds before any is built.
+- The whole map's groups still take as long to build as before; the counter of what is drawn waits for them.
 - The 3D globe draws no Earth, on desktop too, so not a phone fault (Steady `d9d16cc8`).
 - "Imagine their day" and the atlas rows were not checked: the local server has no `/api/`.

@@ -3,7 +3,7 @@
 import { flags } from '@/lib/flags';
 
 import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
-import { FIRST_GLOBE, FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
+import { FIRST_GLOBE, FIRST_GROUPS, FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
 import { prefetchAfterFirstPeople } from '@/lib/lazyModule';
 import useTerrainLayers from '@/components/footsteps/hooks/useTerrainLayers';
 import { useCloseUp, useCloseUpScene } from '@/components/footsteps/hooks/useCloseUp';
@@ -347,7 +347,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   }, [wantsGroups]);
   const screenSize =
     typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight };
-  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths } = useGridLayer({
+  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, groupsShown } = useGridLayer({
     year,
     time,
     enabled: renderMode !== 'dots',
@@ -525,14 +525,16 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     ...otherHumans.above,
   ] as LayersList;
   // First-load marks (lib/firstLoadMarks.ts): the frame after the Earth, then the year's people, are handed to deck.gl.
-  const firstLoad = useRef({ globe: false, people: false });
+  const firstLoad = useRef({ globe: false, people: false, groups: false });
   firstLoad.current = {
     globe: sceneBackground.length > 0,
     people: (renderMode === 'dots' ? humanLayers.filter(Boolean).length : presenceLayers.length + gridLayers.length) > 0,
+    groups: renderMode !== 'dots' && groupsShown,
   };
   const onAfterRender = useCallback(() => {
     if (firstLoad.current.globe) markOnce(FIRST_GLOBE);
     if (firstLoad.current.people) markOnce(FIRST_PEOPLE);
+    if (firstLoad.current.groups) markOnce(FIRST_GROUPS);
   }, []);
 
   return (

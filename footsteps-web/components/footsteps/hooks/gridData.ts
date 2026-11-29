@@ -1,4 +1,5 @@
 import { buildUnits, type Units } from '../layers/units';
+import { cellsInRegion, type Region } from './unitRegion';
 import { TARGET_YEARS } from '@/lib/constants';
 import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
@@ -128,25 +129,26 @@ function points(
   };
 }
 
-/** Prepare every CPU-derived render attribute once, off the UI thread. */
-export function prepareYearGrid(
-  year: number,
-  data: GridData,
-  settlement?: { catalog: SettlementCatalog; habitat: Uint8ClampedArray | null; sites?: SiteRanker | null; dwellings?: DwellingTable | null; epochs?: Epochs },
-): DecodedYearGrid {
-  let __t = performance.now(); const __log = (s: string) => { console.log(`[t] ${year} ${s} ${Math.round(performance.now() - __t)}`); __t = performance.now(); };
+/** What the settlement model needs beside the year's cells. */
+export type SettlementInputs = { catalog: SettlementCatalog; habitat: Uint8ClampedArray | null; sites?: SiteRanker | null; dwellings?: DwellingTable | null; epochs?: Epochs };
+/** Everything read for one year, before any group is built. No `settlement`: even groups at invented spots. */
+export type YearInputs = { year: number; data: GridData; settlement?: SettlementInputs };
+
+/** The year's groups: of every cell, or with `region` only of the cells in it. A region's groups are the same ones the whole
+ * map gives those cells (`cellsInRegion`); cities still draw their people from the whole map first. */
+export function yearUnits({ year, data, settlement }: YearInputs, region?: Region): { units: Units; cities?: AllocatedCity[] } {
   const allocation = settlement ? allocateCities(data, settlement.catalog.cities, year) : null;
-  __log("cities");
-  const units = settlement && allocation
-    ? buildSettlementUnits(allocation.residual, settlement.catalog, year, settlement.habitat, settlement.sites, settlement.dwellings, settlement.epochs ?? NO_EPOCHS)
-    : buildUnits(
-    data.cellIds,
-    data.positions,
-    data.people,
-    data.cellDeg,
-    data.ways,
-  );
-  __log(`units ${units.length}`);
+  const all = allocation?.residual ?? data;
+  const cells = region ? cellsInRegion(all, region) : all;
+  const units = settlement
+    ? buildSettlementUnits(cells, settlement.catalog, year, settlement.habitat, settlement.sites, settlement.dwellings, settlement.epochs ?? NO_EPOCHS)
+    : buildUnits(cells.cellIds, cells.positions, cells.people, cells.cellDeg, cells.ways);
+  return { units, ...(allocation ? { cities: allocation.cities } : {}) };
+}
+
+/** Prepare every CPU-derived render attribute once, off the UI thread. */
+export function prepareYearGrid(year: number, data: GridData, settlement?: SettlementInputs): DecodedYearGrid {
+  const { units, cities } = yearUnits({ year, data, settlement });
   const gridRadii = new Float32Array(data.length);
   const gridColors = new Uint8ClampedArray(data.length * 4);
   for (let i = 0; i < data.length; i++) {
@@ -154,13 +156,12 @@ export function prepareYearGrid(
     const t = Math.min(Math.log1p(data.people[i]) / Math.log1p(1_000_000), 1);
     gridColors.set([0, 220, 255, Math.round(12 + 243 * t * t * t)], i * 4);
   }
-  __log("points");
   return {
     year,
     data,
     units,
     gridPoints: points(data.positions, gridRadii, gridColors),
-    ...(allocation ? { cities: allocation.cities } : {}),
+    ...(cities ? { cities } : {}),
   };
 }
 
@@ -387,8 +388,8 @@ function adjustedGridData(year: number, read: Pixels | Error, landUse: Pixels | 
   return { ...data, adjusted: true };
 }
 
-/** `onData` hears the decoded grid as soon as it is in, before the units (which wait on the settlement model's images) are built. */
-export async function decodeYearGrid(year: number, settlements = false, sites = true, pastWater = false, spread = false, ice = false, onData?: (data: GridData) => void): Promise<DecodedYearGrid> {
+/** Start reading a year. `data` (the decoded cells) is in first; `inputs` also waits for the settlement model's files. */
+export function readYearGrid(year: number, settlements = false, sites = true, pastWater = false, spread = false, ice = false): { data: Promise<GridData>; inputs: Promise<YearInputs> } {
   // Every input that does not depend on another starts at once: the one-time images (site terrain, water distance, past water,
   // ice) were read one after another, about 3 s before a fresh page's first year could even start placing its groups.
   const modelled = settlements && sites;
@@ -414,18 +415,33 @@ export async function decodeYearGrid(year: number, settlements = false, sites = 
   const hyde = (pixels: Promise<Pixels>) =>
     Promise.all([pixels, landUse, isModelled(year) ? loadSiteTerrain() : null])
       .then(([px, use, sea]) => gridDataFrom(year, px, use, sea?.terrain ?? null));
-  const data = (adjustedRead && adjustedGridData(year, await adjustedRead, await landUse))
-    || await hyde(hydeRead ?? readPixels(gridUrl(year), `Grid ${year}`));
-  console.log(`[t] ${year} decoded ${Math.round(performance.now())} cells ${data.length}`);
-  onData?.(data);
-  if (!settlements) return prepareYearGrid(year, data);
-  const [iceOn, lake] = await Promise.all([iceRead, lakeRead]);
-  return prepareYearGrid(year, data, {
-    catalog: await catalogRead!,
-    // A failed fetch in a HYDE year only keeps far foragers on their regional mix.
-    habitat: habitatRead ? await habitatRead.then((px) => px.data, (error) => { if (isModelled(year)) throw error; return null; }) : null,
-    sites: sites ? await loadSiteRanker(lake, iceOn ? iceLayers : null) : null,
-    epochs: lake || iceOn ? [...(lake ? pastWaterEpochs(year) : []), ...(iceOn ? iceIds(year) : [])] : NO_EPOCHS,
-    dwellings: await dwellingsRead,
+  const data = (async () => (adjustedRead && adjustedGridData(year, await adjustedRead, await landUse))
+    || await hyde(hydeRead ?? readPixels(gridUrl(year), `Grid ${year}`)))();
+  const inputs = data.then(async (cells): Promise<YearInputs> => {
+    if (!settlements) return { year, data: cells };
+    const [iceOn, lake] = await Promise.all([iceRead, lakeRead]);
+    return {
+      year,
+      data: cells,
+      settlement: {
+        catalog: await catalogRead!,
+        // A failed fetch in a HYDE year only keeps far foragers on their regional mix.
+        habitat: habitatRead ? await habitatRead.then((px) => px.data, (error) => { if (isModelled(year)) throw error; return null; }) : null,
+        sites: sites ? await loadSiteRanker(lake, iceOn ? iceLayers : null) : null,
+        epochs: lake || iceOn ? [...(lake ? pastWaterEpochs(year) : []), ...(iceOn ? iceIds(year) : [])] : NO_EPOCHS,
+        dwellings: await dwellingsRead,
+      },
+    };
   });
+  return { data, inputs };
+}
+
+/** One year read and built whole. `onData` hears the decoded grid as soon as it is in, before the units are built. */
+export async function decodeYearGrid(year: number, settlements = false, sites = true, pastWater = false, spread = false, ice = false, onData?: (data: GridData) => void): Promise<DecodedYearGrid> {
+  const reading = readYearGrid(year, settlements, sites, pastWater, spread, ice);
+  reading.inputs.catch(() => {}); // awaited below; a failed grid image rejects both
+  const data = await reading.data;
+  onData?.(data);
+  const { settlement } = await reading.inputs;
+  return prepareYearGrid(year, data, settlement);
 }

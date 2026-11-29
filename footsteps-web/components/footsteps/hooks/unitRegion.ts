@@ -1,4 +1,5 @@
 import type { Units } from '../layers/units';
+import type { GridData } from './gridData';
 
 /** A lon/lat box in degrees. West/east may run past ±180 on a globe; the slice
  * wraps them. Units are only built for cells inside the current region. */
@@ -31,27 +32,55 @@ function columnRanges(region: Region, width: number): [number, number][] {
   return a <= b ? [[a, b]] : [[0, b], [a, width - 1]];
 }
 
-/** Copy out the units whose cell lies in `region`, keeping id order. Units are
- * sorted by id and ids are row-major cells, so each row is one contiguous run
- * per column range: two binary searches per row, no scan of the whole year. */
-export function sliceUnits(units: Units, width: number, region: Region): Units {
+/** Index runs [start, end, ...] of the entries of `ids` (sorted; `perCell` ids to a row-major cell) whose cell lies in
+ * `region`: two binary searches per row and column range, no scan of the whole year. */
+function runsIn(ids: Uint32Array, perCell: number, width: number, region: Region) {
   const cellDeg = 360 / width;
   const height = Math.round(width / 2);
   const firstRow = Math.max(0, Math.floor((90 - region.north) / cellDeg));
   const lastRow = Math.min(height - 1, Math.floor((90 - region.south) / cellDeg));
   const columns = columnRanges(region, width);
-  const runs: number[] = [];
+  const runs: [start: number, end: number][] = [];
   let total = 0;
   for (let row = firstRow; row <= lastRow; row++) {
     for (const [a, b] of columns) {
-      const start = lowerBound(units.ids, (row * width + a) * ID_SLOTS);
-      const end = lowerBound(units.ids, (row * width + b + 1) * ID_SLOTS);
+      const start = lowerBound(ids, (row * width + a) * perCell);
+      const end = lowerBound(ids, (row * width + b + 1) * perCell);
       if (end > start) {
-        runs.push(start, end);
+        runs.push([start, end]);
         total += end - start;
       }
     }
   }
+  return { runs, total };
+}
+
+/** The cells of `data` in `region`, in id order: the ones `sliceUnits` keeps the units of. The settlement model places each
+ * cell's groups from that cell and its own 0.5° and 5° boxes alone, so these cells get the groups the whole map gives them. */
+export function cellsInRegion(data: GridData, region: Region): GridData {
+  const { runs, total } = runsIn(data.cellIds, 1, Math.round(360 / data.cellDeg), region);
+  const out: GridData = {
+    ...data,
+    length: total,
+    positions: new Float32Array(total * 2),
+    people: new Float32Array(total),
+    cellIds: new Uint32Array(total),
+    ways: new Uint8Array(total),
+  };
+  let j = 0;
+  for (const [start, end] of runs) {
+    out.positions.set(data.positions.subarray(start * 2, end * 2), j * 2);
+    out.people.set(data.people.subarray(start, end), j);
+    out.cellIds.set(data.cellIds.subarray(start, end), j);
+    out.ways.set(data.ways.subarray(start, end), j);
+    j += end - start;
+  }
+  return out;
+}
+
+/** Copy out the units whose cell lies in `region`, keeping id order (ids are cell * 32 + slot, so sorted by cell). */
+export function sliceUnits(units: Units, width: number, region: Region): Units {
+  const { runs, total } = runsIn(units.ids, ID_SLOTS, width, region);
   const out: Units = {
     length: total,
     positions: new Float32Array(total * 2),
@@ -63,8 +92,7 @@ export function sliceUnits(units: Units, width: number, region: Region): Units {
     ...(units.society ? { society: new Uint16Array(total) } : {}),
   };
   let j = 0;
-  for (let r = 0; r < runs.length; r += 2) {
-    const [start, end] = [runs[r], runs[r + 1]];
+  for (const [start, end] of runs) {
     out.positions.set(units.positions.subarray(start * 2, end * 2), j * 2);
     out.people.set(units.people.subarray(start, end), j);
     out.kind.set(units.kind.subarray(start, end), j);

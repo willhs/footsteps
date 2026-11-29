@@ -3,7 +3,9 @@
 // `first-people`: the first frame drawn with the year's people layers (firelight, grid, units, or Dots).
 export const FIRST_GLOBE = 'footsteps:first-globe';
 export const FIRST_PEOPLE = 'footsteps:first-people';
-export type FirstLoadMark = typeof FIRST_GLOBE | typeof FIRST_PEOPLE;
+/** `first-groups`: the first frame with the groups (bands, villages, camps) of the view on the map, close enough in to show them. */
+export const FIRST_GROUPS = 'footsteps:first-groups';
+export type FirstLoadMark = typeof FIRST_GLOBE | typeof FIRST_PEOPLE | typeof FIRST_GROUPS;
 
 const done = new Set<FirstLoadMark>();
 

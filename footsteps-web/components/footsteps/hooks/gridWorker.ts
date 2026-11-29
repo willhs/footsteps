@@ -64,6 +64,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     return;
   }
   if ('id' in data) {
+    console.log(`[t] morph-request ${data.fromYear} ${data.toYear} ${Math.round(performance.now())}`);
     void Promise.all([endpoints(data.fromYear), endpoints(data.toYear)])
       .then(([from, to]) => {
         const region = data.season === 'off' ? data.region : seasonalRegion(data.region);
@@ -72,6 +73,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
           seasonalUnits(sliceUnits(to.units, to.width, region), to.width, data.season),
           settlements,
         );
+        console.log(`[t] morph-done ${data.fromYear} ${data.toYear} ${Math.round(performance.now())} ${morph.length}`);
         self.postMessage(
           { id: data.id, morph } satisfies GridReply,
           buffers([
@@ -94,8 +96,10 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     return;
   }
   const { year } = data;
+  console.log(`[t] ${year} request ${Math.round(performance.now())}`);
   void decodeYearGrid(year, settlements, sites, pastWater, spread, ice, (grid) => self.postMessage({ year, data: grid } satisfies GridReply))
     .then((snapshot) => {
+      console.log(`[t] ${year} full ${Math.round(performance.now())}`);
       remember(year, endpoint(snapshot));
       const arrays = [
         snapshot.data.positions,

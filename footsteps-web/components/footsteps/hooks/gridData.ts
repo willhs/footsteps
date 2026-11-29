@@ -134,7 +134,9 @@ export function prepareYearGrid(
   data: GridData,
   settlement?: { catalog: SettlementCatalog; habitat: Uint8ClampedArray | null; sites?: SiteRanker | null; dwellings?: DwellingTable | null; epochs?: Epochs },
 ): DecodedYearGrid {
+  let __t = performance.now(); const __log = (s: string) => { console.log(`[t] ${year} ${s} ${Math.round(performance.now() - __t)}`); __t = performance.now(); };
   const allocation = settlement ? allocateCities(data, settlement.catalog.cities, year) : null;
+  __log("cities");
   const units = settlement && allocation
     ? buildSettlementUnits(allocation.residual, settlement.catalog, year, settlement.habitat, settlement.sites, settlement.dwellings, settlement.epochs ?? NO_EPOCHS)
     : buildUnits(
@@ -144,6 +146,7 @@ export function prepareYearGrid(
     data.cellDeg,
     data.ways,
   );
+  __log(`units ${units.length}`);
   const gridRadii = new Float32Array(data.length);
   const gridColors = new Uint8ClampedArray(data.length * 4);
   for (let i = 0; i < data.length; i++) {
@@ -151,6 +154,7 @@ export function prepareYearGrid(
     const t = Math.min(Math.log1p(data.people[i]) / Math.log1p(1_000_000), 1);
     gridColors.set([0, 220, 255, Math.round(12 + 243 * t * t * t)], i * 4);
   }
+  __log("points");
   return {
     year,
     data,
@@ -412,6 +416,7 @@ export async function decodeYearGrid(year: number, settlements = false, sites = 
       .then(([px, use, sea]) => gridDataFrom(year, px, use, sea?.terrain ?? null));
   const data = (adjustedRead && adjustedGridData(year, await adjustedRead, await landUse))
     || await hyde(hydeRead ?? readPixels(gridUrl(year), `Grid ${year}`));
+  console.log(`[t] ${year} decoded ${Math.round(performance.now())} cells ${data.length}`);
   onData?.(data);
   if (!settlements) return prepareYearGrid(year, data);
   const [iceOn, lake] = await Promise.all([iceRead, lakeRead]);

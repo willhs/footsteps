@@ -19,10 +19,13 @@ screen narrower than 640 px. A link with `?year`, `?lat`, `?lon` or `?zoom` over
 
 | | View | What you see | Query |
 |---|---|---|---|
-| A | 100 CE, Eurasia and North Africa | Rome, India and Han China all lit at once; the first towns marked | none (the default) |
-| B | 1000 BCE, same camera | Sparser and older; the Nile, India and China stand out | `?year=-1000` |
-| C | 1000 BCE, whole world (the old default) | Every continent, but people are specks and much of the screen is ocean | `?year=-1000&lat=20&lon=0&zoom=1.5` |
+| A | 1000 BCE, Eurasia and North Africa | Sparser and older; the Nile, India and China stand out | none (the default) |
+| B | 100 CE, same camera | Rome, India and Han China all lit at once; heavier first load (below) | `?year=100` |
+| C | 1000 BCE, whole world (the old default) | Every continent, but people are specks and much of the screen is ocean | `?lat=20&lon=0&zoom=1.5` |
 | D | 100 CE, close over the Nile delta | Single settlements at once; slower, as it waits for the settlement model | `?year=100&lat=30.6&lon=31.3&zoom=7` |
+
+The year is a first-load choice too: 100 CE's people and land-use images are 3.89 MB against 1000 BCE's 3.29 MB (+18 %,
+`first-load.mjs`, 2026-11-30), which is why B is not the default.
 
 Keep the zoom below `ZOOM.unitsIn` (`hooks/peopleView.ts`) if first load matters: out there the people are the firelight, which
 needs only the year's images. `lib/initialView.test.ts` checks it.

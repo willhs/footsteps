@@ -71,7 +71,7 @@ test('the note names the epoch, its title says what the groups did, and is hones
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka'); // no world-wide count beside a view
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('Across the whole map (not only this view), about 40 people are not drawn');
   // research 0022: thousands of cells of dust are not thousands of groups
-  const dust = iceNote(2025, 'units', { groups: 9354, people: 2679.4 })!.title;
+  const dust = iceNote(-1000, 'units', { groups: 9354, people: 2679.4 })!.title;
   expect(dust).toContain('about 2,679 people are not drawn');
   expect(dust).not.toContain('9,354');
   expect(iceNote(-20000, 'units', { groups: 2, people: 0.03 })!.title).toContain('fewer than 1 person is not drawn');
@@ -82,6 +82,7 @@ test('the note names the epoch, its title says what the groups did, and is hones
   expect(iceNote(-20000, 'units', undefined)!.title).toContain('not being kept off the ice yet');
   expect(iceNote(-90000, 'units', undefined)).toBeNull(); // no reconstruction before 80 ka: no note
   expect(iceNote(1900, 'units', { groups: 1221, people: 40 })).toBeNull(); // today's ice is not news
+  expect(iceNote(2025, 'units', { groups: 9354, people: 2679.4 })).toBeNull();
   expect(iceNote(-20000, 'units', { groups: 0, people: 0 })!.title).toContain('CC BY 4.0');
 });
 

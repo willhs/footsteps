@@ -9,5 +9,5 @@ export const SHARE_IMAGE = {
   url: '/share-card.jpg',
   width: 1200,
   height: 630,
-  alt: 'A map of Europe, Africa and Asia at night, lit by the people alive in 100 CE',
+  alt: 'A map of Europe, Africa and Asia at night, lit by the people alive in 1000 BCE',
 };

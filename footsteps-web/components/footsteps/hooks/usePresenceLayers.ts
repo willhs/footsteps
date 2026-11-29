@@ -50,6 +50,9 @@ function marksFor(year: number): Promise<Built> {
 
 // Background warm-up: build the remaining years one at a time, nearest to the
 // current time first, yielding between years so on-demand loads go first.
+// A year that fails to load is left out from then on: asking again at once got the same answer about ten times a second
+// for as long as the page was open (humans_1950.webp, 404 at the edge on 2026-11-29). Going to that year still asks for it.
+const warmFailed = new Set<number>();
 let warmCenter = 0;
 let warming = false;
 function warm(center: number) {
@@ -60,14 +63,14 @@ function warm(center: number) {
     const next = [...PEOPLE_YEARS]
       .sort((a, b) => Math.abs(a - warmCenter) - Math.abs(b - warmCenter))
       .slice(0, MAX_BUILT)
-      .find((y) => !built.has(y));
+      .find((y) => !built.has(y) && !warmFailed.has(y));
     if (next === undefined || inFlight.size > 0) {
       warming = next !== undefined;
       if (warming) setTimeout(step, 300);
       return;
     }
     marksFor(next)
-      .catch(() => {})
+      .catch(() => warmFailed.add(next))
       .finally(() => setTimeout(step, 150));
   };
   setTimeout(step, 500);

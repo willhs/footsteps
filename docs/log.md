@@ -4,6 +4,22 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-30] update | Default view measured after the 28 Nov flip; endless retry fixed; baselines refreshed
+
+Tables in [first load](ops/first-load.md), "Default view after the 28 Nov flip".
+
+- **Fixed:** the background warm-up asked again and again for a year that would not load (about ten requests a second,
+  counting its land-use map) for as long as the page was open. With the edge's cached 404 for `humans_1950.webp`, a default visit to prod sent 443 requests in 120 s and never
+  warmed the later years. A failed year is now left out of the warm-up; going to that year still asks for it.
+- First load: JS before first people 437 → 516 KiB, bytes (desktop) 8,115 → 8,997 KiB. After first people the warm-up
+  pulls 31 MiB in 30 s on desktop (17 MiB on the phone profile) with the grid worker busy 28 s; 67 MiB in all. The
+  untouched frame rate is not clearly lower while it runs.
+- Frame rate: **measured under load (about 10 concurrent jobs)**; it settles nothing. Re-measure is filed.
+- Strict flag sweep on prod: no app error or blank map; the only repeatable failure is the cached 1950 404.
+- `pnpm visual`: 10 scenes re-baselined for the changed past-water and ice notes; 11 of 11 pass.
+- Prod data behind main: the modelled people before 10,000 BCE (no Philippines) and `food.json`. Not published here.
+- New tools: `scripts/measure-warmup.mjs`, `scripts/measure-fps.mjs`.
+
 ## [2026-11-29] fix | Adjusted spread no longer moves people onto islands not yet settled
 
 The climate-adjusted spread (`?spread=1`) put 39,206 people at 10,000 BCE on islands the app empties before their first

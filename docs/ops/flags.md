@@ -101,7 +101,14 @@ on the real GPU with real data (the GPU flags, static server, data lookup and el
 
 Run it before changing how a flag is read, when adding a flag or an overlay, and after anything that touches layer setup. It is not in CI (no GPU, no data).
 
-### Last sweep (2026-11-22)
+### Last sweep on prod data (2026-11-29, `--strict`)
+
+**198 loads, 190 passed** against prod. `pastwater`, `spread` and `terrain_tiles` ran with their real data. The 8 failures were
+the edge's cached 404 for `humans_1950.webp` (Steady 70d2801a), 502s while prod redeployed mid-run and one Cloudflare beacon
+socket error; no app error or blank map. The globe-1900 loads also showed the background warm-up retrying that year without
+end, fixed the same day (`docs/ops/first-load.md` "After first people").
+
+### Last local sweep (2026-11-22)
 
 **174 of 174 loads pass**: no console error, page error, failed request outside the known-optional list, blank map or unsettled page in any scene, for any flag alone or all together. So far the sweep has found **no app bug**. What it found:
 

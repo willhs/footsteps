@@ -2,7 +2,7 @@
 id: first-load
 type: reference
 purpose: "What a cold first visit costs (JS bytes, first globe, first people, long tasks), how to measure it, and what keeps it down"
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # First load
@@ -19,6 +19,8 @@ node scripts/first-load.mjs                                   # out/ served like
 node scripts/first-load.mjs --app ../old-out --label before   # another build, for a before/after pair on one machine
 node scripts/first-load.mjs --base https://footsteps.willhs.me
 node scripts/first-load.mjs --flags                           # each opt-in loads its code; none is in the default first load
+node scripts/measure-warmup.mjs --seconds 30                  # prod: bytes, worker time and frames after first people
+node scripts/measure-fps.mjs --json fps.json                  # prod: headed fps, close-up, each feature off in turn
 ```
 
 Each run is a new browser context (empty HTTP cache, no service worker) on the real GPU, headless.
@@ -118,6 +120,154 @@ Still slower than task 0014:
   script does not preload its Earth years (`lib/firstLoadPreload.ts`), so the opening view's globe waits for the scripts.
 - At an exact data year (the default, 1000 BCE) the firelight still waits for the other year of the bracket, which it
   draws at opacity 0.
+
+## Default view after the 28 Nov flip (measured 2026-11-29)
+
+15 features have been on by default since 72546d4. This section is the whole default view, on this MacBook (M5 Pro, 18
+cores) with code at e4a3762. Raw results are in job e605d216's evidence folder (not in git).
+
+### First load
+
+5 cold runs each, medians, headless, 1-minute load 8.7-9.3 (the machine was in use, GPU included).
+
+| profile | build | JS wire | JS parsed | first globe | first people | long tasks (max, blocking) | bytes to first people |
+|---|---|---|---|---|---|---|---|
+| desktop | local, 22 Nov | 437 KiB | 1,443 KiB | 0.37 s | 0.74 s | 3 (85 ms, 56 ms) | 8,115 KiB |
+| desktop | local | 493 KiB | 1,618 KiB | 1.16 s | 2.38 s | 7 (269 ms, 777 ms) | 8,591 KiB |
+| desktop | prod | 516 KiB | 1,624 KiB | 1.65 s | 2.89 s | 9 (316 ms, 770 ms) | 8,997 KiB |
+| fast4g | local, 22 Nov | 437 KiB | 1,443 KiB | 3.58 s | 5.57 s | 4 (103 ms, 80 ms) | 4,840 KiB |
+| fast4g | local | 493 KiB | 1,618 KiB | 5.45 s | 6.87 s | 13 (520 ms, 1,955 ms) | 5,316 KiB |
+| fast4g | prod | 516 KiB | 1,624 KiB | 5.22 s | 9.16 s | 17 (526 ms, 2,192 ms) | 8,997 KiB |
+
+- **Bytes and JS size are firm; times are not.** An earlier run the same day at a higher load gave prod 1.85 s desktop and
+  8.44 s fast4g. For first people, the alternated before/after above (1.28 → 1.76 s desktop, 5.89 → 6.18 s fast4g) is the
+  comparison to trust.
+- Local and prod differ because this checkout has no terrain-detail pyramid or some past-water frames; prod has them all.
+- **Loads on use (checked against a bundle report):** `Close3DLayer`, three.js and the 3D person are prefetched after first
+  people; `TreeLayer` and `SmokeLayer` are not fetched on a globe visit.
+- **Does not:** `layers/fields.ts`, `layers/shelters.ts`, `lib/sky.ts` and `lib/avatar.ts` are in the first page chunk. The
+  `TerrainDetailLayer` chunk and its manifest and reference photo (~285 KiB) arrive before first people at zoom 1.5, which
+  draws neither. `first-load.mjs --flags` predates the flip and calls that "not split". Steady 9a091705.
+
+### After first people
+
+`node scripts/measure-warmup.mjs` (new): the default view on prod, left alone. `hooks/usePresenceLayers.ts` warms other
+years, and each one also builds the whole settlement model. 30 s from first people, 3 runs, medians, headless, load ~0.55
+per core. `phone` = 390 × 844, Fast 4G, 4× CPU, 4 GB reported.
+
+| | desktop | phone |
+|---|---|---|
+| first people | 1.42 s | 8.07 s |
+| bytes before first people | 8.8 MiB | 6.4 MiB |
+| bytes in the 30 s after | **30.6 MiB** | **16.8 MiB** |
+| of which people images | 18.3 MiB (16) | 9.0 MiB (8) |
+| grid worker busy | **28.1 s** | 17.6 s |
+| main thread busy | 2.6 s | 6.7 s |
+| long tasks (total, longest) | 15 (1.1 s, 198 ms) | 9 (2.3 s, 526 ms) |
+
+**The whole warm-up and its frame rate**, 30 Nov, 2 runs each, medians, headless full Chromium (a blank page read 90 and 78
+fps), under load (1.0-2.2 per core):
+
+| | desktop (150 s) | phone (120 s) |
+|---|---|---|
+| further years fetched | 28 | 10 |
+| last one in | 110-149 s | 42-47 s |
+| bytes after first people | **67 MiB** | 21 MiB |
+| grid worker busy | 109-145 s | 27-33 s |
+| frames per second, first 30 s / last 30 s | 94 / 85 | 104 / 110 |
+| longest task | 0.40-0.66 s | 0.50-0.60 s |
+
+- Left alone, the warm-up does not clearly lower the frame rate (desktop's last 30 s read 51 and 119, the first run still
+  warming). It costs bytes, a busy core and a few stalls. Frames while panning during it were not measured.
+- CPU throttling does not reach web workers, so a real phone's worker takes longer.
+- Playwright's default headless shell cannot measure frames here (`docs/ops/mobile.md`); use `channel: 'chromium'`.
+- Steady f105d2df: warm the grid only, without the settlement build.
+- **A year that would not load was asked for without end (fixed here).** On 29 Nov the edge held a 404 for
+  `humans_1950.webp` (Steady 70d2801a; it had cleared by 30 Nov). Once the warm-up reached it, a default visit to prod sent
+  443 requests for it in 120 s (and about as many for its land-use map), kept on while the tab was open, and never warmed
+  the years after it. With the fix and the same 404: 1 request, all 30 years (`usePresenceLayers.test.ts`).
+
+### Frame rate: measured under load (about 10 concurrent jobs)
+
+**These readings do not settle the 50 fps panning target, or say which feature is costly.** Re-measure on a quiet machine:
+Steady 381529e6.
+
+`node scripts/measure-fps.mjs` (new): headed Chrome on prod, 1440 × 900 at 2× (Retina), 29 Nov 20:33-22:32. Per load:
+`still` = 3 s untouched, `pan` = a 4 s drag over new ground, `again` = the same drag once more. Load is the 1-minute load
+average per core (1 = every core busy); Will was also using the machine. No page errors.
+
+All defaults on:
+
+| scene | zoom | still | pan | again | load/core |
+|---|---|---|---|---|---|
+| Rome 1000 BCE | 10 | 24.5 | 6.7 | 13.7 | 2.3 |
+| Memphis 3000 BCE | 10 | 28.3 | 9.9 | 11.8 | 2.2 |
+| Amazon 1000 CE | 10 | 16.2 | 6.0 | 3.3 | 2.4 |
+| Alps 1000 CE | 10 | 6.1 | 4.9 | 4.4 | 1.1 |
+| Rome | 13 | 1.3 | 0.7 | 0.7 | 0.9 |
+| Memphis | 13 | 7.6 | 8.2 | 4.8 | 2.2 |
+| Amazon | 13 | 1.3 | 4.2 | 1.0 | 3.5 |
+| Alps | 13 | 7.1 | 2.9 | 0.7 | 2.5 |
+| Rome | 15 | 8.4 | 2.6 | 0.3 | 2.6 |
+| Memphis | 15 | 0.3 | 2.8 | 15.8 | 1.8 |
+| Amazon | 15 | 19.7 | 12.6 | 21.0 | 1.9 |
+| Alps | 15 | 1.2 | 0.7 | 3.5 | 1.5 |
+
+Each feature off in turn, Rome at zoom 13, one load each (the run stopped before its closing default and before Memphis):
+
+| off | still | pan | again | | off | still | pan | again |
+|---|---|---|---|---|---|---|---|---|
+| nothing | 13.4 | 10.2 | 2.3 | | `routine` | 0.6 | 5.0 | 1.2 |
+| `sky` | 4.2 | 2.7 | 0.2 | | `avatar` | 0.6 | 3.4 | 0.1 |
+| `trees` | 0.1 | 2.7 | 0.8 | | `ice` | 9.4 | 1.6 | 0.4 |
+| `fields` | 12.4 | 2.7 | 2.1 | | `pastwater` | 0.2 | 0.1 | 0.2 |
+| `shelters` | 0.7 | 0.2 | 2.5 | | `terrain_tiles` | 0.2 | 0.1 | 3.0 |
+| `smoke` | 8.8 | 3.8 | 1.5 | | all of the above | 34.9 | 6.3 | 6.0 |
+| `ground` | 0.8 | 2.4 | 0.5 | | `close3d` | 4.4 | 2.2 | 1.4 |
+| `weather` | 0.3 | 0.4 | 0.2 | | | | | |
+
+- Every default pan was under 50 fps (0.7-12.6). That is what a visitor would get on a Mac this busy, not what the app does
+  on an idle one.
+- **The noise is far bigger than any feature.** The same default view (Rome, zoom 13) panned at 0.7 fps in one run and 10.2
+  in the other, and turning a feature off often read slower than leaving it on. Load average did not predict it.
+- The zoom 10 loads waited out the 90 s cap because the tool looked for the wrong layer there (fixed afterwards); their frame
+  rates are real readings.
+- One later load of the default Rome zoom 13, headless full Chromium, 30 Nov at 1.2 per core: still 57, pan 25, again 47.
+
+### Flag sweep on prod data
+
+`verify-flags.mjs --strict --base https://footsteps.willhs.me`: 198 loads, 190 passed. `pastwater`, `spread` and
+`terrain_tiles` ran with their real data (no 404 from any of them). The 8 failures: 7 at globe 1900 on the cached 1950 404
+(3 of them also 502s while prod redeployed mid-run) and 1 failed Cloudflare beacon socket. Rerun after the deploy: the
+beacon load and 3 of the 7 passed; 4 failed on the 1950 404 only (plus one 502 from the anthropology API that did not
+repeat). Once the cached 404 had cleared (30 Nov, prod at c4b9b1d) all 7 globe loads passed. No app error or blank map.
+
+### Visual baselines
+
+Re-baselined on 29 Nov by e9b8a96; then 10 of 11 scenes differed again (0.6-9.7%) because fd11f8c and 9428799 changed the
+past-water and ice notes and the group count. Outside the left column of panels, 0-10 pixels differ (61 in the person
+scene). Re-baselined; 11 of 11 pass.
+
+Looks wrong (seen on prod with the full default view, or in the baselines):
+
+- Nile, zoom 9: desert sand ripples read as kilometre-wide corrugation. Steady 68ff39da.
+- Britain, 50,000 BCE, zoom 7: a blocky blur. Steady ddf97c05.
+- Alps, zoom 13: faint straight seams in the snow; and the "Someone in view" card there once read "Band of 1". (A flat
+  grey half-screen seen there under load was only tiles still arriving.) Steady 729bc308.
+- Dots mode (debug only): the headline reads "1.4M people" where the other modes read 113M (it sums the loaded tiles).
+- `pnpm visual` leaves `spread` and `terrain_tiles` off, so its Doggerland scene says nobody is there while prod's default shows
+  foragers.
+
+### Prod data against main
+
+| data | state |
+|---|---|
+| `grid/adjusted/` (7 images) | byte-identical to a build of main |
+| terrain, terrain/detail, pastwater, habitat, grid | published and the right file type (full `scripts/smoke.sh`: 346 ok, no warnings); not compared with a build |
+| modelled people, 100,000-11,000 BCE | **stale**: 48 of 90 years differ (55,000-11,000 BCE). Published before the Philippines row; at 40,000 BCE its box has 1,339 people on prod (neighbours' edges) and 26,526 on main |
+| `food/food.json` | **stale**: 31 of 1,370 cells differ (confidence marks from 13dad3a) |
+
+Steady d357b4fd rebuilds and publishes the two stale ones.
 
 ## Biggest remaining costs
 

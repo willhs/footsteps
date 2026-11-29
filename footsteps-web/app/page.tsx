@@ -8,6 +8,7 @@ import { DEFAULT_TIME } from '@/lib/constants';
 import { loadGridData } from '@/components/footsteps/hooks/gridLoader';
 import FootstepsViz from '@/components/footsteps/FootstepsViz';
 import TimeBar from '@/components/ui/TimeBar';
+import TouchTitles from '@/components/ui/TouchTitles';
 import dynamic from 'next/dynamic';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 
@@ -50,6 +51,7 @@ export default function Home() {
         {started && <FootstepsViz time={time} onLoadingChange={setLoading} />}
       </ErrorBoundary>
       <Bar time={time} onChange={setTime} loading={loading} />
+      <TouchTitles />
     </main>
   );
 }

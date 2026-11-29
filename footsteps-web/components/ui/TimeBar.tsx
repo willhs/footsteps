@@ -350,7 +350,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     <div
       ref={panelRef}
       className="ov-panel absolute z-10 px-4 pb-2 pt-3 sm:px-5"
-      style={{ left: 'var(--ov-left)', right: 'var(--ov-right)', bottom: 'var(--ov-bottom)' }}
+      style={{ left: 'var(--ov-left)', right: 'var(--ov-clear-right, var(--ov-right))', bottom: 'var(--ov-bottom)' }}
     >
       <TimeReadout time={time} loading={loading} note={note} calendar={calendar} />
       <div

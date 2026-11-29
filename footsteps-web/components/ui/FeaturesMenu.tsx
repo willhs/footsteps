@@ -27,6 +27,8 @@ export default function FeaturesMenu({
   viewParams: () => Record<string, string>;
 }) {
   const [open, setOpen] = useState(false);
+  // Touch screens have no hover for the descriptions: a button writes them under each feature.
+  const [described, setDescribed] = useState(false);
   // On as loaded (from the URL, where remembered choices were written at load) and as chosen since.
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
@@ -76,16 +78,28 @@ export default function FeaturesMenu({
         </button>
       </div>
       {open && (
-        <div id="features-menu" className="flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto pr-1 sm:w-[232px] pointer-coarse:gap-0">
+        <div
+          id="features-menu"
+          className={`flex max-h-[55vh] flex-col gap-1.5 overflow-y-auto pr-1 sm:w-[232px] pointer-coarse:gap-0 ${described ? 'w-[min(232px,70vw)]' : ''}`}
+        >
+          <button
+            type="button"
+            className="ov-tap ov-note hidden shrink-0 self-start underline pointer-coarse:block"
+            aria-pressed={described}
+            onClick={() => setDescribed((d) => !d)}
+          >
+            {described ? 'Hide descriptions' : 'What are these?'}
+          </button>
           {GROUPS.map((group) => (
             <Fragment key={group}>
               <span className="ov-eyebrow mt-1">{group}</span>
               {MENU_FLAGS.filter((f) => f.group === group).map((f) => (
-                <label key={f.name} className="ov-tap flex cursor-pointer items-start gap-2 text-xs leading-snug pointer-coarse:items-center" title={f.hint}>
+                <label key={f.name} className="ov-tap flex shrink-0 cursor-pointer items-start gap-2 text-xs leading-snug pointer-coarse:items-center" title={f.hint}>
                   <input type="checkbox" className="mt-0.5 shrink-0 pointer-coarse:mt-0" checked={isOn(f)} onChange={() => toggle(f)} />
                   <span>
                     {f.label}
                     {!f.live && chosen[f.name] !== loaded[f.name] && <span className="opacity-60"> · on reload</span>}
+                    {described && <span className="ov-note block pb-1.5">{f.hint}</span>}
                   </span>
                 </label>
               ))}

@@ -20,6 +20,14 @@ Tables in [first load](ops/first-load.md), "Default view after the 28 Nov flip".
 - Prod data behind main: the modelled people before 10,000 BCE (no Philippines) and `food.json`. Not published here.
 - New tools: `scripts/measure-warmup.mjs`, `scripts/measure-fps.mjs`.
 
+## [2026-11-29] update | Phone: a sheet layout to judge, hover-only text readable by tap, North and Tilt buttons
+
+Steady `0647727c`. `?sheet=1` (off until Will judges it) puts the card column in a bottom sheet (peek, half, full) upright, and in a
+full-height side panel on its side, where a card went from about 50 px to about 356 px. On by default for touch screens: a tap shows
+any `title=` explanation, the Features menu can write out its descriptions, and the controls offer North while the map is turned and
+Tilt / Flat over the close-up. Checked in headless Chromium dressed as a phone (`scripts/verify-phone-layout.mjs`), not on a real
+phone. See [ops/mobile.md](ops/mobile.md).
+
 ## [2026-11-29] fix | Adjusted spread no longer moves people onto islands not yet settled
 
 The climate-adjusted spread (`?spread=1`) put 39,206 people at 10,000 BCE on islands the app empties before their first

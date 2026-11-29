@@ -55,7 +55,7 @@ interface Props {
 function SunTime({ lon, lat, now }: { lon: number; lat?: number; now: Date }) {
   return (
     <div
-      className="ov-note mt-1"
+      className="ov-note ov-tip mt-1"
       data-testid="sun-time"
       title="Local sun time right now at the centre of the map (a sundial's reading, within ~15 minutes). Close in, people move in real time."
     >
@@ -284,7 +284,7 @@ function SupportingText({
       </div>
       {modelled && (
         <div
-          className="ov-note mt-0.5"
+          className="ov-note ov-tip mt-0.5"
           title="A model, not data: low to high world total from the literature. Where people sit follows plant productivity, climate and when people arrived."
         >
           modelled, not measured
@@ -305,23 +305,23 @@ function SupportingText({
       </button>
       <div className="ov-stats-more" data-open={moreOpen}>
         {spread && (
-          <div className="ov-note mt-0.5" data-testid="spread-note" title={spread.title}>
+          <div className="ov-note ov-tip mt-0.5" data-testid="spread-note" title={spread.title}>
             {spread.label}
           </div>
         )}
         {pastWater && (
-          <div className="ov-note mt-0.5" data-testid="pastwater-note" title={pastWater.title}>
+          <div className="ov-note ov-tip mt-0.5" data-testid="pastwater-note" title={pastWater.title}>
             {pastWater.label}
           </div>
         )}
         {ice && (
-          <div className="ov-note mt-0.5" data-testid="ice-note" title={ice.title}>
+          <div className="ov-note ov-tip mt-0.5" data-testid="ice-note" title={ice.title}>
             {ice.label}
           </div>
         )}
         {close3d && (
           <div
-            className="ov-note mt-0.5"
+            className="ov-note ov-tip mt-0.5"
             data-testid="close3d-note"
             title={note.title}
           >

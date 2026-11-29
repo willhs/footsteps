@@ -83,7 +83,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   (10,000 BCE–1900 CE, HYDE; `PEOPLE_YEARS` adds the 90 modelled ones) and nine built Dots years; Dots snaps to the nearest one.
 - The hover card is on by default (`?hover=0` hides it) (`overlays/HoverCard.tsx`): habitat, climate, people and way of life under the cursor.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
-  (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. Small screens and 44 px targets: `docs/ops/mobile.md`.
+  (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (`?sheet=1`, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
   When no one is in view (zoom ≥ 4, flat map, data loaded) the column says so (`lib/emptyView.ts`: people per cell in the view box, other-human bands), checked 400 ms after the view settles.
   Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band or evidence mark, else the place card;
   a clicked Dots dot's population, `PopulationTooltip`). The card is docked in `FootstepsViz.tsx`'s left column, in place of the legend, and shrinks to fit (picture capped at 22vh); the column's top follows the stats panel's height (`--ov-stats-h`; on phones also the controls', `--ov-controls-h`).

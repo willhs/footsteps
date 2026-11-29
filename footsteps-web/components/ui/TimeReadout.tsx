@@ -39,7 +39,7 @@ export default function TimeReadout({ time, loading, note, calendar }: Props) {
         </span>
         {Math.abs(sea) >= 5 && (
           <span
-            className="text-[12px] text-[var(--ov-data)] tabular-nums"
+            className="ov-tip text-[12px] text-[var(--ov-data)] tabular-nums"
             title="Global sea level relative to today. Spratt & Lisiecki v2 (2025), CC BY."
           >
             {seaLevelLabel(time)}
@@ -47,21 +47,21 @@ export default function TimeReadout({ time, loading, note, calendar }: Props) {
         )}
         {modelled ? (
           <span
-            className="text-[12px] text-[var(--ov-text-3)]"
+            className="ov-tip text-[12px] text-[var(--ov-text-3)]"
             title="Before 10,000 BCE there is no HYDE data. People are a model: plant productivity, climate and when people arrived, scaled to a low-to-high world total from the literature. Drawn every 1,000 years."
           >
             modelled
           </span>
         ) : time > 1900.5 && time < GHS_POP_FROM - 0.5 ? (
           <span
-            className="text-[12px] text-[var(--ov-text-3)]"
+            className="ov-tip text-[12px] text-[var(--ov-text-3)]"
             title={`HYDE stops at 1900 and the GHS-POP maps start in 1975. Between them, each place's people are a rough blend of its 1900 and 1975 numbers, scaled to UN World Population Prospects totals: the totals are right, where people live is only rough. From ${GHS_POP_FROM}, GHS-POP (JRC) maps every 10 years.`}
           >
             rough
           </span>
         ) : !status.exact ? (
           <span
-            className="text-[12px] text-[var(--ov-text-3)]"
+            className="ov-tip text-[12px] text-[var(--ov-text-3)]"
             title={
               time > 1900
                 ? `From ${GHS_POP_FROM}, people are GHS-POP (JRC) maps every 10 years and 2025, scaled to UN World Population Prospects totals. This year is estimated between ${calendarLabel(status.y0)} and ${calendarLabel(status.y1)}.`

@@ -17,6 +17,9 @@ import FrameRate from '@/components/ui/FrameRate';
 import { pixelRatioFrom, type PixelRatio } from '@/lib/frameRate';
 import useGlobeViewState from '@/components/footsteps/hooks/useGlobeViewState';
 import VizToggles from '@/components/ui/VizToggles';
+import PhoneSheet from '@/components/ui/PhoneSheet';
+import CameraButtons from '@/components/ui/CameraButtons';
+import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
 import type { ColorScheme } from '@/components/footsteps/layers/color';
 import TooltipOverlay, { useTooltipData, useTooltipOverlay } from '@/components/footsteps/overlays/TooltipOverlay';
@@ -324,6 +327,17 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     unprojectRef,
   });
 
+  // `?sheet=1`, on a touch screen (off until reviewed; docs/ops/mobile.md): the card column in a bottom sheet, or a side panel on
+  // its side. The attribute lets app/globals.css move the time bar and controls clear of it.
+  const [sheetFlag, setSheetFlag] = useState(false);
+  useEffect(() => setSheetFlag(flags().enabled('sheet')), []);
+  const sheet = sheetFlag && touch;
+  useEffect(() => {
+    if (!sheet) return;
+    document.documentElement.dataset.phoneSheet = '';
+    return () => void delete document.documentElement.dataset.phoneSheet;
+  }, [sheet]);
+
   // Read after mount so the server-rendered HTML (no query string) matches the first client render.
   // Other kinds of human (Neanderthals, Denisovans, ...): on by default; ?humans=0 or the Features menu turns it off.
   const [otherHumansOn, setOtherHumansOn] = useState(true);
@@ -621,163 +635,165 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         now={now}
       />
 
-      {/* Bottom-left stack: details panel above the legend, both above the timeline. */}
+      {/* Bottom-left stack: details panel above the legend, both above the timeline. (The variables are for the phone sheet.) */}
       <div
         ref={columnRef}
         className="ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]"
         style={{
-          left: 'var(--ov-left)',
+          left: 'var(--ov-column-left, var(--ov-left))',
           right: 'var(--ov-right)',
-          bottom: 'calc(var(--ov-timeline-h) + 8px)',
+          bottom: 'var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px))',
         }}
       >
-        {peopleView && selectedPlace && (
-          <GroundingPanel
-            facts={grid ? groundingFacts(grid, year, ...selectedPlace) : null}
-            place={{ lat: selectedPlace[1], lon: selectedPlace[0], year: Math.round(time) }}
-            modelled={modelled}
-            group={
-              selectedGroup && {
-                label: UNIT_KIND_LABEL[selectedGroup.kind] ?? 'A group',
-                people: selectedGroup.people,
-                placed: selectedGroup.kind !== UnitKind.Glow,
+        <PhoneSheet on={sheet} card={peopleView && selection ? `${selection.place.join()}${selection.person ? ' person' : ''}` : null}>
+          {peopleView && selectedPlace && (
+            <GroundingPanel
+              facts={grid ? groundingFacts(grid, year, ...selectedPlace) : null}
+              place={{ lat: selectedPlace[1], lon: selectedPlace[0], year: Math.round(time) }}
+              modelled={modelled}
+              group={
+                selectedGroup && {
+                  label: UNIT_KIND_LABEL[selectedGroup.kind] ?? 'A group',
+                  people: selectedGroup.people,
+                  placed: selectedGroup.kind !== UnitKind.Glow,
+                }
               }
-            }
-            person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups) : null}
-            portrait={
-              selectedPerson
-                ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }
-                : null
-            }
-            day={
-              // 'Imagine their day' works in every era; before HYDE the day API labels it more strongly.
-              selectedPerson && selectedPlace && grid
-                ? (() => {
-                    const facts = groundingFacts(grid, year, ...selectedPlace);
-                    return {
-                      year: Math.round(time),
-                      lat: selectedPerson.position[1],
-                      lon: selectedPerson.position[0],
-                      cellPeople: facts?.people ?? 0,
-                      neighbourhoodPeople: facts?.neighbourhoodPeople ?? 0,
-                      densityClass: facts?.densityClass ?? 'unknown',
-                      confidence: facts?.confidence ?? '',
-                      person: {
-                        age: selectedPerson.age,
-                        female: selectedPerson.female,
-                        role: selectedPerson.role,
-                        groupKind: selectedPerson.groupKind,
-                        groupPeople: selectedPerson.groupPeople,
-                        ...(selectedPerson.kindOfHuman && { kindOfHuman: selectedPerson.kindOfHuman }),
-                      },
-                    };
-                  })()
-                : null
-            }
-            pointed={pointed}
-            onClose={() => setSelection(null)}
-          />
-        )}
+              person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups) : null}
+              portrait={
+                selectedPerson
+                  ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }
+                  : null
+              }
+              day={
+                // 'Imagine their day' works in every era; before HYDE the day API labels it more strongly.
+                selectedPerson && selectedPlace && grid
+                  ? (() => {
+                      const facts = groundingFacts(grid, year, ...selectedPlace);
+                      return {
+                        year: Math.round(time),
+                        lat: selectedPerson.position[1],
+                        lon: selectedPerson.position[0],
+                        cellPeople: facts?.people ?? 0,
+                        neighbourhoodPeople: facts?.neighbourhoodPeople ?? 0,
+                        densityClass: facts?.densityClass ?? 'unknown',
+                        confidence: facts?.confidence ?? '',
+                        person: {
+                          age: selectedPerson.age,
+                          female: selectedPerson.female,
+                          role: selectedPerson.role,
+                          groupKind: selectedPerson.groupKind,
+                          groupPeople: selectedPerson.groupPeople,
+                          ...(selectedPerson.kindOfHuman && { kindOfHuman: selectedPerson.kindOfHuman }),
+                        },
+                      };
+                    })()
+                  : null
+              }
+              pointed={pointed}
+              onClose={() => setSelection(null)}
+            />
+          )}
 
-        {emptyNote && peopleView && (
-          <div className="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">
-            {emptyNote}
-          </div>
-        )}
-        {/* The settlement model's one-line note, above the hover card. */}
-        {settlements && renderMode !== 'dots' && renderMode !== 'grid' && (
-          <SettlementNote season={season} shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
-        )}
-        {/* Hover card, docked here rather than following the cursor; the details panel takes its place while open. */}
-        {tooltipData && <PopulationTooltip data={tooltipData} onClose={() => setTooltipData(null)} />}
-        {otherHover && <OtherHumansTooltip hover={otherHover} />}
-        {shelterInfo && <ShelterTooltip hover={shelterInfo} table={closeUp.dwellings} />}
-        {featured && (
-          <FeaturedPerson
-            person={featured}
-            year={Math.round(time)}
-            routineMs={routineOn ? now.getTime() : undefined}
-            onOpen={() => setSelection({ place: [featured.position[0], featured.position[1]], group: null, person: featured, mark: null })}
-          />
-        )}
-        {cardPoint && !featured && !(peopleView && selectedPlace) && placeCard(cardPoint)}
-
-        {/* Legend: hidden while the details panel or the hover card is up, which need the height. */}
-        {peopleView && !selectedPlace && !columnBusy && !featured ? (
-          <div className="ov-panel shrink-0 px-3.5 py-3">
-            <ul className="ov-body flex flex-wrap gap-x-4 gap-y-1">
-              {(modelled ? MODELLED_LEGEND : LEGEND).map((way) => (
-                <li key={way}>
-                  <WaySign way={way} />
-                  {LOOKS[way].name}
-                  {!showGlowLegend && way !== WayOfLife.Urban && (
-                    <span className="text-[var(--ov-text-3)]"> · {LOOKS[way].mark}</span>
-                  )}
-                </li>
-              ))}
-              {!showGlowLegend && blend.pickable && (
-                <li className="text-[var(--ov-text-3)]">
-                  <ClickOrTap /> a mark to name it
-                </li>
-              )}
-              {closeUp.flags.shelters && shelters.length > 0 && (
-                <li className="text-[var(--ov-text-3)]">
-                  Dwellings: type modelled from analogs, place imagined. <ClickOrTap mouse="Hover" /> one.
-                </li>
-              )}
-            </ul>
-            <button
-              type="button"
-              onClick={() => setNotesOpen(!notesOpen)}
-              aria-expanded={notesOpen}
-              className="ov-note ov-tap pointer-events-auto mt-1 flex items-center gap-1 text-[var(--ov-text-3)] hover:text-[var(--ov-text)] pointer-coarse:-mb-2"
-              data-testid="notes-toggle"
-            >
-              {modelled && <strong className="mr-1 font-semibold text-[var(--ov-amber)]">Modelled, not measured.</strong>}
-              {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{ADJUSTED_SPREAD_LABEL}.</strong>}
-              {notesOpen ? 'Hide notes ▴' : 'About the data ▾'}
-            </button>
-            {!notesOpen ? null : modelled ? (
-              <p className="ov-note mt-1.5">
-                Where foragers would live if density followed plant productivity,
-                scaled to a published world total; no one has seen these people.
-                The model has no land use, so all are drawn as foragers. Where
-                bands sit is illustrative.{' '}
-                <a href={MODEL_NOTES_URL} target="_blank" rel="noreferrer" className="pointer-events-auto underline">
-                  How it was made
-                </a>
-              </p>
-            ) : (
-              <p className="ov-note mt-1.5">
-                {adjusted
-                  ? "Head counts are HYDE's, moved within continent-scale regions toward where the climate then let people live (the Green Sahara, the dry shelves), each region keeping HYDE's total; moved people sit in ~55 km blocks. "
-                  : 'Head counts per ~10 km cell are HYDE estimates. '}
-                Way of life is read
-                from HYDE cropland and grazing in the cell, not known for any one
-                group, and where its bands, villages and camps sit inside the cell
-                is illustrative.
-              </p>
-            )}
-            {otherHumans.shown && (
-              <p className="ov-note mt-1">
-                <span style={{ color: `rgb(${OTHER_HUMANS_RGB.join(',')})` }}>●</span> Other kinds of human
-                (Neanderthals, Denisovans, Flores, Luzon), drawn like our own people · bands of ~15; numbers and places guessed.
-                {notesOpen && ' Places follow climate and habitat inside rough ranges drawn around known fossils and DNA. Ringed dots are key dated sites (point at one for the find and source); brighter ones date to around the year shown. Fainter fires east of Borneo are hinted only by Denisovan DNA in Papuans today.'}
-              </p>
-            )}
-            {notesOpen && <TerrainNote />}
-          </div>
-        ) : (
-          !peopleView && (
-            <div className="ov-panel shrink-0 px-3.5 py-3">
-              <TerrainNote />
+          {emptyNote && peopleView && (
+            <div className="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">
+              {emptyNote}
             </div>
-          )
-        )}
+          )}
+          {/* The settlement model's one-line note, above the hover card. */}
+          {settlements && renderMode !== 'dots' && renderMode !== 'grid' && (
+            <SettlementNote season={season} shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
+          )}
+          {/* Hover card, docked here rather than following the cursor; the details panel takes its place while open. */}
+          {tooltipData && <PopulationTooltip data={tooltipData} onClose={() => setTooltipData(null)} />}
+          {otherHover && <OtherHumansTooltip hover={otherHover} />}
+          {shelterInfo && <ShelterTooltip hover={shelterInfo} table={closeUp.dwellings} />}
+          {featured && (
+            <FeaturedPerson
+              person={featured}
+              year={Math.round(time)}
+              routineMs={routineOn ? now.getTime() : undefined}
+              onOpen={() => setSelection({ place: [featured.position[0], featured.position[1]], group: null, person: featured, mark: null })}
+            />
+          )}
+          {cardPoint && !featured && !(peopleView && selectedPlace) && placeCard(cardPoint)}
+
+          {/* Legend: hidden while the details panel or the hover card is up, which need the height. */}
+          {peopleView && !selectedPlace && !columnBusy && !featured ? (
+            <div className="ov-panel shrink-0 px-3.5 py-3">
+              <ul className="ov-body flex flex-wrap gap-x-4 gap-y-1">
+                {(modelled ? MODELLED_LEGEND : LEGEND).map((way) => (
+                  <li key={way}>
+                    <WaySign way={way} />
+                    {LOOKS[way].name}
+                    {!showGlowLegend && way !== WayOfLife.Urban && (
+                      <span className="text-[var(--ov-text-3)]"> · {LOOKS[way].mark}</span>
+                    )}
+                  </li>
+                ))}
+                {!showGlowLegend && blend.pickable && (
+                  <li className="text-[var(--ov-text-3)]">
+                    <ClickOrTap /> a mark to name it
+                  </li>
+                )}
+                {closeUp.flags.shelters && shelters.length > 0 && (
+                  <li className="text-[var(--ov-text-3)]">
+                    Dwellings: type modelled from analogs, place imagined. <ClickOrTap mouse="Hover" /> one.
+                  </li>
+                )}
+              </ul>
+              <button
+                type="button"
+                onClick={() => setNotesOpen(!notesOpen)}
+                aria-expanded={notesOpen}
+                className="ov-note ov-tap pointer-events-auto mt-1 flex items-center gap-1 text-[var(--ov-text-3)] hover:text-[var(--ov-text)] pointer-coarse:-mb-2"
+                data-testid="notes-toggle"
+              >
+                {modelled && <strong className="mr-1 font-semibold text-[var(--ov-amber)]">Modelled, not measured.</strong>}
+                {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{ADJUSTED_SPREAD_LABEL}.</strong>}
+                {notesOpen ? 'Hide notes ▴' : 'About the data ▾'}
+              </button>
+              {!notesOpen ? null : modelled ? (
+                <p className="ov-note mt-1.5">
+                  Where foragers would live if density followed plant productivity,
+                  scaled to a published world total; no one has seen these people.
+                  The model has no land use, so all are drawn as foragers. Where
+                  bands sit is illustrative.{' '}
+                  <a href={MODEL_NOTES_URL} target="_blank" rel="noreferrer" className="pointer-events-auto underline">
+                    How it was made
+                  </a>
+                </p>
+              ) : (
+                <p className="ov-note mt-1.5">
+                  {adjusted
+                    ? "Head counts are HYDE's, moved within continent-scale regions toward where the climate then let people live (the Green Sahara, the dry shelves), each region keeping HYDE's total; moved people sit in ~55 km blocks. "
+                    : 'Head counts per ~10 km cell are HYDE estimates. '}
+                  Way of life is read
+                  from HYDE cropland and grazing in the cell, not known for any one
+                  group, and where its bands, villages and camps sit inside the cell
+                  is illustrative.
+                </p>
+              )}
+              {otherHumans.shown && (
+                <p className="ov-note mt-1">
+                  <span style={{ color: `rgb(${OTHER_HUMANS_RGB.join(',')})` }}>●</span> Other kinds of human
+                  (Neanderthals, Denisovans, Flores, Luzon), drawn like our own people · bands of ~15; numbers and places guessed.
+                  {notesOpen && ' Places follow climate and habitat inside rough ranges drawn around known fossils and DNA. Ringed dots are key dated sites (point at one for the find and source); brighter ones date to around the year shown. Fainter fires east of Borneo are hinted only by Denisovan DNA in Papuans today.'}
+                </p>
+              )}
+              {notesOpen && <TerrainNote />}
+            </div>
+          ) : (
+            !peopleView && (
+              <div className="ov-panel shrink-0 px-3.5 py-3">
+                <TerrainNote />
+              </div>
+            )
+          )}
+        </PhoneSheet>
       </div>
 
       {/* Map controls */}
-      <div ref={controlsRef} className="absolute z-30" style={{ top: 'var(--ov-top)', right: 'var(--ov-right)' }}>
+      <div ref={controlsRef} className="ov-controls absolute z-30" style={{ top: 'var(--ov-top)', right: 'var(--ov-clear-right, var(--ov-right))' }}>
         <VizToggles
           is3DMode={is3DMode}
           onModeChange={changeViewMode}
@@ -788,6 +804,14 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
           <ControlRow label="Time of day">
             <TimeOfDayDial hour={shownHour} phase={shownPhase} onChange={turnDial} />
           </ControlRow>
+          {/* Without the sheet an open card starts below these controls (upright), so it gets the height back instead. */}
+          {touch && !is3DMode && (sheet || !selectedPlace) && (
+            <CameraButtons
+              actions={cameraActions(deckViewState, close3d)}
+              // As a right-drag would: the lift stays with the view (onDeckViewStateChange).
+              onCamera={(change) => onDeckViewStateChange({ viewState: { ...deckViewState, ...change }, interactionState: { isRotating: true } })}
+            />
+          )}
           <FeaturesMenu
             live={{ humans: { on: otherHumansOn, set: setOtherHumansOn } }}
             viewParams={() => ({

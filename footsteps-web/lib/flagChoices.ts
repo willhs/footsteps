@@ -38,6 +38,7 @@ const MENU_LABELS: readonly Omit<MenuFlag, 'on' | 'defaultOn'>[] = [
   { name: 'pastwater', group: 'Data', label: 'Past lakes and coasts', hint: 'Dated past water: Lake Mega-Chad, European glacial lakes, the Mesopotamian coast' },
   { name: 'spread', group: 'Data', label: 'Climate-adjusted spread', hint: 'HYDE people moved by climate then vs now, 10,000-4,000 BCE (modelled)' },
   { name: 'terrain_tiles', group: 'Data', label: 'Sharper terrain', hint: 'The 500 m photo pyramid, recoloured per year, at zoom 3-8' },
+  { name: 'sheet', group: 'Extras', label: 'Phone sheet layout', hint: 'On a phone: the cards in a sheet you drag (peek, half, full), or a side panel when the phone is on its side' },
   { name: 'food', group: 'Extras', label: 'Food in hover card', hint: 'Crops, animals and forager staples around the cursor (modelled)' },
   { name: 'langs', group: 'Extras', label: 'Spreading languages', hint: '“Languages spreading here” in the hover card (from 3050 BCE)' },
   { name: 'explain', group: 'Extras', label: 'How we estimate this', hint: 'A quiet link under the counter: which sources and methods drive the map here and now, and how far to trust them' },

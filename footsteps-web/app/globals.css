@@ -396,6 +396,29 @@ main {
     }
   }
 
+  /* A note with a `title=` explanation: on a touch screen a tap shows it (components/ui/TouchTitles.tsx), and the dotted line says so. */
+  @media (pointer: coarse) {
+    .ov-tip {
+      text-decoration: underline dotted var(--ov-text-4);
+      text-underline-offset: 3px;
+    }
+    /* The single words on the time bar get a taller target that takes no room. Whole lines are easy enough to hit, and
+       their margins would not cancel the padding. */
+    span.ov-tip {
+      padding-block: 4px;
+      margin-block: -4px;
+    }
+  }
+
+  /* The phone sheet's wrappers (components/ui/PhoneSheet.tsx): on a screen that is not a phone's they are not there at all. */
+  .ov-sheet,
+  .ov-sheet-body {
+    display: contents;
+  }
+  .ov-sheet-handle {
+    display: none;
+  }
+
   .glass-panel {
     backdrop-filter: blur(12px);
     background: var(--glass-bg, rgba(0, 0, 0, 0.4));
@@ -570,6 +593,106 @@ main {
       right: 12px;
       padding: 20px;
     }
+  }
+}
+
+/* ---- The phone sheet (`?sheet=1`, docs/ops/mobile.md) ------------------------------------------------------------
+   Unlayered, to beat the column's own layered rules and utilities. `html[data-phone-sheet]` is set on touch screens only.
+   Upright: a bottom sheet over the time bar. On its side: a full-height panel on the right, the time bar and controls beside it.
+   One phone is under 640 px wide upright, or under 500 px tall on its side (as for the year panel above). */
+@media (orientation: portrait) and (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+  /* Above the year panel and controls: at full height the sheet covers them. */
+  html[data-phone-sheet] .ov-column {
+    top: var(--ov-top);
+    z-index: 35;
+  }
+  html[data-phone-sheet] .ov-sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex-shrink: 0;
+    max-height: 100%;
+    overflow: hidden;
+    pointer-events: auto;
+    background: var(--ov-surface-strong);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid var(--ov-border);
+    border-radius: var(--ov-radius);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+  }
+  html[data-phone-sheet] .ov-sheet-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* The cards are sections of the one sheet, which does the scrolling. */
+  html[data-phone-sheet] .ov-sheet-body > * {
+    flex-shrink: 0;
+  }
+  html[data-phone-sheet] .ov-sheet-body .ov-panel {
+    align-self: stretch;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    pointer-events: auto;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 639px) {
+  html[data-phone-sheet] .ov-sheet-handle {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    height: 44px; /* a finger's target (Apple's Human Interface Guidelines) */
+    touch-action: none;
+    cursor: grab;
+  }
+  html[data-phone-sheet] .ov-sheet-handle > span {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--ov-text-4);
+  }
+  /* Peek: the handle and the first lines of what is on top. Half: the map keeps most of the screen. Full: all the room. */
+  html[data-phone-sheet] .ov-sheet[data-snap='peek'] {
+    max-height: 124px;
+  }
+  html[data-phone-sheet] .ov-sheet[data-snap='half'] {
+    max-height: min(45dvh, 100%);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-phone-sheet] {
+    --ov-side-w: min(320px, 40vw);
+    /* How far the time bar and controls stay from the right edge. */
+    --ov-clear-right: calc(var(--ov-right) + var(--ov-side-w) + 8px);
+    --ov-column-left: auto;
+    --ov-column-bottom: var(--ov-bottom);
+  }
+  html[data-phone-sheet] .ov-column {
+    width: var(--ov-side-w);
+  }
+  /* The year panel and controls share what is left of the width: the controls drop their row labels, as on a narrow phone. */
+  html[data-phone-sheet] .ov-controls > .ov-panel {
+    min-width: 0;
+    padding: 8px;
+  }
+  html[data-phone-sheet] .ov-controls [aria-hidden='true'].ov-eyebrow {
+    display: none;
+  }
+  html[data-phone-sheet] .ov-stats {
+    max-width: min(300px, calc(100vw - var(--ov-left) - var(--ov-clear-right) - 122px));
   }
 }
 

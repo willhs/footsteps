@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from './static-server.mjs';
-import { connectDeck, pickPerson } from './page-deck.mjs';
+import { connectDeck, gesture, pickPerson } from './page-deck.mjs';
 import { DEVICES, DRAWN, cacheElevationTiles, dataRoots, findDataRoot, sceneUrl } from './visual-lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -113,18 +113,6 @@ async function blankFps(browser) {
   const rate = await fps(page);
   await context.close();
   return rate;
-}
-
-/** Real touch events (Playwright has only `tap`). `fingers(t)` gives each finger's [x, y] at t from 0 to 1. */
-async function gesture(cdp, page, fingers, steps = 20) {
-  const points = (t) => fingers(t).map(([x, y], id) => ({ x, y, id }));
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
-  for (let i = 1; i <= steps; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(i / steps) });
-    await page.waitForTimeout(30);
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForTimeout(600);
 }
 
 const view = (page) =>

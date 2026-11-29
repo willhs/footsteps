@@ -1,4 +1,4 @@
-// Reaching into the running app from a browser script, shared by scripts/visual.mjs and scripts/phone-check.mjs.
+// Reaching into the running app from a browser script, shared by scripts/visual.mjs, phone-check.mjs and verify-phone-layout.mjs.
 
 /** The page's deck.gl `Deck`, found through React's own ref (no QA API in the app); kept as `window.__deck`. */
 export async function connectDeck(page) {
@@ -50,3 +50,15 @@ export const pickPerson = (page, margin) =>
     }
     return null;
   }, margin);
+
+/** Real touch events (Playwright has only `tap`). `fingers(t)` gives each finger's [x, y] at t from 0 to 1. */
+export async function gesture(cdp, page, fingers, steps = 20) {
+  const points = (t) => fingers(t).map(([x, y], id) => ({ x, y, id }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(i / steps) });
+    await page.waitForTimeout(30);
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(600);
+}

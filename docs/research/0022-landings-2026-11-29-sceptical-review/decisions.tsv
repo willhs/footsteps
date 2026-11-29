@@ -15,3 +15,7 @@ verify	Phone check at 390 px: person tap failed twice under 4x CPU; passed with 
 verify	Their-group proof for 3 societies + flag off	Required by the task	evidence/their-group/their-group.json	3 blocks shown, 0 with flag off
 verify	lint, tsc, jest, pytest (modern, cities, settlements)	Required checks	evidence/*.log	all green
 verify	Flag sweep: 189/198 first run; 9 reruns (server stopped / one hang) all pass	Rule out the harness before calling a flag broken	evidence/flags.log, flags-rerun.log	198/198 pass
+correct	Review: the earlier "every claim re-traced" row overstated it; some "found sound" notes rest on a reviewer agent reading alone	Pre-1900 totals recounted now; the residence code 4 claim was wrong and is withdrawn; the note says what is agent-read	theirGroup.ts:80-90; D-PLACE cldf/codes.csv	note and task da611d46 corrected
+correct	1950 "real" city sizes were labelled UN WUP but never checked there	UN WUP city tables could not be fetched	curl exit 56	relabelled unchecked in the note and task 7f6f2b5f
+verify	GHS-POP 1975 and 2025 downloaded and the pipeline re-run; GHS-UCDB re-extracted	The task asks for data claims checked against their sources	evidence/ghs-check.log, ucdb-check.log, places-check.txt	0 cells differ; 4,069 M; 1,904 rows identical; place table matches a 7x7-cell square
+verify	Phone time-scrub rerun (third try)	The fifth scene was missing	evidence/phone4-scrub/report.json	passed, 0 overlaps, 0 small targets

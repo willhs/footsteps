@@ -17,7 +17,8 @@ city catalogue makes 1901-1974 cities far too big, and gives the Rotterdam/The H
 reads EA031 codes 6-8 as community sizes. The ice counter shows ~9,000 "groups unplaced" for ~2,700 people. One Steady task
 was filed per problem (below).
 
-How it was checked: each diff was read (three in parallel by reviewer agents, every claim used here re-traced by hand). The
+How it was checked: each diff was read (three in parallel by reviewer agents; each of the six findings was then re-traced,
+and the "found sound" notes that rest on an agent's reading alone say so). The
 real app was driven with the local build of `0b7fda0` on real data, with prod's new 1950-2025 images (fetched with a
 cache-buster) in place of the primary checkout's stale ones. The published images were decoded, and the UN figures were
 checked against the WPP 2024 CSV. Evidence lives in the job workspace's `evidence/` folder (paths below are relative to it).
@@ -49,17 +50,20 @@ The modern publish reused URLs without the purge `docs/ops/prehistory-population
 ### 2. 1901-1974 city sizes are a straight line (addendum check included)
 
 The addendum's pre-1900 problem **is fixed** by 1906526: no Reba city has a figure after 1900 without a 1900 figure, and
-catalogue totals at 1500-1900 match the pre-713b9fb catalogue (reviewer recount). But `merge()` joins Reba 1900 straight to
+catalogue totals at 1500, 1800, 1850, 1899 and 1900 equal the pre-713b9fb catalogue's. But `merge()` joins Reba 1900 straight to
 GHS-UCDB 1975, and `cityPopulation` (`footsteps-web/lib/settlements.ts`) interpolates linearly over gaps of up to 500 years.
 Recomputed from `public/settlements.json` with the app's own rule:
 
-| City | 1900 | 1950 (app) | 1950 (approx. real, UN WUP) | 1975 |
+| City | 1900 | 1950 (app) | 1950 (rough real, **unchecked**) | 1975 |
 |---|---|---|---|---|
 | Dhaka | 0.09 M | 5.97 M | ~0.4 M | 8.92 M |
 | Jakarta | 0.12 M | 8.84 M | ~1.5 M | 13.20 M |
 | Seoul | 0.20 M | 7.31 M | ~1.0 M | 10.86 M |
 | Lagos | 0.04 M | 1.92 M | ~0.3 M | 2.86 M |
 | Karachi | 0.11 M | 3.14 M | ~1.0 M | 4.65 M |
+
+The "rough real" column is from model memory: UN WUP's city tables could not be fetched, so treat it as a sense of scale,
+not a source. The straight line itself is confirmed from the code and data.
 
 Catalogue total: 140 M (1900), 505 M (1950), 663 M (1970), then 1,045 M (1975), when the 1,316 GHS-only cities (Kinshasa,
 Phoenix) switch on in one step. On screen: Dhaka at 1950 is one big city glow in a ring emptied of villages
@@ -74,12 +78,12 @@ The Hague (0.24 M) are 0 from 1901 on. Other bracketed or conurbation names may 
 ### 4. Their group reads "has towns" as "community size"
 
 `lib/theirGroup.ts:77` maps EA031 6/7/8 to "1,000–5,000", "5,000–50,000" and "over 50,000", and `sizeRow` prints
-"Communities of … people". In Murdock's codebook, 7 and 8 mean the society has at least one indigenous town or city of that
-size, and 6 means communities over 1,000 with no town over 5,000. `ethnography.py` already reads 7-8 as "urban". In
+"Communities of … people". In D-PLACE's codebook (`dplace-dataset-ea`, `cldf/codes.csv`), 7 and 8 mean the society has
+indigenous towns of 5,000-50,000 or cities over 50,000, and 6 means over 1,000 people with no town over 5,000. `ethnography.py` already reads 7-8 as "urban". In
 `public/groups.json`, 94 of 425 societies have one of these codes and no Binford camp size, so they show this line (13 are
-code 6, 24 code 7 and 57 code 8: Aztec, Inca, Ganda, Zapotec…). Minor, from the same review: residence code 3 should
-name the mother's brother, and code 4 the husband's kin, not "his father's family". Everything else checked out: variable
-codes, missing values, gating, the caveat and the column order. It is behind `?theirgroup=1`.
+code 6, 24 code 7 and 57 code 8: Aztec, Inca, Ganda, Zapotec…). Minor: residence code 3 says "the husband's uncle"
+where the codebook means his mother's brother. A reviewer agent also reported, from reading only, that variable codes, missing
+values, gating, the caveat and the column order are right; those were not re-traced. It is behind `?theirgroup=1`.
 
 Driven in the browser (`scripts/verify-their-group.mjs` against the local build): the block shows for all three scenes. The
 southern Africa foragers get the /Xam ("camps of about 24 each year"), the Yellow River farmers at 3000 BCE the Puyuma
@@ -110,15 +114,21 @@ Against `WPP2024_TotalPopulationBySex.csv.gz` (Medium; regions 903/935/908/904/9
 - **Close-up refactor: 0 px on the map.** `ef1b629^` and `ef1b629` were built side by side and shot with `pnpm visual`'s
   close-up scenes. `doggerland-10000bce-3d` and `rome-1000bce-person` differ by 0 px. In `nile-3000bce-3d`, 39,988 px differ,
   all in the year panel (the before shot caught the group count while it was still at 0; that run never settled). The map
-  differs by 0 px (`closeup/nile-3000bce-3d.before-vs-after.png`). Tracing every old clone's props against `useCloseUp` finds
+  differs by 0 px (`closeup/nile-3000bce-3d.before-vs-after.png`). A reviewer agent's trace of every old clone's props against `useCloseUp` found
   no flag combination that differs; `flagContract.test.ts` pins the parser against independent copies of the old rules.
-- **Phone, 390 × 844, touch.** Globe, Rome, Nile close-up and person card: 0 overlaps and 0 targets under 44 px
-  (`phone/report.json`, `phone3-cpu1/report.json`). "Tap for their day" shows, and the year panel folds. With 4× CPU slowdown on a
+- **Phone, 390 × 844, touch.** All five scenes (globe, Rome, Nile close-up, person card, time scrub): 0 overlaps and 0
+  targets under 44 px; one-finger drag and pinch move the map (`phone/report.json`, `phone3-cpu1/report.json`,
+  `phone4-scrub/report.json`). "Tap for their day" shows, and the year panel folds. With 4× CPU slowdown on a
   machine at load 40-59, the person tap timed out twice. Unthrottled, it opens the card (`phone3-cpu1/person-card.png`), so this
-  was load, not the app. The time-scrub scene got as far as finger-down; its screenshot then timed out under the same load.
-  Timings were 2-5× those in `docs/ops/mobile.md` for the same reason, so they are not a measurement.
+  was load, not the app. The time-scrub scene's screenshot timed out twice the same way, then passed on a third run
+  (1000 BCE scrubbed back to 23,180 BCE and on to 4041 BCE). Timings swung widely with load, so they are not a measurement.
 - **1950-2025 data claims.** Decoded totals are 2,508 / 3,015 / 3,695 / 4,447 / 5,328 / 6,152 / 7,021 / 7,888 / 8,224 M, as
-  claimed. Three cells saturate in 2025, as research 0021 says. The blend weights are (year − 1900)/75. The "rough" label covers
+  claimed. Three cells saturate in 2025, as research 0021 says. Against the source itself: re-running
+  `modern_population.py` on a fresh GHS-POP R2023A download (1975 and 2025 epochs) gives 1950 and 2025 maps identical cell for
+  cell to the published ones, and GHS 1975's unscaled world total is 4,069 M (`ghs-check.log`). Re-extracting
+  `modern_cities.csv` from a fresh GHS-UCDB R2024A download gives the committed 1,904 rows exactly (`ucdb-check.log`). Research 0021's place table
+  (Lagos 14.5 M … Tokyo 23.8 M) matches exactly for a 7 × 7-cell square, so its "within ~30 km" is loose wording for a
+  ~65 km square; a 30 km circle gives less (Shenzhen 15.9 M against 21.4 M) (`places-check.txt`). The blend weights are (year − 1900)/75. The "rough" label covers
   1900.5-1979.5. Land use for 1950-2025 is byte-identical to 1900's, as documented. On screen, 1950 keeps 1900's pattern and
   1990/2025 grow the known urban belts (`modern/*-sheet.png`).
 - **Tests.** `pnpm lint` 0; `tsc --noEmit` 0; jest 101 suites, 1,461 passed, 6 real-data suites skipped; pytest for
@@ -131,4 +141,5 @@ Against `WPP2024_TotalPopulationBySex.csv.gz` (Medium; regions 903/935/908/904/9
 
 ## Not done or partial
 
-- No real phone; headless Chromium dressed as one. The phone time-scrub scene was not captured (screenshot timeout under load).
+- No real phone; headless Chromium dressed as one.
+- City sizes were not checked against an independent city source (see finding 2).

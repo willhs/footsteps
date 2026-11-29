@@ -11,6 +11,7 @@ import { THEIR_GROUP_LABEL, type TheirGroup } from '@/lib/theirGroup';
 import { CloseIcon } from '@/components/ui/icons';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
+import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
 import { useState, type ReactNode } from 'react';
 
 export default function GroundingPanel({
@@ -47,9 +48,12 @@ export default function GroundingPanel({
   const Avatar = useLazy(AVATAR_3D, avatar3d && !!portrait)?.default;
   const personInfo = useInfoNotes('How this person is imagined');
   const cellInfo = useInfoNotes('How these counts are estimated');
+  // Whose counts these are, by the data year they were read from (lib/countSource.ts).
+  const source = countSourceAt(facts?.year ?? place?.year ?? 0);
+  const wording = COUNT_SOURCE[source === 'model' ? 'hyde' : source]; // `modelled` words its own lines
   const personNotes = person
     ? [
-        `Head count: ${modelled ? 'modelled' : 'a HYDE estimate'}. Age, role and place in camp are drawn from a modelled age structure for their way of life.`,
+        `Head count: ${modelled ? 'modelled' : wording.headCount}. Age, role and place in camp are drawn from a modelled age structure for their way of life.`,
         ...person.notes,
         ...(person.theirGroup?.notes ?? []),
         FIGURE_NOTE,
@@ -108,7 +112,7 @@ export default function GroundingPanel({
               facts.confidence,
               modelled
                 ? "Counts are the model's, not observations. Zero means the model puts no one here, not confirmed absence. The model has no land use, so everyone is drawn as a forager. Band placements are illustrative."
-                : 'Counts are decoded HYDE estimates. Zero means no population recorded in this image, not confirmed absence. Way of life is read from HYDE cropland and grazing in the cell, not recorded for any one group. Group placements are illustrative.',
+                : `${wording.counts} Zero means no population recorded in this image, not confirmed absence. ${wording.wayOfLife} Group placements are illustrative.`,
             ])}
           </div>
         ) : (

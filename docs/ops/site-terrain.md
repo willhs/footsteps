@@ -1,5 +1,6 @@
 ---
 id: site-terrain
+datasets: [terrain-tiles, natural-earth, hyde]
 type: reference
 purpose: "Where a group sits inside its cell under ?settlements=1: the baked terrain image, the ranking rule, how to regenerate and measure it, and what it cannot do"
 updated: 2026-11-20

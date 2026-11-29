@@ -81,6 +81,7 @@ test('the note names the epoch, its title says what the groups did, and is hones
   expect(iceNote(-20000, 'grid', undefined)!.title).toContain('places nobody');
   expect(iceNote(-20000, 'units', undefined)!.title).toContain('not being kept off the ice yet');
   expect(iceNote(-90000, 'units', undefined)).toBeNull(); // no reconstruction before 80 ka: no note
+  expect(iceNote(1900, 'units', { groups: 1221, people: 40 })).toBeNull(); // today's ice is not news
   expect(iceNote(-20000, 'units', { groups: 0, people: 0 })!.title).toContain('CC BY 4.0');
 });
 

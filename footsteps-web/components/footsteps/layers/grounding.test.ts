@@ -42,6 +42,10 @@ test('confidence notes distinguish eras', () => {
   expect(groundingFacts(data, -1, 0, 0)?.confidence).toContain('sparse');
   expect(groundingFacts(data, 1, 0, 0)?.confidence).toContain('Historical');
   expect(groundingFacts(data, 1800, 0, 0)?.confidence).toContain('recent');
+  expect(groundingFacts(data, 1950, 0, 0)?.confidence).toMatch(/^A rough blend/);
+  const modern = groundingFacts(data, 2025, 0, 0)?.confidence;
+  expect(modern).toContain('GHS-POP');
+  expect(modern).not.toContain('HYDE');
 });
 
 test('before HYDE, counts are read per 0.5° block and labelled modelled', () => {

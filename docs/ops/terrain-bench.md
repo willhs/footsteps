@@ -1,5 +1,6 @@
 ---
 id: terrain-bench
+datasets: []
 type: reference
 purpose: "The terrain benchmark: how to run it, what each number means, today's baseline against the goal's acceptance numbers"
 updated: 2026-11-21

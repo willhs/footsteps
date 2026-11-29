@@ -1,5 +1,6 @@
 ---
 id: prehistory-population
+datasets: [tallavaara, krapp, beyer, natural-earth, hyde]
 type: reference
 purpose: "Method, sources, choices and limits of the modelled pre-HYDE population (100,000-11,000 BCE)"
 updated: 2026-11-19

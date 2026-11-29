@@ -56,7 +56,8 @@ const DRAWN_CLOSE = `^(?=[\\s\\S]*${DRAWN})(?=[\\s\\S]*Foragers · band)`;
 /** @typedef {{ id: string, label: string, year: number, lat?: number, lon?: number, zoom?: number, query?: Record<string, string>, wait?: string, interact?: string, device?: string, closeLegend?: boolean }} Place */
 /** @type {Place[]} */
 const PLACES = [
-  { id: 'globe-1900', label: 'Globe, 1900', year: 1900 },
+  // The whole world, said outright: the app's opening view is closer in (lib/constants.ts OPENING).
+  { id: 'globe-1900', label: 'Globe, 1900', year: 1900, lat: 20, lon: 0, zoom: 1.5 },
   { id: 'rome-1000bce-units', label: 'Rome, 1000 BCE, Units', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' } },
   { id: 'rome-1000bce-grid', label: 'Rome, 1000 BCE, Grid', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'grid' } },
   { id: 'rome-1000bce-dots', label: 'Rome, 1000 BCE, Dots', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'dots' } },
@@ -71,10 +72,11 @@ const PLACES = [
 ];
 
 /**
- * Every scene waits for the people to be drawn and leaves the unbuilt looks off.
+ * Every scene waits for the people to be drawn, leaves the unbuilt looks off, and is shot as a returning visitor sees it (no
+ * first-visit hints: `pnpm visual` opens each in a new browser, where they would all show).
  * @type {(Place & { waitText: string, query: Record<string, string> })[]}
  */
-export const SCENES = PLACES.map((scene) => ({ ...scene, waitText: scene.closeLegend ? DRAWN_CLOSE : DRAWN, query: { ...scene.query, ...DATA_NOT_BUILT } }));
+export const SCENES = PLACES.map((scene) => ({ ...scene, waitText: scene.closeLegend ? DRAWN_CLOSE : DRAWN, query: { ...scene.query, ...DATA_NOT_BUILT, hints: '0' } }));
 
 /** The address of a scene. Everything is in the URL, so a failing scene can be opened by hand. */
 export function sceneUrl(base, scene, { lat = scene.lat, lon = scene.lon, zoom = scene.zoom } = {}) {

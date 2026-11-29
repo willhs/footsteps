@@ -56,6 +56,10 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   `Close3DLayer` loads on first use (`useLazy`, prefetched after first people): never import it statically. A hidden browser
   pane gets no animation frames, so deck.gl only redraws on input there: force frames when testing headless.
 - `pnpm visual` is the screenshot regression: ten fixed scenes (Units, Grid, Dots, close-up 3D, hover card, a selected person) on real data and GPU, compared with `e2e/visual/*.webp`. **Run it after `pnpm build` and before committing any change that can move pixels**; a diff sheet (`visual-out/<scene>.diff.png`) shows what moved, and `pnpm visual --update --scenes <ids>` re-baselines on purpose. `?still=1` stops the time-based animation for it (`lib/still.ts`). Not in CI (no GPU, no data). `docs/ops/visual-regression.md`.
+- First visit ([docs/ops/first-visit.md](../docs/ops/first-visit.md)): the opening view (`OPENING`, `lib/constants.ts`), one-line hints
+  (`lib/hints.ts`, `?hints=0`), `/about` (rows in `lib/datasets.ts`; **every `docs/ops/*.md` needs a `datasets:` frontmatter line**,
+  tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are: `lib/countSource.ts` (never "HYDE" past 1900).
+  `node scripts/verify-first-visit.mjs <dir>` drives it.
 - URL flags: [docs/ops/flags.md](../docs/ops/flags.md) lists every query parameter the app reads (default, what it does, its ops doc, reviewed or not), pinned by `lib/flags.test.ts` against the source (add a flag to `scripts/flags-lib.mjs` `FLAGS` and that page, or the test fails).
   `node scripts/verify-flags.mjs` loads six scenes with no flags, each flag alone, and every opt-in flag together (174 loads, ~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
 - Terrain colour close in: `layers/TerrainDetailLayer.ts` draws the 500 m photo pyramid (`/terrain/detail/{z}/{x}/{y}.webp`, z3–8,

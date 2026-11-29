@@ -1,5 +1,6 @@
 ---
 id: climate-series
+datasets: [spratt, beyer, krapp, hyde]
 type: reference
 purpose: "Sources, method and regeneration of the global sea-level and temperature series"
 ---

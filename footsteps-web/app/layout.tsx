@@ -4,10 +4,26 @@ import NetworkIndicator from '@/components/ui/NetworkIndicator';
 import ServiceWorkerRegistrar from '@/components/ui/ServiceWorkerRegistrar';
 import { preloadScript } from '@/lib/firstLoadPreload';
 import { flagChoicesScript } from '@/lib/flagChoices';
+import { SHARE_DESCRIPTION, SHARE_IMAGE, SHARE_TITLE, SITE_URL } from '@/lib/share';
 
 export const metadata: Metadata = {
-  title: 'footsteps',
-  description: 'Watch humanity spread across Earth from 100,000 BCE to today',
+  metadataBase: new URL(SITE_URL),
+  title: SHARE_TITLE,
+  description: SHARE_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    siteName: SHARE_TITLE,
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+    url: '/',
+    images: [SHARE_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+    images: [SHARE_IMAGE],
+  },
 };
 
 export default function RootLayout({

@@ -157,13 +157,14 @@ export function iceHoverRow(epoch: IceEpoch, region: IceRegion): { text: string;
   };
 }
 
-/** The status line: the epoch drawn; the title says what the groups did. Null before 80 ka (no reconstruction) and when no ice is drawn in the
- * mapped regions. The caller shows it only with ice on screen (hooks/useScenariosInView.ts). */
+/** The status line: the epoch drawn; the title says what the groups did. Null before 80 ka (no reconstruction), for today's ice, and when no ice
+ * is drawn in the mapped regions. The caller shows it only with enough ice on screen to see (hooks/useScenariosInView.ts). */
 export function iceNote(year: number, mode: PeopleMode, all: Unresolved | undefined): { label: string; title: string } | null {
   const unresolved = all && (all.ice ?? all); // only the groups the ice kept off, not modelled water's
   const epoch = iceEpochAt(year);
-  if (!epoch || !epoch.patches.length) return null;
-  const basis = `Dated margins (on unless ?ice=0). ${ICE.source.name} (${ICE.source.citation}; ${ICE.source.licence}). Rule: ${ICE.rule} ${ICE.uncertainty.join(' ')}`;
+  // The present-day epoch (about 700 CE on) is today's ice, which anyone expects to see: no note.
+  if (!epoch || epoch.bp === 0 || !epoch.patches.length) return null;
+  const basis =`Dated margins (on unless ?ice=0). ${ICE.source.name} (${ICE.source.citation}; ${ICE.source.licence}). Rule: ${ICE.rule} ${ICE.uncertainty.join(' ')}`;
   const area = epoch.patches.reduce((s, p) => s + p.area_km2, 0);
   const head = `Ice sheets: ${ICE.source.name}, ${epoch.ka} ka`;
   const drawn = `Drawn: ${epoch.patches.map((p) => `${REGION_NAME[p.region]} ${(p.area_km2 / 1e6).toFixed(2)} million km²`).join(', ') || 'no ice in these regions'} (${(area / 1e6).toFixed(1)} million km²).`;

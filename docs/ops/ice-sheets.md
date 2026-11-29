@@ -1,5 +1,6 @@
 ---
 id: ice-sheets
+datasets: [paleomist, krapp, hyde]
 type: ops
 purpose: "The dated ice sheets behind ?ice=1 (PaleoMIST 1.0 margins): source and licence, the epoch rule, the masks and manifest, how each consumer reads them, how to regenerate and measure them"
 scope: [terrain, placement, close-up, hover]
@@ -92,8 +93,8 @@ no reconstruction: the layer draws nothing and the note says "unknown, not ice-f
   every matching exclusion is live and the per-cell cache key packs their ids. Masks load per epoch (`loadIceAt`) before the year's Units are built.
 - **Hover card** (`hooks/useIceAt.ts`, `lib/hoverCard.ts` row `ice`): on an ice pixel, "Ice sheet (PaleoMIST 1.0, 22.5 ka)" with
   "Eurasia: after DATED-1, most credible · nearest 2.5 ka epoch, edges step, not interpolated · modelled".
-- **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with an ice pixel on or near the screen
-  (`hooks/useScenariosInView.ts`). The hover text gives the whole-map number of **people** not drawn ("about 2,700 people"), never groups:
+- **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with enough ice on screen to see (0.05 % of it)
+  and never for today's ice (the 0 ka epoch, about 700 CE on) (`hooks/useScenariosInView.ts`, `lib/inView.ts`). The hover text gives the whole-map number of **people** not drawn ("about 2,700 people"), never groups:
   every populated cell counts at least one group however little it holds, so GHS-POP's dust on Greenland read as ~9,000 groups (research 0022).
   Grid places nobody, Dots is a static archive and says the ice is not applied.
 

@@ -223,6 +223,33 @@ main {
     }
   }
 
+  /* A new visitor's hints: quiet pills that never take the pointer. In the card stack on a narrow screen; where the
+     stack (360 px) leaves the middle free, centred just above the timeline. */
+  .ov-hints {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .ov-hint {
+    background: var(--ov-surface);
+    border: 1px solid var(--ov-border);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 12px;
+    color: var(--ov-text-2);
+  }
+  @media (min-width: 1040px) {
+    .ov-hints {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--ov-timeline-h) + 8px);
+      transform: translateX(-50%);
+      align-items: center;
+    }
+  }
+
   /* Type scale */
   .ov-eyebrow {
     font-size: 11px;

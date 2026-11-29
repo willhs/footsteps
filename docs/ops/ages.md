@@ -1,5 +1,6 @@
 ---
 id: ops-ages
+datasets: []
 type: ops
 purpose: "How the people layer draws ages from modelled life-course profiles by way of life (research 0006): the asset, profile choice, sampler, random streams, the card label, and what is still a guess"
 ---

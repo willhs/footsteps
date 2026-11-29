@@ -1,5 +1,6 @@
 ---
 id: fauna
+datasets: [phylacine, krapp, beyer, hyde]
 type: reference
 purpose: "Method, outputs and limits of the large-animal ranges dataset (PHYLACINE + a cited extinction table); read only by the anthropology atlas (big game before 10,000 BCE)"
 ---

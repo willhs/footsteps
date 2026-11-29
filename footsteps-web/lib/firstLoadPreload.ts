@@ -70,7 +70,10 @@ export function firstLoadUrls(
   return urls;
 }
 
-/** The inline head script: adds a `<link rel=preload as=fetch>` per image (the app reads them with `fetch`), the Earth at high priority. */
+/**
+ * The inline head script: adds a `<link rel=preload as=fetch>` per image (the app reads them with `fetch`), the Earth at high priority.
+ * Not on /about, which shares the head but draws no map.
+ */
 export function preloadScript(): string {
-  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(FLAGS)});(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},${bracketIn.toString()},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
+  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(FLAGS)});if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},${bracketIn.toString()},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
 }

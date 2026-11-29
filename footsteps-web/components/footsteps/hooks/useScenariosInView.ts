@@ -3,16 +3,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { iceEpochAt, loadIceAt, type IceMask } from '@/lib/iceSheets';
 import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
-import { globeWindow, maskInBox, maskOnGlobe } from '@/lib/inView';
+import { globeWindow, maskInBox, maskOnGlobe, showingOnGlobe, showingOnMap } from '@/lib/inView';
 import { padRegion, viewBounds } from './peopleView';
 
-/** "Near the view": this share of the screen's span beyond each edge still counts (a judgement: a lake just off screen). */
-const NEAR_MARGIN = 0.25;
+/** No margin beyond the screen: how much shows is measured, so what is off screen must not count (Greenland, from Eurasia). */
+const NEAR_MARGIN = 0;
 
 type View = Parameters<typeof viewBounds>[0];
 type Mask = Parameters<typeof maskInBox>[0];
 
-/** Which past-water epochs and whether the year's ice have anything on or near the screen. Nothing until their masks load. */
+/** Which past-water epochs and whether the year's ice show enough on screen to be seen. Nothing until their masks load. */
 export default function useScenariosInView(
   year: number, view: View, size: { width: number; height: number } | null | undefined, globe: boolean, waterOn: boolean, iceOn: boolean,
 ): { water: number[]; ice: boolean } {
@@ -43,10 +43,13 @@ export default function useScenariosInView(
   // The key changes only with about a degree of pan or a step of zoom, so small moves scan nothing again.
   const sphere = size && globe ? globeWindow(view, size.width, size.height, NEAR_MARGIN) : null;
   const box = size && !globe ? padRegion(viewBounds(view, size.width, size.height), NEAR_MARGIN) : null;
+  // The zoom is in it because how big a mask shows depends on it, not only which box is on screen.
   const areaKey = sphere
     ? ['globe', Math.round(sphere.longitude), Math.round(sphere.latitude), sphere.halfX.toPrecision(2), sphere.halfY.toPrecision(2)].join()
-    : box ? [box.west, box.south, box.east, box.north].join() : '';
-  const seen = (mask: Mask) => (sphere ? maskOnGlobe(mask, sphere) : !!box && maskInBox(mask, box));
+    : box ? [box.west, box.south, box.east, box.north, view.zoom.toFixed(1)].join() : '';
+  // Big enough on screen to see (lib/inView.ts), not any one pixel.
+  const showing = size ? (globe ? showingOnGlobe(view, size.width, size.height) : showingOnMap(view.zoom, size.width, size.height)) : undefined;
+  const seen = (mask: Mask) => (sphere ? maskOnGlobe(mask, sphere, showing) : !!box && maskInBox(mask, box, showing));
   const water = useMemo(
     () => (!needLakes || !lakes ? [] : pastWaterEpochs(year).filter((id) => lakes.epochs.some((e) => e.id === id && seen(e.lake)))),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `areaKey` stands for `seen`

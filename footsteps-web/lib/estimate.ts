@@ -9,6 +9,7 @@ import { FIRST_CITIES, citiesBy } from './firstCities';
 import { MISSING_ISLANDS, islandPeopleAt } from './missingIslands';
 import { REGION_TOTALS, inRegion, regionWeightAt } from './regionTotals';
 import { HYDE_MIN, dataStatus, calendarLabel, populationRangeAt, populationRangeLabel, populationLabel } from './time';
+import { countSourceAt } from './countSource';
 import type { IconName } from './icons';
 
 /** How far to trust a line: sources agree closely / roughly / differ several-fold / nobody measured it. */
@@ -120,6 +121,24 @@ function peopleLine(time: number): EstimateLine {
   }
   const spread = worldSpreadAt(time);
   const conf = spread ? agreement(spread.low, spread.high) : 'rough';
+  const source = countSourceAt(time);
+  if (source === 'blend' || source === 'ghs') {
+    return {
+      id: 'people',
+      shapes: 'People',
+      cite: source === 'ghs' ? 'GHS-POP' : 'HYDE ↔ GHS-POP',
+      source:
+        source === 'ghs'
+          ? 'GHS-POP R2023A (European Commission Joint Research Centre), scaled per region to UN World Population Prospects 2024'
+          : 'A blend of HYDE 3.5 (1900) and GHS-POP R2023A (1975), scaled per region to UN World Population Prospects 2024',
+      method:
+        source === 'ghs'
+          ? 'Census counts for each census unit, shared over the ground by built-up area. Each map cell is about 10 km.'
+          : 'No open gridded map covers these years, so each cell is mixed from its 1900 and 1975 numbers.',
+      confidence: source === 'ghs' ? 'fair' : 'rough',
+      why: source === 'ghs' ? 'Censuses differ in quality and year.' : 'The totals are the UN’s; where people lived is only rough.',
+    };
+  }
   return {
     id: 'people',
     shapes: 'People',
@@ -135,7 +154,8 @@ function peopleLine(time: number): EstimateLine {
 }
 
 function spreadLine(time: number, adjusted: boolean): EstimateLine | null {
-  if (time < HYDE_MIN) return null;
+  // Before HYDE the model places people itself; after it, the people line says how they were placed.
+  if (time < HYDE_MIN || countSourceAt(time) !== 'hyde') return null;
   const spread = worldSpreadAt(time);
   const world = spread ? agreement(spread.low, spread.high) : 'rough';
   if (adjusted) {
@@ -192,6 +212,17 @@ function lifeLine(time: number): EstimateLine {
       method: 'Farming and herding had not begun anywhere, so all groups are bands.',
       confidence: 'fair',
       why: 'Domestication starts after 10,000 BCE in every record.',
+    };
+  }
+  if (countSourceAt(time) !== 'hyde') {
+    return {
+      id: 'life',
+      shapes: 'Way of life',
+      cite: 'HYDE land use, 1900',
+      source: 'HYDE 3.5 cropland and grazing per cell for 1900, its last year',
+      method: 'Later years have no land use of their own, so each cell is classed by its 1900 map.',
+      confidence: 'very rough',
+      why: 'Farming and towns changed greatly after 1900.',
     };
   }
   return {

@@ -1,5 +1,6 @@
 ---
 id: grounding-facts
+datasets: [hyde, reba]
 type: reference
 purpose: "The 'What we know here' panel in Units mode: how a click's facts are summed from the decoded HYDE grid, and what the counts and density class mean"
 ---

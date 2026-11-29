@@ -34,6 +34,8 @@ describe('emptyViewNote', () => {
   it('names the source of the emptiness', () => {
     expect(emptyViewNote(0, 0, 'model')).toContain('the model');
     expect(emptyViewNote(0, 0, 'hyde')).toContain('HYDE');
+    expect(emptyViewNote(0, 0, 'ghs')).toContain('GHS-POP');
+    expect(emptyViewNote(0, 0, 'blend')).not.toContain('HYDE');
     expect(emptyViewNote(0, 0, 'adjusted')).toContain('adjusted spread (modelled on HYDE)');
     expect(emptyViewNote(0, 2, 'model')).toContain('another kind of human');
   });

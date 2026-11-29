@@ -1,5 +1,6 @@
 ---
 id: water-distance
+datasets: [natural-earth, hyde]
 type: reference
 purpose: "Sources, encoding, regeneration and limits of the baked distance-to-fresh-water image that placing groups will read"
 ---

@@ -206,7 +206,14 @@ DATA_NOTES = {
     "historical": "Historical HYDE population estimates are modelled; local counts are uncertain, not a census of "
                   "this cell.",
     "recent": "HYDE estimates use more recent demographic evidence, but local counts remain modelled estimates.",
+    # Past HYDE (lib/countSource.ts): the rough years, then GHS-POP's own.
+    "blend": "A rough blend: this count mixes HYDE 3.5 for 1900 with GHS-POP for 1975, scaled to UN totals. The totals "
+             "are right; where people lived is only rough.",
+    "ghs": "GHS-POP (JRC): census counts shared over the ground by built-up area, scaled to UN totals. An estimate, "
+           "not a census of this cell.",
 }
+# The first year mapped from GHS-POP (lib/constants.ts GHS_POP_FROM); after the atlas's last year and before this, counts are a blend.
+GHS_POP_FROM = 1980
 
 
 @dataclass(frozen=True)
@@ -254,6 +261,8 @@ def _data_note(year: int, confidence: object) -> str:
         return "adjusted"
     if year < atlas.HYDE_FIRST:
         return "modelled"
+    if year > atlas.LAST_YEAR:  # HYDE's last year
+        return "ghs" if year >= GHS_POP_FROM else "blend"
     return "before_1ce" if year < 1 else "historical" if year < 1800 else "recent"
 
 

@@ -1,6 +1,7 @@
 import type { GridData } from '../hooks/useGridLayer';
 import { SETTLED_MIN_CELL, URBAN_MIN_CELL, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { evidenceAt, type Evidence } from '@/lib/time';
+import { countSourceAt } from '@/lib/countSource';
 import { ADJUSTED_SPREAD_LABEL } from '@/lib/adjustedSpread';
 
 /** The model's own cell: its images are 0.5° blocks (gridData.ts decodes each as 6 × 6 cells). */
@@ -96,6 +97,10 @@ export function groundingFacts(grid: GridData, year: number, lon: number, lat: n
       ? 'Modelled, not measured: this count is a model output (plant productivity, climate and when people arrived, scaled to a published world total). No one has seen people here.'
       : year < 1
       ? 'Before 1 CE, HYDE population values are modelled from sparse evidence; local counts are especially uncertain.'
+      : countSourceAt(year) === 'blend'
+      ? 'A rough blend: this count mixes HYDE 3.5 for 1900 with GHS-POP for 1975, scaled to UN totals. The totals are right; where people lived is only rough.'
+      : countSourceAt(year) === 'ghs'
+      ? 'GHS-POP (JRC): census counts shared over the ground by built-up area, scaled to UN totals. An estimate, not a census of this cell.'
       : year < 1800
         ? 'Historical HYDE population estimates are modelled; local counts are uncertain, not a census of this cell.'
         : 'HYDE estimates use more recent demographic evidence, but local counts remain modelled estimates.',

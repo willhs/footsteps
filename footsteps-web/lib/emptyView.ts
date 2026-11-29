@@ -2,6 +2,7 @@
 // the left column says so (FootstepsViz.tsx). Counts cells whose centre is inside the view box, plus half a cell, so a
 // group just past the edge still counts.
 import type { Region } from '@/components/footsteps/hooks/unitRegion';
+import type { CountSource } from './countSource';
 
 type Cells = { length: number; positions: Float32Array; people: Float32Array; cellDeg: number };
 
@@ -39,12 +40,14 @@ export function bandsInView(bands: readonly { position: [number, number] }[], bo
   return n;
 }
 
-/** Whose people are on screen: the pre-HYDE model, HYDE's, or HYDE's climate-adjusted spread (`?spread=1`, lib/adjustedSpread.ts). */
-export type PeopleSource = 'model' | 'hyde' | 'adjusted';
+/** Whose people are on screen: the year's counts (lib/countSource.ts), or HYDE's climate-adjusted spread (`?spread=1`, lib/adjustedSpread.ts). */
+export type PeopleSource = CountSource | 'adjusted';
 
 const NOBODY: Record<PeopleSource, { here: string; inView: string }> = {
   model: { here: 'None of our species here at this date in the model.', inView: 'the model puts no people in view' },
   hyde: { here: 'HYDE has no people here at this date.', inView: 'HYDE has no people in view' },
+  blend: { here: 'The rough 1950–1970 map has no people here at this date.', inView: 'the rough 1950–1970 map has no people in view' },
+  ghs: { here: 'GHS-POP has no people here at this date.', inView: 'GHS-POP has no people in view' },
   adjusted: { here: 'The adjusted spread has no people here at this date.', inView: 'the adjusted spread (modelled on HYDE) has no people in view' },
 };
 

@@ -1,5 +1,6 @@
 ---
 id: visual-regression
+datasets: [hyde, terrain-tiles]
 type: reference
 purpose: "Screenshot regression: eleven fixed scenes (Units, Grid, Dots, close-up 3D, hover, a selected person, a tap on a phone) compared with committed baselines; how to run it, update baselines on purpose, and why CI does not run it"
 updated: 2026-11-29

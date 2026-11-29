@@ -1,5 +1,6 @@
 ---
 id: ops-flags
+datasets: [hyde, paleomist, natural-earth, quaternius]
 type: ops
 purpose: "Inventory of every URL flag the app reads (default, what it does, its ops doc, reviewed or not) and the flag sweep that loads them on and off across six scenes"
 updated: 2026-11-29
@@ -59,6 +60,7 @@ opt-in looks and says so on screen.
 | `?rivers=0` | on | Today's rivers (Natural Earth 10m, `public/water/rivers.json`) draped on the close-up ground as paths; courses that moved are drawn where they run now; none under the sea, ice or past water | [close-up-scene.md](close-up-scene.md) | no |
 | `?close3d=0` | on | The 3D landscape from zoom 8, seen from straight above; `=0` keeps the map flat | [close-up-scene.md](close-up-scene.md) | n/a (default) |
 | `?hover=0` | on | The hover card (habitat, climate, people, way of life under the cursor) | [habitat-lookup.md](habitat-lookup.md) | n/a (default) |
+| `?hints=0` | on | A new visitor's one-line hints (scrub time, zoom in, click someone), each gone once done | [first-visit.md](first-visit.md) | no |
 | `?tags=0` | on | Name tags on people at street zoom | [footsteps-web/AGENTS.md](../../footsteps-web/AGENTS.md) (no ops doc) | n/a (default) |
 
 ## Choices

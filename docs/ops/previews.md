@@ -1,5 +1,6 @@
 ---
 id: ops-previews
+datasets: []
 type: ops
 purpose: "Per-PR preview links: how a pull request becomes https://pr-<number>.footsteps.pages.dev, where its data comes from, and how to fix it"
 updated: 2026-11-28

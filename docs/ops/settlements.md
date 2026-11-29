@@ -1,5 +1,6 @@
 ---
 id: settlements
+datasets: [reba, ghs-ucdb, dplace, hyde, terrain-tiles, natural-earth]
 type: reference
 purpose: "The settlement model (the default Units view since 2026-11-20; ?settlements=0 turns it off): real cities, regional settlement mixes, deep-time forager types, households, a hover-only regional group, farm settlement layouts, a largest-settlement hover line and close-up shelters (?shelters=1) — how to turn it on, regenerate it, and what it does not claim"
 updated: 2026-11-20

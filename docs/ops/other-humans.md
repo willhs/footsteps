@@ -1,5 +1,6 @@
 ---
 id: ops-other-humans
+datasets: [tallavaara, krapp, beyer, hyde]
 type: ops
 purpose: "How the other-kinds-of-human layer is drawn, where its numbers come from, and how sure they are"
 ---

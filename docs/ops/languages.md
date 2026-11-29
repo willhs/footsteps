@@ -1,5 +1,6 @@
 ---
 id: languages
+datasets: [glottolog, dplace, seshat, hyde]
 type: reference
 purpose: "The Glottolog language baseline (about 1500 CE) per 5° cell, and the cited expansions table behind ?langs=deep: sources, filters, shapes, the hover-card lines, sizes, and limits (research 0007, steps 1-3)"
 ---

@@ -1,5 +1,6 @@
 ---
 id: mobile
+datasets: []
 type: reference
 purpose: "The site on a phone: what was checked (headless emulation, not a real phone), what was fixed, the sheet layout behind ?sheet=1, what still breaks, touch gestures, time to first people and frame rate, and how to re-run the check"
 updated: 2026-11-29

@@ -48,26 +48,33 @@ Sahul with Wallacea, Doggerland with Europe, Beringia with North America), on th
 4. **Back to 5′.** A block that lost people loses the same share in every HYDE cell in it. A block that gained
    spreads the gain evenly over its dry 5′ cells at that year's sea level, so new people look like 0.5° tiles.
 
+**Islands nobody had reached take no part.** The app empties the islands in `footsteps-web/lib/firstSettlement.json`
+before their first settlers ([grid-images.md](grid-images.md)). The generator reads the same file and the same cell-centre
+rule (`unsettled_cells`): those cells keep HYDE's own pixel values, their land holds no capacity, and nobody is moved into
+or out of them. So the app takes the same people from both images. Without this the spread put 39,206 people (against
+HYDE's 2,217) on them at 10,000 BCE, mostly in the Greater Antilles, New Zealand and the Bahamas. **After changing a box or
+year, regenerate, republish and bump `ADJUSTED_VERSION`**, then run the real-data decoder test (below).
+
 ## How strong (the open call)
 
 `STRENGTH` = 1.0, the full climate-implied shift (`--strength 0..1`; 0 is HYDE). Why not less: the radiocarbon
 check (`evidence/sahara_share.py`, p3k14c, one count per site per millennium) puts 28–47% of dated African sites
 in the Sahara box from 9,000 to 3,000 BCE, against 12% at 0 CE. HYDE gives that box 8–10% of Africa's people;
-the adjusted spread gives 15% (9,000 BCE) rising to 21–23% (8,000–4,000 BCE). Dated sites are not people
+the adjusted spread gives 15% (9,000 BCE) rising to 22–23% (8,000–4,000 BCE). Dated sites are not people
 (research effort, deflated surfaces), so the radiocarbon share is an upper bound on the shift, and even the full
 shift stays well under it. This is a choice, not a fit: the strength is not set per region from a radiocarbon curve
 (the optional step in the task), because dates per region confound population with survey effort.
 
 | Place (people) | HYDE 10,000 BCE | adjusted | HYDE 8,000 BCE | adjusted | HYDE 5,000 BCE | adjusted |
 |---|---|---|---|---|---|---|
-| Sahara box (15–30°N, 17°W–35°E) | 17,600 | 18,400 | 38,400 | 100,900 | 131,300 | 333,700 |
-| North Sea floor (Doggerland) | 800 | 9,900 | 1,200 | 9,600 | 4,000 | 17,000 |
-| Sundaland shelf | 2,700 | 23,800 | 4,300 | 22,300 | 8,300 | 26,500 |
-| Beringia shelf | 80 | 430 | 90 | 1,800 | 130 | 1,200 |
-| All shelf (mostly sea today) | 150,800 | 545,000 | 249,600 | 633,600 | 665,800 | 993,900 |
-| People moved (of the world) | 15% | | 13% | | 10% | |
+| Sahara box (15–30°N, 17°W–35°E) | 17,600 | 18,500 | 38,400 | 101,500 | 131,300 | 335,200 |
+| North Sea floor (Doggerland) | 800 | 10,500 | 1,200 | 9,900 | 4,000 | 17,200 |
+| Sundaland shelf | 2,700 | 24,300 | 4,300 | 22,600 | 8,300 | 26,900 |
+| Beringia shelf | 80 | 450 | 90 | 1,900 | 130 | 1,200 |
+| All shelf (mostly sea today) | 150,800 | 558,600 | 249,600 | 626,700 | 665,800 | 968,200 |
+| People moved (of the world) | 17% | | 13% | | 10% | |
 
-Before reading these: at 10,000 BCE ~15% of the world's people move, and the number is lower later, but it never
+Before reading these: at 10,000 BCE ~17% of the world's people move, and the number is lower later, but it never
 falls to zero while the climate differs from 1950's. Most of the 10,000 BCE movement is the capacity model's pattern
 (Beyer's glacial-end climate vs 1950's), not the Sahara.
 
@@ -93,6 +100,9 @@ historical estimates, not a land-suitability spread, and are not adjusted.
   (west Asia's box takes the rest) and Central America with South America.
 - **No ice-sheet or Lake-Agassiz detail** beyond Krapp's ice mask; the Americas lose little because HYDE already has them small.
 - **Totals match HYDE exactly** (regional totals are kept to float rounding; the WebP quantisation is within `grid_image.TOTAL_RTOL`).
+- **Other empty islands still get people.** Only the islands in `firstSettlement.json` are closed. HYDE leaves some others
+  empty, so they are in no list, and the spread moves people onto them: at 10,000 BCE about 620 in the Maldives, 460 on the
+  Chathams, 80 on the Azores and a few dozen on South Georgia, Kerguelen, Tahiti's group and Mauritius. Totals are unaffected.
 
 ## In the app (`?spread=1`)
 
@@ -108,7 +118,7 @@ to main).
 - **The world total is HYDE's.** The counter shows `populationAt` (HYDE's totals) in Units and Grid, so it cannot move. The decoder
   also checks each adjusted image against `HYDE_TOTALS` (within 1%, `spreadTotalOk`) and draws HYDE's image instead, with a warning,
   if it does not match. `components/footsteps/hooks/adjustedSpread.real.test.ts` (`FOOTSTEPS_SPREAD_REAL=1`) decodes both sets with the
-  browser's decoder: world totals agree to 6e-5 every year.
+  browser's decoder: after the island exclusions, world totals agree to 1e-4 every year (tolerance 9e-4).
 - **Labels follow what is drawn, not the flag.** `GridData.adjusted` is set only when the adjusted image was read and passed the total
   check. The counter's note says "Adjusted spread (modelled on HYDE)"; outside 10,000–4,000 BCE "10,000–4,000 BCE only; unchanged
   here"; with a missing file "unavailable: showing HYDE's". The legend's notes toggle and data note say it in Units; the hover card's
@@ -116,7 +126,7 @@ to main).
   cells with no farmland are foragers); the grounding panel's confidence line and the empty-view note name it.
 - **Dots** is static PMTiles of HYDE's own spread; its note says "Adjusted spread: not applied to Dots".
 - **The -4,000 → -3,000 step is smoother with the flag, not jumpier.** HYDE's own Sahara box goes 242,000 → 627,000 people across
-  that step; with the flag it goes 537,000 (adjusted) → 627,000 (HYDE). The existing cross-fade and morph carry it.
+  that step; with the flag it goes 538,000 (adjusted) → 627,000 (HYDE). The existing cross-fade and morph carry it.
 - **Britain thins at 8,000 BCE.** Moves stay inside the Europe box, so the people put on Dogger Bank and the dry southern North Sea
   come partly from Britain (the capacity model rates glacial-end Britain below 1950's). Worth a look in review.
 
@@ -135,9 +145,12 @@ with an unrelated warning for the -6000 past-water terrain image.
 `ADJUSTED_VERSION` is now 2; the running app adopts it through the normal code deployment after this commit lands.
 The old `?v=1` response for -8000 was still cached, so publishing alone does not update existing cached requests.
 
-**Outstanding decoder check:** `adjustedSpread.real.test.ts` fails the decoded-total comparison at -10000
-(relative difference 0.007989089, tolerance 0.0009). The existing first-settlement exclusions remove 2,217 people
-from the HYDE image but 39,206 from the adjusted image. Applying the current island boxes independently reproduces
-the difference exactly; the seven years differ by 0.255–0.799% after those exclusions. The headline counter still
-uses `populationAt`, independently of these cell sums. Do not describe the post-filter cell totals as identical or
-loosen the test tolerance: the interaction between redistribution and first-settlement exclusion needs separate work.
+The v2 images failed `adjustedSpread.real.test.ts` at -10000 (relative difference 0.007989089, tolerance 0.0009):
+redistribution had moved people onto islands the app then emptied. Fixed in v3, below.
+
+**v3, 2026-11-29: islands before their first settlers.** Regenerated all seven with `--verify` after closing those islands
+to the spread (Method above). `ADJUSTED_VERSION` is 3. The real-data test passes against the live HYDE images (worst
+relative difference 0.000096), the island cells are pixel-identical to HYDE's in all seven years, and every regional total
+in `spread_report.json` agrees. Published before the code landed, by rsyncing only `data/tiles/grid_adjusted/` (the same
+options as `deploy-budgie.sh`); the new files keep HYDE's raw totals too, so the running v2 app can read them. All seven
+images and the report match byte-for-byte at the origin and publicly, including under `?v=3`.

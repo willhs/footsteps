@@ -105,8 +105,9 @@ region are in research 0015.
 
 **Islands before their first settlers** (2026-11-28). HYDE spreads each modern country's people over its land at every
 date, so the served images put people on Iceland and the Faroes from 10,000 BCE, on Galápagos (never settled before 1535),
-the Canaries, Madagascar, Hawaii and the Caribbean before their first settlers. `lib/firstSettlement.ts` lists those islands
-with a cited first-settlement year; `gridDataFrom` leaves their cells empty before it. Counts per island and year are in
+the Canaries, Madagascar, Hawaii and the Caribbean before their first settlers. `lib/firstSettlement.json` lists those islands
+with a cited first-settlement year (read by `lib/firstSettlement.ts` and by the climate-adjusted spread, which moves nobody
+into or out of them: [hyde-climate-spread.md](hyde-climate-spread.md)); `gridDataFrom` leaves their cells empty before it. Counts per island and year are in
 `docs/research/0015-world-model-audit/research.md`. The grid has no cells on the Azores or East Polynesia (Tahiti) even in
 1900: `lib/missingIslands.ts` spreads a rough, cited head count over a few 5′ cells of the Society Islands, the Marquesas, Rapa
 Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). Not fixed:

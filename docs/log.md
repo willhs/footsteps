@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | Adjusted spread no longer moves people onto islands not yet settled
+
+The climate-adjusted spread (`?spread=1`) put 39,206 people at 10,000 BCE on islands the app empties before their first
+settlers (HYDE: 2,217), so the drawn cell totals missed HYDE's by up to 0.8% and the real-data decoder test failed. The
+island list moved to `footsteps-web/lib/firstSettlement.json`, read by the decoder and by `hyde_climate_spread.py`, which
+now leaves those cells exactly as HYDE has them. Images regenerated and published as v3; worst difference now 0.0096%.
+See `docs/ops/hyde-climate-spread.md`.
+
 ## [2026-11-29] fix | Ice and past-water notes count people not drawn, not groups
 
 Every populated cell counts at least one group, so GHS-POP's fractions of a person on Greenland's ice read as ~9,000 "groups" for a few

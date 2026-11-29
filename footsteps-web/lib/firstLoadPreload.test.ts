@@ -39,7 +39,7 @@ describe('firstLoadUrls', () => {
   });
 
   it('preloads the adjusted spread images in place of HYDE’s, and leaves out past-water years', () => {
-    expect(urls('?year=-6000')).toContain('/grid/adjusted/humans_-6000.webp?v=2');
+    expect(urls('?year=-6000')).toContain('/grid/adjusted/humans_-6000.webp?v=3');
     expect(urls('?year=-6000&spread=0')).toContain('/grid/humans_-6000.webp');
     const y = PRELOAD_TABLES.pastWaterEarthYears[0];
     expect(urls(`?year=${y}`).some((u) => u.includes(`earth_${y}.webp`))).toBe(false); // may not be published: not preloaded

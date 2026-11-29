@@ -19,6 +19,10 @@ Per HYDE year, per macro-region R (continent-scale boxes, `REGIONS`), on the 0.5
 At HYDE's 5 arc-minute grid a block that lost people loses them in proportion everywhere in it;
 a block that gained them gets the gain spread over its land cells at that year's sea level.
 
+Islands nobody had reached yet (`unsettled_cells`, the app's footsteps-web/lib/firstSettlement.json) take no part:
+their cells keep HYDE's own values and their land holds no capacity, so the app, which empties them, takes the
+same people from this image as from HYDE's.
+
 Output (data/tiles/grid_adjusted/): humans_{year}.webp in grid_image.py's encoding at HYDE's
 4320 x 2160, and spread_report.json (per-region totals and the named places below).
 
@@ -41,6 +45,8 @@ import terrain_image
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "tiles" / "grid_adjusted"
+# Islands and the year each was first settled; the app's grid decoder empties them before that year.
+FIRST_SETTLEMENTS = ROOT / "footsteps-web" / "lib" / "firstSettlement.json"
 
 # Share of the climate-implied shift that is applied. 1 would trust the capacity model fully;
 # 0 is HYDE. A choice, not a fit (docs/ops/hyde-climate-spread.md, "How strong").
@@ -133,17 +139,38 @@ def climate_shift(then, now, hyde, region, strength: float) -> np.ndarray:
     return out
 
 
-def spread_to_cells(hyde5, old05, new05, land5) -> np.ndarray:
+def unsettled_cells(year: int, nrows: int = grid_image.GLOBAL_GRID["nrows"],
+                    ncols: int = grid_image.GLOBAL_GRID["ncols"]) -> np.ndarray:
+    """True for cells (row 0 north, column 0 at 180 W) whose centre is on an island nobody had
+    reached by `year`. The same rule as `unsettledCells` in footsteps-web/lib/firstSettlement.ts
+    (its ice-age abandonments end before HYDE starts, so they are not needed here)."""
+    deg = 360 / ncols
+    lon = -180 + (np.arange(ncols) + 0.5) * deg
+    lat = 90 - (np.arange(nrows) + 0.5) * deg
+    closed = np.zeros((nrows, ncols), dtype=bool)
+    for island in json.loads(FIRST_SETTLEMENTS.read_text()):
+        if year >= island["year"]:
+            continue
+        west, east, south, north = island["box"]
+        closed |= np.outer((lat >= south) & (lat <= north), (lon >= west) & (lon <= east))
+    return closed
+
+
+def spread_to_cells(hyde5, old05, new05, land5, open5=None) -> np.ndarray:
     """Apply per-block changes to HYDE's finer cells. Where a block lost people every cell in
     it loses the same share; where it gained, the gain is spread evenly over the block's
-    cells flagged in `land5` (all of them if none are). Block totals become `new05`."""
+    cells flagged in `land5` (all of them if none are), and never onto a cell `open5` rules
+    out. Block totals become `new05`."""
     h, w = old05.shape
     cells = hyde5.reshape(h, BLOCK, w, BLOCK).astype(np.float64)
-    land = land5.reshape(h, BLOCK, w, BLOCK).astype(np.float64)
-    land = np.where(land.sum(axis=(1, 3), keepdims=True) > 0, land, 1.0)
+    may = np.ones_like(cells) if open5 is None else open5.reshape(h, BLOCK, w, BLOCK).astype(np.float64)
+    land = land5.reshape(h, BLOCK, w, BLOCK) * may
+    land = np.where(land.sum(axis=(1, 3), keepdims=True) > 0, land, may)
+    # A block with no open cell has nobody to place (no capacity), so its zero divisor never matters.
+    spread_over = np.maximum(land.sum(axis=(1, 3), keepdims=True), 1.0)
     delta = (new05 - old05)[:, None, :, None]
     keep = np.where(old05 > 0, np.minimum(new05, old05) / np.where(old05 > 0, old05, 1.0), 0.0)
-    gain = np.maximum(delta, 0.0) * land / land.sum(axis=(1, 3), keepdims=True)
+    gain = np.maximum(delta, 0.0) * land / spread_over
     return (cells * keep[:, None, :, None] + gain).reshape(h * BLOCK, w * BLOCK)
 
 
@@ -200,14 +227,17 @@ def mapped_capacity(model: SpreadModel, year: float, land5: np.ndarray) -> np.nd
 def adjusted_people(model: SpreadModel, year: int, strength: float) -> tuple[np.ndarray, np.ndarray, dict]:
     """(HYDE people, adjusted people, report) on HYDE's 5' grid for one HYDE year."""
     hyde5 = grid_image.source_people(year)
-    hyde05 = pp.sum_blocks(hyde5, BLOCK)
+    # Only settled ground takes part: HYDE's people on an island nobody had reached stay where it put them.
+    settled = ~unsettled_cells(year)
+    movable5 = np.where(settled, hyde5, 0.0)
+    movable05 = pp.sum_blocks(movable5, BLOCK)
     land5 = elevation5() > terrain_image.sea_level(year)
-    then = mapped_capacity(model, year, land5)
-    now = mapped_capacity(model, pp.BP_ZERO, elevation5() > terrain_image.sea_level(pp.BP_ZERO))
+    then = mapped_capacity(model, year, land5 & settled)
+    now = mapped_capacity(model, pp.BP_ZERO, (elevation5() > terrain_image.sea_level(pp.BP_ZERO)) & settled)
     region = region_index()
-    new05 = climate_shift(then, now, hyde05, region, strength)
-    adj5 = spread_to_cells(hyde5, hyde05, new05, land5)
-    return hyde5, adj5, report(year, hyde05, new05, region)
+    new05 = climate_shift(then, now, movable05, region, strength)
+    adj5 = spread_to_cells(movable5, movable05, new05, land5, settled) + (hyde5 - movable5)
+    return hyde5, adj5, report(year, pp.sum_blocks(hyde5, BLOCK), pp.sum_blocks(adj5, BLOCK), region)
 
 
 def report(year: int, hyde05, new05, region) -> dict:

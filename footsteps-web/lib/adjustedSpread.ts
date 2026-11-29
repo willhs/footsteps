@@ -26,7 +26,7 @@ export function adjustedSpreadYear(year: number): boolean {
 
 /** Bump when the adjusted images change. The edge also kept 404s for the bare URLs from before they were published
  * (2026-11-21), so the versioned URL is what reaches the files. */
-export const ADJUSTED_VERSION = 2;
+export const ADJUSTED_VERSION = 3;
 
 export function adjustedGridUrl(year: number): string {
   return `/grid/adjusted/humans_${year}.webp?v=${ADJUSTED_VERSION}`;

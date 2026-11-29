@@ -49,7 +49,8 @@ try {
       const card = page.getByRole('tooltip');
       await card.waitFor();
       await card.getByText(/°N|°S/).waitFor();
-      await card.getByText(/people|person|No one/).first().waitFor({ timeout: 60000 });
+      // The people line needs the year's whole grid snapshot, groups included: minutes on a busy machine.
+      await card.getByText(/people|person|No one/).first().waitFor({ timeout: 300000 });
       if (flag && scene.expected) {
         await card.getByText(/^Spreading: /).waitFor({ timeout: 15000 });
         assert.match(await card.innerText(), scene.expected);

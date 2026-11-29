@@ -5,6 +5,7 @@ import { chromium } from '@playwright/test';
 import { flagQuery } from './flag-query.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
+import assert from 'node:assert/strict';
 
 const [base, out] = process.argv.slice(2);
 if (!base || !out) throw new Error('Expected base URL and evidence directory');
@@ -12,6 +13,8 @@ fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED,
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// On a busy machine the page can take well over Playwright's 30 s default to answer a click, fill or screenshot.
+page.setDefaultTimeout(150000);
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
@@ -56,20 +59,29 @@ try {
       await page.getByTestId('year-label').click();
       await page.getByTestId('year-input').fill(scene.year);
       await page.getByTestId('year-input').press('Enter');
-      await page.waitForFunction(() => !document.querySelector('[role="status"]')?.textContent?.includes('loading'), undefined, { timeout: 150000 });
+      // The year's groups are in once the debug count is above zero; "no loading status" was true before they were.
+      await page.waitForFunction(() => /Groups, whole map\s+[1-9]/i.test(document.body.innerText), undefined, { timeout: 300000 });
       await page.waitForTimeout(8000);
+      // The settlement note is folded to one line (and absent with the model off): open it to read it, then fold it back.
+      let legendHouseholds = false;
+      if (on) {
+        await page.getByTestId('settlement-note-toggle').click();
+        legendHouseholds = (await page.getByTestId('settlement-note').innerText()).includes('Households: about 4');
+        await page.getByTestId('settlement-note-close').click();
+      }
       if (scene.hover) {
         await page.mouse.move(720, 450);
         await page.mouse.move(724, 452);
-        await page.waitForTimeout(1500);
+        await page.getByRole('tooltip').getByText(/regional group/).waitFor();
       }
       const card = await page.locator('[role="tooltip"]').allInnerTexts();
-      const regionLine = card.find((t) => /regional group/.test(t)) ?? null;
-      const text = await page.locator('body').innerText();
+      const regionLine = card.find((t) => /regional group/.test(t))?.match(/.*regional group.*/)[0] ?? null;
       const shot = path.join(out, `${label}.png`);
       await page.screenshot({ path: shot });
       const rate = scene.hover ? null : await fps();
-      results.push({ scene: label, regionLine, legendHouseholds: text.includes('Households (about 4'), fps: rate, errors: errors.slice(start), shot });
+      if (on) assert.ok(legendHouseholds, `${label}: the settlement note names households`);
+      else assert.equal(await page.getByTestId('settlement-note-toggle').count(), 0, `${label}: no settlement note`);
+      results.push({ scene: label, regionLine, legendHouseholds, fps: rate, errors: errors.slice(start), shot });
     }
   }
 } finally {

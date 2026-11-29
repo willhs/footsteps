@@ -52,12 +52,8 @@ the same colour-scaling extension, preserving
 baked hillshade and leaving people's firelight readable. Civil twilight blends to
 22% brightness at six degrees below the horizon.
 
-
-This captures flat, globe, close-up 3D, Grid and Dots with night off/on, plus both
-season scenarios. Solar time is fixed to June 21, 2026, noon UTC for repeatability.
-It asserts night-side pixels darken, default controls are off, flags control the
-season UI, and the close-up's clock agrees with night. Unit tests cover solar
-geometry, polar days, leap days, seasonal population conservation and fixed groups.
+Unit tests cover solar geometry, polar days, leap days, seasonal population
+conservation and fixed groups.
 
 ## Where groups sit in a cell (2026-11-19)
 

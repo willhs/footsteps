@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | verify-food and verify-language-expansions: current hover-card wording
+
+The hover card no longer says "recalled" (food) or "Languages spreading here" (expansions). Food's card ends "possible foods · 5° model, not a measured diet", so `verify-food.mjs` now asserts that. The expansions line is "Spreading: Family (from …)" with the detail "cited · rough areas", and the `langs` flag is on by default (`?langs=0` turns it off), so `verify-language-expansions.mjs` expects the new wording and no longer passes `?langs=deep`.
+
+`verify-sun-seasons.mjs` is deleted: it tested the `seasons` flag (gone) and a "Day/night shading" switch (replaced by the time-of-day dial in `lib/timeOfDay.ts`). `docs/ops/settlements.md` no longer names it.
+
+Both scripts also timed out waiting for the card's people line. The line is not gone: it needs the year's whole grid snapshot, groups included, from the grid worker, which took more than 60 s on a heavily loaded machine (load average 40-90, 18 cores). The wait is now 300 s, and `verify-households.mjs` raises Playwright's 30 s default to 150 s for the same reason.
+
+`verify-households.mjs` also passed while showing nothing: it screenshotted before any group had loaded ("Groups, whole map 0") and looked for old legend text without asserting it. It now waits for a non-zero group count, opens the folded settlement note, and asserts the households line (absent with `?settlements=0`) and the regional-group line on the two hover scenes. All three scripts exit 0 against production, with no console errors from households.
+
 ## [2026-11-29] data | Publish regenerated climate-adjusted HYDE spread
 
 Rebuilt all seven adjusted images with the e586635 proportional-loss method and `--verify`, then published to budgie.

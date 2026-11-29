@@ -38,7 +38,8 @@ try {
       assert.equal(await card.getByText(/^Food here:/).count(), 0);
       assert.equal(requests.length, 0);
     }
-    if (scene.mode !== 'dots') await card.getByText(/people|person|No one/).first().waitFor({ timeout: 60000 });
+    // The people line needs the year's whole grid snapshot, groups included: minutes on a busy machine.
+    if (scene.mode !== 'dots') await card.getByText(/people|person|No one/).first().waitFor({ timeout: 300000 });
     const text = await card.innerText();
     await page.screenshot({ path: path.join(out, `${scene.name}.png`) });
     results.push({ scene: scene.name, text, foodRequests: [...requests] });

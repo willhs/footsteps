@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] perf | First people was 4-6 s again: the island check ran on every cell. Now 1.8 s
+
+Research 0020's 5 s held up. Alternated builds on one machine (load 13-15 on 18 cores), desktop first people: task 0014's
+build 1.28 s, main 4.38 s, main with the fix 1.76 s; fast 4G 5.89 / 8.70 / 6.18 s. The 0.74 s claim itself did not
+reproduce (same build, 1.3 s). Cause: `ed505b0` had the grid decoder ask `unsettledAt` of all ~1.3 million populated
+cells of each year; `unsettledCells` (`lib/firstSettlement.ts`) now walks only the boxes' cells. Decoded cells are
+byte-identical on 14 years. Left: fast 4G first globe is 2.5 s later than task 0014 because past-water Earth years are
+not preloaded. See `docs/ops/first-load.md`.
+
 ## [2026-11-29] fix | Past-water and ice notes only where they are on screen; "unplaced" no longer blames the sea on them
 
 The status notes now show only with the scenario's water or ice on or near the screen, name no count, and their hover text says in plain words

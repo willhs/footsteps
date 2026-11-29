@@ -1,4 +1,4 @@
-import { FIRST_SETTLEMENTS, LAST_FIRST_SETTLEMENT, unsettledAt } from './firstSettlement';
+import { FIRST_SETTLEMENTS, unsettledAt, unsettledCells } from './firstSettlement';
 
 describe('firstSettlement', () => {
   it('empties islands before their first settlers and not after', () => {
@@ -39,13 +39,36 @@ describe('firstSettlement', () => {
     for (const [name, lon, lat] of mainland) expect([name, unsettledAt(lon, lat, -10000)]).toEqual([name, null]);
   });
 
-  it('keeps boxes valid and the last date in step', () => {
+  it('keeps boxes valid', () => {
     for (const s of FIRST_SETTLEMENTS) {
       expect(s.box[0]).toBeLessThan(s.box[1]);
       expect(s.box[2]).toBeLessThan(s.box[3]);
       expect(s.source.length).toBeGreaterThan(20);
     }
-    expect(LAST_FIRST_SETTLEMENT).toBe(1770);
+  });
+
+  // The grid decoder empties cells by this mask: it must pick exactly the cells `unsettledAt` does.
+  it.each([
+    [720, 360, -20000], // the modelled 0.5° grid, glacial maximum: islands and the abandoned north
+    [720, 360, 1500],
+    [1440, 720, -1000], // a finer grid, so box edges fall elsewhere between cell centres
+  ])('marks the same cells for a whole %i × %i image of %i as asking cell by cell', (width, height, year) => {
+    const cells = unsettledCells(year, width, height)!;
+    const deg = 360 / width;
+    let marked = 0;
+    const wrong: number[] = [];
+    for (let i = 0; i < width * height; i++) {
+      const expected = unsettledAt(-180 + ((i % width) + 0.5) * deg, 90 - (Math.floor(i / width) + 0.5) * deg, year) ? 1 : 0;
+      marked += cells[i];
+      if (cells[i] !== expected) wrong.push(i);
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+    expect(marked).toBeGreaterThan(100);
+  });
+
+  it('has nothing to mark once the last islands are settled', () => {
+    expect(unsettledCells(1769, 720, 360)).not.toBeNull(); // the Seychelles, empty until 1770
+    expect(unsettledCells(1770, 720, 360)).toBeNull();
   });
 
   it('leaves Britain and the north European plain empty at the glacial maximum, not before or after', () => {

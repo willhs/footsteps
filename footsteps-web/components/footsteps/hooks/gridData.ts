@@ -4,7 +4,7 @@ import { TARGET_YEARS } from '@/lib/constants';
 import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
 import { CROPS, HERDS, domesticatesBits, gateEra } from '@/lib/domesticatesGate';
-import { LAST_FIRST_SETTLEMENT, unsettledAt } from '@/lib/firstSettlement';
+import { unsettledCells } from '@/lib/firstSettlement';
 import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
@@ -276,12 +276,10 @@ export function gridDataFrom(year: number, { width: sw, height: sh, data: px }: 
   const scratch = new Uint8Array(parts);
   // HYDE peoples islands before anyone reached them (Iceland, the Canaries, Galápagos...): those cells stay empty (lib/firstSettlement.ts).
   // Real images only (HYDE's 5′, the model's 0.5°): the boxes are finer than a coarse test image's cells.
-  const checkSettled = year < LAST_FIRST_SETTLEMENT && sw >= 720;
-  const sourceDeg = 360 / sw;
+  const unsettled = sw >= 720 ? unsettledCells(year, sw, sh) : null;
   for (let i = 0; i < sw * sh; i++) {
     const level = (px[i * 4] << 8) | px[i * 4 + 1];
-    if (!level) continue;
-    if (checkSettled && unsettledAt(-180 + ((i % sw) + 0.5) * sourceDeg, 90 - (Math.floor(i / sw) + 0.5) * sourceDeg, year)) continue;
+    if (!level || unsettled?.[i]) continue;
     occupied++;
     if (mask && slot) {
       const { count, allSea } = landSubcells(mask, i % sw, Math.floor(i / sw), scale, w, drop, scratch);

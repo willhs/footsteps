@@ -78,5 +78,29 @@ export function unsettledAt(lon: number, lat: number, year: number): FirstSettle
   return null;
 }
 
-/** The latest first settlement: years from it on need no check. */
-export const LAST_FIRST_SETTLEMENT = Math.max(...FIRST_SETTLEMENTS.map((s) => s.year), ...ABANDONMENTS.map((a) => a.to));
+/** `unsettledAt` for a whole world image at once (`width` × `height`, row 0 north, column 0 at 180° W): 1 where nobody should be
+ * at the cell's centre in `year`, or null when no box applies. It walks the boxes' own cells, not the world's: the grid decoder
+ * must not ask `unsettledAt` of each populated cell (~1.3 million a year, 90% of the decode and seconds of the first load). */
+export function unsettledCells(year: number, width: number, height: number): Uint8Array | null {
+  const boxes = [
+    ...FIRST_SETTLEMENTS.filter((s) => year < s.year),
+    ...ABANDONMENTS.filter((a) => year >= a.from && year < a.to),
+  ].map((entry) => entry.box);
+  if (!boxes.length) return null;
+
+  const cells = new Uint8Array(width * height);
+  const deg = 360 / width;
+  for (const [west, east, south, north] of boxes) {
+    const rowEnd = Math.min(height, Math.ceil((90 - south) / deg));
+    const colEnd = Math.min(width, Math.ceil((east + 180) / deg));
+    for (let row = Math.max(0, Math.floor((90 - north) / deg)); row < rowEnd; row++) {
+      const lat = 90 - (row + 0.5) * deg;
+      if (lat < south || lat > north) continue;
+      for (let col = Math.max(0, Math.floor((west + 180) / deg)); col < colEnd; col++) {
+        const lon = -180 + (col + 0.5) * deg;
+        if (lon >= west && lon <= east) cells[row * width + col] = 1;
+      }
+    }
+  }
+  return cells;
+}

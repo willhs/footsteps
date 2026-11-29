@@ -2,7 +2,7 @@
 id: first-load
 type: reference
 purpose: "What a cold first visit costs (JS bytes, first globe, first people, long tasks), how to measure it, and what keeps it down"
-updated: 2026-11-22
+updated: 2026-11-29
 ---
 
 # First load
@@ -87,6 +87,37 @@ Raw runs, the request lists and the bundle reports are in the job's evidence fol
 
 Nothing drawn changed: `pnpm visual` gives the same per-scene pixel counts as on main (the non-zero ones are the sun-clock
 text and the pre-HYDE population text, stale against the baselines on main too).
+
+## Re-measured 2026-11-29: a decoder regression, fixed
+
+Default visit on this MacBook, local static exports with real data, builds alternated so each saw the same machine,
+7 cold runs each, medians. 1-minute load 12.6-15.4 on 18 cores (as quiet as it got that afternoon).
+
+| first people | task 0014 (`ce7913e`) | main (`e616d42`) | main + fix |
+|---|---|---|---|
+| desktop | 1.28 s | **4.38 s** | **1.76 s** |
+| fast4g | 5.89 s | **8.70 s** | **6.18 s** |
+
+- Prod before the fix (`0b7fda0`): 6.14 s desktop (3 runs).
+- **The 0.74 s above does not reproduce**: the same task 0014 build took 1.28-1.42 s that day. Compare builds side by
+  side (`--app`, alternating), not against a number from another day or machine load.
+- **Cause** (`ed505b0`, 28 Nov): the grid decoder asked `unsettledAt` (island first settlement, ~25 box tests) of every
+  populated cell, ~1.3 million a year. Decoding the two years the first view waits for went from 0.32 s of CPU to 3.0 s
+  (Node, cold). The one grid worker decodes them one after the other and the firelight needs both.
+- **Fix:** `unsettledCells` (`lib/firstSettlement.ts`) walks only the cells inside the active boxes and hands the decoder
+  a mask: 0.60 s of CPU, byte-identical cells.
+- **Rule:** the decoder's loop is on the way to first people. A rule for a region walks the region's cells, as
+  `unsettledCells` and `regionScales` do; it does not ask every cell.
+
+Still slower than task 0014:
+
+- Desktop first people, ~0.5 s: ~0.2 s goes with every newer default-on look off (`pastwater=0&ice=0&...`: 1.54 s). The
+  rest was not split further; the newer per-cell data rules (crop and herd gate, city dates, region totals) add ~0.3 s
+  of decoder CPU, and the JS before first people grew from 437 to 493 KiB.
+- **Fast 4G first globe: 6.48 s against 3.96 s** (4.36 s with the looks off). Past water is on by default and the head
+  script does not preload its Earth years (`lib/firstLoadPreload.ts`), so the opening view's globe waits for the scripts.
+- At an exact data year (the default, 1000 BCE) the firelight still waits for the other year of the bracket, which it
+  draws at opacity 0.
 
 ## Biggest remaining costs
 

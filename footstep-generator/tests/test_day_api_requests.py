@@ -119,7 +119,7 @@ def test_a_longitude_from_a_repeated_world_copy_is_the_same_place(server):
 
 
 BAD_FIELDS = [
-    ("year", 1901), ("year", -100001), ("year", "-2500"), ("year", None),
+    ("year", 2026), ("year", -100001), ("year", "-2500"), ("year", None),
     ("lat", 90.5), ("lat", float("nan")), ("lat", True), ("lon", 100000),
     ("cellPeople", -1), ("cellPeople", float("inf")), ("cellPeople", 10 ** 40), ("neighbourhoodPeople", "many"),
     ("densityClass", MARKER), ("densityClass", ["village"]),
@@ -183,13 +183,27 @@ def test_the_confidence_notes_are_the_ones_the_page_shows():
 
 @pytest.mark.parametrize("year, age, kind, density, lon", [
     (atlas.FIRST_YEAR, 0, 0, "band", -180), (-10001, 4, 3, "unknown", 180), (-10000, 100, 1, "village", 181.5),
-    (0, 12, 1, "glow", -200), (atlas.LAST_YEAR, 50, 3, "village", 0),
+    (0, 12, 1, "glow", -200), (atlas.LAST_YEAR, 50, 3, "village", 0), (2025, 30, 1, "village", 0),
 ])
 def test_the_ends_of_every_range_are_accepted(server, year, age, kind, density, lon):
     base, _ = server
     body = request_body(year=year, lon=lon, densityClass=density, cellPeople=0, neighbourhoodPeople=45_000_000,
                         person={"age": age, "groupKind": kind, "groupPeople": 5_000_000.0})
     assert post(base, body)[0] == 200
+
+
+def test_a_year_past_the_atlas_gets_its_own_day_without_a_record(server):
+    base, calls = server
+    for year in (1987, 2025):
+        assert post(base, request_body(year=year))[0] == 200
+    assert [facts(c)["year"] for c in calls] == ["1985 CE", "2025 CE"]
+    assert not any("what_we_know_about_this_region_and_era" in facts(c) for c in calls)
+
+
+def test_the_last_accepted_year_is_the_last_the_page_reaches():
+    source = (WEB / "lib/constants.ts").read_text()
+    years = re.search(r"MODERN_YEARS: readonly number\[\] = \[(.*?)\];", source).group(1)
+    assert day_api.LAST_DAY_YEAR == max(int(y) for y in years.split(","))
 
 
 # --- budgets ------------------------------------------------------------------------------------

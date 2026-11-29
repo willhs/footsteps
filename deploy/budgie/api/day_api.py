@@ -187,8 +187,11 @@ MAX_LON = 540  # the flat map repeats, so a click can land one world copy to eit
 AGE_BANDS = {0: "under 2", 2: "2 to 4", 5: "5 to 12", 13: "13 to 19", 20: "20 to 49", 50: "50 or more"}
 ADULT_BAND_FROM = 13
 PLACE_STEPS_PER_DEGREE = 10
-# Years sharing a day: 500-year steps up to 2000 BCE, 50-year steps after.
-COARSE_YEARS_UNTIL, COARSE_YEAR_STEP, FINE_YEAR_STEP = -2000, 500, 50
+# The last year the page's slider reaches (lib/constants.ts MODERN_YEARS), past the atlas's own last year.
+LAST_DAY_YEAR = 2025
+# Years sharing a day: 500-year steps up to 2000 BCE, then 50-year steps, then 5-year steps past the atlas,
+# where the page has a population image every five or ten years.
+COARSE_YEARS_UNTIL, COARSE_YEAR_STEP, FINE_YEAR_STEP, MODERN_YEAR_STEP = -2000, 500, 50, 5
 
 # The page's confidence notes (layers/grounding.ts), chosen here; the request's wording is never used.
 ADJUSTED_LABEL = "Adjusted spread (modelled on HYDE)"  # lib/adjustedSpread.ts
@@ -258,8 +261,11 @@ def parse_day(body: object) -> Day:
     """The request body as a `Day`; ValueError for anything missing or outside its set or range."""
     if not isinstance(body, dict) or not isinstance(person := body.get("person"), dict):
         raise ValueError("expected an object with a person")
-    year = math.floor(_number(body, "year", atlas.FIRST_YEAR, atlas.LAST_YEAR))
-    year_step = FINE_YEAR_STEP if year > COARSE_YEARS_UNTIL else COARSE_YEAR_STEP
+    year = math.floor(_number(body, "year", atlas.FIRST_YEAR, LAST_DAY_YEAR))
+    if year > atlas.LAST_YEAR:
+        year_step = MODERN_YEAR_STEP
+    else:
+        year_step = FINE_YEAR_STEP if year > COARSE_YEARS_UNTIL else COARSE_YEAR_STEP
     lat = _number(body, "lat", -90, 90)
     lon = _number(body, "lon", -MAX_LON, MAX_LON)
     if not -180 <= lon <= 180:
@@ -455,8 +461,8 @@ def gapfill_key(record: dict) -> str:
 
 
 def cached_record(con: sqlite3.Connection, lat: float, lon: float, year: int) -> dict | None:
-    """The real-data record merged with any cached model gap-fill; None off land."""
-    record = ATLAS.record(lat, lon, year)
+    """The real-data record merged with any cached model gap-fill; None off land or past the atlas's years."""
+    record = ATLAS.record(lat, lon, year) if year <= atlas.LAST_YEAR else None
     if record is None:
         return None
     row = con.execute("select body from anthro where key = ?", (gapfill_key(record),)).fetchone()

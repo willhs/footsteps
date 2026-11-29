@@ -157,5 +157,4 @@ The table above counts `groupsMs`.
 - Dragging the time bar is slow (3-8 fps in emulation); the cause has not been looked at.
 - The groups of a view still wait for both years either side to be read and decoded, several seconds before any is built.
 - The whole map's groups still take as long to build as before; the counter of what is drawn waits for them.
-- The 3D globe draws no Earth, on desktop too, so not a phone fault (Steady `d9d16cc8`).
 - "Imagine their day" and the atlas rows were not checked: the local server has no `/api/`.

@@ -1,0 +1,18 @@
+when	what	why	evidence	result
+start	Investigation playbook, size L; deliverable is the research note, no plan.md	The task asks for a report and Steady tasks, with only tiny fixes allowed	task.md	note + 3 tasks + 2 tiny fixes
+premise	The "lighter default view on phones" was never built	333c1fd chose not to build one: the 12 fps was the headless shell	docs/ops/mobile.md diff in 333c1fd	stated in the note's answer
+premise	"Dwellings readable at village zoom" are preview options only; the default is unchanged	92b7f9e puts them behind ?dwellings= for Will to pick	research 0023	stated in the note's answer
+data	Scratch data root: primary checkout data (read-only symlinks) plus prod's adjusted v2, 1950-2025 people images, 1960-2020 land use and food.json	The primary checkout lacks grid_adjusted and the newer images; 0022 used the same route	curl status codes in session	real data for every scene
+review	Close-up diffs and first-load/notes diffs read by two reviewer agents; I re-traced the findings used	Keeps file dumps out of context; I did not trust agent claims unchecked	agent reports; my reads of useGridLayer.ts, loadGrid, adjustedSpread.ts	findings 2 and 5 confirmed by me
+measure	First load: e4a3762 and main built side by side and run alternately	first-load.md says compare builds side by side, not against numbers from another day	evidence/first-load/alternate.log	round 2: 1.21 s vs 1.31 s desktop, so no regression
+pivot	First alternation printed no rows for the old build: zsh did not word-split $A	Reran under bash with an array	alternate.log (first version)	valid rerun
+measure	fps not reported as a figure	The blank page read 9.7-91.6 fps as load went from 57 to 35	evidence/scenes/report.json, evidence/phone.log	marked not verified
+verify	Nile fields: reshot with still=1 and a 15 s wait after a flat-tan first shot	Ruled out streaming before calling it a bug	evidence/scenes-still/sheet-nile-z13.png	fields drawn; no bug
+finding	pnpm visual 10/11 FAIL: the baselines carry the old wrong notes	Diff sheets show the past-water and ice note lines removed by fd11f8c/9428799	evidence/visual-out/*.diff.png	task 7a356056 (re-baseline on a quiet machine, not here at load 40)
+finding	The spread note waits for loadGrid (whole-map units)	The 4000 BCE label read loading after 180 s with people drawn; traced to useGridLayer setGrid	evidence/spread/	task ef9d6dd9; UI fix not made here (needs screenshots at a sane load)
+fix	smoke-shots.mjs: removed the click on the deleted Day/night button	Reproduced the TimeoutError; ?utc= already drives the dial	evidence/smoke-before.log, smoke-after/	night scene runs
+fix	close3d.test.ts: restored the lit-mesh sea vertex = COVER_WATER assertion	9a7352e dropped it when it split the test	evidence/jest-close3d.log	26 passed
+fix	mobile.md: dropped the "globe draws no Earth" open item	2646a92 fixed it; seen in evidence/scenes/globe-1900.png	-	doc current
+finding	The deleted sun-seasons verify left night shading unchecked in Grid, Dots and flat Units	Mapped each of its checks to a successor	note table	task d74b3712
+verify	Flag sweep 193/198, then all 5 failures passed on rerun	Ruled out the harness and load before calling a flag broken	evidence/flags.log, flags-rerun.log	no flag bug
+verify	jest: 1 timeout in PersonDay.test.tsx; passes alone	Ruled out load; no reviewed commit touches it	evidence/jest.log, jest-personday-rerun.log	not a regression

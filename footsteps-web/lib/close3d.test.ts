@@ -71,6 +71,7 @@ test('a lit mesh (?sky=1) carries no baked hillshade and marks its water; the un
   }
   expect(Math.max(...ratios(plain)) - Math.min(...ratios(plain))).toBeGreaterThan(0.3);
   // Water vertices say so in the layer; land is 0.
+  expect(lit.texCoords![1]).toBe(COVER_WATER);
   expect(lit.texCoords![(n - 1) * 2 + 1]).toBe(0);
 });
 

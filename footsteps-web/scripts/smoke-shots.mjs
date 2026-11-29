@@ -1,7 +1,7 @@
 // Real-data screenshots of hearth smoke and firelight (`?smoke=1`, docs/ops/close-up-scene.md "Hearth smoke and firelight").
 //   pnpm build && node scripts/smoke-shots.mjs [--out DIR] [--scenes id,id] [--data DIR] [--still 0]
 // Serves `out/` with the real data (as ice-shots.mjs does) and shoots each scene with the flag off and on. A night scene sets `?utc=` (the sun
-// clock, lib/solarClock.ts) and turns the Day/night shading on, so the ground is dark and the fires read. `?still=1` keeps the shots the same each run;
+// clock, lib/solarClock.ts), which the time-of-day dial follows, so the ground is dark and the fires read. `?still=1` keeps the shots the same each run;
 // `--still 0` lets the smoke move (a second shot a few seconds later shows it drift).
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -69,7 +69,6 @@ try {
         }
         return false;
       }, on, { timeout: on ? 240_000 : 120_000 }).catch(() => console.warn(on ? 'no hearths' : 'no people drawn', scene.id));
-      if (scene.night) await page.getByRole('button', { name: /Day\/night shading/ }).click();
       const started = Date.now();
       while (Date.now() - started < 90_000 && (inflight > 0 || Date.now() - lastEnd < 3000)) await page.waitForTimeout(250);
       await page.waitForTimeout(3000);

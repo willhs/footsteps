@@ -1,4 +1,4 @@
-// The hover card's "Languages spreading here" line (?langs=deep), on real data, with the flag on and off.
+// The hover card's "Spreading:" line (the langs flag, on by default; ?langs=0 turns it off), on real data, with the flag on and off.
 // The app comes from `base` (a dev server or production); data the dev server does not have (population grids, habitat
 // lookups, the atlas API) is forwarded unchanged to `data` (default production). Nothing is substituted.
 //   pnpm --dir footsteps-web exec next dev -p 4455
@@ -29,9 +29,9 @@ if (data !== base) {
 }
 
 const SCENES = [
-  { name: 'mexico-1700', lat: 17.5, lon: -97.5, year: '1700', expected: /Languages spreading here: Spanish \(from 1519 CE;/ },
-  { name: 'central-africa-1000bce', lat: -2.5, lon: 17.5, year: '1000 BCE', expected: /Languages spreading here: Bantu \(from about 4,000-5,000 years ago; Koile et al\. 2022\)/ },
-  { name: 'anatolia-1200', lat: 39, lon: 33, year: '1200', expected: /Languages spreading here: Turkic \(from 1071 CE;/ },
+  { name: 'mexico-1700', lat: 17.5, lon: -97.5, year: '1700', expected: /Spreading: Spanish \(from 1519 CE/ },
+  { name: 'central-africa-1000bce', lat: -2.5, lon: 17.5, year: '1000 BCE', expected: /Spreading: Bantu \(from about 4,000-5,000 years ago/ },
+  { name: 'anatolia-1200', lat: 39, lon: 33, year: '1200', expected: /Spreading: Turkic \(from 1071 CE/ },
   // The 5 ka floor: the Bantu row starts at the floor, so 4000 BCE says nothing even with the flag.
   { name: 'central-africa-4000bce', lat: -2.5, lon: 17.5, year: '4000 BCE', expected: null },
 ];
@@ -40,8 +40,8 @@ try {
   for (const flag of [true, false]) {
     for (const scene of SCENES) {
       tableFetches.length = 0;
-      const name = `${scene.name}-${flag ? 'langs-deep' : 'no-flag'}`;
-      await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=units&close3d=0&${new URLSearchParams(flag ? { langs: 'deep' } : flagQuery('langs', false))}`);
+      const name = `${scene.name}-${flag ? 'langs-on' : 'no-flag'}`;
+      await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=units&close3d=0&${new URLSearchParams(flagQuery('langs', flag))}`);
       await page.getByTestId('year-label').click();
       await page.getByTestId('year-input').fill(scene.year);
       await page.getByTestId('year-input').press('Enter');
@@ -51,12 +51,12 @@ try {
       await card.getByText(/°N|°S/).waitFor();
       await card.getByText(/people|person|No one/).first().waitFor({ timeout: 60000 });
       if (flag && scene.expected) {
-        await card.getByText(/^Languages spreading here/).waitFor({ timeout: 15000 });
+        await card.getByText(/^Spreading: /).waitFor({ timeout: 15000 });
         assert.match(await card.innerText(), scene.expected);
-        assert.match(await card.innerText(), /hand-drawn 5° areas, not boundaries/);
+        assert.match(await card.innerText(), /rough areas/);
       } else {
         await page.waitForTimeout(1500); // long enough for the table to have arrived
-        assert.equal(await card.getByText(/spreading here/).count(), 0, `${name}: no spreading line`);
+        assert.equal(await card.getByText(/^Spreading: /).count(), 0, `${name}: no spreading line`);
       }
       if (!flag) assert.equal(tableFetches.length, 0, `${name}: the table is not fetched without the flag`);
       await page.screenshot({ path: path.join(out, `${name}.png`) });

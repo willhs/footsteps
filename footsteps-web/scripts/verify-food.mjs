@@ -31,7 +31,7 @@ try {
     if (scene.expected) {
       await card.getByText(/^Food here:/).waitFor({ timeout: 30000 });
       assert.match(await card.innerText(), scene.expected);
-      assert.match(await card.innerText(), /recalled/);
+      assert.match(await card.innerText(), /not a measured diet/);
       assert.match(await card.innerText(), /modelled/);
     } else {
       await card.getByText(/°N/).waitFor();

@@ -52,11 +52,6 @@ the same colour-scaling extension, preserving
 baked hillshade and leaving people's firelight readable. Civil twilight blends to
 22% brightness at six degrees below the horizon.
 
-Reproduce the real-data browser check (production data is proxied by the script):
-
-```bash
-node footsteps-web/scripts/verify-sun-seasons.mjs http://localhost:4444 /abs/evidence/dir
-```
 
 This captures flat, globe, close-up 3D, Grid and Dots with night off/on, plus both
 season scenarios. Solar time is fixed to June 21, 2026, noon UTC for repeatability.

@@ -66,6 +66,7 @@ import { SettlementNote } from './SettlementNote';
 
 import { pastWaterNote } from '@/lib/pastWater';
 import { iceNote } from '@/lib/iceSheets';
+import useScenariosInView from './hooks/useScenariosInView';
 import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
@@ -487,6 +488,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   }, [year]);
 
   const peopleView = renderMode === 'auto' || renderMode === 'units';
+  // The past-water and ice notes name only what is on or near the screen.
+  const scenariosInView = useScenariosInView(year, viewState, screenSize, pastWaterOn, iceOn);
   const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
   // From 10,000 BCE people are HYDE's (measured); before that they are the model's.
@@ -586,8 +589,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         totalPopulation={renderMode === 'dots' ? totalPopulation : populationAt(time)}
         viewState={viewState}
         close3d={close3d}
-        pastWater={pastWaterOn ? pastWaterNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', unresolved) : null}
-        ice={iceOn ? iceNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', unresolved) : null}
+        pastWater={pastWaterOn ? pastWaterNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', unresolved, scenariosInView.water) : null}
+        ice={iceOn && scenariosInView.ice ? iceNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', unresolved) : null}
         spread={spreadOn ? spreadNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', grid ? grid.adjusted === true : undefined) : null}
         lodLevel={stableLODLevel}
         lodEnabled={false}

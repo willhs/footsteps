@@ -69,13 +69,13 @@ export function buildSettlementUnits(
     cellWeights[i] = weight;
     const size = weight ? components.reduce((sum, c) => sum + c.size * c.weight, 0) / weight : Infinity;
     per[i] = Math.min(limits[kind], Math.max(1, Math.round(data.people[i] / size)));
-    // A cell modelled past water covers entirely has no dry ground: its people stay in the totals, its groups are not drawn (and counted here).
+    // A cell that modelled past water or ice leaves with no usable ground: its people stay in the totals, its groups are not drawn (and counted here).
     const spots = epochs.length && sites?.inScenario(data.cellIds[i]) ? sites.spotsFor(data.cellIds[i], seaLevel, 1, epochs) : null;
     if (spots?.unresolved) {
       unresolved.groups += per[i];
       unresolved.people += data.people[i];
       for (const [bit, tally] of [[CAUSE_ICE, unresolved.ice], [CAUSE_WATER, unresolved.water]] as const) {
-        if ((spots.cause ?? CAUSE_WATER) & bit) {
+        if (spots.cause! & bit) {
           tally.groups += per[i];
           tally.people += data.people[i];
         }

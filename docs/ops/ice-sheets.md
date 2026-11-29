@@ -86,13 +86,29 @@ no reconstruction: the layer draws nothing and the note says "unknown, not ice-f
   year's sea (Barents, Baltic, Hudson Bay) the ice is drawn flat at sea level. **No ice-surface height**: PaleoMIST has thickness under
   CC BY 4.0, but this build keeps height out (follow-up).
 - **Groups** (`siteRanking.ts`): ice patches are extra exclusions in the same `epochs` list as past water (`gridData.ts` appends
-  `iceIds(year)` when `?ice=1`). A spot an ice pixel touches is never used; a cell with no usable spot is `unresolved` (its people stay in
-  the totals, its groups are not drawn, the note counts them). An ice patch and a past-water epoch can share a cell (LGM proglacial lakes):
+  `iceIds(year)` when `?ice=1`). A spot an ice pixel touches is never used; a cell the ice leaves with no usable spot is `unresolved` (its
+  people stay in the totals, its groups are not drawn, the note's hover text counts them). A cell that is all sea or today's lake anyway is not
+  `unresolved`, even inside a patch's box. An ice patch and a past-water epoch can share a cell (LGM proglacial lakes):
   every matching exclusion is live and the per-cell cache key packs their ids. Masks load per epoch (`loadIceAt`) before the year's Units are built.
 - **Hover card** (`hooks/useIceAt.ts`, `lib/hoverCard.ts` row `ice`): on an ice pixel, "Ice sheet (PaleoMIST 1.0, 22.5 ka)" with
   "Eurasia: after DATED-1, most credible · nearest 2.5 ka epoch, edges step, not interpolated · modelled".
-- **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets (experimental): PaleoMIST 1.0, 22.5 ka · groups kept off the ice"
-  (or the unresolved count); Grid places nobody, Dots is a static archive and says the ice is not applied.
+- **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with an ice pixel on or near the screen
+  (`hooks/useScenariosInView.ts`). The hover text gives the whole-map count of groups not drawn; Grid places nobody, Dots is a static
+  archive and says the ice is not applied.
+
+### Who is "under the ice" in the late Holocene
+
+The 2.5 and 0 ka margins are mostly modern glacier outlines (plus Greenland). HYDE spreads a thin density over land cells, icefields included,
+so a few cells with people are all ice. Measured 2026-11-29 (HYDE images, past water and ice together):
+
+| Year | Groups not drawn for ice (people) | Where most of the cells are |
+|---|---|---|
+| 1000 BCE | 202 (230) | Patagonian icefields (182 of 205 cells) |
+| 1 BCE/CE (year 0) | 210 (320) | Patagonian icefields |
+| 1900 | 207 (572) | coast ranges of British Columbia, Yukon and Alaska (179 of 207 cells) |
+
+Before the fix of the same date the counts were 415 (1000 BCE) to 1,274 (1900, 153,253 people): most were all-sea coastal cells of Norway,
+Sweden and Chile that merely lay inside a patch's bounding box. The measure table below predates the fix, so its unresolved column is high.
 
 Flag off: none of this loads or runs (`pnpm visual` unchanged).
 

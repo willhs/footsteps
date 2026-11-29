@@ -222,12 +222,12 @@ function when(scenario: ScenarioMeta, e: EpochMeta): string {
 /** Every scenario's windows, for "outside" notes. */
 const windows = PAST_WATER_SCENARIOS.map((s) => `${s.short} ${s.epochs.map((e) => when(s, e)).join(', ')} (app years ${s.epochs.map((e) => `${e.from_year} to ${e.to_year}`).join(', ')})`).join('; ');
 
-/** The note shown with the flag on: what the scenarios say at this date, in the mode being drawn, and what they could not place. */
-/** The status line, or null when no scenario holds at this date (it is on by default, so it says nothing when idle). */
-export function pastWaterNote(year: number, mode: PeopleMode, all: Unresolved | undefined): { label: string; title: string } | null {
+/** The status line: what the scenarios say at this date, in the mode being drawn; the title says what they could not place. Names only the
+ * epochs `shown` (the ones on screen, hooks/useScenariosInView.ts); null when none is (it is on by default, so it says nothing when idle). */
+export function pastWaterNote(year: number, mode: PeopleMode, all: Unresolved | undefined, shown: Epochs = pastWaterEpochs(year)): { label: string; title: string } | null {
   const unresolved = all && (all.water ?? all); // only the groups modelled water kept off, not the ice's
   const ids = pastWaterEpochs(year);
-  const active = EPOCHS.filter(({ epoch }) => ids.includes(epoch.id));
+  const active = EPOCHS.filter(({ epoch }) => ids.includes(epoch.id) && shown.includes(epoch.id));
   if (!active.length) return null;
   const describe = active.map(({ scenario, epoch }) => `${scenario.summary} Now: ${when(scenario, epoch)}; ${epoch.water}. ${scenario.uncertainty[1]}`).join(' ');
   const basis = `Modelled scenarios (on unless ?pastwater=0). Scenarios: ${windows}. Outside its window a scenario says nothing: geography unknown, not dry.`;
@@ -239,9 +239,8 @@ export function pastWaterNote(year: number, mode: PeopleMode, all: Unresolved | 
     : !unresolved
       ? 'Groups are not being kept out of the modelled water yet: still loading, or the settlement model or ranked sites are off, so they sit where they would without the flag.'
     : unresolved.groups > 0
-      ? `${unresolved.groups.toLocaleString()} group${unresolved.groups === 1 ? '' : 's'} (${Math.round(unresolved.people).toLocaleString()} people) sit in cells that are all water: not drawn, still counted in the totals.`
+      ? `Across the whole map (not only this view), ${unresolved.groups.toLocaleString()} group${unresolved.groups === 1 ? '' : 's'} (${Math.round(unresolved.people).toLocaleString()} people) are not drawn: modelled water leaves no dry ground in their grid cell to put them on. They are still counted in the totals.`
       : 'Every group is placed on dry ground; none is in modelled water.';
   const names = active.map(({ scenario, epoch }) => `${scenario.short}, ${when(scenario, epoch)}`).join(' + ');
-  const tail = mode === 'grid' || !unresolved ? '' : unresolved.groups ? `. ${unresolved.groups.toLocaleString()} groups unplaced (all water)` : '. groups kept off the water';
-  return { label: `Past water: ${names}${tail}`, title: `${placed} ${describe} ${basis}` };
+  return { label: `Past water: ${names}`, title: `${placed} ${describe} ${basis}` };
 }

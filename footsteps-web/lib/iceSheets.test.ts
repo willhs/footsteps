@@ -66,9 +66,10 @@ test('the hover line names the source, the epoch and the region\'s basis', () =>
   expect(iceHoverRow(iceEpochAt(-15000)!, 'North_America').text).toBe('Ice sheet (PaleoMIST 1.0, 17.5 ka)');
 });
 
-test('the note names the epoch, says what the groups did, and is honest about Dots and Grid; none before 80 ka', () => {
-  expect(iceNote(-20000, 'units', { groups: 0, people: 0 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka · groups kept off the ice');
-  expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.label).toContain('3 groups unplaced');
+test('the note names the epoch, its title says what the groups did, and is honest about Dots and Grid; none before 80 ka', () => {
+  expect(iceNote(-20000, 'units', { groups: 0, people: 0 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka');
+  expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka'); // no world-wide count beside a view
+  expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('Across the whole map (not only this view), 3 groups (40 people) are not drawn');
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('still counted in the totals');
   expect(iceNote(-20000, 'dots', undefined)!.label).toContain('not applied to Dots');
   expect(iceNote(-20000, 'grid', undefined)!.title).toContain('places nobody');
@@ -81,8 +82,8 @@ describe('iceNote and pastWaterNote blame only their own layer', () => {
   it('counts the ice and the water groups apart', () => {
     const u = { groups: 10, people: 500, ice: { groups: 7, people: 300 }, water: { groups: 4, people: 250 } };
     const ice = iceNote(-20000, 'units', u);
-    expect(ice?.label).toContain('7 groups unplaced');
+    expect(ice?.title).toContain('7 groups (300 people)');
     const water = pastWaterNote(-20000, 'units', u);
-    expect(water?.label).toContain('4 groups unplaced');
+    expect(water?.title).toContain('4 groups (250 people)');
   });
 });

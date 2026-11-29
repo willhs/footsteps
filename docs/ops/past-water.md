@@ -111,11 +111,13 @@ region. The worker's year-keyed Units cache is right because the epochs are a fu
 ## Population: kept, never forced, never silently dropped
 
 World and cell headcounts are untouched (`GridData.total`, per-cell people, HYDE/prehistory images are not regenerated). The Units builder
-(`settlementUnits.ts`) places a group on a ranked dry spot; a cell modelled water covers has **no usable spot**, so its groups are **not drawn**
-and are counted in `Units.unresolved = { groups, people }` (present whenever an epoch is in force, even at 0). The Units note names the active
-scenarios and says it ("Past water (experimental): LGM lakes and rivers, 26.5–19 ka BP. 13,908 groups unplaced (all water)"); the hover text adds
-that their people are still in the totals, each scenario's summary and every scenario's window. With no epoch: "Past water: no scenario at this
-date (geography unknown, not dry)". Grid mode places nobody (it shows people per cell), so cells under the water keep their dots there and the note says so. **Dots is a static archive** (PMTiles): its positions do not
+(`settlementUnits.ts`) places a group on a ranked dry spot; a cell where modelled water (or ice) leaves **no usable spot** has its groups
+**not drawn**, counted in `Units.unresolved = { groups, people }` (present whenever an epoch is in force, even at 0). The exclusion must be
+what took the ground: a cell that is all sea or today's lake anyway is not counted, even inside a patch's box (until 2026-11-29 it was, and its
+groups were not drawn). The Units note names the scenarios **on or near the screen** (a mask pixel within the view plus a quarter of its span
+each side: `hooks/useScenariosInView.ts`, `lib/inView.ts`; none there, no note) as "Past water: Basin of Mexico lakes, 4–0.3 ka BP", with no
+count. The hover text gives the whole-map count in plain words ("are not drawn: modelled water leaves no dry ground in their grid cell"), says
+their people are still in the totals, and gives each scenario's summary and every scenario's window. Grid mode places nobody (it shows people per cell), so cells under the water keep their dots there and the note says so. **Dots is a static archive** (PMTiles): its positions do not
 follow the model, and with the flag on its note says "Past water: not applied to Dots". With `?settlements=0` or `?sites=0` there is no ranker and
 the note says groups are not being kept out of the modelled water.
 

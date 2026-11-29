@@ -47,10 +47,11 @@ export type SiteLayers = { terrain: SiteTerrain; water: SiteWater; pastWater?: P
 /** One cell's candidate spots, best first, as offsets from the cell centre in cell widths (east, north). The first `dry` are the
  * ones groups may use: surely dry land at the year's sea level, or, when none is, the doubtful shore spots (under half sea or
  * lake) driest first. The rest are sea or lake and are never used. When nothing is usable, `dry` is 0 and spot 0 is the least
- * wet one (a data conflict the caller can count). `unresolved`: the call named a scenario epoch that put lake over the cell and nothing
- * in it is usable; the caller must not draw a group there (spot 0 is still the least wet one). The arrays are reused by the next call. */
+ * wet one (a data conflict the caller can count). `unresolved`: nothing in the cell is usable BECAUSE of a modelled lake or ice the call
+ * named (it covers spot 0, or took away ground that was usable without it); the caller must not draw a group there. A cell that is all
+ * sea or today's lake anyway is not unresolved, even inside a patch's box. The arrays are reused by the next call. */
 export type CellSpots = { x: Float64Array; y: Float64Array; dry: number; unresolved?: boolean; cause?: number };
-/** `CellSpots.cause` bits: the kinds of exclusion in force over the cell (an unresolved cell is blamed on each one). */
+/** `CellSpots.cause` bits: the kinds of exclusion touching an unresolved cell's candidates (it is blamed on each one); 0 otherwise. */
 export const CAUSE_WATER = 1;
 export const CAUSE_ICE = 2;
 
@@ -127,8 +128,8 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
   const MAX_LIVE = 4;
   let live = NO_EPOCH;
   const liveMasks: LakeMask[] = [];
+  const liveMaskKinds: number[] = []; // parallel to liveMasks
   let liveWater: WaterPatch | null = null;
-  let liveKinds = 0;
   // The units builder asks about one cell many times in a row (its spots, then each hamlet house): the last answer is kept.
   let lastRow = -1;
   let lastCol = -1;
@@ -142,8 +143,8 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
     lastCol = col;
     lastEpochs = epochs;
     live = NO_EPOCH;
-    liveKinds = 0;
     liveMasks.length = 0;
+    liveMaskKinds.length = 0;
     liveWater = null;
     if (!epochs.length) return;
     if (epochs !== activeFor) {
@@ -154,10 +155,12 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
     for (const r of active) {
       if (n < MAX_LIVE && inRegion(r, row, col)) {
         live = live * 256 + r.id;
-        liveKinds |= r.kind;
         n++;
         const m = r.mask();
-        if (m) liveMasks.push(m);
+        if (m) {
+          liveMasks.push(m);
+          liveMaskKinds.push(r.kind);
+        }
         if (!liveWater && r.water) liveWater = r.water;
       }
     }
@@ -173,6 +176,7 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
   let sigHi = new Uint8Array(capacity);
   let dries = new Uint8Array(capacity);
   let cachedEpoch = new Uint32Array(capacity);
+  let causes = new Uint8Array(capacity); // `CellSpots.cause`: non-zero = unresolved
   const grow = () => {
     capacity *= 2;
     const o = new Uint8Array(capacity * CANDIDATES); o.set(orders); orders = o;
@@ -180,6 +184,7 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
     const hi = new Uint8Array(capacity); hi.set(sigHi); sigHi = hi;
     const d = new Uint8Array(capacity); d.set(dries); dries = d;
     const ep = new Uint32Array(capacity); ep.set(cachedEpoch); cachedEpoch = ep;
+    const ca = new Uint8Array(capacity); ca.set(causes); causes = ca;
   };
 
   const spots: CellSpots = { x: new Float64Array(CANDIDATES), y: new Float64Array(CANDIDATES), dry: 0, unresolved: false };
@@ -190,6 +195,9 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
   const factor = new Float64Array(CANDIDATES);
   const wetness = new Float64Array(CANDIDATES);
   const ranked = new Uint8Array(CANDIDATES);
+  const covered = new Uint8Array(CANDIDATES); // the modelled lake or ice touches the candidate
+  let touchedKinds = 0; // `cause` bits of the exclusion pixels read since it was last cleared
+  let blocked = 0; // `cause` of the cell `rank` last ranked
   let sigA = 0;
   let sigB = 0;
   let anySea = false; // any pixel of the window has sea (at any sea level)
@@ -207,13 +215,16 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
       const lake = liveMasks[i];
       const c = x - lake.x0;
       const r = y - lake.y0;
-      if (c >= 0 && r >= 0 && c < lake.width && r < lake.height && lake.wet[r * lake.width + c]) return 1;
+      if (c >= 0 && r >= 0 && c < lake.width && r < lake.height && lake.wet[r * lake.width + c]) {
+        touchedKinds |= liveMaskKinds[i];
+        return 1;
+      }
     }
     return 0;
   };
 
   /** Bilinear wet share (sea, lake) and slope in degrees around a point; results land in `at`. */
-  const at = { sea: 0, lake: 0, scenario: 0, slope: 0 };
+  const at = { sea: 0, lake: 0, ownLake: 0, scenario: 0, slope: 0 };
   function sample(row: number, col: number, u: number, v: number, drop: number) {
     const px = (col + 0.5 + u) * tScale - 0.5;
     const py = (row + 0.5 - v) * tScale - 0.5;
@@ -240,13 +251,14 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
     const p01 = packed[i01];
     const p11 = packed[i11];
     at.sea = w00 * wetShare(i00, drop) + w10 * wetShare(i10, drop) + w01 * wetShare(i01, drop) + w11 * wetShare(i11, drop);
-    // `scenario`: the share of the modelled lake alone (0 unless an epoch is in force); `lake` adds today's lakes to it.
+    // `scenario`: the share of the modelled lake alone (0 unless an epoch is in force); `ownLake`: today's lakes alone; `lake`: either.
     const s00 = scenarioAt(xa, rowA);
     const s10 = scenarioAt(xb, rowA);
     const s01 = scenarioAt(xa, rowB);
     const s11 = scenarioAt(xb, rowB);
     at.scenario = w00 * s00 + w10 * s10 + w01 * s01 + w11 * s11;
     at.lake = (p00 & 8 || s00 ? w00 : 0) + (p10 & 8 || s10 ? w10 : 0) + (p01 & 8 || s01 ? w01 : 0) + (p11 & 8 || s11 ? w11 : 0);
+    at.ownLake = (p00 & 8 ? w00 : 0) + (p10 & 8 ? w10 : 0) + (p01 & 8 ? w01 : 0) + (p11 & 8 ? w11 : 0);
     at.slope = w00 * slopeDegrees[p00 & 7] + w10 * slopeDegrees[p10 & 7] + w01 * slopeDegrees[p01 & 7] + w11 * slopeDegrees[p11 & 7];
   }
 
@@ -320,16 +332,21 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
     for (let k = 0; k < CANDIDATES; k++) factor[k] = place(cellId, k, ox, oy);
     let dry = 0;
     let doubtful = 0;
+    let lost = false; // a candidate that would be usable without the modelled lake or ice
+    touchedKinds = 0;
     for (let k = 0; k < CANDIDATES; k++) {
       const u = ox[k];
       const v = oy[k];
       sample(row, col, u, v, drop);
       const wet = at.sea > at.lake ? at.sea : at.lake;
+      covered[k] = 0;
       if (wet >= SURE_DRY) {
         score[k] = -1;
         // A spot the modelled lake touches at all is never a doubtful shore spot (the coast's 4.6 km doubt does not apply to a lake drawn on the
         // same grid): it ranks after every doubtful one and is not counted, so a group is never placed in the pixel of a lake.
         const touched = at.scenario > 0;
+        covered[k] = touched ? 1 : 0;
+        if (touched && at.sea < WET_EDGE && at.ownLake < WET_EDGE) lost = true;
         wetness[k] = touched ? 1 + wet : wet;
         if (wet < WET_EDGE && !touched) doubtful++;
         continue;
@@ -365,7 +382,9 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
       ranked[p] = k;
     }
     for (let s = 0; s < CANDIDATES; s++) into[base + s] = ranked[s];
-    return dry || doubtful;
+    const usable = dry || doubtful;
+    blocked = !usable && (covered[ranked[0]] || lost) ? touchedKinds : 0;
+    return usable;
   }
 
   return {
@@ -385,6 +404,7 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
             slot[cellId] = e + 1;
           }
           dries[e] = rank(cellId, row, col, drop, x0, y0, orders, e * CANDIDATES);
+          causes[e] = blocked;
           cachedEpoch[e] = live;
           sigLo[e] = sigA;
           sigHi[e] = sigB | (anySea ? 0 : INLAND);
@@ -398,8 +418,8 @@ export function createSiteRanker({ terrain, water, pastWater, ice }: SiteLayers,
         spots.y[s] = oy[k];
       }
       spots.dry = dries[e];
-      spots.unresolved = live !== NO_EPOCH && dries[e] === 0;
-      spots.cause = liveKinds;
+      spots.unresolved = causes[e] !== 0;
+      spots.cause = causes[e];
       return spots;
     },
     isWet(cellId, x, y, seaLevelM, epochs = NO_EPOCHS) {

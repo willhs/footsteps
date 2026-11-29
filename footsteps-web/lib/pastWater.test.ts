@@ -116,10 +116,18 @@ test('in an epoch the note names the scenarios, their datum and dates, and repor
   expect(none.title).toMatch(/none is in modelled water/);
   const some = pastWaterNote(-20000, 'units', { groups: 12, people: 3400 })!;
   expect(some.label).toContain('LGM lakes and rivers, 26.5–19 ka BP');
-  expect(some.label).toContain('12 groups unplaced');
+  expect(some.label).not.toMatch(/unplaced|12/); // no world-wide count beside a view
+  expect(some.title).toContain('Across the whole map (not only this view), 12 groups');
   expect(some.title).toContain('3,400 people');
   expect(some.title).toMatch(/still counted in the totals/);
   expect(some.title).toMatch(/No Black Sea/);
+});
+
+test('the note names only the scenarios on screen, and is silent when none is', () => {
+  const [chad] = pastWaterEpochs(-6000);
+  const one = pastWaterNote(-6000, 'units', undefined, [chad])!;
+  expect(one.label).toBe('Past water: Mega-Chad lake, 11.5–5 ka BP');
+  expect(pastWaterNote(-6000, 'units', undefined, [])).toBeNull();
 });
 
 test('Dots says the experimental model does not apply there; Grid says it places nobody', () => {

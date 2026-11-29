@@ -280,6 +280,16 @@ test('in the epoch a cell the lake covers has nothing usable: unresolved, and we
   expect(ranker.isWet(INLAND_CELL, 0, 0, 0)).toBe(false); // the same point with no epoch is dry land
 });
 
+test('a sea cell inside a lake patch box that the lake never touches is not unresolved', () => {
+  const ranker = createSiteRanker(withLake([[10, 2]]), CELLS);
+  const SEA_CELL = 1 * CELLS + 2; // all sea, three cells west of the lake pixel
+  expect(ranker.inScenario(SEA_CELL)).toBe(true);
+  const spots = ranker.spotsFor(SEA_CELL, 0, CANDIDATES, EPOCH);
+  expect(spots.dry).toBe(0);
+  expect(spots.unresolved).toBe(false);
+  expect(snap(spots)).toEqual(snap(createSiteRanker(world(), CELLS).spotsFor(SEA_CELL, 0)));
+});
+
 test('an epoch change re-ranks a cached cell even though the sea level did not change', () => {
   const ranker = createSiteRanker(withLake(LAKE_ALL), CELLS);
   const dry = snap(ranker.spotsFor(INLAND_CELL, -5)); // a cell with no sea anywhere around it: its list is the same at every sea level

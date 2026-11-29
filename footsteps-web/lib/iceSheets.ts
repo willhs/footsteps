@@ -157,8 +157,8 @@ export function iceHoverRow(epoch: IceEpoch, region: IceRegion): { text: string;
   };
 }
 
-/** The note shown with the flag on: the epoch drawn, and what the groups did. */
-/** The status line, or null before 80 ka (no reconstruction) and when no ice is drawn in the mapped regions (on by default, so it says nothing when idle). */
+/** The status line: the epoch drawn; the title says what the groups did. Null before 80 ka (no reconstruction) and when no ice is drawn in the
+ * mapped regions. The caller shows it only with ice on screen (hooks/useScenariosInView.ts). */
 export function iceNote(year: number, mode: PeopleMode, all: Unresolved | undefined): { label: string; title: string } | null {
   const unresolved = all && (all.ice ?? all); // only the groups the ice kept off, not modelled water's
   const epoch = iceEpochAt(year);
@@ -170,11 +170,8 @@ export function iceNote(year: number, mode: PeopleMode, all: Unresolved | undefi
   if (mode === 'dots') return { label: `${head} · not applied to Dots`, title: `Dots is a static archive: its positions do not follow the ice. ${drawn} ${basis}` };
   if (mode === 'grid') return { label: head, title: `Grid shows people per cell and places nobody, so cells under the ice keep their people on the map. ${drawn} ${basis}` };
   if (!unresolved) return { label: head, title: `Groups are not being kept off the ice yet: still loading, or the settlement model or ranked sites are off. ${drawn} ${basis}` };
-  const tail = unresolved.groups
-    ? ` · ${unresolved.groups.toLocaleString()} groups unplaced (cells under the ice)`
-    : ' · groups kept off the ice';
   const placed = unresolved.groups
-    ? `${unresolved.groups.toLocaleString()} group${unresolved.groups === 1 ? '' : 's'} (${Math.round(unresolved.people).toLocaleString()} people) sit in cells that are all ice (some also under modelled water): not drawn, still counted in the totals.`
+    ? `Across the whole map (not only this view), ${unresolved.groups.toLocaleString()} group${unresolved.groups === 1 ? '' : 's'} (${Math.round(unresolved.people).toLocaleString()} people) are not drawn: ice leaves no open ground in their grid cell to put them on. They are still counted in the totals.`
     : 'Every group is placed off the ice.';
-  return { label: `${head}${tail}`, title: `${placed} ${drawn} ${basis}` };
+  return { label: head, title: `${placed} ${drawn} ${basis}` };
 }

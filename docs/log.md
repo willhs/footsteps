@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | Open sea with ?sky=0 over Terrarium's 0 m fill
+
+With `?sky=0` the Bay of Naples drew as mottled land: the "exact 0 m is sea" rule in `lib/close3d.ts` `tileWater` applied only to lit
+meshes (it was gated while sky was unreviewed). It now always applies while the sea is within 2 m of today's, so the unlit mesh and
+plant/tree placement agree with the lit one.
+
 ## [2026-11-29] perf | First people was 4-6 s again: the island check ran on every cell. Now 1.8 s
 
 Research 0020's 5 s held up. Alternated builds on one machine (load 13-15 on 18 cores), desktop first people: task 0014's

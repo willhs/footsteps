@@ -315,21 +315,22 @@ export function openWater(below: Uint8Array, n: number, minArea = 60): Uint8Arra
   return water;
 }
 
-/** Sea levels (m) within which a pixel of exactly 0 m counts as sea when `zeroIsSea`: around today's level, where it is the DEM's fill. */
+/** Sea levels (m) within which a pixel of exactly 0 m counts as sea: around today's level, where it is the DEM's fill. */
 const ZERO_SEA_BAND = 2;
 
-/** Open water on a tile's vertex grid (`step` pixels apart): returns the grid size and the mask. `zeroIsSea` (`?sky=1` meshes): a pixel of
- * exactly 0 m is below the sea too while the sea is within ZERO_SEA_BAND of today's. Terrarium has no bathymetry in some coastal tiles
- * (the Bay of Naples at zoom 12 is all 0.0: SRTM's sea fill), which otherwise draws the sea as land at 0 m; openWater still keeps only
- * patches that reach the tile edge or are large. Off by default so the default close-up is unchanged until it is reviewed. */
-export function tileWater(heights: Float32Array, sea: number, step = 4, zeroIsSea = false): { n: number; water: Uint8Array } {
+/** Open water on a tile's vertex grid (`step` pixels apart): returns the grid size and the mask. A pixel of exactly 0 m is below the sea
+ * too while the sea is within ZERO_SEA_BAND of today's: Terrarium has no bathymetry in some coastal tiles (the Bay of Naples at zoom 12
+ * is all 0.0: SRTM's sea fill), which would otherwise draw the sea as land at 0 m. openWater still keeps only patches that reach the
+ * tile edge or are large. */
+export function tileWater(heights: Float32Array, sea: number, step = 4): { n: number; water: Uint8Array } {
   const size = 256;
   const n = size / step + 1;
   const below = new Uint8Array(n * n);
+  const zeroIsSea = Math.abs(sea) <= ZERO_SEA_BAND;
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       const h = heights[Math.min(size - 1, j * step) * size + Math.min(size - 1, i * step)];
-      below[j * n + i] = h < sea || (zeroIsSea && h === 0 && Math.abs(sea) <= ZERO_SEA_BAND) ? 1 : 0;
+      below[j * n + i] = h < sea || (zeroIsSea && h === 0) ? 1 : 0;
     }
   return { n, water: openWater(below, n) };
 }
@@ -467,7 +468,7 @@ export function buildTerrainMesh(
   // Heights per vertex, then which below-sea vertices are open water and which land is on its shore.
   const hv = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) hv[j * n + i] = at(i * step, j * step);
-  const ocean = tileWater(heights, sea, step, lit).water;
+  const ocean = tileWater(heights, sea, step).water;
   const lakeLevel = lake ? lakeVertices(heights, bbox, lake, step) : null;
   // `?ice=1`: vertices under the ice sheet are ground (ice), never sea or past water, even where the ice is grounded below the year's sea.
   const iced = ice ? new Uint8Array(n * n) : null;

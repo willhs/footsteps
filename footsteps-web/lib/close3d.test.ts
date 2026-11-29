@@ -72,14 +72,22 @@ test('a lit mesh (?sky=1) carries no baked hillshade and marks its water; the un
   expect(Math.max(...ratios(plain)) - Math.min(...ratios(plain))).toBeGreaterThan(0.3);
   // Water vertices say so in the layer; land is 0.
   expect(lit.texCoords![(n - 1) * 2 + 1]).toBe(0);
-  // A DEM with no bathymetry (sea filled with exactly 0 m) is sea in a lit mesh while the sea is near today's, land otherwise.
+});
+
+test("a DEM with no bathymetry (sea filled with exactly 0 m) is sea, lit or not, while the sea is near today's", () => {
   const filled = heightsOf((x) => (x < 128 ? 0 : 25));
-  const litFilled = buildTerrainMesh(filled, bbox, -0.4, flat(), 4, false, null, null, true);
-  expect(litFilled.texCoords![1]).toBe(COVER_WATER);
-  expect(buildTerrainMesh(filled, bbox, -0.4, flat(), 4).colors).toEqual(buildTerrainMesh(filled, bbox, -0.4, flat(), 4, false, null, null, false).colors);
-  expect(buildTerrainMesh(filled, bbox, -40, flat(), 4, false, null, null, true).texCoords![1]).toBe(0);
-  expect(lit.texCoords![1]).toBe(COVER_WATER);
-  expect(lit.texCoords![(n - 1) * 2 + 1]).toBe(0);
+  for (const lit of [false, true]) {
+    const near = buildTerrainMesh(filled, bbox, -0.4, flat(), 4, true, null, null, lit);
+    expect(near.texCoords![1]).toBe(COVER_WATER); // first vertex: west, in the fill
+    expect(near.positions[2]).toBeCloseTo(-0.4 * EXAGGERATION);
+    expect(near.colors[2]).toBeGreaterThan(near.colors[0]); // blue
+    // At a much lower sea the 0 m ground stands above the water: land.
+    expect(buildTerrainMesh(filled, bbox, -40, flat(), 4, true, null, null, lit).texCoords![1]).not.toBe(COVER_WATER);
+  }
+  // Nothing grows in it either (the shore is judged at the nearest 4 px vertex, so up to 2 px into the fill is shore).
+  const plants = plantsForTile(filled, bbox, [1, 2, 10], -0.4, flat(4));
+  expect(plants.length).toBeGreaterThan(0);
+  expect(plants.every((p) => p.position[0] >= (bbox.east * 126) / 256)).toBe(true);
 });
 
 test('Terrarium pixels decode to metres', () => {

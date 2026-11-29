@@ -4,7 +4,7 @@
 // The RULE: a year shows the nearest native epoch (2.5 ka apart), never an interpolation; before 80 ka there is no reconstruction.
 // See docs/ops/ice-sheets.md.
 import manifestJson from '../public/ice/ice_sheets.json';
-import type { LakeMask, Patch, PeopleMode, Unresolved } from './pastWater';
+import { peopleNotDrawn, type LakeMask, type Patch, type PeopleMode, type Unresolved } from './pastWater';
 
 export type IceRegion = 'Eurasia' | 'North_America' | 'Patagonia';
 /** One (epoch, region) mask patch. `id` is unique across ice patches and past-water epochs (past water < 100), so one id names one exclusion. */
@@ -171,7 +171,7 @@ export function iceNote(year: number, mode: PeopleMode, all: Unresolved | undefi
   if (mode === 'grid') return { label: head, title: `Grid shows people per cell and places nobody, so cells under the ice keep their people on the map. ${drawn} ${basis}` };
   if (!unresolved) return { label: head, title: `Groups are not being kept off the ice yet: still loading, or the settlement model or ranked sites are off. ${drawn} ${basis}` };
   const placed = unresolved.groups
-    ? `Across the whole map (not only this view), ${unresolved.groups.toLocaleString()} group${unresolved.groups === 1 ? '' : 's'} (${Math.round(unresolved.people).toLocaleString()} people) are not drawn: ice leaves no open ground in their grid cell to put them on. They are still counted in the totals.`
+    ? `Across the whole map (not only this view), ${peopleNotDrawn(unresolved.people)} not drawn: ice leaves no open ground in their grid cell to put them on. They are still counted in the totals.`
     : 'Every group is placed off the ice.';
   return { label: head, title: `${placed} ${drawn} ${basis}` };
 }

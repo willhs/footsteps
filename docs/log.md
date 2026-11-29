@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | Ice and past-water notes count people not drawn, not groups
+
+Every populated cell counts at least one group, so GHS-POP's fractions of a person on Greenland's ice read as ~9,000 "groups" for a few
+thousand people (research 0022). The hover text now says "about N people are not drawn". The counting and the data are unchanged; zeroing GHS
+cells under ~0.5 people in `modern_population.py` (the task's optional extra) was not done.
+
 ## [2026-11-29] update | Modern people totals: 1950/2000/2025 are an older UN revision, not WPP 2024
 
 Checked UN_TOTALS against WPP 2024 Medium (regions 903/935/908/904/905/909). 1950 2,508 M vs 2,493 M, 2000 6,152 M vs

@@ -117,8 +117,8 @@ test('in an epoch the note names the scenarios, their datum and dates, and repor
   const some = pastWaterNote(-20000, 'units', { groups: 12, people: 3400 })!;
   expect(some.label).toContain('LGM lakes and rivers, 26.5–19 ka BP');
   expect(some.label).not.toMatch(/unplaced|12/); // no world-wide count beside a view
-  expect(some.title).toContain('Across the whole map (not only this view), 12 groups');
-  expect(some.title).toContain('3,400 people');
+  expect(some.title).toContain('Across the whole map (not only this view), about 3,400 people are not drawn');
+  expect(some.title).not.toContain('12 groups');
   expect(some.title).toMatch(/still counted in the totals/);
   expect(some.title).toMatch(/No Black Sea/);
 });

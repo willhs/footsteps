@@ -69,7 +69,13 @@ test('the hover line names the source, the epoch and the region\'s basis', () =>
 test('the note names the epoch, its title says what the groups did, and is honest about Dots and Grid; none before 80 ka', () => {
   expect(iceNote(-20000, 'units', { groups: 0, people: 0 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka');
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka'); // no world-wide count beside a view
-  expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('Across the whole map (not only this view), 3 groups (40 people) are not drawn');
+  expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('Across the whole map (not only this view), about 40 people are not drawn');
+  // research 0022: thousands of cells of dust are not thousands of groups
+  const dust = iceNote(2025, 'units', { groups: 9354, people: 2679.4 })!.title;
+  expect(dust).toContain('about 2,679 people are not drawn');
+  expect(dust).not.toContain('9,354');
+  expect(iceNote(-20000, 'units', { groups: 2, people: 0.03 })!.title).toContain('fewer than 1 person is not drawn');
+  expect(iceNote(-20000, 'units', { groups: 1, people: 1.2 })!.title).toContain('about 1 person is not drawn');
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('still counted in the totals');
   expect(iceNote(-20000, 'dots', undefined)!.label).toContain('not applied to Dots');
   expect(iceNote(-20000, 'grid', undefined)!.title).toContain('places nobody');
@@ -82,8 +88,8 @@ describe('iceNote and pastWaterNote blame only their own layer', () => {
   it('counts the ice and the water groups apart', () => {
     const u = { groups: 10, people: 500, ice: { groups: 7, people: 300 }, water: { groups: 4, people: 250 } };
     const ice = iceNote(-20000, 'units', u);
-    expect(ice?.title).toContain('7 groups (300 people)');
+    expect(ice?.title).toContain('about 300 people');
     const water = pastWaterNote(-20000, 'units', u);
-    expect(water?.title).toContain('4 groups (250 people)');
+    expect(water?.title).toContain('about 250 people');
   });
 });

@@ -214,6 +214,13 @@ export function pastWaterWetAt(layers: PastWaterLayers | null, year: number): ((
 export type PeopleMode = 'units' | 'grid' | 'dots';
 export type Unresolved = { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 
+/** The people not drawn, as a phrase with its verb. People, never groups: every populated cell counts at least one group however little it
+ * holds, so thousands of cells of GHS-POP dust on Greenland's ice read as ~9,000 "groups" for a few thousand people (research 0022). */
+export function peopleNotDrawn(people: number): string {
+  const n = Math.round(people);
+  return n < 1 ? 'fewer than 1 person is' : n === 1 ? 'about 1 person is' : `about ${n.toLocaleString()} people are`;
+}
+
 const ka = (bp: number) => `${+(bp / 1000).toFixed(1)}`;
 /** When an epoch holds, in words: the scenario's single window, or the stage's own name. */
 function when(scenario: ScenarioMeta, e: EpochMeta): string {
@@ -239,7 +246,7 @@ export function pastWaterNote(year: number, mode: PeopleMode, all: Unresolved | 
     : !unresolved
       ? 'Groups are not being kept out of the modelled water yet: still loading, or the settlement model or ranked sites are off, so they sit where they would without the flag.'
     : unresolved.groups > 0
-      ? `Across the whole map (not only this view), ${unresolved.groups.toLocaleString()} group${unresolved.groups === 1 ? '' : 's'} (${Math.round(unresolved.people).toLocaleString()} people) are not drawn: modelled water leaves no dry ground in their grid cell to put them on. They are still counted in the totals.`
+      ? `Across the whole map (not only this view), ${peopleNotDrawn(unresolved.people)} not drawn: modelled water leaves no dry ground in their grid cell to put them on. They are still counted in the totals.`
       : 'Every group is placed on dry ground; none is in modelled water.';
   const names = active.map(({ scenario, epoch }) => `${scenario.short}, ${when(scenario, epoch)}`).join(' + ');
   return { label: `Past water: ${names}`, title: `${placed} ${describe} ${basis}` };

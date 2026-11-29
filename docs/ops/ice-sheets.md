@@ -93,8 +93,9 @@ no reconstruction: the layer draws nothing and the note says "unknown, not ice-f
 - **Hover card** (`hooks/useIceAt.ts`, `lib/hoverCard.ts` row `ice`): on an ice pixel, "Ice sheet (PaleoMIST 1.0, 22.5 ka)" with
   "Eurasia: after DATED-1, most credible · nearest 2.5 ka epoch, edges step, not interpolated · modelled".
 - **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with an ice pixel on or near the screen
-  (`hooks/useScenariosInView.ts`). The hover text gives the whole-map count of groups not drawn; Grid places nobody, Dots is a static
-  archive and says the ice is not applied.
+  (`hooks/useScenariosInView.ts`). The hover text gives the whole-map number of **people** not drawn ("about 2,700 people"), never groups:
+  every populated cell counts at least one group however little it holds, so GHS-POP's dust on Greenland read as ~9,000 groups (research 0022).
+  Grid places nobody, Dots is a static archive and says the ice is not applied.
 
 ### Who is "under the ice" in the late Holocene
 

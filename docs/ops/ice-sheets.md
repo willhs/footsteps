@@ -103,9 +103,9 @@ so a few cells with people are all ice. Measured 2026-11-29 (HYDE images, past w
 
 | Year | Groups not drawn for ice (people) | Where most of the cells are |
 |---|---|---|
-| 1000 BCE | 202 (230) | Patagonian icefields (182 of 205 cells) |
+| 1000 BCE | 202 (230) | Patagonian icefields (182 of 202 cells) |
 | 1 BCE/CE (year 0) | 210 (320) | Patagonian icefields |
-| 1900 | 207 (572) | coast ranges of British Columbia, Yukon and Alaska (179 of 207 cells) |
+| 1900 | 207 (572) | coast ranges of British Columbia, Yukon and Alaska (179 of 205 cells) |
 
 Before the fix of the same date the counts were 415 (1000 BCE) to 1,274 (1900, 153,253 people): most were all-sea coastal cells of Norway,
 Sweden and Chile that merely lay inside a patch's bounding box. The measure table below predates the fix, so its unresolved column is high.

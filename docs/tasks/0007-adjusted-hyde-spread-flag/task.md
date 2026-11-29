@@ -5,7 +5,7 @@ purpose: "Show the climate-adjusted HYDE spread (Green Sahara, exposed shelves) 
 tags: ["grid", "hyde", "climate", "flag", "units"]
 related: ["../../ops/hyde-climate-spread.md", "../../ops/grid-images.md", "../../ops/past-water.md"]
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-11-29
 ---
 
 # Show the adjusted HYDE spread behind `?spread=1`
@@ -19,6 +19,8 @@ Sahul) at 10,000–4,000 BCE, labelled "Adjusted spread (modelled on HYDE)"; wit
 the world total is the same either way.
 
 ## Context
+
+November 29 follow-up: app wiring is merged (f95a6a4, c3ba21b, 97dc388), and November 21 images exist on budgie. The current generator includes e586635, so those images need regeneration and publication. The original context below describes the initial task.
 
 HYDE 3.5 spreads early people with today's land suitability, so the Sahara stays nearly empty in 10,000–4,000 BCE
 while the terrain images paint it green, and the shelves are dry land with nobody on them.
@@ -49,7 +51,7 @@ then let them live is part of that.
 - Make the adjusted spread the default (Will's call after review).
 - Change the generator's method or strength.
 - Rebuild Dots PMTiles from the adjusted set.
-- Publish to budgie from this job (after merge, home network).
+- The original implementation deferred publishing; the November 29 follow-up is explicitly authorized to publish after merge.
 
 ## Success Criteria
 

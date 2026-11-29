@@ -54,6 +54,12 @@ adjustment is not applied, so a label never claims what the screen does not show
 
 ## Assumptions
 
+- November 29 follow-up: original images are already on budgie (November 21), but predate e586635. Rebuild using the current generator before publishing.
+- The user explicitly authorizes this after-merge publication. No application logic changes are needed.
+- No Playbooks section exists in the current instructions; adopt this existing committed plan rather than invent a playbook path.
+- Existing frontend checks and screenshots belong to completed phases 1–7; this follow-up verifies data generation, publication, and production delivery.
+- `data/tiles/grid` is absent locally. Create an empty source directory for the existing non-deleting rsync, preserving all remote base grids.
+
 - URL `/grid/adjusted/` (see task.md): no compose/Caddy change; local copy in `public/grid/adjusted/`.
 - `SPREAD_TOTAL_RTOL` = 1%: `HYDE_TOTALS` is rounded to 3 significant figures (≤0.5%); the generator keeps totals to
   `TOTAL_RTOL` (3e-4). A failed check means a wrong file, not rounding.
@@ -64,7 +70,7 @@ adjustment is not applied, so a label never claims what the screen does not show
 
 ## What we're NOT doing
 
-Default-on, generator changes, Dots rebuild, publishing from this job.
+Default-on, generator changes, Dots rebuild. The original job deferred publishing; the November 29 follow-up below performs it.
 
 ---
 
@@ -123,3 +129,14 @@ Default-on, generator changes, Dots rebuild, publishing from this job.
 
 - Task: `docs/tasks/0007-adjusted-hyde-spread-flag/task.md`
 - `docs/ops/hyde-climate-spread.md` (2026-11), `docs/ops/past-water.md` (flag precedent)
+
+## Phase 8: After-merge publication (November 29)
+
+- [ ] Run `poetry run python footstep-generator/hyde_climate_spread.py --verify`; all seven years must pass regional and encoded totals checks.
+- [ ] Run `GRID_ONLY=1 scripts/deploy-budgie.sh` with the generated adjusted data.
+- [ ] Run `scripts/smoke.sh https://footsteps.willhs.me` and compare all seven public versioned images byte-for-byte with local output.
+
+## Phase 9: Wrap follow-up
+
+- [ ] Update the publication record and decision trail; preserve evidence outside git in the workspace.
+- [ ] Run `git diff --check` and commit only the changed documentation paths. Manager lands the commit.

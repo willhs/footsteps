@@ -1,0 +1,17 @@
+when	what	why	evidence	result
+start	Investigation playbook, size L; deliverable is this note, no plan.md	Task asks for a report and Steady tasks, edits limited to tiny fixes	task.md	note + 6 tasks
+start	Real data from the primary checkout (read-only) via a scratch data root; modern 1950-2025 images fetched from prod with ?fresh= cache-buster	Primary checkout's 1950/2000/2025 are the old 28 Nov 03:00 files and 1960-2020 are missing; prod origin has the new ones	curl -I on prod; ls data/tiles/grid	scratch-data/ in the workspace
+finding	Cloudflare edge serves a cached 404 for humans_1950.webp and old 2000/2025	Noticed while fetching data: no cache-buster gives HIT 404 age 59179 s; with one, 200 new file	curl -I with and without ?cb	task 70d2801a (needs Will to purge)
+review	Three diffs read by parallel code-reviewer agents; phone diff and class fix read by hand	Keep file dumps out of the main context; every claim used was re-traced	agent reports; git show	claims below re-checked
+verify	EA031 6-8 claim re-traced: theirGroup.ts:77 and sizeRow; counted 94/425 societies in groups.json	Do not trust the reviewer's count	node over public/groups.json	confirmed; task da611d46
+verify	City interpolation re-computed with the app's own cityPopulation rule over settlements.json	Reviewer numbers had to be reproduced	node script output (Dhaka 5.97 M at 1950)	confirmed; tasks 7f6f2b5f and e4bedb13
+decide	Filed the their-group wording as a task instead of fixing it here	A UI-text change needs a rebuild plus screenshots on a machine at load 40-59, the card is behind a flag, and the right wording is a judgment call	-	task da611d46
+verify	UN totals against WPP2024_TotalPopulationBySex.csv.gz	Data claims checked against the source, not memory	downloads/wpp/regional.txt	6 of 9 years match; 3 kept years differ <1%; task 76fd5f1e
+verify	Decoded the published modern images (totals, saturated cells, cells populated, correlation with 1900)	Run it, not read it	evidence/modern-decoded-totals.txt	claims match research 0021
+finding	Ice note 9k groups is max(1,·) per cell over GHS dust on Greenland	The panel number jumped 1,221 → 9,135 between 1900 and 1950	evidence/ice-people.txt; settlementUnits.ts	task 54686147
+verify	Class typo fixed; swept all static className tokens against the built CSS	The addendum asked for the fix; a sweep catches siblings	evidence/class-check.txt (empty); checker self-test flags the old typo	no other dead class
+verify	Close-up refactor: built ef1b629^ and ef1b629 as plain git-archive exports (not worktrees) and shot the visual close-up scenes on each	Isolates the refactor from later phone changes; baselines predate many changes	evidence/closeup/before-vs-after.txt	0 px on the map in all three scenes (Nile panel text differs: before shot unsettled)
+verify	Phone check at 390 px: person tap failed twice under 4x CPU; passed with --cpu 1	Rule out load before calling it a bug	evidence/phone, phone2, phone3-cpu1	not an app bug; scrub scene screenshot timed out under load
+verify	Their-group proof for 3 societies + flag off	Required by the task	evidence/their-group/their-group.json	3 blocks shown, 0 with flag off
+verify	lint, tsc, jest, pytest (modern, cities, settlements)	Required checks	evidence/*.log	all green
+verify	Flag sweep: 189/198 first run; 9 reruns (server stopped / one hang) all pass	Rule out the harness before calling a flag broken	evidence/flags.log, flags-rerun.log	198/198 pass

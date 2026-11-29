@@ -30,6 +30,8 @@ const QUIET_MS = 1000;
 const STABLE_MS = 700;
 const STABLE_SHOTS = 3; // this many identical screenshots in a row
 const SETTLE_TIMEOUT_MS = 90_000;
+const ACT_RETRY_MS = 5000; // how long one hover, click or tap gets to bring its card up
+const ACT_ATTEMPTS = 12; // so a minute in all
 // The GPU flags verify-dna-evidence.mjs uses: real Metal in headless Chromium (software GL draws different pixels and is slow).
 const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 
@@ -129,13 +131,42 @@ async function settle(page, net, scene) {
   }
 }
 
+/**
+ * Hover, click or tap until the scene's card is on screen. One go is not enough: a tap sent while the page is still busy
+ * drawing the groups is dropped (seen on a loaded machine; the same tap a few seconds later opens the card).
+ */
+async function actUntilShown(page, scene, act) {
+  const panel = scene.wait.split(' ')[0]; // the card's outer box: once it is open, only wait (it may cover the spot)
+  for (let attempt = 1; ; attempt++) {
+    if (attempt === 1 || !(await page.$(panel))) await act();
+    try {
+      return await page.waitForSelector(scene.wait, { timeout: ACT_RETRY_MS });
+    } catch (e) {
+      if (attempt >= ACT_ATTEMPTS) throw new Error(`${scene.wait} not shown after ${attempt} goes: ${e.message}`);
+    }
+  }
+}
+
+/**
+ * Units mode: wait until the mark at the centre of the view can be picked. The count of groups is on screen before their marks
+ * are, so a scene could be shot (or tapped, opening a card without its group) in between.
+ */
+async function waitForCentreMark(page, scene) {
+  const { width, height } = DEVICES[scene.device ?? 'desktop'].viewport;
+  await connectDeck(page);
+  await page.waitForFunction(({ x, y }) => !!window.__deck.pickObject({ x, y, radius: 0 })?.object, { x: width / 2, y: height / 2 }, { timeout: SETTLE_TIMEOUT_MS, polling: 500 });
+}
+
 async function openScene(page, net, scene) {
   await page.goto(sceneUrl(base, scene), { waitUntil: 'commit' });
+  if (scene.query.mode === 'units') await waitForCentreMark(page, scene);
   if (scene.interact === 'hover') {
     await settle(page, net, { ...scene, wait: null });
     // A real mouse move over the middle of the map: two moves, as the hover card waits for the pointer to settle.
-    await page.mouse.move(VIEWPORT.width / 2 - 20, VIEWPORT.height / 2 - 10);
-    await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+    await actUntilShown(page, scene, async () => {
+      await page.mouse.move(VIEWPORT.width / 2 - 20, VIEWPORT.height / 2 - 10);
+      await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
+    });
   } else if (scene.interact === 'person') {
     // Street zoom: first find where a group stands (people exist only once the marks are built), then look at that spot closer.
     await settle(page, net, { ...scene, wait: null });
@@ -147,11 +178,11 @@ async function openScene(page, net, scene) {
     await connectDeck(page);
     const target = await pickPerson(page, DEVICES.desktop.pickMargin);
     if (!target) throw new Error('no person to click at street zoom');
-    await page.mouse.click(target.x, target.y);
+    await actUntilShown(page, scene, () => page.mouse.click(target.x, target.y));
   } else if (scene.interact === 'tap') {
     await settle(page, net, { ...scene, wait: null });
     const { width, height } = DEVICES[scene.device].viewport;
-    await page.touchscreen.tap(width / 2, height / 2);
+    await actUntilShown(page, scene, () => page.touchscreen.tap(width / 2, height / 2));
   }
 }
 

@@ -39,20 +39,42 @@ export const WEBP = { quality: 80, effort: 6, smartSubsample: false };
 /** The stats panel counts what is drawn: grid, Dots and Units draw their marks a moment after the data arrives, with no loading flag. */
 export const DRAWN = '(?:Dots drawn|whole map) [1-9]';
 
-export const SCENES = [
-  { id: 'globe-1900', label: 'Globe, 1900', year: 1900, waitText: DRAWN },
-  { id: 'rome-1000bce-units', label: 'Rome, 1000 BCE, Units', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, waitText: DRAWN },
-  { id: 'rome-1000bce-grid', label: 'Rome, 1000 BCE, Grid', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'grid' }, waitText: DRAWN },
-  { id: 'rome-1000bce-dots', label: 'Rome, 1000 BCE, Dots', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'dots' }, waitText: DRAWN },
-  { id: 'nile-3000bce-3d', label: 'Nile, 3000 BCE, close-up 3D', year: -3000, lat: 25.7, lon: 32.6, zoom: 9 },
-  { id: 'doggerland-10000bce-3d', label: 'Doggerland, 10,000 BCE, close-up 3D (sea level)', year: -10000, lat: 54.8, lon: 2.0, zoom: 9 },
-  { id: 'uk-50000bce-empty', label: 'UK, 50,000 BCE, empty-view note', year: -50000, lat: 54, lon: -2, zoom: 7, wait: '[data-testid="empty-view-note"]' },
-  { id: 'croatia-50000bce-humans', label: 'Croatia, 50,000 BCE, other humans', year: -50000, lat: 45.6, lon: 16, zoom: 6.5, waitText: DRAWN },
-  { id: 'rome-1000bce-hover', label: 'Rome, 1000 BCE, hover card', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'hover', wait: '[data-testid="hover-card"]', waitText: DRAWN },
-  { id: 'rome-1000bce-person', label: 'Rome, 1000 BCE, a selected person', year: -1000, lat: 41.9, lon: 12.5, zoom: 12.8, interact: 'person', wait: '[aria-label="What we know here"]', waitText: DRAWN },
+/**
+ * Default-on looks whose data is not built on the baseline machine, turned off in every scene, so a baseline does not hang on a
+ * 404 fallback or change the day someone builds the data: `terrain_tiles` needs `data/tiles/terrain/detail/` (terrain_tiles.py),
+ * `spread` needs `data/tiles/grid_adjusted/` (hyde_climate_spread.py). Neither look is covered by `pnpm visual`.
+ */
+export const DATA_NOT_BUILT = { terrain_tiles: '0', spread: '0' };
+
+/**
+ * Close in, in the default look, the count is on screen before the marks for the view are built, and a view with none of them holds
+ * still that way. The legend says when they are in: it then names the marks ("Foragers · band", not just "Foragers").
+ * `closeLegend` scenes wait for both.
+ */
+const DRAWN_CLOSE = `^(?=[\\s\\S]*${DRAWN})(?=[\\s\\S]*Foragers · band)`;
+
+/** @typedef {{ id: string, label: string, year: number, lat?: number, lon?: number, zoom?: number, query?: Record<string, string>, wait?: string, interact?: string, device?: string, closeLegend?: boolean }} Place */
+/** @type {Place[]} */
+const PLACES = [
+  { id: 'globe-1900', label: 'Globe, 1900', year: 1900 },
+  { id: 'rome-1000bce-units', label: 'Rome, 1000 BCE, Units', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' } },
+  { id: 'rome-1000bce-grid', label: 'Rome, 1000 BCE, Grid', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'grid' } },
+  { id: 'rome-1000bce-dots', label: 'Rome, 1000 BCE, Dots', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'dots' } },
+  { id: 'nile-3000bce-3d', label: 'Nile, 3000 BCE, close-up 3D', year: -3000, lat: 25.7, lon: 32.6, zoom: 9, closeLegend: true },
+  { id: 'doggerland-10000bce-3d', label: 'Doggerland, 10,000 BCE, close-up 3D (sea level)', year: -10000, lat: 54.8, lon: 2.0, zoom: 9, closeLegend: true },
+  { id: 'uk-50000bce-empty', label: 'UK, 50,000 BCE, empty-view note', year: -50000, lat: 54, lon: -2, zoom: 7, wait: '[data-testid="empty-view-note"]', closeLegend: true },
+  { id: 'croatia-50000bce-humans', label: 'Croatia, 50,000 BCE, other humans', year: -50000, lat: 45.6, lon: 16, zoom: 6.5, closeLegend: true },
+  { id: 'rome-1000bce-hover', label: 'Rome, 1000 BCE, hover card', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'hover', wait: '[data-testid="hover-card"]' },
+  { id: 'rome-1000bce-person', label: 'Rome, 1000 BCE, a selected person', year: -1000, lat: 41.9, lon: 12.5, zoom: 12.8, interact: 'person', wait: '[aria-label="What we know here"]' },
   // The phone (docs/ops/mobile.md): the hover scene's view, where a tap stands in for hovering; folded year panel and 44 px controls.
-  { id: 'phone-rome-1000bce-tap', label: 'Phone: Rome, 1000 BCE, tapped', device: 'phone', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'tap', wait: '[aria-label="What we know here"] [data-testid="hover-card"]', waitText: DRAWN },
+  { id: 'phone-rome-1000bce-tap', label: 'Phone: Rome, 1000 BCE, tapped', device: 'phone', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'tap', wait: '[aria-label="What we know here"] [data-testid="hover-card"]' },
 ];
+
+/**
+ * Every scene waits for the people to be drawn and leaves the unbuilt looks off.
+ * @type {(Place & { waitText: string, query: Record<string, string> })[]}
+ */
+export const SCENES = PLACES.map((scene) => ({ ...scene, waitText: scene.closeLegend ? DRAWN_CLOSE : DRAWN, query: { ...scene.query, ...DATA_NOT_BUILT } }));
 
 /** The address of a scene. Everything is in the URL, so a failing scene can be opened by hand. */
 export function sceneUrl(base, scene, { lat = scene.lat, lon = scene.lon, zoom = scene.zoom } = {}) {

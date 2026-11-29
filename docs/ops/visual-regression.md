@@ -45,9 +45,19 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
   on its fixed day (`lib/timeOfDay.ts`), or with `?utc=` that hour UTC on one fixed day. So the night shading and the
   "10:30 am local sun time" line do not change with the day it is shot. Nothing else differs from what a visitor sees.
 - **Settled** means all of: no request in flight and none ended for 1 s; the page's loading flag off (`main[data-loading="false"]`,
-  the time bar's flag); the scene's own condition met (the empty-view note, the hover card, the person card, "Dots drawn" above 0);
-  and three screenshots 0.7 s apart pixel-identical. The last one is what catches work the others cannot see (workers building
+  the time bar's flag); the people counted on screen ("Groups, whole map" or "Dots drawn" above 0, every scene) and the scene's own
+  condition met (the empty-view note, the hover card, the person card); and three screenshots 0.7 s apart pixel-identical. The last one is what catches work the others cannot see (workers building
   marks, textures uploading). A scene that never holds still in 90 s is captured anyway and flagged `WARN`.
+- **The count is not the marks.** It appears before the marks for the view are built, and an unfinished frame can hold still. So the
+  close scenes of the default look also wait for the legend to name the marks ("Foragers · band"; `closeLegend` in the table), and the
+  Units-mode scenes (Units, hover, phone) wait until the mark at the centre can be picked.
+- **Hover, click, tap** are repeated every 5 s until the card's panel opens (up to a minute): one sent while the page is still busy
+  drawing is dropped.
+- **Looks left off.** Every scene's URL has `terrain_tiles=0&spread=0` (`DATA_NOT_BUILT` in `scripts/visual-lib.mjs`). Both are on by
+  default, but the data the first needs (`data/tiles/terrain/detail/`, ~138 MB, `terrain_tiles.py`) and the second
+  (`data/tiles/grid_adjusted/`, `hyde_climate_spread.py`) is not built on the baseline machine, so they would only draw a 404 fallback,
+  and the baselines would change the day someone built it. **`pnpm visual` does not cover those two looks.** Once the data is built,
+  drop the entry and re-baseline.
 - **Compare.** The fresh PNG goes through the same lossy WebP encode as the baseline, so both sides carry the same codec noise, then
   [pixelmatch](https://github.com/mapbox/pixelmatch) with a per-pixel colour threshold of 0.1 (anti-aliasing ignored). A scene fails
   when more than **0.1 %** of its pixels differ (1,024 of 1,024,000). An unchanged tree gives 0 differing pixels
@@ -56,9 +66,6 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
 Viewport 1280 × 800, device scale 1 (a scene with `device: 'phone'`: 390 × 844, touch, device scale 1; `DEVICES` in
 `scripts/visual-lib.mjs`), Chromium with the GPU flags `verify-dna-evidence.mjs` uses
 (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`).
-
-**State on 2026-11-29:** the ten desktop baselines predate the 28 Nov default flip and fail on an unchanged tree
-(Steady `99bb9c38`). Until they are redone, compare a run's `*.actual.png` with a run made before your change.
 
 ## Scenes
 
@@ -89,7 +96,7 @@ git add footsteps-web/e2e/visual && git commit     # with the change that caused
 
 ## Size
 
-Baselines are lossy WebP (quality 80), about 28–159 KiB each, **661 KiB** for the eleven. Lossless PNGs of the same scenes
+Baselines are lossy WebP (quality 80), about 33–156 KiB each, **860 KiB** for the eleven. Lossless PNGs of the same scenes
 would be several MiB. Lossy is safe here because the fresh screenshot is encoded the same way before comparing.
 
 ## Why it is not in CI
@@ -105,4 +112,7 @@ machine where the work is done (agents before committing). If CI ever has the da
 - Baselines belong to one machine class (Apple-silicon, Metal). A different GPU, macOS or Chromium build can move pixels; if every scene
   fails the same way after an OS or Playwright update, re-baseline all and say so in the commit.
 - It sees what is on screen at ten places and years. It does not test scrubbing, panning or transitions (see `scripts/verify-year-crossfade.mjs`).
+- A heavily loaded machine (load average ~100 on 18 cores) makes scenes fail with `could not capture: ... Timeout`: that is not a
+  picture change. Re-run those scenes (`--scenes`) when it is quieter.
+- `globe-1900` has night on the Americas and Australia: it is 10:30 local sun time at the view's centre (0° longitude), not a data change.
 - Scenes with generated art (the hover card's painted ground picture) change when `public/ground/` does: that is a real change to review.

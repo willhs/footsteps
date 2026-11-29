@@ -20,8 +20,8 @@ pnpm visual --scenes phone-rome-1000bce-tap                  # the one phone sce
 ```
 
 Five scenes: the opening world view (and the 3D globe), Rome 1000 BCE at zoom 9, the Nile 3000 BCE close-up at zoom 12, a person
-card open at street zoom, and the time bar being scrubbed. The report lists panels, overlaps, targets under 44 px and what the
-touch gestures do.
+card open at street zoom, and the time bar being scrubbed. The report lists panels, overlaps, targets under 44 px, what the
+touch gestures do, and each scene's frame rate with the main thread's busy milliseconds a frame (`mainMsPerFrame`).
 
 ## Fixed (2026-11-29)
 
@@ -60,18 +60,52 @@ Desktop is unchanged: eight of the visual scenes gave identical pixels before an
 
 ## Time to first people and frame rate
 
-One run with the fixes in. Take them as rough: the machine was busy, and runs before and after the fixes gave 1.5 to 14 s for
-first people, 5.5 to 17 s for groups and 4 to 30 fps. Nothing in this change was meant to alter speed.
+One run (2026-11-29, load average 21 on 18 cores; a blank page read 94 fps). Times and rates move two to three times with the
+machine's load, so compare only runs taken together.
 
-| Scene | First people | Groups drawn | Frames a second |
-|---|---|---|---|
-| World view | 2.3 s | 8.3 s | 12.5 (3D globe 11.9) |
-| Rome, zoom 9 | 3.8 s | 9.9 s | 13.3 |
-| Nile close-up, zoom 12 | 5.7 s | 5.7 s | 12.7 |
-| Person card | 3.6 s | 9.0 s | 12.2 (card open 15) |
-| Time bar | 3.8 s | 9.2 s | 12.7 (while scrubbing 17.5) |
+| Scene | First people | Groups drawn | Frames a second | Main thread, ms a frame |
+|---|---|---|---|---|
+| World view | 6.4 s | 18.7 s | 48 (3D globe 98) | 18 |
+| Rome, zoom 9 | 4.6 s | 12.0 s | 76 | 12 |
+| Nile close-up, zoom 12 | 12.5 s | 20.0 s | 24 | 41 |
+| Person card | 6.8 s | 24.3 s | 20 (card open 31) | 46 |
+| Time bar | 12.6 s | 28.3 s | 43 (**while dragging 3.4**; two reruns 8) | 15 |
 
-With the CPU not slowed the frame rate barely moved (12 to 15), so it is not mainly the slowed CPU.
+### The "12 fps" was the harness (2026-11-29, Steady `9d8504a2`)
+
+The first phone check read 12-15 fps in every scene. That was Playwright's headless shell, not the app: on this Mac it gave a
+**blank page** 21-28 fps, desktop or phone size, whatever the load. Full Chromium's headless mode gave the same blank page
+88-99. `phone-check.mjs` now uses that, reads a blank page first and warns when it is under 50 fps. (`terrain-bench.md`
+"Headless fps" had already seen the same thing.) The earlier table is in git history; its frame rates mean nothing.
+
+What the working check shows, CPU 4x slower, variants interleaved in one page:
+
+- **The close-up is the slow part**, and it is JavaScript: the main thread is 95%+ busy in the Nile and street scenes,
+  mostly deck.gl setting uniforms and buffers for each draw. The same Nile view ran at about 110 fps with the CPU not slowed.
+- **Pixel ratio** (3, 2, 1.5, 1), the panels' blur, and hiding the panels made no consistent difference on this Mac's GPU, also
+  with the frame limit off. A phone's GPU is far weaker, so this says nothing about a phone: see below.
+- **No one layer family is the costly one.** Hiding trees, smoke, meshes, paths, people or tags one at a time gave no clear
+  winner (a few ms at most, inside the noise).
+- **Redrawing is the cost**: with the redraw loop off the Nile's main thread fell from 97% busy to 20%. In the default view
+  something always moves (fires, people, smoke, trees, water), so there is no still moment to skip.
+
+So no lighter default view was built: nothing is turned off or drawn smaller until a real phone shows it is needed.
+
+### Read it on a real phone
+
+Turn Low Power Mode off (an iPhone halves the rate with it on). Open each link, wait for the groups, read the box mid-screen:
+
+1. <https://footsteps.willhs.me/?fps=1> (world view)
+2. <https://footsteps.willhs.me/?year=-3000&lat=25.7&lon=32.6&zoom=12&fps=1> (Nile close-up)
+3. <https://footsteps.willhs.me/?year=-3000&lat=25.7&lon=32.6&zoom=12&fps=1&dpr=2> (the same, drawn at 2x)
+
+Then drag the time bar and watch the number. What the readings decide:
+
+| Reading | Next step |
+|---|---|
+| 1 and 2 are 30 fps or more | nothing to do for the standing view |
+| 3 is clearly faster than 2 | cap the pixel ratio at 2 on touch screens (`pixelRatio` in `DeckGLView`) |
+| 2 and 3 are both low and alike | it is JavaScript: fewer draws in the close-up, or redraw every other frame |
 
 ## Groups: the view first (2026-11-29, Steady `9f9b3431`)
 
@@ -87,13 +121,13 @@ One run each, same Mac, heavily loaded (load average 55-95 before, about 130 aft
 | Nile close-up, zoom 12 | 71.4 s | 29.7 s (first people 28.1 s) |
 
 The report's `groupsOnMapMs` is the mark `footsteps:first-groups`; `groupsMs` is still the whole map's counter.
-The table above this section predates it and counts `groupsMs`.
+The table above counts `groupsMs`.
 
 ## Open
 
-- A real phone: Will to try it.
+- A real phone: Will to try it, and read the frame rate ("Read it on a real phone"; Steady `9d8504a2`).
 - A phone layout for the card stack, landscape included (Steady `0647727c`).
-- A lighter default view on phones and weak GPUs (Steady `9d8504a2`).
+- Dragging the time bar is slow (3-8 fps in emulation); the cause has not been looked at.
 - The groups of a view still wait for both years either side to be read and decoded, several seconds before any is built.
 - The whole map's groups still take as long to build as before; the counter of what is drawn waits for them.
 - The 3D globe draws no Earth, on desktop too, so not a phone fault (Steady `d9d16cc8`).

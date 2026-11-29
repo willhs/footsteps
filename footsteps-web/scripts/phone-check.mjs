@@ -8,6 +8,7 @@
 // Writes <out>/<scene>.png and <out>/report.json (default phone-out/, not in git).
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from './static-server.mjs';
@@ -20,6 +21,12 @@ const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
 const PHONE = { ...DEVICES.phone, deviceScaleFactor: 3 }; // a real phone's pixel count, for the frame rate
 const CPU_SLOWDOWN = 4;
 const FPS_SAMPLE_MS = 4000;
+/** Full Chromium's headless mode. Playwright's default, the headless shell, delivered about 24 frames a second on this Mac even to
+ * a blank page (2026-11-29), so it measured itself, not the app. */
+const BROWSER = 'chromium';
+/** A blank page slower than this means the browser or the machine sets the frame rate and the readings say nothing. 60 is a phone's
+ * usual refresh; the margin allows for sampling. */
+const MIN_BLANK_FPS = 50;
 /** Where the groups start to fade in (peopleView.ts ZOOM.unitsIn). */
 const GROUPS_ZOOM = 5.6;
 const SETTLE_QUIET_MS = 1500;
@@ -86,6 +93,26 @@ async function fps(page, ms = FPS_SAMPLE_MS) {
   await startFrames(page);
   await page.waitForTimeout(ms);
   return stopFrames(page);
+}
+
+/** Frames a second, and the main thread's busy milliseconds for each of those frames (the cost, which a frame cap does not hide). */
+async function frameCost(cdp, page) {
+  const busy = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
+  const before = await busy();
+  const rate = await fps(page);
+  const after = await busy();
+  const frames = rate * (after.Timestamp - before.Timestamp);
+  return { fps: rate, mainMsPerFrame: Math.round(((after.TaskDuration - before.TaskDuration) * 10000) / frames) / 10 };
+}
+
+/** The frame rate this browser, on this machine now, gives a page that does nothing: the most any scene can read. */
+async function blankFps(browser) {
+  const context = await browser.newContext(PHONE);
+  const page = await context.newPage();
+  await page.setContent('<body></body>');
+  const rate = await fps(page);
+  await context.close();
+  return rate;
 }
 
 /** Real touch events (Playwright has only `tap`). `fingers(t)` gives each finger's [x, y] at t from 0 to 1. */
@@ -172,9 +199,13 @@ const layout = (page) =>
     return { panels: panels.map((el) => ({ panel: name(el), ...box(el) })), overlaps, cut, small };
   }, MIN_TARGET_PX);
 
-const browser = await chromium.launch({ args: GPU_ARGS });
+const browser = await chromium.launch({ channel: BROWSER, args: GPU_ARGS });
 const report = { when: new Date().toISOString(), viewport: PHONE.viewport, deviceScaleFactor: PHONE.deviceScaleFactor, cpuSlowdown: cpu, scenes: [] };
 try {
+  report.blankFps = await blankFps(browser);
+  report.loadAverage = os.loadavg().map(Math.round);
+  console.log(`blank page ${report.blankFps} fps · load average ${report.loadAverage.join(' ')}`);
+  if (report.blankFps < MIN_BLANK_FPS) console.warn(`WARNING: a blank page reads under ${MIN_BLANK_FPS} fps, so the frame rates below measure the harness, not the app.`);
   for (const scene of SCENES.filter((s) => !wanted || wanted.includes(s.id))) {
     const context = await browser.newContext(PHONE);
     const page = await context.newPage();
@@ -191,6 +222,7 @@ try {
     await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => errors.push(`tile failed: ${url}`));
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+    await cdp.send('Performance.enable');
 
     const row = { id: scene.id, errors };
     const url = sceneUrl(base, scene).replace(/[?&]still=1/, ''); // moving, as a visitor sees it: this measures frames
@@ -206,7 +238,7 @@ try {
     row.groupsOnMapMs = await onMap;
     row.settled = await settle(page, net);
     await page.waitForTimeout(1500);
-    row.fps = await fps(page);
+    Object.assign(row, await frameCost(cdp, page));
 
     if (scene.act === 'person') {
       await connectDeck(page);
@@ -255,7 +287,7 @@ try {
       await page.screenshot({ path: path.join(out, 'globe-3d.png') });
     }
     report.scenes.push(row);
-    console.log(`${scene.id.padEnd(24)} first people ${row.firstPeopleMs} ms · groups ${row.groupsOnMapMs ?? '-'} ms on map, ${row.groupsMs} ms counted · ${row.fps} fps · ${row.layout.overlaps.length} overlap(s) · ${row.layout.small.length} small target(s)${errors.length ? ` · errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
+    console.log(`${scene.id.padEnd(24)} first people ${row.firstPeopleMs} ms · groups ${row.groupsOnMapMs ?? '-'} ms on map, ${row.groupsMs} ms counted · ${row.fps} fps (${row.mainMsPerFrame} ms main thread a frame) · ${row.layout.overlaps.length} overlap(s) · ${row.layout.small.length} small target(s)${errors.length ? ` · errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
     await context.close();
   }
 } finally {

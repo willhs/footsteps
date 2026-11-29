@@ -13,6 +13,8 @@ import { WebMercatorViewport, type LayersList } from '@deck.gl/core';
 import { bandsInView, emptyViewNote, peopleInView } from '@/lib/emptyView';
 import SupportingText from '@/components/footsteps/overlays/SupportingText';
 import DeckGLView from '@/components/footsteps/views/DeckGLView';
+import FrameRate from '@/components/ui/FrameRate';
+import { pixelRatioFrom, type PixelRatio } from '@/lib/frameRate';
 import useGlobeViewState from '@/components/footsteps/hooks/useGlobeViewState';
 import VizToggles from '@/components/ui/VizToggles';
 import ControlRow from '@/components/ui/ControlRow';
@@ -182,6 +184,13 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const [explainOn, setExplainOn] = useState(false);
   useEffect(() => setExplainOn(flags().enabled('explain')), []);
   const [explainOpen, setExplainOpen] = useState(false);
+  // `?fps=1` and `?dpr=` (lib/frameRate.ts): reading the frame rate on a real phone, at the screen's pixel ratio or another.
+  const [fpsOn, setFpsOn] = useState(false);
+  const [pixelRatio, setPixelRatio] = useState<PixelRatio>(true);
+  useEffect(() => {
+    setFpsOn(flags().enabled('fps'));
+    setPixelRatio(pixelRatioFrom(flags().value('dpr')));
+  }, []);
 
   const [, setTileLoading] = useState<boolean>(true);
   const [metricsLoading, setMetricsLoading] = useState<boolean>(true);
@@ -558,6 +567,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         // Night lights flicker and bands/villages move on the GPU over the terrain; redraw continuously except in the Dots view.
         animate={renderMode !== 'dots'}
         touch={touch}
+        pixelRatio={pixelRatio}
         onClick={(info) => {
           if (!peopleView || !info.coordinate) return;
           const [lon, lat] = info.coordinate;
@@ -575,6 +585,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
           });
         }}
       />
+
+      {fpsOn && <FrameRate />}
 
       {/* Data info overlay */}
       <SupportingText

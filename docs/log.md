@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | Phone frame rate: the "12 fps" was the test browser
+
+The phone check ran in Playwright's headless shell, which gave even a blank page about 24 fps on this Mac. `phone-check.mjs` now
+uses full Chromium's headless mode, reads a blank page first and reports the main thread's milliseconds a frame. With it the
+world and Rome views run at 48-76 fps and the Nile close-up and person card at 20-24 (CPU 4x slower, load 21); the close-up cost
+is JavaScript, no single layer family or the pixel ratio stands out on this GPU, and dragging the time bar is slow (3-8 fps).
+No lighter default view was built. `?fps=1` and `?dpr=` let Will read the rate on a real phone ([ops/mobile.md](ops/mobile.md)).
+
 ## [2026-11-29] fix | Open sea with ?sky=0 over Terrarium's 0 m fill
 
 With `?sky=0` the Bay of Naples drew as mottled land: the "exact 0 m is sea" rule in `lib/close3d.ts` `tileWater` applied only to lit

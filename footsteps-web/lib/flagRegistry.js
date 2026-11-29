@@ -34,8 +34,10 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'still', kind: 'debug', on: '1', default: 'off', what: 'Stops time-based animation so the same scene gives the same pixels (visual regression)', doc: 'visual-regression.md', reviewed: 'n/a (debug)' },
   { name: 'utc', kind: 'debug', default: 'now', what: 'Start the sun clock at this UTC hour (e.g. 6.5)', doc: 'routine.md', reviewed: 'n/a (debug)' },
   { name: 'warp', kind: 'debug', default: '1', what: 'Run the sun clock this many times faster than real time', doc: 'routine.md', reviewed: 'n/a (debug)' },
+  { name: 'fps', kind: 'debug', on: '1', default: 'off', what: 'Shows frames a second and the pixel ratio drawn, mid-screen, for reading on a real phone', doc: 'mobile.md', reviewed: 'n/a (debug)' },
+  { name: 'dpr', kind: 'debug', default: 'the screen\'s own', what: 'Draw the map at this pixel ratio (e.g. 2 or 1.5), to compare frame rates on a real phone', doc: 'mobile.md', reviewed: 'n/a (debug)' },
   // Where the camera starts.
-  { name: 'year', kind: 'view', default: 'the app\'s start year', what: 'Start year (negative = BCE)', doc: 'visual-regression.md', reviewed: 'n/a (view)' },
+  { name: 'year',kind: 'view', default: 'the app\'s start year', what: 'Start year (negative = BCE)', doc: 'visual-regression.md', reviewed: 'n/a (view)' },
   { name: 'lat', kind: 'view', default: 'globe', what: 'Start latitude', doc: 'visual-regression.md', reviewed: 'n/a (view)' },
   { name: 'lon', kind: 'view', default: 'globe', what: 'Start longitude', doc: 'visual-regression.md', reviewed: 'n/a (view)', aliases: ['lng'] },
   { name: 'zoom', kind: 'view', default: 'globe', what: 'Start zoom', doc: 'visual-regression.md', reviewed: 'n/a (view)', aliases: ['z'] },

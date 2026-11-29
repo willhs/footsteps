@@ -7,6 +7,7 @@ import {
   type LayersList,
 } from '@deck.gl/core';
 import { lonLatAt } from '@/lib/hoverCard';
+import type { PixelRatio } from '@/lib/frameRate';
 import { TiltMapController, type GroundZ } from './tiltController';
 import { HTMLAttributes, MutableRefObject, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 
@@ -35,6 +36,8 @@ interface DeckGLViewProps {
   touch?: boolean;
   /** Redraw every frame (shader animation, e.g. flickering night lights). */
   animate?: boolean;
+  /** The canvas pixel ratio (`?dpr=`, lib/frameRate.ts); the screen's own unless set. */
+  pixelRatio?: PixelRatio;
   /** Pointer handlers for the container, e.g. the hover card's. */
   containerProps?: HTMLAttributes<HTMLDivElement>;
   /** Filled with a function that turns container pixels into lon/lat (null off the map). */
@@ -59,6 +62,7 @@ export default function DeckGLView({
   onClick,
   onAfterRender,
   animate = false,
+  pixelRatio = true,
   touch = false,
   containerProps,
   unprojectRef,
@@ -125,6 +129,7 @@ export default function DeckGLView({
       <DeckGL
         ref={deckRef}
         _animate={animate}
+        useDevicePixels={pixelRatio}
         // Small, moving marks (people) need a forgiving click target.
         pickingRadius={touch ? TOUCH_PICKING_PX : MOUSE_PICKING_PX}
         onLoad={handleLoad}

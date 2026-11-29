@@ -74,6 +74,8 @@ opt-in looks and says so on screen.
 | `?still=1` | off | Stops time-based animation so the same scene gives the same pixels (visual regression) | [visual-regression.md](visual-regression.md) | n/a (debug) |
 | `?utc` | now | Start the sun clock at this UTC hour (e.g. 6.5) | [routine.md](routine.md) | n/a (debug) |
 | `?warp` | 1 | Run the sun clock this many times faster than real time | [routine.md](routine.md) | n/a (debug) |
+| `?fps=1` | off | Shows frames a second and the pixel ratio drawn, mid-screen, for reading on a real phone | [mobile.md](mobile.md) | n/a (debug) |
+| `?dpr` | the screen's own | Draw the map at this pixel ratio (e.g. 2 or 1.5), to compare frame rates on a real phone | [mobile.md](mobile.md) | n/a (debug) |
 
 ## Where the camera starts
 

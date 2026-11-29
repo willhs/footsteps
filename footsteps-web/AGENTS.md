@@ -68,6 +68,8 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 >- `node scripts/measure-view.mjs <base-url> <out-dir>` screenshots 10,000 BCE/1000/1900
   and measures pan/scrub fps on the real GPU. Like the other
   verify/bench scripts it runs headless (60 rAF/s on the Metal GPU, so it never steals focus); `HEADED=1` shows the browser.
+  Do not trust a frame rate from Playwright's default headless shell: on 2026-11-29 it gave a blank page about 24 fps. For fps,
+  launch with `channel: 'chromium'` and read a blank page first, as `scripts/phone-check.mjs` does (`docs/ops/mobile.md`).
 - The 90 modelled pre-HYDE images (100,000–11,000 BCE, 0.5°) come from `../footstep-generator/prehistory_population.py`
   and load through the same path (`/grid/humans_{year}.webp`); `gridData.ts` decodes each as 6 × 6 cells of HYDE's grid so ids, glow
   and the year morph line up. `lib/time.ts` splits people into `evidenceAt(time)`: `'measured'` (HYDE, from 10,000 BCE) or `'modelled'`;

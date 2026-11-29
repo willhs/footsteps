@@ -1,5 +1,6 @@
 ---
 id: ops-routine
+datasets: [dplace]
 type: ops
 purpose: "How people at street zoom follow a daily routine (asleep, hearth, play, trips): the schedule, its sources, what is modelled and what is imagined, and the URL flags"
 ---

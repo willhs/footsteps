@@ -200,6 +200,13 @@ def test_a_year_past_the_atlas_gets_its_own_day_without_a_record(server):
     assert not any("what_we_know_about_this_region_and_era" in facts(c) for c in calls)
 
 
+@pytest.mark.parametrize("year, note", [(1900, "recent"), (1950, "blend"), (1975, "blend"), (1980, "ghs"), (2025, "ghs")])
+def test_a_day_past_hyde_is_not_told_its_counts_are_hydes(year, note):
+    day = day_api.parse_day(request_body(year=year))
+    assert day.data_note == note
+    assert day_api.DATA_NOTES[note] in day_api.prompt(day, None)
+
+
 def test_the_last_accepted_year_is_the_last_the_page_reaches():
     source = (WEB / "lib/constants.ts").read_text()
     years = re.search(r"MODERN_YEARS: readonly number\[\] = \[(.*?)\];", source).group(1)

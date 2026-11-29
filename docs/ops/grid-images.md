@@ -1,5 +1,6 @@
 ---
 id: grid-images
+datasets: [hyde, ghs-pop, un-wpp]
 type: reference
 purpose: "Define population and land-use grid PNG encodings and publication checks"
 ---

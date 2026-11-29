@@ -1,5 +1,6 @@
 ---
 id: estimate-panel
+datasets: [hyde, krapp, beyer, spratt, terrain-tiles]
 type: ops
 purpose: "The ?explain=1 'How we estimate this' panel: what it says, where its words come from, and how to add a line"
 updated: 2026-11-28

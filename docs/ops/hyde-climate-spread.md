@@ -1,5 +1,6 @@
 ---
 id: hyde-climate-spread
+datasets: [hyde, tallavaara, krapp, beyer, spratt, etopo1, natural-earth, p3k14c]
 type: reference
 purpose: "Method, choices and limits of the climate-adjusted spread of HYDE 3.5 people (Green Sahara, exposed shelves), and how the app shows it behind ?spread=1"
 ---

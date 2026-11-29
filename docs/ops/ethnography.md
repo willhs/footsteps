@@ -1,5 +1,6 @@
 ---
 id: ethnography
+datasets: [dplace, seshat, hyde, krapp, beyer]
 type: reference
 purpose: "The D-PLACE ethnographic export and the 'nearest known analog' function: sources, variables, method, limits, and how the day API prompt uses them"
 ---

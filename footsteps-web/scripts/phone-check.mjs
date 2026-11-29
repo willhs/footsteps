@@ -35,7 +35,7 @@ const SETTLE_TIMEOUT_MS = 120_000;
 const MIN_TARGET_PX = 44;
 
 const SCENES = [
-  { id: 'globe', year: 1900 },
+  { id: 'globe', year: 1900, lat: 20, lon: 0, zoom: 1.5 }, // the whole world, not the app's closer opening view
   { id: 'rome-1000bce', year: -1000, lat: 41.9, lon: 12.5, zoom: 9 },
   { id: 'nile-3000bce-closeup', year: -3000, lat: 25.7, lon: 32.6, zoom: 12 },
   { id: 'person-card', year: -1000, lat: 41.9, lon: 12.5, zoom: 12.8, act: 'person' },

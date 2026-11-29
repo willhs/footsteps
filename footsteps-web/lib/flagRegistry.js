@@ -26,6 +26,7 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'rivers', kind: 'off-switch', on: '0', default: 'on', what: "Today's rivers (Natural Earth 10m, `public/water/rivers.json`) draped on the close-up ground as paths; courses that moved are drawn where they run now; none under the sea, ice or past water", doc: 'close-up-scene.md', reviewed: 'no' },
   { name: 'close3d', kind: 'off-switch', on: '0', default: 'on', what: 'The 3D landscape from zoom 8, seen from straight above; `=0` keeps the map flat', doc: 'close-up-scene.md', reviewed: 'n/a (default)' },
   { name: 'hover', kind: 'off-switch', on: '0', default: 'on', what: 'The hover card (habitat, climate, people, way of life under the cursor)', doc: 'habitat-lookup.md', reviewed: 'n/a (default)' },
+  { name: 'hints', kind: 'off-switch', on: '0', default: 'on', what: "A new visitor's one-line hints (scrub time, zoom in, click someone), each gone once done", doc: 'first-visit.md', reviewed: 'no' },
   { name: 'tags', kind: 'off-switch', on: '0', default: 'on', what: 'Name tags on people at street zoom', doc: '../../footsteps-web/AGENTS.md (no ops doc)', reviewed: 'n/a (default)' },
   // A value picks a look.
   { name: 'mode', kind: 'choice', default: 'units (people view chosen by zoom)', what: '`units`, `grid` or `dots` forces one people look and shows the mode button', doc: 'grid-images.md', reviewed: 'n/a (debug)' },

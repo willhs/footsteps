@@ -1,5 +1,6 @@
 ---
 id: terrain-images
+datasets: [krapp, spratt, blue-marble, terrain-tiles, etopo1, natural-earth, hyde]
 type: reference
 purpose: "Sources, method and regeneration of the per-era Earth terrain images"
 updated: 2026-11-21

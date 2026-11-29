@@ -21,7 +21,7 @@ function appFetches(time: number, { spread = true, pastWater = true } = {}): str
 describe('firstLoadUrls', () => {
   it('preloads what the default view fetches first', () => {
     expect(urls('')).toEqual(appFetches(DEFAULT_TIME));
-    expect(urls('')).toContain('/grid/humans_-1000.webp');
+    expect(urls('')).toContain(`/grid/humans_${DEFAULT_TIME}.webp`);
   });
 
   it.each(['year=1900', 'year=-50000', 'year=-10000', 'year=123', 'year=-999999', 'year=5000', 'year=&lat=3'])('follows ?%s', (q) => {
@@ -55,5 +55,12 @@ describe('preloadScript', () => {
     new Function('location', 'document', preloadScript())({ search: '?year=1900' }, doc);
     expect(added.map((l) => l.href)).toEqual(urls('?year=1900'));
     expect(added.every((l) => l.rel === 'preload' && l.as === 'fetch' && l.crossOrigin === 'anonymous')).toBe(true);
+  });
+
+  it('preloads nothing for the About page, which draws no map', () => {
+    const added: unknown[] = [];
+    const doc = { createElement: () => ({ setAttribute() {} }), head: { appendChild: (l: unknown) => added.push(l) } };
+    new Function('location', 'document', preloadScript())({ search: '', pathname: '/about' }, doc);
+    expect(added).toEqual([]);
   });
 });

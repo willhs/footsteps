@@ -1,5 +1,6 @@
 ---
 id: avatar
+datasets: [quaternius]
 type: ops
 purpose: "The 3D person in the person card behind ?avatar=3d: assets and licence, the build script, the wardrobe table and garment pieces, tools and work loops, how a person becomes a figure, the viewer's rules, and how to measure it"
 scope: [person-card, close-up]

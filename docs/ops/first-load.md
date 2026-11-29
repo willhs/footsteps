@@ -1,5 +1,6 @@
 ---
 id: first-load
+datasets: [hyde]
 type: reference
 purpose: "What a cold first visit costs (JS bytes, first globe, first people, long tasks), how to measure it, and what keeps it down"
 updated: 2026-11-29

@@ -1,5 +1,6 @@
 ---
 id: food
+datasets: [hyde, krapp, dplace]
 type: reference
 purpose: "Method, outputs and limits of the food-over-time lookup (cited domestication table + spread fronts + HYDE land use + forager staples); opt-in hover row"
 ---

@@ -1,4 +1,5 @@
 import { flags } from '@/lib/flags';
+import { OPENING } from '@/lib/constants';
 export interface ViewState {
   longitude: number;
   latitude: number;
@@ -10,10 +11,10 @@ export interface ViewState {
 /**
  * Parse optional map view state from a URL query string.
  *
- * Recognized query parameters:
- * - `lat`: latitude in degrees (default `20`)
- * - `lon`/`lng`: longitude in degrees (default `0`)
- * - `zoom`/`z`: zoom level (default `1.5`)
+ * Recognized query parameters (defaults: the opening view, `OPENING` in lib/constants.ts):
+ * - `lat`: latitude in degrees
+ * - `lon`/`lng`: longitude in degrees
+ * - `zoom`/`z`: zoom level (further out on a narrow screen)
  *
  * Any invalid or missing parameter falls back to its default value.
  *
@@ -21,6 +22,8 @@ export interface ViewState {
  * @returns Initial view state derived from the query string.
  */
 export default function parseInitialViewState(search?: string): ViewState {
+  const narrow = typeof window !== 'undefined' && window.innerWidth < OPENING.narrowBelowPx;
+  const opening = { longitude: OPENING.longitude, latitude: OPENING.latitude, zoom: narrow ? OPENING.narrowZoom : OPENING.zoom };
   try {
     const sp = flags(search);
     
@@ -35,9 +38,9 @@ export default function parseInitialViewState(search?: string): ViewState {
     const zoom = zoomParam !== null ? Number(zoomParam) : Number.NaN;
 
     return {
-      longitude: Number.isFinite(lon) ? lon : 0,
-      latitude: Number.isFinite(lat) ? lat : 20,
-      zoom: Number.isFinite(zoom) ? zoom : 1.5,
+      longitude: Number.isFinite(lon) ? lon : opening.longitude,
+      latitude: Number.isFinite(lat) ? lat : opening.latitude,
+      zoom: Number.isFinite(zoom) ? zoom : opening.zoom,
       pitch: 0,
       bearing: 0,
     };
@@ -45,5 +48,5 @@ export default function parseInitialViewState(search?: string): ViewState {
     // ignore parsing errors and fall back to defaults
   }
 
-  return { longitude: 0, latitude: 20, zoom: 1.5, pitch: 0, bearing: 0 };
+  return { ...opening, pitch: 0, bearing: 0 };
 }

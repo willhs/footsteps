@@ -24,6 +24,7 @@ import PopulationTooltip from './overlays/PopulationTooltip';
 import useHumanLayers from '@/components/footsteps/hooks/useHumanLayers';
 import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
+import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
 import { seaLevelAt } from '@/lib/climate';
 import { EXAGGERATION, SKY_FULL_ZOOM, farMultiplier, pitchForZoom } from '@/lib/close3d';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
@@ -65,6 +66,7 @@ import parseInitialViewState from '@/lib/parseInitialViewState';
 import { sunHours } from '@/lib/sunTime';
 import type { Season } from '@/lib/seasons';
 import { SettlementNote } from './SettlementNote';
+import FirstHints from './FirstHints';
 
 import { pastWaterNote } from '@/lib/pastWater';
 import { iceNote } from '@/lib/iceSheets';
@@ -497,12 +499,13 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   }, [year]);
 
   const peopleView = renderMode === 'auto' || renderMode === 'units';
-  // The past-water and ice notes name only what is on or near the screen.
+  // The past-water and ice notes name only what shows on screen.
   const scenariosInView = useScenariosInView(year, viewState, screenSize, is3DMode, pastWaterOn, iceOn);
   const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
-  // From 10,000 BCE people are HYDE's (measured); before that they are the model's.
+  // From 10,000 BCE people are measured (HYDE, later GHS-POP: lib/countSource.ts); before that they are the model's.
   const modelled = evidenceAt(Math.round(time)) === 'modelled';
+  const countSource = countSourceAt(year);
   // `?spread=1`: the grid on screen came from the adjusted image (gridData.ts); the labels follow what is drawn, not the flag.
   const adjusted = renderMode !== 'dots' && grid?.adjusted === true;
 
@@ -526,10 +529,10 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         height: window.innerHeight,
       }).getBounds();
       const box = { west, south: Math.max(-90, south), east, north: Math.min(90, north) };
-      setEmptyNote(emptyViewNote(peopleInView(emptyCheck, box), bandsInView(otherHumans.bands, box), modelled ? 'model' : emptyCheck.adjusted ? 'adjusted' : 'hyde'));
+      setEmptyNote(emptyViewNote(peopleInView(emptyCheck, box), bandsInView(otherHumans.bands, box), modelled ? 'model' : emptyCheck.adjusted ? 'adjusted' : countSource));
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [emptyCheck, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, otherHumans.bands, modelled]);
+  }, [emptyCheck, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, otherHumans.bands, modelled, countSource]);
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
@@ -631,6 +634,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
           bottom: 'calc(var(--ov-timeline-h) + 8px)',
         }}
       >
+        {/* A new visitor's hints (lib/hints.ts): over the column, or centred above the timeline on a wide screen. */}
+        <FirstHints time={time} zoom={viewState.zoom} personOpen={!!selectedPerson} someoneOnScreen={featured !== null} />
         {peopleView && selectedPlace && (
           <GroundingPanel
             facts={grid ? groundingFacts(grid, year, ...selectedPlace) : null}
@@ -748,14 +753,13 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                 </a>
               </p>
             ) : (
-              <p className="ov-note mt-1.5">
+              <p className="ov-note mt-1.5" data-testid="count-note">
                 {adjusted
                   ? "Head counts are HYDE's, moved within continent-scale regions toward where the climate then let people live (the Green Sahara, the dry shelves), each region keeping HYDE's total; moved people sit in ~55 km blocks. "
-                  : 'Head counts per ~10 km cell are HYDE estimates. '}
-                Way of life is read
-                from HYDE cropland and grazing in the cell, not known for any one
-                group, and where its bands, villages and camps sit inside the cell
-                is illustrative.
+                  : `${COUNT_SOURCE[countSource === 'model' ? 'hyde' : countSource].counts} Cells are ~10 km. `}
+                {COUNT_SOURCE[countSource === 'model' ? 'hyde' : countSource].wayOfLife}{' '}
+                Where its bands, villages and camps sit inside the cell is
+                illustrative.
               </p>
             )}
             {otherHumans.shown && (
@@ -797,6 +801,20 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
               year: String(Math.round(time)),
             })}
           />
+          {/* A new tab, so the place and year on the map are not lost. A plain link: nothing of /about loads with the map. */}
+          <ControlRow label="About">
+            <a
+              href="/about"
+              target="_blank"
+              rel="noopener"
+              aria-label="About Footsteps and its sources"
+              title="About and sources"
+              data-testid="about-link"
+              className="ov-icon-btn pointer-events-auto border border-[var(--ov-border)] text-[14px] font-semibold"
+            >
+              ?
+            </a>
+          </ControlRow>
           {/* Debug only (?mode=): compare the zoom-chosen view with fixed ones */}
           {debugModes && (
             <ControlRow label="Mode (debug)">

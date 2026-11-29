@@ -1,5 +1,6 @@
 ---
 id: habitat-lookup
+datasets: [hyde, krapp, beyer, etopo1]
 type: reference
 purpose: "Sources, encoding, regeneration and limits of the hover card's habitat, climate and land-use lookups"
 ---

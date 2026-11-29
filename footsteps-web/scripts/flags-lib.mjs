@@ -18,7 +18,7 @@ import { FLAGS } from '../lib/flagRegistry.js';
 
 /** Six places and years where flags meet different code: the whole globe, a dense city, the 3D ground, empty ice-age land, a green Sahara, other humans. */
 export const SCENES = [
-  { id: 'globe-1900', label: 'Globe, 1900', year: 1900 },
+  { id: 'globe-1900', label: 'Globe, 1900', year: 1900, lat: 20, lon: 0, zoom: 1.5 },
   { id: 'rome-1000bce-z9', label: 'Rome, 1000 BCE, zoom 9', year: -1000, lat: 41.9, lon: 12.5, zoom: 9 },
   { id: 'nile-3000bce-3d', label: 'Nile, 3000 BCE, close-up 3D', year: -3000, lat: 25.7, lon: 32.6, zoom: 9.5 },
   { id: 'uk-50000bce-z7', label: 'UK, 50,000 BCE, zoom 7', year: -50000, lat: 54, lon: -2, zoom: 7 },

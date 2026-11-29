@@ -1,5 +1,6 @@
 ---
 id: ground-view
+datasets: [hyde, krapp]
 type: reference
 purpose: "How the hover card's painted ground view works: scenes, prompt template, how to regenerate, labels and limits"
 ---

@@ -1,5 +1,6 @@
 ---
 id: ops-close-up-scene
+datasets: [hyde, krapp, beyer, terrain-tiles, natural-earth, dplace, phylacine]
 type: ops
 purpose: "How the close-up 3D ground is drawn, what ?ground=1 (biome surface detail), ?weather=1 (cloud shadows, wind in the grass), ?fields=1 (fields, gardens, paths) and ?smoke=1 (hearth smoke and night firelight) add: what is measured, modelled and imagined, how to check it"
 ---

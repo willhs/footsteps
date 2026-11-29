@@ -106,6 +106,10 @@ const SHELTER_MIN_PX = 6;
 const SHELTER_LIFT_M = 1;
 /** Shadows of trees, dwellings and hearths (lib/sunShadow.ts) are drawn from this zoom, where a crown is a few pixels across. */
 export const SHADOW_ZOOM = 13;
+/** The ground takes no depth offset, so what lies on it stays in front of it however many layers are in view. deck.gl's default pulls
+ * each layer further forward the later it is in the list ([0, -layerIndex * 100]), and a layer's own `parameters.depthBias` replaces that
+ * (luma.gl): a later tile's ground then covered the fields and shadows (at the Nile, once the trees' layers pushed the grounds down the list). */
+const GROUND_OFFSET = (): [number, number] => [0, 0];
 /** Shadows lie on the ground: tested against it, written to no depth, pulled a little towards the camera so the ground does not hide them. */
 const SHADOW_DEPTH = { depthWriteEnabled: false, depthCompare: 'less-equal', depthBias: -4, depthBiasSlopeScale: -4 } as const;
 const built = new WeakMap<TileData, Built>();
@@ -512,6 +516,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
           // Colours carry a baked hillshade (lib/close3d.ts), or none when SkyLight lights them: light them flat.
           material: { ambient: 1, diffuse: 0, shininess: 1, specularColor: [0, 0, 0] },
           pickable: false,
+          getPolygonOffset: GROUND_OFFSET,
           parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
         });
         const layers = [ground3d];

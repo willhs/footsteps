@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] fix | Close-up: fields, corrals and shadows no longer vanish under the ground
+
+Memphis 3000 BCE at zoom 13 built 534 fields and showed none with the default look. Not the trees themselves: skipping their draws changed
+nothing. deck.gl pulls each layer forward by its place in the layer list, and the fields' own `depthBias` replaced that, so later ground
+tiles covered them; the tree layers only made the list long enough. The ground now takes no polygon offset (`GROUND_OFFSET` in
+`Close3DLayer.ts`), so what lies on it stays in front. It was not only the Nile: Rome's fields had ragged holes, and the Memphis river drew
+broken; both are whole now. Shadows had the same offset fault. See [close-up-scene.md](ops/close-up-scene.md).
+
 ## [2026-11-29] update | Groups of the view are built before the whole map
 
 The worker built every group on Earth, for both years either side of the time shown, before drawing any. It now builds the

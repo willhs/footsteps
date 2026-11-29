@@ -253,6 +253,15 @@ drapes them per elevation tile, once per tile and patch set under the close-up's
 across, whose corners sit on the highest corner of the cell under them (so no piece dips under the ground) a few metres up; washes (grazed
 grass) are painted into the ground mesh's own vertex colours and drawn as a second copy of the ground, so they follow every fold.
 
+**Depth: the ground never takes a polygon offset** (2026-11-29, `GROUND_OFFSET` in `Close3DLayer.ts`). deck.gl's default pulls each layer
+forward by its place in the layer list (`[0, -layerIndex * 100]`), and a layer's own `parameters.depthBias` *replaces* that offset
+(luma.gl calls `gl.polygonOffset`). So a later tile's ground was pulled ~100 units per layer in front of the draped fields (`depthBias: -2`)
+and the shadows (`-4`), a few metres of depth at zoom 13. Each tile's tree layers pushed the grounds further down the list, which is why the
+fields at flat Memphis showed with `trees=0` and not with trees on. It was not only Memphis: at Rome (1000 BCE, zoom 14) the fields had
+ragged holes, and the river at Memphis drew broken. With the ground fixed at `[0, 0]`, anything on it with deck's default or a negative
+bias is in front, however many layers are in view.
+Pinned by `layers/closeUpDepth.test.ts`: a new close-up sublayer must stay in front of every ground tile.
+
 **How a patch looks close in** (2026-11-28, `FieldDetail` in `layers/groundDetail.ts`): each draped piece carries metres along and
 across its patch and to its far sides, and the patch's kind (`fieldsDrape.ts` `DrapedMesh`, `FIELD_KIND`; texCoords and the otherwise
 unused normals, since the shapes are lit flat). The fragment shader draws uneven growth and grain on every patch, crop rows ~2.2 m apart

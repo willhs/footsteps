@@ -58,7 +58,7 @@ try {
   await open(page);
   await shot(page, 'opening-desktop');
   const stats = await text(page, '.ov-stats');
-  check('opens at 100 CE with people counted', /100 CE/.test(stats) && /244M people/.test(stats), stats.slice(0, 60));
+  check('opens at 1000 BCE with people counted', /1000 BC/.test(stats) && /113M people/.test(stats), stats.slice(0, 60));
   check('the opening view carries no past-water or ice note', !/Past water|Ice sheets/.test(stats), stats);
   check('a new visitor sees the scrub and zoom hints', same(await hints(page), ['time', 'zoom']), String(await hints(page)));
 
@@ -112,7 +112,7 @@ try {
   await about.screenshot({ path: path.join(out, 'about-desktop-end.png') });
   await about.click('text=Back to the map');
   await about.waitForSelector('main[data-loading="false"] canvas', { timeout: WAIT_MS });
-  check('"Back to the map" draws the map', new URL(about.url()).pathname === '/' && /100 CE/.test(await text(about, '.ov-stats')), about.url());
+  check('"Back to the map" draws the map', new URL(about.url()).pathname === '/' && /1000 BC/.test(await text(about, '.ov-stats')), about.url());
 
   // ---- the share card ------------------------------------------------------------------------------------------------
   const html = await (await fetch(`${base}/`)).text();

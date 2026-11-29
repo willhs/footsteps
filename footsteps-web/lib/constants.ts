@@ -52,11 +52,12 @@ export const TERRAIN_VERSION = 3;
 
 /**
  * The view a visit opens at without `?year`, `?lat`, `?lon` or `?zoom` (proposed 2026-11-29 for Will to judge;
- * docs/ops/first-visit.md has the alternatives). 100 CE over Eurasia and North Africa: Rome, India and Han China all lit.
+ * docs/ops/first-visit.md has the alternatives). 1000 BCE over Eurasia and North Africa. The year stays 1000 BCE because
+ * 100 CE's images are ~590 KB (18 %) heavier on first load.
  * Far out enough for the firelight (below zoom 4.8), so the first people do not wait for the settlement model.
  * A narrow screen (a phone held upright) opens further out.
  */
-export const OPENING = { year: 100, latitude: 30, longitude: 62, zoom: 2.4, narrowZoom: 1.8, narrowBelowPx: 640 } as const;
+export const OPENING = { year: -1000,latitude: 30, longitude: 62, zoom: 2.4, narrowZoom: 1.8, narrowBelowPx: 640 } as const;
 
 /** The year a visit opens at without `?year=`. */
 export const DEFAULT_TIME: number = OPENING.year;

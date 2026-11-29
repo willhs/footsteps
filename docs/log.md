@@ -25,6 +25,23 @@ Tables in [first load](ops/first-load.md), "Default view after the 28 Nov flip".
 - Prod data behind main: the modelled people before 10,000 BCE (no Philippines) and `food.json`. Not published here.
 - New tools: `scripts/measure-warmup.mjs`, `scripts/measure-fps.mjs`.
 
+## [2026-11-29] update | A first minute for a new visitor: share card, About page, opening view and hints
+
+For Steady 64206dc6 (research 0018, direction 2). See [ops/first-visit.md](ops/first-visit.md).
+
+- **Share card:** title, description, Open Graph and Twitter tags (`lib/share.ts`) and a 1200 × 630 screenshot,
+  `public/share-card.jpg`, made by `scripts/share-card.mjs`.
+- **/about:** five lines, the vision's measured / modelled / imagined table and 23 dataset rows from one table
+  (`lib/datasets.ts`). Every ops doc now has a `datasets:` frontmatter line, tested.
+- **Opening view (proposed):** 1000 BCE over Eurasia and North Africa instead of the whole world; three
+  alternatives in the doc (100 CE was tried: +18 % people-image bytes on first load). Three one-line hints that go once used (`?hints=0` off). No tour.
+- **Counts past 1900** no longer say HYDE: cards, legend, empty-view note, explain panel and the day API
+  (`lib/countSource.ts`).
+- **Quieter status notes:** past water and ice are named only when their mask covers 0.05 % of the screen (nothing off
+  screen counted), and today's ice (0 ka, about 700 CE on) gets no note.
+- Already on main before this, so not redone: the day API hardening (ebff662, 12d9c7e) and the first off-screen
+  filtering of the notes (fd11f8c, 9428799).
+
 ## [2026-11-29] review | Research 0024: the later 29 Nov landings hold up; visual baselines stale
 
 The first-load, Nile fields, globe, Bay of Naples, dwellings preview, adjusted spread v2 and on-screen notes fixes were driven in a

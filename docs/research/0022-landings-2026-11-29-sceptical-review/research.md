@@ -118,7 +118,8 @@ Against `WPP2024_TotalPopulationBySex.csv.gz` (Medium; regions 903/935/908/904/9
   no flag combination that differs; `flagContract.test.ts` pins the parser against independent copies of the old rules.
 - **Phone, 390 × 844, touch.** All five scenes (globe, Rome, Nile close-up, person card, time scrub): 0 overlaps and 0
   targets under 44 px; one-finger drag and pinch move the map (`phone/report.json`, `phone3-cpu1/report.json`,
-  `phone4-scrub/report.json`). "Tap for their day" shows, and the year panel folds. With 4× CPU slowdown on a
+  `phone4-scrub/report.json`). Tapping a place shows its card: the `phone-rome-1000bce-tap` visual scene matches its
+  committed baseline (2 px differ). "Tap for their day" shows, and the year panel folds. With 4× CPU slowdown on a
   machine at load 40-59, the person tap timed out twice. Unthrottled, it opens the card (`phone3-cpu1/person-card.png`), so this
   was load, not the app. The time-scrub scene's screenshot timed out twice the same way, then passed on a third run
   (1000 BCE scrubbed back to 23,180 BCE and on to 4041 BCE). Timings swung widely with load, so they are not a measurement.

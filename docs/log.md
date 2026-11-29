@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] research | Research 0022: sceptical review of the 29 Nov landings
+
+The phone check, the close-up refactor (0 px on the map, built before and after) and both addenda (class typo, pre-1900 cities) hold up.
+Found: Cloudflare serves a cached 404 for the 1950 map and the old 2000/2025 maps; 1901-1974 city sizes are a straight line to GHS
+1975 (Dhaka 6 M in 1950); Delft holds the Rotterdam/The Hague centre; the their-group card reads EA031 6-8 as community sizes; the ice
+note counts GHS dust on Greenland as ~9,000 groups; three UN years are not WPP 2024. One Steady task each.
+See `docs/research/0022-landings-2026-11-29-sceptical-review/research.md`.
+
 ## [2026-11-29] fix | Close-up: fields, corrals and shadows no longer vanish under the ground
 
 Memphis 3000 BCE at zoom 13 built 534 fields and showed none with the default look. Not the trees themselves: skipping their draws changed

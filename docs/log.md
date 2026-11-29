@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] update | Modern people totals: 1950/2000/2025 are an older UN revision, not WPP 2024
+
+Checked UN_TOTALS against WPP 2024 Medium (regions 903/935/908/904/905/909). 1950 2,508 M vs 2,493 M, 2000 6,152 M vs
+6,172 M, 2025 8,225 M vs 8,232 M. The other six years match to 1 M. docs/ops/grid-images.md now says so, rather than
+re-running the GHS-based maps. Research 0022 §6.
+
 ## [2026-11-29] feature | Preview options for dwellings at village zoom (?dwellings=)
 
 Added `?dwellings=big,roofs,yard` (off by default) so Will can judge how dwellings should read at zoom 16. Research 0023 has the shots

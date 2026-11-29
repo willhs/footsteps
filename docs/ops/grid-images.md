@@ -116,7 +116,11 @@ Greenland is empty in 800 CE though Dorset people lived there.
 
 HYDE stops at 1900. `footstep-generator/modern_population.py` writes `humans_<year>.webp` for 1950-2020 by 10 and
 2025 (`MODERN_YEARS`), each scaled per UN region (six lon/lat boxes, `region_of`) to UN WPP 2024 totals
-(`UN_TOTALS`; 1950, 2000 and 2025 keep the figures shown since the slider first reached 2025). Research 0021.
+(`UN_TOTALS`). Research 0021.
+**Exception:** 1950, 2000 and 2025 keep the older UN figures shown since the slider first reached 2025 (2,508 / 6,152 /
+8,225 M). They are not WPP 2024: WPP 2024 Medium gives 2,493 / 6,172 / 8,232 M (research 0022, §6), so these three maps
+are scaled to an earlier UN revision. The gap is under 1%. Re-running with WPP 2024 would change the shipped images and
+the pinned tests in `footstep-generator/tests/test_modern_population.py`.
 
 - **1980-2025: GHS-POP R2023A** (JRC, CC BY 4.0): the epoch's 30″ grid summed to 5′ cells (each pixel to the cell
   holding its centre). The UN factors are 0.95-1.03, so the map is GHS's. Measured counts per census unit, placed

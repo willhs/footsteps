@@ -5,13 +5,15 @@
  * every boolean flag was read with `new URLSearchParams(search).get(name)` and compared either
  * `!== '0'` (on unless turned off) or `=== '1'` (off unless turned on). Value flags were the raw
  * `get(name)`. The test walks the registry, so a new flag must be added here before it can land.
+ * Flags added after the refactor had no a4562ff parser; they are pinned to the rule their registry
+ * entry was written with (its `kind`), with the commit that added them in place of a file:line.
  */
 import { FLAGS } from './flagRegistry';
 import { parseFlags, type BooleanFlagName, type FlagName } from './flags';
 
 type Legacy = 'not-0' | 'is-1' | 'raw';
 
-// name -> rule, and where a4562ff read it (footsteps-web/...).
+// name -> rule, and where a4562ff read it (footsteps-web/...), or the commit that added it later.
 const LEGACY: Record<string, [Legacy, string]> = {
   trees: ['not-0', 'lib/close3d.ts:25'],
   ground: ['not-0', 'lib/close3d.ts:30'],
@@ -49,6 +51,8 @@ const LEGACY: Record<string, [Legacy, string]> = {
   zoom: ['raw', 'lib/parseInitialViewState.ts:29'],
   z: ['raw', 'lib/parseInitialViewState.ts:29'],
   hour: ['raw', 'lib/timeOfDay.ts:32'],
+  // Added after 9bd8879 (no a4562ff parser):
+  theirgroup: ['is-1', 'added by 2f39f30 (opt-in)'],
 };
 
 // Absent, off, on, empty, other values, repeats (first wins in URLSearchParams.get), case, encoding.

@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] review | Flag registry refactor (9bd8879) reads every flag as before
+
+A sceptical review (write-up in lossy's `docs/research/0037-faces-flags-refactor-review/research.md`) checked 9bd8879 against its
+parent a4562ff. New `footsteps-web/lib/flagContract.test.ts` pins each pre-refactor parser (rule and a4562ff file:line) and walks the
+registry: 507 cases (default, `=0`, `=1`, empty, repeats, odd values) read as before, and a registry spelling with no pinned rule
+fails. `theirgroup` (added after the refactor by 2f39f30) is pinned to its registry rule, opt-in `=== '1'`: 521 cases in all. Every consumer reads the same flag name as before. Old vs new static exports in headless Chromium, four views (default and three
+flagged): same pixels, same preloads, and the same console errors (local-data 404s, in both builds). One behaviour change, not a regression: `useGlobeViewState`'s initialiser
+now reads the URL view on the first render; `FootstepsViz` never renders on the server (it waits for `started`), so there is no
+hydration mismatch. Its stale comment is corrected.
+
 ## [2026-11-29] update | Phone check: small fixes, a phone visual scene, and what still breaks
 
 Five scenes in headless Chromium dressed as a phone (not a real one). Fixed: the year panel folds its notes on small screens; a tap

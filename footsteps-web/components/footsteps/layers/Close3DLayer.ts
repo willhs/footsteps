@@ -3,7 +3,7 @@
 import { CompositeLayer, type Layer, type LayerExtension, type UpdateParameters } from '@deck.gl/core';
 import { TileLayer, _Tileset2D as Tileset2D } from '@deck.gl/geo-layers';
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
-import { PathLayer } from '@deck.gl/layers';
+import { PathLayer, ScatterplotLayer } from '@deck.gl/layers';
 import { loadRivers, riversForTile, RIVER_MIN_PX, RIVER_RGB, type RiverPath, type Rivers } from '@/lib/rivers';
 import GroundDetail, { FieldDetail, type WeatherRef } from './groundDetail';
 import { weatherFor } from '@/lib/weather';
@@ -13,6 +13,7 @@ import { ZOOM } from '../hooks/peopleView';
 import { SHAPES } from '@/lib/dwellings';
 import type { LakePlane } from '@/lib/pastWater';
 import { shelterMeshes, type Shelter } from './shelters';
+import { dwellingGrow, PLAIN_LOOK, roofColour, YARD_RADIUS, YARD_RGBA, type DwellingLook } from '@/lib/dwellingLook';
 import { FORM_OF, GroundShadowLayer, ShelterLook, SURFACE_OF, hearthMeshes } from './campLook';
 import type { TreeInstance, TreeClearing } from '@/lib/trees';
 type TreeModule = typeof import('./TreeLayer');
@@ -70,6 +71,8 @@ type Props = {
   groundTop?: number;
   /** Dwellings to stand on the ground (`?shelters=1`; layers/shelters.ts). Each sits on the tile height under it, never in water. */
   shelters?: readonly Shelter[];
+  /** `?dwellings=` preview options for how the dwellings are drawn (lib/dwellingLook.ts); absent draws them as usual. */
+  dwellingLook?: DwellingLook;
   /** Fields, gardens and paths round the groups in view (`?fields=1`; layers/fields.ts), draped on each tile (fieldsDrape.ts). `key` changes
    * with the patches, so a tile drapes them again only then. */
   land?: LandSet | null;
@@ -99,9 +102,6 @@ const HEARTH_MESHES = hearthMeshes();
 export const HEARTH_ZOOM = 16.5;
 /** Metres a hearth is lifted over the ground mesh, so the relief's facets do not cut its stones. */
 const HEARTH_LIFT_M = 0.3;
-/** A dwelling is never drawn smaller than this on screen (pixels across), however far out: at zoom 12 a hut is a few metres in
- * ~15 m pixels, so it is enlarged to stay readable. Closer in it is its real size. */
-const SHELTER_MIN_PX = 6;
 /** Metres lifted above the ground mesh so a hut's floor is not cut by the 4-pixel-step relief. */
 const SHELTER_LIFT_M = 1;
 /** Shadows of trees, dwellings and hearths (lib/sunShadow.ts) are drawn from this zoom, where a crown is a few pixels across. */
@@ -224,13 +224,31 @@ export default class Close3DLayer extends CompositeLayer<Props> {
   ) {
     const standing = standingOn(heights, bbox, shelters, seaLevel);
     if (!standing.length) return [];
-    // Fade in with the people (who arrive from peopleIn to peopleFull), and grow so a hut is at least SHELTER_MIN_PX across.
+    // Fade in with the people (who arrive from peopleIn to peopleFull), and grow so a hut stays readable (lib/dwellingLook.ts).
     const t = Math.min(1, Math.max(0, (zoom - ZOOM.peopleIn + 0.4) / (ZOOM.peopleFull - ZOOM.peopleIn)));
     const opacity = t * t * (3 - 2 * t);
-    const grow = Math.max(1, (SHELTER_MIN_PX * mpp) / 5);
+    const look = this.props.dwellingLook ?? PLAIN_LOOK;
+    const grow = dwellingGrow(mpp, look);
     // The night shading and other extensions the close-up was given reach its parts too.
     const inherited = (this.props.extensions ?? []) as LayerExtension[];
     const out: Layer[] = [];
+    // First, so the shadows lie on it.
+    if (look.yard)
+      out.push(new ScatterplotLayer<Standing>({
+        ...this.getSubLayerProps({ id: `${id}-shelter-yards` }),
+        id: `${id}-shelter-yards`,
+        data: standing,
+        getPosition: (s: Standing) => s.position,
+        getRadius: (s: Standing) => (Math.max(s.shelter.size[0], s.shelter.size[1]) / 2) * grow * YARD_RADIUS,
+        radiusUnits: 'meters',
+        getFillColor: YARD_RGBA,
+        stroked: false,
+        opacity,
+        pickable: false,
+        extensions: [...inherited, ...(light ? [SKY_TINT] : [])],
+        ...(light ? { skyLight: light } : {}),
+        parameters: SHADOW_DEPTH,
+      } as never));
     if (zoom >= SHADOW_ZOOM)
       out.push(new GroundShadowLayer<Standing>({
         ...this.getSubLayerProps({ id: `${id}-shelter-shadows` }),
@@ -257,7 +275,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
         data: these,
         mesh: SHELTER_MESHES[shape],
         getPosition: (s: Standing) => s.position,
-        getColor: (s: Standing) => s.shelter.rgb,
+        getColor: (s: Standing) => roofColour(s.shelter.rgb, look),
         getScale: (s: Standing) => s.shelter.size,
         getOrientation: (s: Standing) => [0, s.shelter.yaw, 0],
         sizeScale: grow,
@@ -463,7 +481,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
         if ('west' in bbox) rememberGround(`${z}/${x}/${y}`, bbox as Bbox, data.heights);
         return { ...data, detail: tile, cells: cellsOf };
       },
-      updateTriggers: { renderSubLayers: [key, Math.round(zoom * 4), shelters, clearKey, this.state.treeModule, this.state.rivers, this.state.buildTick, trees ? this.treeViewKey() : '', light?.key, land?.key] },
+      updateTriggers: { renderSubLayers: [key, Math.round(zoom * 4), shelters, this.props.dwellingLook, clearKey, this.state.treeModule, this.state.rivers, this.state.buildTick, trees ? this.treeViewKey() : '', light?.key, land?.key] },
       renderSubLayers: (props) => {
         const data = props.data as TileData | null;
         if (!data || !ground || !('west' in props.tile.bbox)) return null;

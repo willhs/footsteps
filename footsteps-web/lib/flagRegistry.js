@@ -30,6 +30,7 @@ export const FLAGS = /** @type {const} */ ([
   // A value picks a look.
   { name: 'mode', kind: 'choice', default: 'units (people view chosen by zoom)', what: '`units`, `grid` or `dots` forces one people look and shows the mode button', doc: 'grid-images.md', reviewed: 'n/a (debug)' },
   { name: 'bar', kind: 'choice', default: 'new time bar', what: '`old` shows the previous two-strip time navigator for comparison', doc: '../../footsteps-web/AGENTS.md (no ops doc)', reviewed: 'n/a (debug)' },
+  { name: 'dwellings', kind: 'choice', default: 'dwellings as usual', what: 'Preview options for reading dwellings at village zoom, any mix: `big` (at least 12 px), `roofs` (paler), `yard` (pale trodden earth under each; imagined)', doc: 'settlements.md', reviewed: 'no' },
   // Debug.
   { name: 'still', kind: 'debug', on: '1', default: 'off', what: 'Stops time-based animation so the same scene gives the same pixels (visual regression)', doc: 'visual-regression.md', reviewed: 'n/a (debug)' },
   { name: 'utc', kind: 'debug', default: 'now', what: 'Start the sun clock at this UTC hour (e.g. 6.5)', doc: 'routine.md', reviewed: 'n/a (debug)' },

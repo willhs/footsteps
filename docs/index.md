@@ -76,6 +76,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0019-farming-fronts-and-the-congo/research.md`](research/0019-farming-fronts-and-the-congo/research.md) — South America, Pacific, Europe farming front and Bantu checks against OpenAlex-found papers; New Zealand from 1300, Congo rainforest collapse 400-1000 CE
 - [0020 Close-up wave sceptical review](research/0020-close-up-wave-sceptical-review/research.md): each close-up feature of 20-24 Nov on prod, on vs off, scored; fields vanish at the Nile with trees on; shot scripts fixed
 - [`research/0022-landings-2026-11-29-sceptical-review/research.md`](research/0022-landings-2026-11-29-sceptical-review/research.md) — sceptical review of the 29 Nov landings: phone check and close-up refactor sound; stale Cloudflare 1950-2025 maps, inflated 1901-1974 cities, Delft/Rotterdam, EA031 wording, ice counter
+- [`research/0023-dwellings-village-zoom/research.md`](research/0023-dwellings-village-zoom/research.md) — dwellings unreadable at village zoom, mostly because people marks cover them; `?dwellings=big,roofs,yard` options with shots, awaiting Will's pick
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

@@ -65,6 +65,7 @@ opt-in looks and says so on screen.
 | Flag | Default | What it does | Ops doc | Reviewed |
 |---|---|---|---|---|
 | `?mode` | units (people view chosen by zoom) | `units`, `grid` or `dots` forces one people look and shows the mode button | [grid-images.md](grid-images.md) | n/a (debug) |
+| `?dwellings` | dwellings as usual | Preview options for reading dwellings at village zoom, any mix, comma-separated: `big` (at least 12 px), `roofs` (paler), `yard` (pale trodden earth under each; imagined) | [settlements.md](settlements.md) | no |
 | `?bar` | new time bar | `old` shows the previous two-strip time navigator for comparison | [footsteps-web/AGENTS.md](../../footsteps-web/AGENTS.md) (no ops doc) | n/a (debug) |
 
 ## Debug

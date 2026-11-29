@@ -12,6 +12,7 @@ import { flags } from '@/lib/flags';
 import { lazy, prefetchAfterFirstPeople, useLazy } from '@/lib/lazyModule';
 import { closeUpRules, NO_CLOSE_UP_FLAGS, standingOnGround, type CloseUpFlags } from '@/lib/closeUp';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
+import { parseDwellingLook, PLAIN_LOOK } from '@/lib/dwellingLook';
 import { sceneLight } from '@/lib/sky';
 import { sunPosition } from '@/lib/sunTime';
 import type { Season } from '@/lib/seasons';
@@ -50,6 +51,8 @@ function useCloseUpFlags(): CloseUpFlags {
 
 export function useCloseUp({ zoom, globe, settlements }: { zoom: number; globe: boolean; settlements: boolean }) {
   const on = useCloseUpFlags();
+  const [dwellingLook, setDwellingLook] = useState(PLAIN_LOOK);
+  useEffect(() => setDwellingLook(parseDwellingLook(flags().value('dwellings'))), []);
   const rules = closeUpRules(on, { zoom, globe, settlements });
   // The close-up's code is not in the first load; fetch it once the first people are drawn, so zooming in does not wait.
   useEffect(() => (on.close3d ? prefetchAfterFirstPeople(CLOSE3D_MODULE) : undefined), [on.close3d]);
@@ -60,6 +63,8 @@ export function useCloseUp({ zoom, globe, settlements }: { zoom: number; globe: 
   return {
     flags: on,
     rules,
+    /** `?dwellings=` preview options (lib/dwellingLook.ts). */
+    dwellingLook,
     /** The dwelling table (for the hover card's words), once loaded. */
     dwellings,
     /** What useGridLayer must build for the close-up. */
@@ -130,6 +135,7 @@ export function useCloseUpScene({
         light,
         groundTop: lift,
         shelters,
+        dwellingLook: closeUp.dwellingLook,
         clearings,
         land,
         onHover: (info: PickingInfo) => setShelterHover(shelterHoverOf(info)),

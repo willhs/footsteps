@@ -4,6 +4,11 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] feature | Preview options for dwellings at village zoom (?dwellings=)
+
+Added `?dwellings=big,roofs,yard` (off by default) so Will can judge how dwellings should read at zoom 16. Research 0023 has the shots
+and one finding that changes the question: the people marks cover the houses.
+
 ## [2026-11-29] fix | Phone frame rate: the "12 fps" was the test browser
 
 The phone check ran in Playwright's headless shell, which gave even a blank page about 24 fps on this Mac. `phone-check.mjs` now

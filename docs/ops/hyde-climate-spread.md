@@ -123,3 +123,21 @@ to main).
 Publish (home network): `GRID_ONLY=1 scripts/deploy-budgie.sh` rsyncs `data/tiles/grid_adjusted/humans_*.webp` and
 `spread_report.json` to budgie `app/grid/adjusted/` (never `--delete`). `scripts/smoke.sh` checks -10000, -8000 and -4000: WARN while
 unpublished, FAIL if present but not a lossless WebP.
+
+## Publication follow-up, 2026-11-29
+
+Regenerated all seven images with `--verify` using the proportional-loss method from e586635 and published with
+`GRID_ONLY=1 scripts/deploy-budgie.sh`. All regional totals in `spread_report.json` agree. Raw decoded image totals
+match the deployed HYDE images within 0.0086%; all seven public `?v=2` responses and origin responses match the
+generated files byte-for-byte. Base population and land-use checksums are unchanged. Full production smoke passed
+with an unrelated warning for the -6000 past-water terrain image.
+
+`ADJUSTED_VERSION` is now 2; the running app adopts it through the normal code deployment after this commit lands.
+The old `?v=1` response for -8000 was still cached, so publishing alone does not update existing cached requests.
+
+**Outstanding decoder check:** `adjustedSpread.real.test.ts` fails the decoded-total comparison at -10000
+(relative difference 0.007989089, tolerance 0.0009). The existing first-settlement exclusions remove 2,217 people
+from the HYDE image but 39,206 from the adjusted image. Applying the current island boxes independently reproduces
+the difference exactly; the seven years differ by 0.255–0.799% after those exclusions. The headline counter still
+uses `populationAt`, independently of these cell sums. Do not describe the post-filter cell totals as identical or
+loosen the test tolerance: the interaction between redistribution and first-settlement exclusion needs separate work.

@@ -136,7 +136,8 @@ async function settle(page, net, scene) {
  * drawing the groups is dropped (seen on a loaded machine; the same tap a few seconds later opens the card).
  */
 async function actUntilShown(page, scene, act) {
-  const panel = scene.wait.split(' ')[0]; // the card's outer box: once it is open, only wait (it may cover the spot)
+  // The card's outer box, the first [attribute] of the selector (its value has spaces): once it is open, only wait (it may cover the spot).
+  const panel = scene.wait.match(/^\[[^\]]*\]/)[0];
   for (let attempt = 1; ; attempt++) {
     if (attempt === 1 || !(await page.$(panel))) await act();
     try {

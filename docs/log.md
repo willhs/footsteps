@@ -4,6 +4,21 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-11-29] update | `pnpm visual` repaired and re-baselined after the default flip
+
+All 11 baselines remade and read by eye (Steady 99bb9c38); `docs/ops/visual-regression.md` is current.
+
+- **Harness:** every scene now waits for the people to be counted (Nile and Doggerland did not: Doggerland was shot with 0 groups).
+  The count still comes before the marks, so close default-look scenes also wait for the legend to name them, and Units-mode scenes
+  (hover included) wait for the centre mark to be pickable. Hover, click and tap are repeated until the card opens (on a loaded
+  machine an early tap was dropped, or opened the card without its village).
+- **Terrain pyramid:** not served. Every scene sets `terrain_tiles=0&spread=0`, because neither look's data is built locally, so
+  `pnpm visual` does not cover them.
+- **Already fixed before this job:** the hover scene's drawn-people wait (928b3ac); the person scene captured on an unchanged tree.
+- **globe-1900:** the Americas and Australia are darker because of night shading (10:30 local at 0° longitude), not the data reruns
+  a4562ff and c86e10d. Mean brightness, old baseline / new / `utc=18` / `utc=2`: North America 43 / 15 / 42 / 41, Australia
+  52 / 12 / 13 / 52.
+
 ## [2026-11-29] research | Research 0022: sceptical review of the 29 Nov landings
 
 The phone check, the close-up refactor (0 px on the map, built before and after) and both addenda (class typo, pre-1900 cities) hold up.

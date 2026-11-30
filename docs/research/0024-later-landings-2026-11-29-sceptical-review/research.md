@@ -116,7 +116,8 @@ All shots are on the local build with real data, `hover=0`. Pixel shares come fr
   - Default path: `parseDwellingLook(null)` returns a new object equal to `PLAIN_LOOK`, so the sublayers rebuild once after
     mount. Same pixels. (confirmed by reading)
 - **The close-up fixes together.** Rome at zoom 14 with `sky=0` and all three dwelling options draws fields, water and houses
-  with no console or page errors (`scenes/sheet-rome-z14.png`). The reviewer found no ordering or depth conflict between
+  with no errors beyond 404s for data the local server did not have (`scenes-still/sheet-rome-z14.png`,
+  `scenes-still/report.json`). The reviewer found no ordering or depth conflict between
   d5a34ef, 9a7352e and 92b7f9e. Yards use `SHADOW_DEPTH`, so they draw in front of the ground. (confirmed by reading)
 - **Past-water and ice notes only where on screen (fd11f8c, 9428799): holds, and is what turns `pnpm visual` red.** The old
   baselines show "Past water: Basin of Mexico lakes … 26 groups unplaced" and "Ice sheets … 415 groups unplaced" over Rome, and
@@ -188,10 +189,33 @@ Main gained three commits after the reviewed tree (c4b9b1d, 93a7bb2, 085a4ef). C
   closes the 0.8% total gap. The `?v=2` figures above describe the images as they were on 29 Nov.
 - Findings 3-5 are not touched. The branch merges into main with no conflicts.
 
+## Addendum, 1 Dec (review phase): frame rate and the verify scripts
+
+These close two gaps from 29 Nov. Both ran against production, which deploys from main (the "Deploy to budgie" run for 085a4ef
+succeeded), at load 41-60. So they measure 085a4ef, not the reviewed 92b7f9e.
+
+**Frame rate**, headless Chromium on this Mac's GPU, one run each, with a blank page as the control. These replace "no usable
+figure" above. `phone-check.mjs` calls a run usable when the blank page reads at least 50 fps.
+
+| Scene | Desktop 1280x800 (blank page) | Phone emulation, 4x CPU slowdown (blank page 81.6) |
+|---|---|---|
+| Globe, 1900 | 63 fps (78-80) | 38 fps |
+| Rome, 1000 BCE, zoom 9 | 68 fps (80-86) | 38 fps |
+| Nile close-up, 3000 BCE, zoom 12 | 24 fps (79-83) | 18 fps |
+
+- The close-up is the slow scene on both. This is a single run on a busy machine, so treat the figures as a floor, not a
+  baseline. A real phone with `?fps=1` is still the only thing that decides the phone question.
+- Evidence: `review-fps/` (`desktop-fps.mjs`, `phone.log`, `phone/report.json`).
+
+**Verify scripts** (`review-verify/`):
+
+- `verify-food.mjs`: passed.
+- `verify-language-expansions.mjs`: passed, 8 scenes.
+- `verify-households.mjs`: all 14 shots passed with no browser errors. The first run hit its 595 s timeout after the 12 close
+  shots; the two region shots passed in a second run with `ONLY=region`.
+
 ## Not done or partial
 
-- No real phone, and no trustworthy frame rate from this machine (see Frame rate).
+- No real phone.
 - The `yard` slope and field-overlap case was not shot.
-- The hover-card verify scripts touched by 3eb7859 and bcb31a2 (`verify-food`, `verify-households`, `verify-language-expansions`)
-  were read, not run.
 - The local server has no `/api/`, so the atlas and "Imagine their day" were not exercised.

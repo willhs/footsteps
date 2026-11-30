@@ -156,7 +156,7 @@ switch clicks and season asserts had nothing left to test. Deleting it was right
 | Seasonal rounds note | Unreachable: `season` is fixed at `'off'` (`FootstepsViz.tsx:143`). `SettlementNote`'s season branch is dead code |
 
 bcb31a2's changes to `verify-households.mjs` (wait for the grid; assert what it draws) and the wording updates in
-`verify-food.mjs` and `verify-language-expansions.mjs` keep those scripts' coverage. Those scripts were not run here.
+`verify-food.mjs` and `verify-language-expansions.mjs` keep those scripts' coverage. Those scripts were not run on 29 Nov; they were run on 1 Dec (addendum below).
 
 ## Checks
 

@@ -16,3 +16,4 @@ fix	mobile.md: dropped the "globe draws no Earth" open item	2646a92 fixed it; se
 finding	The deleted sun-seasons verify left night shading unchecked in Grid, Dots and flat Units	Mapped each of its checks to a successor	note table	task d74b3712
 verify	Flag sweep 193/198, then all 5 failures passed on rerun	Ruled out the harness and load before calling a flag broken	evidence/flags.log, flags-rerun.log	no flag bug
 verify	jest: 1 timeout in PersonDay.test.tsx; passes alone	Ruled out load; no reviewed commit touches it	evidence/jest.log, jest-personday-rerun.log	not a regression
+resume	Kept the 29 Nov review rather than redoing it; added an addendum for main's three later commits	The review and its evidence were committed before the session stalled; load on 1 Dec was ~50, so browser figures would measure the machine, not the app	git log; evidence/; uptime 49.8	finding 1 fixed on main by 93a7bb2 (task 7a356056 annotated); finding 2 still holds

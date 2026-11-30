@@ -177,6 +177,17 @@ bcb31a2's changes to `verify-households.mjs` (wait for the grid; assert what it 
   (`smoke-before.log`). After the fix it ran: dial at 22:15, night, 992 smoke puffs and 248 firelight pools in the layer data
   (`smoke-after/`).
 
+## Addendum, 1 Dec: main after this review
+
+Main gained three commits after the reviewed tree (c4b9b1d, 93a7bb2, 085a4ef). Checked against the findings by reading:
+
+- **Finding 1 is fixed on main.** 93a7bb2 re-took ten visual baselines for the notes change. `pnpm visual` was not rerun here to
+  confirm it is green, so task 7a356056 now only needs that run.
+- **Finding 2 still holds.** `spreadNote` still takes `grid.adjusted` from `useGridLayer`'s `grid` (`FootstepsViz.tsx:620` on main).
+- **Adjusted spread is now v3.** c4b9b1d set `ADJUSTED_VERSION` to 3 and leaves not-yet-settled islands as HYDE has them, which
+  closes the 0.8% total gap. The `?v=2` figures above describe the images as they were on 29 Nov.
+- Findings 3-5 are not touched. The branch merges into main with no conflicts.
+
 ## Not done or partial
 
 - No real phone, and no trustworthy frame rate from this machine (see Frame rate).

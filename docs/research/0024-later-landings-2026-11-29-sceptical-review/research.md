@@ -203,9 +203,20 @@ figure" above. `phone-check.mjs` calls a run usable when the blank page reads at
 | Rome, 1000 BCE, zoom 9 | 68 fps (80-86) | 38 fps |
 | Nile close-up, 3000 BCE, zoom 12 | 24 fps (79-83) | 18 fps |
 
-- The close-up is the slow scene on both. This is a single run on a busy machine, so treat the figures as a floor, not a
-  baseline. A real phone with `?fps=1` is still the only thing that decides the phone question.
-- Evidence: `review-fps/` (`desktop-fps.mjs`, `phone.log`, `phone/report.json`).
+A second run of both, minutes later (load 29-51, blank page 76-79 fps):
+
+| Scene | Desktop | Phone emulation |
+|---|---|---|
+| Globe | 70 fps | 48 fps |
+| Rome zoom 9 | 43 fps | 21 fps |
+| Nile close-up | 21 fps | 10 fps |
+
+- The close-up is the slow scene on both, in both runs.
+- The runs differ by up to 1.8 times even with a healthy blank page, so the blank-page control does not remove the effect of
+  load. Treat these as rough ranges, not a baseline. A real phone with `?fps=1` is still the only thing that decides the phone
+  question.
+- Evidence: `review-fps/` (`desktop-fps.mjs`, `desktop-run2.log`, `phone.log`, `phone-run2.log`; the first desktop run's output
+  was not saved to a file).
 
 **Verify scripts** (`review-verify/`):
 

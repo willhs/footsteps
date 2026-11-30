@@ -225,6 +225,10 @@ A second run of both, minutes later (load 29-51, blank page 76-79 fps):
 - `verify-households.mjs`: all 14 shots passed with no browser errors. The first run hit its 595 s timeout after the 12 close
   shots; the two region shots passed in a second run with `ONLY=region`.
 
+**`pnpm visual` on current main** (085a4ef app code, fresh build, load 27-37): all 11 scenes pass, ten with 0 px different and
+`phone-rome-1000bce-tap` with 109 px (limit 329). This confirms finding 1 is fixed, so task 7a356056 is closed. Evidence:
+`visual-main-a.log`, `visual-main-b.log`.
+
 ## Not done or partial
 
 - No real phone.

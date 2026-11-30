@@ -115,9 +115,14 @@ All shots are on the local build with real data, `hover=0`. Pixel shares come fr
     preview. (plausible)
   - Default path: `parseDwellingLook(null)` returns a new object equal to `PLAIN_LOOK`, so the sublayers rebuild once after
     mount. Same pixels. (confirmed by reading)
-- **The close-up fixes together.** Rome at zoom 14 with `sky=0` and all three dwelling options draws fields, water and houses
-  with no errors beyond 404s for data the local server did not have (`scenes-still/sheet-rome-z14.png`,
-  `scenes-still/report.json`). The reviewer found no ordering or depth conflict between
+- **The close-up fixes together.** Rome at zoom 14 with `sky=0` and all three dwelling options, once the groups are built,
+  draws the same fields as the default view, with the village's houses (rechecked 1 Dec on main:
+  `rome-redrive/sheet-variants.png`; only `fields=0` removes the fields). The only errors are 404s for data the local server did
+  not have (`rome-redrive/report.json`). The 29 Nov still-run sheet (`scenes-still/sheet-rome-z14.png`) was shot before the
+  groups arrived and shows no fields in the all-options panel, so it does not support this on its own.
+- **New, unexplained: early fields differ from settled ones.** About 10 s into a load with the dwelling options on, fields cover
+  almost the whole view; at 60 s on the same page they cover only part of it. Task 48627d89. (observed; cause not looked into)
+- The reviewer found no ordering or depth conflict between
   d5a34ef, 9a7352e and 92b7f9e. Yards use `SHADOW_DEPTH`, so they draw in front of the ground. (confirmed by reading)
 - **Past-water and ice notes only where on screen (fd11f8c, 9428799): holds, and is what turns `pnpm visual` red.** The old
   baselines show "Past water: Basin of Mexico lakes … 26 groups unplaced" and "Ice sheets … 415 groups unplaced" over Rome, and

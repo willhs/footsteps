@@ -32,6 +32,8 @@
     "COLOR_0": "body, brows, hair and garment pieces: (shade / 1.5, garment 0-1, trim 0-1); eyes: RGB",
     "_COVER": "body only: bits of the fitted pieces covering the vertex (vest 1, shortsleeve 2, longsleeve 4, trousers 8, hood 16); the viewer hides covered triangles",
     "shade_max": 1.5,
+    "TEXCOORD_0": "body, brows, eyes and hair: the pack UVs, for the large view's detail maps",
+    "detail": "large view only: detail_<skin|hair>*.webp = shade / shade_max as grey (underwear = 1); *_normal = OpenGL normal maps; detail_eye = sRGB eye colour. Each mesh node names its maps in extras.detail",
     "skeleton": "65 joints, UE mannequin names (root, pelvis, spine_01-03, neck_01, Head, ...)"
   },
   "clips": [
@@ -126,28 +128,28 @@
     },
     "pieces": {
       "vest_male": {
-        "vertices": 1002,
-        "triangles": 1618
+        "vertices": 1280,
+        "triangles": 2018
       },
       "shortsleeve_male": {
-        "vertices": 1184,
-        "triangles": 1964
+        "vertices": 1460,
+        "triangles": 2360
       },
       "longsleeve_male": {
-        "vertices": 1702,
-        "triangles": 2930
+        "vertices": 1980,
+        "triangles": 3324
       },
       "trousers_male": {
-        "vertices": 1108,
-        "triangles": 2012
+        "vertices": 1264,
+        "triangles": 2238
       },
       "hood_male": {
-        "vertices": 855,
-        "triangles": 1386
+        "vertices": 1181,
+        "triangles": 1838
       },
       "drape_male": {
-        "vertices": 462,
-        "triangles": 675
+        "vertices": 784,
+        "triangles": 1142
       },
       "loin_male": {
         "vertices": 222,
@@ -178,28 +180,28 @@
         "triangles": 1856
       },
       "vest_female": {
-        "vertices": 1146,
-        "triangles": 1956
+        "vertices": 1364,
+        "triangles": 2274
       },
       "shortsleeve_female": {
-        "vertices": 1322,
-        "triangles": 2286
+        "vertices": 1544,
+        "triangles": 2610
       },
       "longsleeve_female": {
-        "vertices": 2086,
-        "triangles": 3610
+        "vertices": 2386,
+        "triangles": 4040
       },
       "trousers_female": {
-        "vertices": 1080,
-        "triangles": 1950
+        "vertices": 1232,
+        "triangles": 2172
       },
       "hood_female": {
-        "vertices": 911,
-        "triangles": 1532
+        "vertices": 1245,
+        "triangles": 1992
       },
       "drape_female": {
-        "vertices": 496,
-        "triangles": 775
+        "vertices": 828,
+        "triangles": 1261
       },
       "loin_female": {
         "vertices": 222,
@@ -234,179 +236,224 @@
   "files": [
     {
       "file": "body_male.glb",
-      "bytes": 160888,
-      "sha256": "c782c2f306bd461b321efd105ec5f340fc46bd92f46e11f9c2ce773a2aa3a773"
+      "bytes": 191416,
+      "sha256": "4a3b0c1a9948acd9a980a88b5d87d65bd017d3d7b029d8e37b32d02df01aeabf"
     },
     {
       "file": "body_female.glb",
-      "bytes": 165904,
-      "sha256": "492360d329f46758eae2f632ca492120ea22799f8bb72fd8df1a98d812f1939e"
+      "bytes": 196592,
+      "sha256": "d1b85af6bea7250115117ef1f5286bcf46685127b7432e766c2d712df1b04eff"
     },
     {
       "file": "piece_vest_male.glb",
-      "bytes": 38224,
-      "sha256": "b4969662d1d5aed0603ed0c51d2fefbc88b1ea73b5fdbb3cd13e00cc6b8281c2"
+      "bytes": 40460,
+      "sha256": "ad6dba3e47873a4cbe36af4554b40fe8e756e810e4a21571d4fc92a3b9cfbcc0"
     },
     {
       "file": "piece_shortsleeve_male.glb",
-      "bytes": 41328,
-      "sha256": "9144489e352219527bb583f9f5a2bca2bcce589dac2f7fc4956ede4072ec0763"
+      "bytes": 43056,
+      "sha256": "c71f505e1133cb2e34d15c4f5b6b517bd8ce6b09c57dfc51e34c98241304529a"
     },
     {
       "file": "piece_longsleeve_male.glb",
-      "bytes": 48624,
-      "sha256": "651145f02ea0566125dfc2cc89af80f0b89011e580a6cb930402c9d525ed1bd0"
+      "bytes": 49396,
+      "sha256": "e8f53d4818fa6545b798a8046f5c70bf3a09d11971fc9bfd3f8534f5d935a328"
     },
     {
       "file": "piece_trousers_male.glb",
-      "bytes": 36852,
-      "sha256": "020d6be87a865bb687781d49b351982d71a1cb0176208fe807d969fe7d8e41df"
+      "bytes": 37796,
+      "sha256": "4625fd7273393a2c52b85511aa201c7c354aa97c9d786219ddc9441510889211"
     },
     {
       "file": "piece_hood_male.glb",
-      "bytes": 33564,
-      "sha256": "240e2c05f113d4f0608cc25bcf2ebaf166c6950f273ff9626cf3491b2f8c1038"
+      "bytes": 36668,
+      "sha256": "be65fd9c6c551dd82f7c46fcc28eeba899afde8506cf6ad393b7b675db37c6ad"
     },
     {
       "file": "piece_drape_male.glb",
-      "bytes": 27696,
-      "sha256": "8f116a0576c363f2e035df4e3b535f4347e935ad76a9e659d6af6cc244803ed4"
+      "bytes": 32004,
+      "sha256": "13769626088f503d3b37febb274d4614bf3081c47c19b247ca00a6a0d5b21182"
     },
     {
       "file": "piece_loin_male.glb",
       "bytes": 22232,
-      "sha256": "f309c626f69d9ae9a58625be667de0563ba2db1833f32f6e90636d61bd67421d"
+      "sha256": "e2261cb096e722dd948e9de0bc888d7e6b4f77543788917affae05b5c28468a6"
     },
     {
       "file": "piece_skirt_short_male.glb",
       "bytes": 24280,
-      "sha256": "13c859a4272e302d809afc533bda577e94423105d974ad0c7b1442ea63200d76"
+      "sha256": "4d1ab366ad4982380291846452921f49362e88142934e5a9a743c1fd1d956a5e"
     },
     {
       "file": "piece_skirt_knee_male.glb",
-      "bytes": 26128,
-      "sha256": "91f50c096f138ea16f02922273db00d9eceeb4fb14792b28d556bd85e8892592"
+      "bytes": 26140,
+      "sha256": "b56a00d1707db999a9fca22c715921e36af182c24cbee3571a23517876b7c979"
     },
     {
       "file": "piece_skirt_long_male.glb",
-      "bytes": 29352,
-      "sha256": "adaba09db5083e497f5e4baa5c0e0c6f34e6354738b69c5d243fa8f5289ecac5"
+      "bytes": 29420,
+      "sha256": "937a0967b52073dc6778ff4e34cff027c92bed80b50bbc50c9a45845fe22a6f6"
     },
     {
       "file": "piece_strings_male.glb",
-      "bytes": 25208,
-      "sha256": "eb8fe099969fd5974275edd0e4801e5df12496d5a09fd9287c8f1f26a5ef9e4f"
+      "bytes": 25232,
+      "sha256": "f8f43784f48d8dbbc501626a10c360f293206cbd4e16934dcda68175c5d48700"
     },
     {
       "file": "piece_cape_male.glb",
       "bytes": 25308,
-      "sha256": "1ab25fbcef168c8930b07c9c48208fcc828f9393f525633ba7c93dfc5233aba7"
+      "sha256": "0076e6a4af22a1119b7a0c308052c8275947e720f9daeda8cdfba6125bf62b6c"
     },
     {
       "file": "piece_cloak_male.glb",
-      "bytes": 30336,
-      "sha256": "1be2997b96c2ae032c75c3d271b6e5349128ecb2917502454cafa73b7b792306"
+      "bytes": 30360,
+      "sha256": "cd5d5cc4a09957081d48b12c7c7cc6e19314bad07c3bdfefd3318548b954a411"
     },
     {
       "file": "piece_vest_female.glb",
-      "bytes": 41076,
-      "sha256": "b15b2e1d980271e377ad06b6e6c6b4cd3ddaafa2805e88728913be8a0446e5c7"
+      "bytes": 42480,
+      "sha256": "73798500a8e76aa0ad78b71bfcd5ba8fef7507eba61322b2dede6b78b67d24ae"
     },
     {
       "file": "piece_shortsleeve_female.glb",
-      "bytes": 43564,
-      "sha256": "3dcadbfd733ab01c59d64c742ba1c24f3a20a1578d7768a85a2d945b169cc14e"
+      "bytes": 44784,
+      "sha256": "74f64f41ed2b99d2f13db96187392f8cc1bc12abd812938b08ccdd9678aba071"
     },
     {
       "file": "piece_longsleeve_female.glb",
-      "bytes": 55324,
-      "sha256": "b8004f5772c1519b8a98eae0ae7d15bf79393618cda201e3a01ba29595e79e0b"
+      "bytes": 56428,
+      "sha256": "4da1d36590b1ecb740670f468774a72c1bcd71266b4b51f9340f4d7a04fe6d5c"
     },
     {
       "file": "piece_trousers_female.glb",
-      "bytes": 37028,
-      "sha256": "ac0b084e75ea6e7acae94cbc05a5ac7bf57d0bf989eadd30bb4cb3fbd522cc75"
+      "bytes": 38008,
+      "sha256": "93566d3c81d2b6d0526e46efd5dd1a17bef80090599038552d4128c005f866d6"
     },
     {
       "file": "piece_hood_female.glb",
-      "bytes": 34836,
-      "sha256": "432fcf6cfce69830e026b9f9d8b624ff162156cbe8a95d1f5fbefffcc521bcde"
+      "bytes": 38020,
+      "sha256": "b1c8f1a61fba528b656984c9d54f6d4e4a761edf89852913cd10302c6e944a55"
     },
     {
       "file": "piece_drape_female.glb",
-      "bytes": 28716,
-      "sha256": "d93f401b35663457d0813dd4bbfc9f6fd6da02b37e166a2e4dc24aa5582b9195"
+      "bytes": 33292,
+      "sha256": "99b4673af66ee4ac3d885fbf3d178a70525fddb3e29c81be8cd412d55e59176a"
     },
     {
       "file": "piece_loin_female.glb",
-      "bytes": 22764,
-      "sha256": "6b8d268be9feb1187c5d54afb279745e28ae6263a6718443c993572e896618ad"
+      "bytes": 22760,
+      "sha256": "42ff724c61456784081eeb171e70754db2110bfead60b9a52619483fae688c16"
     },
     {
       "file": "piece_skirt_short_female.glb",
-      "bytes": 24588,
-      "sha256": "55865e1c7f1b2ffdd5806986c2ae9800d9e5a6fb976dd913d3db4f6600b4d97a"
+      "bytes": 24592,
+      "sha256": "6585cdffb2b79e7b0ea4bce3ed2c895c477fec1c56797489880dacf0e97f513e"
     },
     {
       "file": "piece_skirt_knee_female.glb",
-      "bytes": 26504,
-      "sha256": "e167e104866a9812a7fc44e253843cb36662666cd842038df6f8bdeabbf5c35d"
+      "bytes": 26524,
+      "sha256": "06b1175dce1542d74a0ed031dc99f21f042a0a83ef1c9242a26bd75e915fc603"
     },
     {
       "file": "piece_skirt_long_female.glb",
-      "bytes": 29584,
-      "sha256": "8f0e852c93f41f796048263953ca74ffea7cdad698a179a2d8d2e9f88574c0ca"
+      "bytes": 29680,
+      "sha256": "a3b2c3ffe0c683e723deaeb07422c3c459b0ac2286db5b41d6ae4758854ae623"
     },
     {
       "file": "piece_strings_female.glb",
-      "bytes": 25444,
-      "sha256": "27942d4da562e0b3c90d21a0fabab389e450608ccc0852dc46c4fec817691bc0"
+      "bytes": 25440,
+      "sha256": "01cf2fc6f6296472865b23fb5aee7dc2152a31c40de511e58d332b78a5beab41"
     },
     {
       "file": "piece_cape_female.glb",
       "bytes": 25900,
-      "sha256": "7d8de4a6abfde96b1de15eb94b6e62c342a07c65872bad317caa7ff39d39bebc"
+      "sha256": "af32c20aa9b54be00db37befbb0e1b81df26d20a55f6b33ad251723e1220076d"
     },
     {
       "file": "piece_cloak_female.glb",
-      "bytes": 30816,
-      "sha256": "379e15e88bfcf59ea762445990d6ddab03048d326483dd60610826a067a99e73"
+      "bytes": 30828,
+      "sha256": "a05af8f0be8938fc59f14a165500aba0399bee76b4187d6b5f1069cd6a0a3c43"
     },
     {
       "file": "hair_long.glb",
-      "bytes": 58772,
-      "sha256": "569135de83b85214ec30e112b85d75c81623f7446cf50e11d10143285d39d1aa"
+      "bytes": 68840,
+      "sha256": "1b4cf5148d393a809357124bbc59b8e2272680a04d6700ae32f8911d57c28411"
     },
     {
       "file": "hair_buns.glb",
-      "bytes": 64472,
-      "sha256": "71fa8e3b4081861059c0ec7aa2ecfc1dc9b3b91abe117dfb1b2db605bf675ab7"
+      "bytes": 75740,
+      "sha256": "898ccca62e3d0490ef85f880af8d28895586c06d0bb03b4d7bbdf8eb90a6d10d"
     },
     {
       "file": "hair_parted.glb",
-      "bytes": 30116,
-      "sha256": "50aea8d1ba16478d5c86bdb8ba685d0e3b31af8b8b77fe2c17c25dabcceb7861"
+      "bytes": 32936,
+      "sha256": "4261ad663ce53e612554e5a29808fe8c8fca8d4b5184004174eba81ba3bb274c"
     },
     {
       "file": "hair_buzzed.glb",
-      "bytes": 25644,
-      "sha256": "3b171e387c59854b3477727a52e570f0384178f2e4df6000e2e9086ee0dea275"
+      "bytes": 27532,
+      "sha256": "b5f068d78d0128e1946ccea351ae6aa53cf7ce47eb9e5b5e30cfd495adf06fab"
     },
     {
       "file": "hair_buzzed_female.glb",
-      "bytes": 26244,
-      "sha256": "446df124dfd6963a3aa5db4cd443cbadbe0b7580cffd45f2021f9cc47982b6cb"
+      "bytes": 28132,
+      "sha256": "caef3df0699b13be1dc8f584f50fa6fcf1e4da2f1f0e20ade419bfeb687e1f67"
     },
     {
       "file": "hair_beard.glb",
-      "bytes": 27608,
-      "sha256": "fb35b2280644f1ce8e46fccfdde5e80cd8feadb13e03538b2b84463f22bdce18"
+      "bytes": 29880,
+      "sha256": "5db141f7bcf70549f9e3321708fb16f645f41930f090f8e4449abf41d0e4240c"
     },
     {
       "file": "anims.glb",
       "bytes": 321960,
       "sha256": "682666291487b47d940e6f9b42eb2c21fbae21cb54034337996ccf79ab49aeb8"
+    },
+    {
+      "file": "detail_skin_male.webp",
+      "bytes": 43034,
+      "sha256": "d61f8cba8cbcc42644db6bdafc3a773609bc31cae2f170292e53a6c4d8680ef9"
+    },
+    {
+      "file": "detail_skin_female.webp",
+      "bytes": 41540,
+      "sha256": "c1370b9f0a9e3525ca8442e851833964ad6ade4aaf996b9896795ff7d2a0ce27"
+    },
+    {
+      "file": "detail_skin_normal_male.webp",
+      "bytes": 130962,
+      "sha256": "c56e63b3e07d12867da151eabcf8e61d3eb4612e3feac430384520419e30530e"
+    },
+    {
+      "file": "detail_skin_normal_female.webp",
+      "bytes": 99576,
+      "sha256": "47c58bee34f0e9dcb534e46534dfc0a797d652d8257d13d1508daa30b471eab0"
+    },
+    {
+      "file": "detail_hair_1.webp",
+      "bytes": 21700,
+      "sha256": "bd7c6f0e9cb77f0334874e4fd95ba1619ae050b45681bc5cdfa01c3ac7fb2254"
+    },
+    {
+      "file": "detail_hair_2.webp",
+      "bytes": 35678,
+      "sha256": "02330c8ff92d531553080f7eb4aede2a75aabce62065afd48f3a19cafa1b2101"
+    },
+    {
+      "file": "detail_hair_1_normal.webp",
+      "bytes": 81630,
+      "sha256": "5e8093b6dc2171af4da5799f0e3a955f4e60b9aa8d73d6810abb863fae56ce41"
+    },
+    {
+      "file": "detail_hair_2_normal.webp",
+      "bytes": 107500,
+      "sha256": "e58fd6036b906f78543f37b4a95f6fd53a51f332b57fd35d329863fdd8a2f898"
+    },
+    {
+      "file": "detail_eye.webp",
+      "bytes": 1682,
+      "sha256": "7064346edf5a5d562bd94764ee20bbfc0fd625b56dbab9b398971ed947834ab4"
     }
   ],
-  "total_bytes": 1716884
+  "total_bytes": 2397418
 }

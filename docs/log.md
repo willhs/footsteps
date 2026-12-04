@@ -4,6 +4,9 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] fix | Adjusted-spread note no longer waits for the whole map's groups
+useGridLayer now returns the year's early GridData (loadGridData) as `grid` until the full YearGrid lands, so the spread note, estimate panel and hover read `adjusted` as soon as the people are drawn.
+
 ## [2026-12-05] fix | their group: EA031 codes 6-8 read as town/city presence, not community size
 
 Codes 6-8 now say "Communities over 1,000; no town over 5,000" / "Had towns of 5,000–50,000" / "Had cities over 50,000". Residence 3 says the husband's mother's brother.

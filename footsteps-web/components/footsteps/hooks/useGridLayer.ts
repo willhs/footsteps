@@ -11,7 +11,7 @@ import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
-import { loadGrid, loadUnitMorph, loadViewMorph } from './gridLoader';
+import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph } from './gridLoader';
 import type { MorphPoints } from './unitMorph';
 import { WORLD, type Region } from './unitRegion';
 import {
@@ -148,6 +148,21 @@ export default function useGridLayer({
   const region = regionRef.current ?? WORLD;
 
   const [grid, setGrid] = useState<YearGrid | null>(null);
+  // The year's decoded people arrive well before its whole-map units (which wait behind every view request): the labels that
+  // read the grid (the spread note, the estimate panel, hover) take these as soon as the people are drawn.
+  const [early, setEarly] = useState<{ year: number; data: GridData } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    loadGridData(year)
+      .then((data) => {
+        if (live) setEarly({ year, data });
+      })
+      .catch((error) => console.warn('[grid] failed to load the people', year, error));
+    return () => {
+      live = false;
+    };
+  }, [year, enabled]);
   const [scene, setScene] = useState<Scene | null>(null);
   const [ready, setReady] = useState<Scene | null>(null);
   // Continuous time draws units as one morph between the data years either
@@ -565,7 +580,7 @@ export default function useGridLayer({
     );
   return {
     layers: [...layerList, ...cityLayers],
-    grid: enabled && grid?.year === year ? grid.data : null,
+    grid: enabled ? (grid?.year === year ? grid.data : early?.year === year ? early.data : null) : null,
     unresolved: enabled && grid?.year === year ? grid.units.unresolved : undefined,
     blend: shownBlend,
     loading: unitsWaiting ? [y0, y1] : null,

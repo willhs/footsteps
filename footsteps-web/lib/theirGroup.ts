@@ -72,15 +72,19 @@ export function loadGroups(): Promise<GroupTable> {
   return request;
 }
 
-/** EA031's bands, in people. */
+/** EA031, as whole sentences. Codes 1-5 are typical community sizes; 6-8 are not: in the codebook they say whether an
+ * indigenous town or city existed (6: communities over 1,000 but no town over 5,000; 7: a town of 5,000-50,000; 8: a city
+ * over 50,000), so they must not read as how big a person's own community was. */
 export const COMMUNITY_SIZE_WORDS: Record<number, string> = {
-  1: 'under 50', 2: '50–99', 3: '100–199', 4: '200–399', 5: '400–1,000', 6: '1,000–5,000', 7: '5,000–50,000', 8: 'over 50,000',
+  1: 'Communities of under 50 people', 2: 'Communities of 50–99 people', 3: 'Communities of 100–199 people',
+  4: 'Communities of 200–399 people', 5: 'Communities of 400–1,000 people',
+  6: 'Communities over 1,000; no town over 5,000', 7: 'Had towns of 5,000–50,000', 8: 'Had cities over 50,000',
 };
 /** EA012, from the codebook's definitions. */
 export const RESIDENCE_WORDS: Record<number, string> = {
   1: 'Couples lived by the husband’s mother’s brother',
   2: 'Couples lived with either family',
-  3: 'Couples lived with the wife’s family or the husband’s uncle',
+  3: 'Couples lived with the wife’s family or the husband’s mother’s brother',
   4: 'Couples lived with the husband’s father’s or uncle’s family',
   5: 'Couples lived with the wife’s mother’s family',
   6: 'Couples set up a home of their own',
@@ -125,7 +129,7 @@ function sizeRow(s: GroupSociety): CardFact {
     return { icon: 'people', text, label };
   }
   const band = s.communitySize === null ? undefined : COMMUNITY_SIZE_WORDS[s.communitySize];
-  return { icon: 'people', text: band ? `Communities of ${band} people` : 'Community size: not recorded', label };
+  return { icon: 'people', text: band ?? 'Community size: not recorded', label };
 }
 
 function movesRow(s: GroupSociety): CardFact[] {

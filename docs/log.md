@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] fix | their group: EA031 codes 6-8 read as town/city presence, not community size
+
+Codes 6-8 now say "Communities over 1,000; no town over 5,000" / "Had towns of 5,000–50,000" / "Had cities over 50,000". Residence 3 says the husband's mother's brother.
+
 ## [2026-12-05] fix | modern_cities merge: Rotterdam keeps the Rotterdam/The Hague centre, not Delft
 Research 0022. The GHS centre "Rotterdam [The Hague]" now matches any bracketed name, and with no named city the biggest 1900 city (5x or more over the nearest) wins over the nearest. Only change in the catalogue: Rotterdam gets the 1975-2025 figures, Delft stops at 1900 (as Shenzhen does inside Guangzhou). The Hague still stops at 1900: one centre feeds one city. The 1/20 audit (1900 under 1/20 of 1975) lists 58 cities, all real growth (Lima, Jakarta, Lagos...), no further mismatches.
 

@@ -44,7 +44,7 @@ describe('their group on the person card', () => {
     );
     const p = someone(farmer, UnitKind.Village, 300);
     expect(card(p)!.household!.text).toBe(`Household of ${p.householdSize} in a village of 300`);
-    expect(texts(p)[0]).toBe(`Communities of ${COMMUNITY_SIZE_WORDS[groups.societies[farmer]!.communitySize!]} people`);
+    expect(texts(p)[0]).toBe(COMMUNITY_SIZE_WORDS[groups.societies[farmer]!.communitySize!]);
     expect(texts(p)).toHaveLength(3); // no moves recorded: no moves line
   });
 
@@ -73,6 +73,15 @@ describe('their group on the person card', () => {
     const p = someone(indexOf('!Kung'), UnitKind.Band, 1);
     expect(card(p)!.household).toBeUndefined();
     expect(card(p)!.rows.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [6, /^Communities over 1,000; no town over 5,000$/],
+    [7, /^Had towns of 5,000–50,000$/],
+    [8, /^Had cities over 50,000$/],
+  ])('says EA031 code %i marks a town or city, not a typical community size', (code, pattern) => {
+    expect(COMMUNITY_SIZE_WORDS[code]).toMatch(pattern);
+    expect(COMMUNITY_SIZE_WORDS[code]).not.toMatch(/^Communities of/);
   });
 
   it('has the table in step with the dwelling table, with words for every code in it', () => {

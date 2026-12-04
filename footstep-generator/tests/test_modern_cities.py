@@ -76,3 +76,28 @@ def test_committed_catalogue_keeps_every_figure_up_to_1900_reachable_only_from_r
         years = [y for y, _ in city["observations"]]
         if not city["id"].startswith("ucdb:") and any(y > 1900 for y in years):
             assert 1900 in years, city["name"]
+
+
+def test_bracketed_centre_name_and_a_much_bigger_city_beat_a_nearer_small_one():
+    cities = mc.merge([reba("Delft", 4.36, 52.01, ((1900, 31_000),)), reba("Rotterdam", 4.48, 51.92, ((1900, 368_000),))],
+                      [centre(244, "Rotterdam [The Hague]", 4.36, 51.99, 2e6)])
+    by_name = {c["name"]: c for c in cities}
+    assert by_name["Rotterdam"]["observations"][-1] == [2025, 2e6]
+    assert by_name["Delft"]["observations"][-1][0] == 1900
+
+
+def test_unnamed_centre_takes_the_biggest_city_only_when_much_bigger():
+    # Similar sizes: the nearer one wins; 12x bigger: the bigger one wins.
+    similar = mc.merge([reba("A", 10.0, 0.0, ((1900, 40_000),)), reba("B", 10.1, 0.0, ((1900, 50_000),))],
+                       [centre(1, "Zed", 10.0, 0.0)])
+    assert similar[0]["observations"][-1][0] == 2025
+    big = mc.merge([reba("A", 10.0, 0.0, ((1900, 30_000),)), reba("B", 10.1, 0.0, ((1900, 360_000),))],
+                   [centre(1, "Zed", 10.0, 0.0)])
+    assert big[1]["observations"][-1][0] == 2025
+
+
+def test_committed_catalogue_keeps_rotterdam_after_1900():
+    catalog = json.loads((ROOT / "footsteps-web/public/settlements.json").read_text())
+    names = {c["name"]: c for c in catalog["cities"]}
+    assert names["Rotterdam"]["observations"][-1][0] == 2025
+    assert names["Delft"]["observations"][-1][0] == 1900

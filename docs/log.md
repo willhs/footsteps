@@ -4,6 +4,9 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] fix | modern_cities merge: Rotterdam keeps the Rotterdam/The Hague centre, not Delft
+Research 0022. The GHS centre "Rotterdam [The Hague]" now matches any bracketed name, and with no named city the biggest 1900 city (5x or more over the nearest) wins over the nearest. Only change in the catalogue: Rotterdam gets the 1975-2025 figures, Delft stops at 1900 (as Shenzhen does inside Guangzhou). The Hague still stops at 1900: one centre feeds one city. The 1/20 audit (1900 under 1/20 of 1975) lists 58 cities, all real growth (Lima, Jakarta, Lagos...), no further mismatches.
+
 ## [2026-12-01] review | Research 0024 addendum: main since the review
 
 93a7bb2 re-took the visual baselines, so finding 1 is probably fixed (task 7a356056 now only asks for a confirming run). The spread

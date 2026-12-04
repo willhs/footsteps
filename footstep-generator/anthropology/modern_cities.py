@@ -19,6 +19,7 @@ import argparse
 import csv
 import json
 import math
+import re
 import sqlite3
 from pathlib import Path
 
@@ -29,6 +30,7 @@ YEARS = tuple(range(1975, 2026, 5))
 MIN_PEOPLE = 300_000  # in 2025; the UN's own "city" threshold in World Urbanization Prospects
 MATCH_KM = 25  # a Reba point and a GHS centroid this close are the same city
 NAME_MATCH_KM = 100  # ...or this close with the same name (Guangzhou's centroid is 44 km from Reba's point)
+BIG_FACTOR = 5  # a city this many times bigger in 1900 beats a nearer one (see pick_city)
 SOURCE = {
     "citation": "Mari Rivero et al. 2024, GHS Urban Centre Database 2025 (GHS-UCDB R2024A V1.2), European Commission JRC",
     "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_UCDB_GLOBE_R2024A/GHS_UCDB_GLOBE_R2024A/V1-2/",
@@ -79,6 +81,24 @@ def distance_km(a: dict, b: dict) -> float:
     return 12742 * math.asin(math.sqrt(min(1.0, h)))
 
 
+def centre_names(name: str) -> list[str]:
+    """Every name in a UCDB name: "Rotterdam [The Hague]" names Rotterdam and The Hague."""
+    return [part.strip().casefold() for part in re.split(r"[\[\]]", name) if part.strip()]
+
+
+def pick_city(near: list[tuple[float, dict]], names: list[str]) -> dict:
+    """A city the centre names wins (the first-named, for "Takasaki [Maebashi]"). Otherwise the nearest, unless
+    a city BIG_FACTOR times bigger in 1900 is also in range: Delft (31k) sat nearer "Rotterdam [The Hague]"
+    than Rotterdam (368k) did."""
+    def rank(city: dict) -> int:
+        return names.index(city["name"].casefold()) if city["name"].casefold() in names else len(names)
+    if any(rank(c) < len(names) for _, c in near):
+        return min(near, key=lambda pair: (rank(pair[1]), pair[0]))[1]
+    nearest = min(near, key=lambda pair: pair[0])[1]
+    biggest = max((c for _, c in near), key=lambda c: c["observations"][-1][1])
+    return biggest if biggest["observations"][-1][1] >= BIG_FACTOR * nearest["observations"][-1][1] else nearest
+
+
 def merge(cities: list[dict], centres: list[dict]) -> list[dict]:
     """Cities with modern figures added. Each Reba city takes at most one centre (the biggest, as
     `centres` is read biggest first); a centre with no Reba city within MATCH_KM becomes its own city.
@@ -95,12 +115,11 @@ def merge(cities: list[dict], centres: list[dict]) -> list[dict]:
         near = [(distance_km(c, centre), c) for c in old
                 if c["id"] not in taken and abs(c["lat"] - centre["lat"]) < 1
                 and c["observations"] and c["observations"][-1][0] == 1900]
-        same = centre["name"].casefold()
+        names = centre_names(centre["name"])
         near = [(d, c) for d, c in near
-                if d <= MATCH_KM or (d <= NAME_MATCH_KM and c["name"].casefold() == same)]
+                if d <= MATCH_KM or (d <= NAME_MATCH_KM and c["name"].casefold() in names)]
         if near:
-            # A same-name city wins over a nearer other one.
-            city = min(near, key=lambda pair: (pair[1]["name"].casefold() != same, pair[0]))[1]
+            city = pick_city(near, names)
             taken.add(city["id"])
             city["observations"] = city["observations"] + centre["observations"]
             city["source"] += "+ucdb"

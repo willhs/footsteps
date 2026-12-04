@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] update | Modern city sizes 1901-1974: constant growth from 1900, GHS-only cities fade in from 1950
+
+Research 0022 finding 2. `cityPopulation` (`footsteps-web/lib/settlements.ts`) now grows a city at a constant rate between two figures from 1900 on
+(`CONSTANT_GROWTH_FROM`), not along a straight line in people, and a GHS-only (`ucdb:`) city carries `fadeFrom: 1950` (`modern_cities.py`
+`FADE_FROM`) and rises on a straight line from 0 to its first 1975 figure instead of switching on. Dhaka 1950: 5.97 M → 1.93 M; Jakarta 8.84 → 2.72;
+Seoul 7.31 → 2.84; Lagos 1.92 → 0.68; Karachi 3.14 → 1.35. Catalogue total 505 M → 338 M (1950) and 663 M → 875 M (1970), 1,009 M at 1974
+against 1,045 M at 1975 (was 695 M → 1,045 M). The ~0.4 M / 1.0 M "real" 1950 figures in the task were not checked: every UN WUP download URL tried returned
+404 from here, so there is no cited anchor and Dhaka and Seoul probably still read high at 1950 (GHS's urban centre is also a wider area than the UN's agglomeration).
+Table: evidence/city-sizes-table.txt in the job workspace.
+
 ## [2026-12-05] fix | Adjusted-spread note no longer waits for the whole map's groups
 useGridLayer now returns the year's early GridData (loadGridData) as `grid` until the full YearGrid lands, so the spread note, estimate panel and hover read `adjusted` as soon as the people are drawn.
 

@@ -25,6 +25,20 @@ test('city dates interpolate within support, never bridge large gaps or extrapol
     .toEqual([0, 100, 150, 200, 0, 400, 0]);
 });
 
+test('from 1900 a city grows at a constant rate between figures, and a city with fadeFrom fades in on a straight line', () => {
+  const dhaka: HistoricalCity = { ...city, observations: [[1850, 60_000], [1900, 90_000], [1975, 8_915_061], [1980, 10_665_165]] };
+  const at = (year: number) => cityPopulation(dhaka, year);
+  expect(at(1875)).toBeCloseTo(75_000, -2); // before 1900: a straight line in people
+  expect(at(1900)).toBe(90_000);
+  expect(at(1950)).toBeCloseTo(90_000 * (8_915_061 / 90_000) ** (2 / 3), -2);
+  expect(at(1950)).toBeLessThan(2_000_000); // a straight line gave 6 M
+  expect(at(1925)).toBeLessThan(at(1950) / 2); // equal steps in growth, not in people
+  expect(at(1977)).toBeGreaterThan(8_915_061);
+  expect(at(1977)).toBeLessThan(10_665_165);
+  const fade: HistoricalCity = { ...city, observations: [[1975, 1_000_000]], fadeFrom: 1950 };
+  expect([1949, 1950, 1960, 1970, 1975].map((year) => cityPopulation(fade, year))).toEqual([0, 0, 400_000, 800_000, 1_000_000]);
+});
+
 test('overlapping city claims debit cells once and expose shortfall without mutating the grid', () => {
   const data = grid();
   const result = allocateCities(data, [city, { ...city, id: 'b' }], 0);

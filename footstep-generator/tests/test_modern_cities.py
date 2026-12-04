@@ -31,7 +31,7 @@ def test_a_nearby_centre_extends_the_reba_city_and_a_far_one_is_new():
     lagos, phoenix = cities
     assert lagos["id"].startswith("reba:") and lagos["observations"][0] == [1900, 50_000]
     assert lagos["observations"][-1] == [2025, 1e6] and lagos["source"] == "chandler+ucdb"
-    assert phoenix["id"] == "ucdb:2" and phoenix["observations"][0][0] == 1975
+    assert phoenix["id"] == "ucdb:2" and phoenix["observations"][0] == [1975, 5e5] and phoenix["fadeFrom"] == 1950
 
 
 def test_same_name_matches_further_out_and_beats_a_nearer_other_city():
@@ -66,7 +66,7 @@ def test_a_reba_city_whose_figures_stop_before_1900_is_not_extended():
                       [centre(1, "Changzhou", 119.97, 31.8)])
     old, new = cities
     assert old["observations"] == [[1700, 200_000], [1800, 300_000]] and old["source"] == "chandler"
-    assert new["id"] == "ucdb:1" and new["observations"][0][0] == 1975
+    assert new["id"] == "ucdb:1" and new["observations"][0] == [1975, 5e5] and new["fadeFrom"] == 1950
 
 
 def test_committed_catalogue_keeps_every_figure_up_to_1900_reachable_only_from_reba():
@@ -101,3 +101,11 @@ def test_committed_catalogue_keeps_rotterdam_after_1900():
     names = {c["name"]: c for c in catalog["cities"]}
     assert names["Rotterdam"]["observations"][-1][0] == 2025
     assert names["Delft"]["observations"][-1][0] == 1900
+
+
+def test_committed_catalogue_ghs_only_cities_fade_in_from_1950_not_switch_on_at_1975():
+    catalog = json.loads((ROOT / "footsteps-web/public/settlements.json").read_text())
+    new = [c for c in catalog["cities"] if c["id"].startswith("ucdb:")]
+    assert len(new) > 1000
+    for city in new:
+        assert city["fadeFrom"] == mc.FADE_FROM and city["observations"][0][0] >= 1975, city["name"]

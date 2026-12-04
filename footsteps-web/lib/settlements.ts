@@ -18,6 +18,9 @@ export type HistoricalCity = {
   lon: number;
   lat: number;
   observations: [number, number][];
+  /** A city with no figure before its first one (GHS-only, 1975) fades in on a straight line from 0 in this year, instead of
+   * switching on at its first figure. Not a measured figure: the people are in the cell grid until the city takes them. */
+  fadeFrom?: number;
   source: string;
 };
 export type SettlementCatalog = {
@@ -57,18 +60,26 @@ export function blendCities(from: AllocatedCity[], to: AllocatedCity[], progress
   });
 }
 
-/** No extrapolation and no interpolation across a gap over 500 years. */
+/** From this year a city's figures grow at a constant rate between two observations (a straight line in log population),
+ * not along a straight line in people. Reba's 1900 figure runs 75 years to GHS's 1975 one: a straight line puts Dhaka
+ * (0.09 M in 1900, 8.9 M in 1975) at 6 M in 1950; constant growth puts it at 1.9 M. A modelled path (docs/ops/settlements.md). */
+export const CONSTANT_GROWTH_FROM = 1900;
+
+/** No extrapolation and no interpolation across a gap over 500 years. Straight line in people before 1900; from
+ * 1900 constant growth between two figures. Only `fadeFrom` lets a city have people before its first figure. */
 export function cityPopulation(city: HistoricalCity, year: number): number {
   const obs = city.observations;
   for (let i = 0; i < obs.length; i++) {
     const [date, count] = obs[i];
     if (date === year) return count;
     if (date > year) {
-      if (!i) return 0;
+      if (!i) return city.fadeFrom !== undefined && year > city.fadeFrom ? count * (year - city.fadeFrom) / (date - city.fadeFrom) : 0;
       const [before, previous] = obs[i - 1];
-      return date - before <= 500
-        ? previous + (count - previous) * (year - before) / (date - before)
-        : 0;
+      if (date - before > 500) return 0;
+      const along = (year - before) / (date - before);
+      return before >= CONSTANT_GROWTH_FROM
+        ? previous * (count / previous) ** along
+        : previous + (count - previous) * along;
     }
   }
   return 0;

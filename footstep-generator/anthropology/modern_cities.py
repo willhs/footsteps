@@ -9,7 +9,8 @@ without this no city is named or placed after 1900. GHS-UCDB gives every urban c
 
 A centre within MATCH_KM of a Reba city, or of the same name within NAME_MATCH_KM (a big centre's centroid can sit
 between its cores), adds its figures to that city (keeping the Reba name; Reba's 1900
-figure then runs straight into GHS's 1975 one). Otherwise it is a new `ucdb:` city. An urban centre is the
+figure then runs into GHS's 1975 one, at a constant growth rate: cityPopulation, `CONSTANT_GROWTH_FROM`). Otherwise it is a new
+`ucdb:` city, given `fadeFrom` = FADE_FROM so it fades in rather than switching on at 1975. An urban centre is the
 contiguous dense built-up area, so a merged region is one centre: Shenzhen is inside GHS's Pearl River Delta
 centre, named Guangzhou. Run by path from the repository root.
 """
@@ -31,6 +32,7 @@ MIN_PEOPLE = 300_000  # in 2025; the UN's own "city" threshold in World Urbaniza
 MATCH_KM = 25  # a Reba point and a GHS centroid this close are the same city
 NAME_MATCH_KM = 100  # ...or this close with the same name (Guangzhou's centroid is 44 km from Reba's point)
 BIG_FACTOR = 5  # a city this many times bigger in 1900 beats a nearer one (see pick_city)
+FADE_FROM = 1950  # a GHS-only city's `fadeFrom`: it fades in on a straight line from 0 here to its first GHS figure (not a measured figure)
 SOURCE = {
     "citation": "Mari Rivero et al. 2024, GHS Urban Centre Database 2025 (GHS-UCDB R2024A V1.2), European Commission JRC",
     "url": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_UCDB_GLOBE_R2024A/GHS_UCDB_GLOBE_R2024A/V1-2/",
@@ -125,7 +127,8 @@ def merge(cities: list[dict], centres: list[dict]) -> list[dict]:
             city["source"] += "+ucdb"
         else:
             added.append({"id": f"ucdb:{centre['uid']}", "name": centre["name"], "lon": centre["lon"],
-                          "lat": centre["lat"], "observations": centre["observations"], "source": "ucdb"})
+                          "lat": centre["lat"], "observations": centre["observations"], "fadeFrom": FADE_FROM,
+                          "source": "ucdb"})
     return old + added
 
 

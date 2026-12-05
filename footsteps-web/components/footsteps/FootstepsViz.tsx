@@ -29,7 +29,7 @@ import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
 import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
 import { seaLevelAt } from '@/lib/climate';
-import { EXAGGERATION, SKY_FULL_ZOOM, farMultiplier, pitchForZoom } from '@/lib/close3d';
+import { EXAGGERATION, SKY_FULL_ZOOM, SKY_MAX_PITCH, farMultiplier, pitchForZoom } from '@/lib/close3d';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
 import { heightAt } from '@/lib/groundHeights';
 import { reanchor } from './views/liftAnchor';
@@ -209,7 +209,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const { on: close3d, onMap: closeUpOnMap, lit } = closeUp.rules;
   const skyOn = closeUp.flags.sky;
   // The close-up never tilts by itself as you zoom (removed 2026-11-28: a tilt that changes with zoom made it hard to zoom onto a
-  // group). A right-drag still tilts by hand, and the sky shows once the horizon is in frame.
+  // group). A right-drag still tilts by hand; deck.gl stops that at 60°, short of the horizon (~72°), so with `?sky=1` the cap is raised to
+  // SKY_MAX_PITCH and the sky shows once you tilt up to it.
   const autoTilt = false;
   const closePitch = autoTilt ? pitchForZoom(viewState.zoom, skyOn) : viewState.pitch ?? 0;
   // With the sky the camera looks out to the horizon; draw the ground only as far as the haze leaves it visible (rounded, so
@@ -232,7 +233,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const viewStateRef = useRef(viewState);
   viewStateRef.current = viewState;
   const deckViewState = closeUpOnMap
-    ? { ...viewState, pitch: closePitch, ...(lit ? { position: [0, 0, lift] as [number, number, number] } : {}) }
+    ? { ...viewState, pitch: closePitch, ...(lit ? { maxPitch: SKY_MAX_PITCH } : {}), ...(lit ? { position: [0, 0, lift] as [number, number, number] } : {}) }
     : viewState;
   /** How long after the map stops moving its lift is re-described on the ground (longer than a scroll's pause between wheel steps). */
   const REANCHOR_AFTER_MS = 900;

@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] update | ?sky=1 raises the hand-tilt cap so the horizon can be reached
+
+Research 0020 found the sky backdrop and haze never showed: auto-tilt is off and deck.gl caps a right-drag tilt at 60°, short of the ~72° the horizon needs. With `?sky=1` the view now sets `maxPitch` to `SKY_MAX_PITCH` (80°). Flag off: unchanged. Option B (delete the sky backdrop, haze and ground-lift code) is not taken; Will picks. Not yet looked at in a browser (no screenshots).
+
 ## [2026-12-05] check | Time-of-day dial browser check (`verify-time-of-day.mjs`)
 Replaces the night-darkens check lost with `verify-sun-seasons.mjs`. Loads the globe, Units, Grid, Dots and the close-up at `?hour=10.5` and `?hour=22`, compares mean brightness (night under 0.85 of day, day not black or grey), fails on WebGL/shader console errors, and turns the dial by hand in Units. Dots is measured over open sea: its people are static marks the dial does not darken, only the map under them. Ratios on 2026-12-05: globe 0.58, Units 0.43, Grid 0.22, Dots 0.22 (sea), close-up 0.18, hand-turned 0.43. Found on the way: the dial's key handler reads a stale `hour`, so fast key presses (faster than a re-render) are lost.
 

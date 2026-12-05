@@ -67,6 +67,8 @@ export function close3dNote(plants: boolean, ground: boolean, weather = false, t
 /** Tilt reached with `?sky=1` (lib/sky.ts) by SKY_FULL_ZOOM: steep enough that the horizon, and the sky above it, are in frame
  * (at CLOSE3D_PITCH the top of the screen looks 16.6° below the horizon). */
 export const SKY_PITCH = 74;
+/** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame. */
+export const SKY_MAX_PITCH = 80;
 const SKY_FROM_ZOOM = 10;
 export const SKY_FULL_ZOOM = 12;
 

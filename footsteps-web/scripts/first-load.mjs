@@ -39,6 +39,9 @@ const SWEEP = [
   { id: 'shelters', query: 'year=1500&lat=9.0&lon=38.7&zoom=10', marker: 'Close3DLayer' },
   { id: '3D person', query: 'year=-1000&lat=41.9&lon=12.5&zoom=12.8', marker: 'avatar-3d' },
   { id: 'sharper terrain', query: 'year=-1000&lat=41.9&lon=12.5&zoom=5', marker: 'TerrainDetailLayer' },
+  { id: 'trees', query: 'year=-3000&lat=25.7&lon=32.6&zoom=9', marker: 'TreeLayer' },
+  { id: 'smoke', query: 'year=-3000&lat=25.7&lon=32.6&zoom=9', marker: 'SmokeLayer' },
+  { id: 'three.js', query: 'year=-1000&lat=41.9&lon=12.5&zoom=12.8', marker: 'WebGLRenderer' },
   { id: '?bar=old', query: 'bar=old', marker: 'time-overview' },
   { id: '?mode=dots', query: 'year=-1000&lat=41.9&lon=12.5&zoom=5&mode=dots', marker: 'PMTilesTileLayer' },
 ];

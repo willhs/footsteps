@@ -15,6 +15,7 @@ import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/
 import { pastWaterTerrainYear } from '@/lib/pastWater';
 import { iceBounds, iceEpochAt, iceOverlayPixels, loadIceAt, type IceMask } from '@/lib/iceSheets';
 import {
+  DETAIL_MIN_ZOOM,
   DETAIL_REF_URL,
   loadDetailManifest,
   blobPixels,
@@ -164,7 +165,7 @@ export type TerrainEra = {
 
 /** The flat Earth at continuous `time`, and the era it shows (null, with no layers, until its images are decoded).
  * `close3d`: the 3D ground is on screen (useCloseUp.ts), so this is only the backdrop under it: no relief, ice or coastline. */
-export default function useTerrainLayers(time: number, close3d = false): { layers: Layer[]; era: TerrainEra | null } {
+export default function useTerrainLayers(time: number, close3d = false, zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
   const { y0, y1 } = terrainBracket(time);
   // The ice of the epoch the year shows: masks and overlay pictures, loaded when the epoch changes.
   const iceBp = iceEpochAt(clampTime(time))?.bp ?? null;
@@ -187,8 +188,12 @@ export default function useTerrainLayers(time: number, close3d = false): { layer
   const [coast, setCoast] = useState<[number, number][][]>([]);
   // The colour pyramid (lib/terrainDetail.ts): only with ?terrain_tiles=1 (off until reviewed). Read after mount (static export).
   const [detail, setDetail] = useState<DetailSource | null>(null);
+  // Not before the view wants it: the layer draws nothing below DETAIL_MIN_ZOOM - 0.5 (the default view is zoom 1.5), so the manifest,
+  // the reference photo (~285 KiB) and the layer's chunk wait until the first zoom in (or the close-up, which reads the photo). Once asked, kept.
+  const [detailWanted, setDetailWanted] = useState(false);
+  if (!detailWanted && (close3d || zoom >= DETAIL_MIN_ZOOM - 0.5)) setDetailWanted(true);
   useEffect(() => {
-    if (!flags().enabled('terrain_tiles')) return;
+    if (!detailWanted || !flags().enabled('terrain_tiles')) return;
     let live = true;
     loadDetailSource()
       .then((d) => live && setDetail(d))
@@ -196,7 +201,7 @@ export default function useTerrainLayers(time: number, close3d = false): { layer
     return () => {
       live = false;
     };
-  }, []);
+  }, [detailWanted]);
 
   useEffect(() => {
     let live = true;

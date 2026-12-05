@@ -290,7 +290,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   );
 
   // The Earth of each era is the only background (the flat "Plain" fill was removed on 2026-11-28).
-  const terrain = useTerrainLayers(time, close3d);
+  const terrain = useTerrainLayers(time, close3d, viewState.zoom);
   // `?avatar=3d`: fetch the 3D person's code once the people are up, so a click shows the figure without waiting for it.
   useEffect(() => (flags().enabled('avatar') ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), []);
 

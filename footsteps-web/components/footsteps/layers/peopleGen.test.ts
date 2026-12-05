@@ -1,6 +1,6 @@
 // Generation only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { describePerson, footprintData, type GroupInView, peopleForGroups, peopleForMorph, MAX_PER_GROUP, PRINTS } from './people';
+import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, MAX_PER_GROUP, PRINTS } from './people';
 import { UnitKind } from './units';
 
 describe('people from head counts', () => {
@@ -76,6 +76,14 @@ describe('people from head counts', () => {
     const d = describePerson(adult, midnight);
     expect(d.detail).toContain('Now: asleep in the camp. Imagined: the pattern is modelled from time-use studies');
     expect(describePerson(adult).detail).not.toContain('Now:');
+  });
+});
+
+describe('group size on the card', () => {
+  it('a thin cell reads as the typical group drawn, never "Band of 1"', () => {
+    const [p] = peopleForGroups([{ lon: 8, lat: 46.55, kind: UnitKind.Band, people: 1 }]);
+    expect(p.groupPeople).toBe(30);
+    expect(personCard(p).facts.find((f) => f.label === 'Group')?.text).toBe('Band of 30');
   });
 });
 

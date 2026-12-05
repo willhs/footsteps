@@ -70,7 +70,8 @@ describe('their group on the person card', () => {
   });
 
   it('does not claim a household larger than the group it is said to be in', () => {
-    const p = someone(indexOf('!Kung'), UnitKind.Band, 1);
+    // Generated groups are never this small (people.ts draws a thin cell as a typical group), so set the size by hand.
+    const p = { ...someone(indexOf('!Kung'), UnitKind.Band, 1), groupPeople: 1 };
     expect(card(p)!.household).toBeUndefined();
     expect(card(p)!.rows.length).toBeGreaterThan(0);
   });

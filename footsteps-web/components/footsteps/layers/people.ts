@@ -240,7 +240,8 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
       female,
       role: role(age, g.kind, roleRoll),
       groupKind: g.kind,
-      groupPeople: g.people,
+      // As drawn: a thin cell's few people stand for a whole typical group, so the card never says "Band of 1".
+      groupPeople: nominalPeople(g.kind, g.people),
       color: child ? [255, 244, 222, 235] : elder ? [222, 214, 200, 235] : [255, 226, 170, 245],
       radius: child ? 5 : 7.5,
       ...(home && { household: home.index, householdSize: home.size }),

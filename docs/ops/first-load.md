@@ -266,7 +266,7 @@ Looks wrong (seen on prod with the full default view, or in the baselines):
 
 - Nile, zoom 9: desert sand ripples read as kilometre-wide corrugation. Steady 68ff39da.
 - Britain, 50,000 BCE, zoom 7: a blocky blur. Steady ddf97c05.
-- Alps, zoom 13: faint straight seams in the snow; and the "Someone in view" card there once read "Band of 1". (A flat
+- Alps, zoom 13: faint straight seams in the snow (cause not found in code: snow line and edge normals are already tile-independent; needs a live render); the "Band of 1" card is fixed (groupPeople is the size as drawn). (A flat
   grey half-screen seen there under load was only tiles still arriving.) Steady 729bc308.
 - Dots mode (debug only): the headline reads "1.4M people" where the other modes read 113M (it sums the loaded tiles).
 - `pnpm visual` leaves `spread` and `terrain_tiles` off, so its Doggerland scene says nobody is there while prod's default shows

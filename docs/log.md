@@ -4,6 +4,9 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] fix | "Band of 1" on the person card
+A thin cell's group has a head count under 15 (1 in the Alps at 1000 BCE). `nominalPeople` already drew it as a typical group (band 30), but `Person.groupPeople` kept the raw count, so the featured and clicked cards read "Band of 1". `groupPeople` now holds the size as drawn (`people.ts`). Test in `peopleGen.test.ts`. The snow seams at Alps zoom 13 were not reproduced: the snow line is already one smooth line across tiles (`lib/snowLine.ts`) and edge normals are one-sided (`close3d.ts`); no render available in this job, so the cause is still open.
+
 ## [2026-12-05] fix | First load: terrain detail waits for zoom 2.5
 `useTerrainLayers` loads the colour pyramid's manifest, reference photo and layer chunk (~285 KiB) only once the zoom reaches 2.5 or the close-up opens. `first-load.mjs --flags` sweep gains trees, smoke and three.js. fields/shelters/sky/avatar still in the first chunk (docs/ops/first-load.md).
 

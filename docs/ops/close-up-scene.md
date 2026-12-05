@@ -438,6 +438,8 @@ The close-up was then lit by a fixed sun while Day/night was off. Later the same
 
 The ground slope fit (`lib/close3d.ts` `fitSlope`) now uses only the vertices inside the tile near its edges. Clamping to the edge vertex read the ground beyond the edge as flat.
 
+Open (2026-12-05, Alps `?year=1000&lat=46.55&lon=8&zoom=13`): faint straight edges on snow at tile borders, seen once on prod, not reproduced (no GPU render in the job). Snow colour is tile-independent (`snowLine.ts`), so the likeliest cause is the one-sided slope fit: the two tiles sharing an edge each fit from their own side, so on curved ground the edge normals differ a little and the shared edge shows as a faint lit line. A fix needs neighbour heights (a one-vertex border) and a look at prod to confirm.
+
 Seams that remain between tiles in tilted views come from deck.gl drawing farther tiles at a lower zoom, whose elevation tiles are coarser. The nearer, finer tiles also show the stair-steps of the upsampled elevation data as chevrons on smooth snow.
 
 ## The camp up close (2026-11-28)

@@ -443,3 +443,6 @@ export async function decodeYearGrid(year: number, settlements = false, sites = 
   const { settlement } = await reading.inputs;
   return prepareYearGrid(year, data, settlement);
 }
+
+/** Degrees per 5′ grid cell (the water-distance and land-use images). Here, not in layers/fields.ts, so the hook that reads them need not load that module. */
+export const WATER_CELL_DEG = 1 / 12;

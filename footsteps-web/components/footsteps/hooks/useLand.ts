@@ -5,10 +5,11 @@
 // `inView`), never per frame. Nothing is fetched while the flag is off.
 import { useEffect, useMemo, useState } from 'react';
 import { cropsAround, herdsAround } from '@/lib/food';
-import { landUseUrl, type GridData } from './gridData';
+import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
 import { HYDE_MIN } from '@/lib/time';
 import type { LandSet } from '../layers/Close3DLayer';
-import { landPatches, WATER_CELL_DEG, waterHere, type Season } from '../layers/fields';
+// layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
+import type { Season } from '../layers/fields';
 import { UnitKind } from '../layers/units';
 import type { GroupsInView } from './useGridLayer';
 import useFood from './useFood';
@@ -84,6 +85,11 @@ function cellPeople(grid: GridData, lon: number, lat: number): number | null {
 /** `grid`: the year's cells (useGridLayer), for each group's share of its cell's people; null shares the whole cell's cropland with each. */
 export default function useLand({ enabled, inView, season, grid }: { enabled: boolean; inView: GroupsInView | null; season: Season; grid: GridData | null }): LandSet | null {
   const food = useFood(enabled, enabled);
+  const [fields, setFields] = useState<typeof import('../layers/fields') | null>(null);
+  const wantFields = enabled && inView !== null;
+  useEffect(() => {
+    if (wantFields) import('../layers/fields').then(setFields).catch((error) => console.warn('[fields] no fields code', error));
+  }, [wantFields]);
   const [water, setWater] = useState<GridImage | null>(null);
   useEffect(() => {
     if (enabled) loadGridImage('/water/water_distance.webp', true).then(setWater).catch((error) => console.warn('[fields] no water distance; no paths to water', error));
@@ -104,7 +110,8 @@ export default function useLand({ enabled, inView, season, grid }: { enabled: bo
   }, [useYear]);
   const use = landUse && landUse.year === useYear ? landUse.img : null;
   return useMemo(() => {
-    if (!enabled || !inView || !use) return null;
+    if (!enabled || !inView || !use || !fields) return null;
+    const { landPatches, waterHere } = fields;
     const { groups, towns, year } = inView;
     const all = [...groups, ...towns];
     if (!all.length) return null;
@@ -129,5 +136,5 @@ export default function useLand({ enabled, inView, season, grid }: { enabled: bo
     );
     // A new key for every new set of patches: the close-up drapes a tile again only when its key changes.
     return { key: `land${++landVersion}`, patches };
-  }, [enabled, inView, use, water, food, season, grid]);
+  }, [enabled, inView, use, water, food, season, grid, fields]);
 }

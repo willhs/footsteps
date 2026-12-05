@@ -4,6 +4,9 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] fix | First load: terrain detail waits for zoom 2.5
+`useTerrainLayers` loads the colour pyramid's manifest, reference photo and layer chunk (~285 KiB) only once the zoom reaches 2.5 or the close-up opens. `first-load.mjs --flags` sweep gains trees, smoke and three.js. fields/shelters/sky/avatar still in the first chunk (docs/ops/first-load.md).
+
 ## [2026-12-05] update | Firelight warm-up: grid only, and only the 6 years nearest the time
 
 Steady f105d2df. `usePresenceLayers` warmed every year through `loadGridData`, which started a full `loadGrid`, so the one grid worker also built

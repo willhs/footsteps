@@ -149,8 +149,10 @@ cores) with code at e4a3762. Raw results are in job e605d216's evidence folder (
 - **Fixed (Steady 9a091705):** the `TerrainDetailLayer` chunk, manifest and reference photo (~285 KiB) now load when the zoom first
   reaches 2.5 (`DETAIL_MIN_ZOOM - 0.5`) or the close-up opens (`useTerrainLayers(time, close3d, zoom)`), not at zoom 1.5. Not yet re-measured on prod.
   `first-load.mjs --flags` now also checks trees, smoke and three.js (the sweep is the default-on set).
-- **Still does not split:** `layers/fields.ts`, `layers/shelters.ts`, `lib/sky.ts` and `lib/avatar.ts` are in the first page chunk: the
-  globe's hooks (`useGridLayer`, `lib/hearths.ts`, `liftAnchor`, `Portrait`) import functions from them, so moving them out means
+- **`layers/fields.ts` now splits** (30 KiB source): `useLand` loads it with `import()` once the fields flag is on and groups are in view; `WATER_CELL_DEG`
+  moved to `hooks/gridData.ts`. Local build: the page chunk 380 -> 378 kB, `fields` now in its own chunk (shared with shelters code).
+- **Still does not split:** `layers/shelters.ts`, `lib/sky.ts` and `lib/avatar.ts`: the
+   globe's hooks (`useGridLayer`, `lib/hearths.ts`, `liftAnchor`, `Portrait`) import functions from them, so moving them out means
   splitting those modules first. Open follow-up.
 
 ### After first people

@@ -6,6 +6,7 @@
 // Everything is a pure function of the groups in view (seeded by `groupSeed`, as households are), so a place always draws the same land.
 import { HEARTH_FROM_HOME_M, HOUSEHOLD_SPACING_M, householdsOf, offsetByMetres } from './households';
 import { groupSeed } from './people';
+import { WATER_CELL_DEG } from '../hooks/gridData';
 import { nominalPeople, townRadius, townRoofs, type TownInView } from './shelters';
 import { UnitKind } from './units';
 
@@ -481,7 +482,7 @@ const lonLat = ([lon, lat]: Corner) => ({ lon, lat });
 /** A window of the fresh-water distance image (water_distance.webp: 5′ cells, row 0 at 90°N, column 0 at 180°W; metres = 2,000 km ×
  * (code / 255)², measured to cell centres). */
 export type WaterWindow = { col0: number; row0: number; width: number; height: number; code: Uint8Array };
-export const WATER_CELL_DEG = 1 / 12;
+export { WATER_CELL_DEG };
 const waterMetres = (code: number) => 2_000_000 * (code / 255) ** 2;
 
 /** Distance to fresh water at a point, bilinear between cell centres, and the way it falls fastest (towards the water); null outside the

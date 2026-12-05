@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-05] update | Firelight warm-up: grid only, and only the 6 years nearest the time
+
+Steady f105d2df. `usePresenceLayers` warmed every year through `loadGridData`, which started a full `loadGrid`, so the one grid worker also built
+each year's settlement units (28 further years, 67 MiB, 109-145 s of worker on a default visit). The warm-up now calls `loadGridOnly` (new, `gridLoader.ts`;
+worker request `{ id, year, gridOnly }` answered by `readYearGrid` with settlements off, nothing cached) and keeps `WARM_YEARS = 6` years round the current
+time, following the slider. The pair on screen still takes the full path. Tests: `gridLoader.test.ts`, `gridWorker.test.ts`, `usePresenceLayers.test.ts`.
+Not re-measured on prod yet (`docs/ops/first-load.md` "After first people").
+
 ## [2026-12-05] update | Modern city sizes 1901-1974: constant growth from 1900, GHS-only cities fade in from 1950
 
 Research 0022 finding 2. `cityPopulation` (`footsteps-web/lib/settlements.ts`) now grows a city at a constant rate between two figures from 1900 on

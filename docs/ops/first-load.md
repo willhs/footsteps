@@ -182,7 +182,15 @@ fps), under load (1.0-2.2 per core):
   warming). It costs bytes, a busy core and a few stalls. Frames while panning during it were not measured.
 - CPU throttling does not reach web workers, so a real phone's worker takes longer.
 - Playwright's default headless shell cannot measure frames here (`docs/ops/mobile.md`); use `channel: 'chromium'`.
-- Steady f105d2df: warm the grid only, without the settlement build.
+- **Fixed (Steady f105d2df): the warm-up asks for the grid alone and for fewer years.** `marksFor(year, true)` calls
+  `loadGridOnly` (`gridLoader.ts`): a `{ id, year, gridOnly }` request that the grid worker answers from `readYearGrid` with
+  settlements off, so no catalogue, habitat or site images are read, no units are built and nothing is kept in the worker or
+  the five-year snapshot cache. A year already held, or being fetched for the screen, is reused instead. The warm-up window is
+  the 6 years nearest the current time (`WARM_YEARS`, counting the pair on screen), followed as the slider moves; it was every
+  year (30, or 12 on a small device). Expected on a default visit: about 4 further years, ~4-5 MiB, almost no worker time (was
+  28 years, 67 MiB, 109-145 s of worker). **Not yet re-measured**: run `node scripts/measure-warmup.mjs --seconds 120` after
+  deploy and fill in a row here. The cost is that scrubbing far and fast now waits for a year's image where it used to find
+  it warm; the pair on screen still starts its full request, so zooming in is no slower.
 - **A year that would not load was asked for without end (fixed here).** On 29 Nov the edge held a 404 for
   `humans_1950.webp` (Steady 70d2801a; it had cleared by 30 Nov). Once the warm-up reached it, a default visit to prod sent
   443 requests for it in 120 s (and about as many for its land-use map), kept on while the tab was open, and never warmed

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LayersList } from '@deck.gl/core';
 import { bracket } from '@/lib/time';
 import { PEOPLE_YEARS, TARGET_YEARS } from '@/lib/constants';
-import { loadGridData } from './gridLoader';
+import { loadGridData, loadGridOnly } from './gridLoader';
 import FireLayer, { buildFireMarks, fireData, fireVisibleFraction } from '../layers/FireLayer';
 import { loadPastWater, pastWaterWetAt, type PastWaterLayers } from '@/lib/pastWater';
 
@@ -22,7 +22,9 @@ const deviceMemory = typeof navigator !== 'undefined' ? (navigator as { deviceMe
  * picks the ones nearest the current time, so it never holds all of PEOPLE_YEARS. */
 const MAX_BUILT = deviceMemory !== undefined && deviceMemory < 8 ? 12 : TARGET_YEARS.length;
 
-function marksFor(year: number): Promise<Built> {
+/** `background`: the warm-up asks for the grid alone, so the one grid worker does not also build the year's settlement units
+ * (about a second a year) for years nobody is looking at. A year on screen still starts its full request. */
+function marksFor(year: number, background = false): Promise<Built> {
   const hit = built.get(year);
   if (hit) {
     built.delete(year);
@@ -36,7 +38,7 @@ function marksFor(year: number): Promise<Built> {
   const water: Promise<PastWaterLayers | null> = typeof window !== 'undefined' && flags().enabled('pastwater')
     ? loadPastWater().catch(() => null)
     : Promise.resolve(null);
-  const p = Promise.all([loadGridData(year), water])
+  const p = Promise.all([background ? loadGridOnly(year) : loadGridData(year), water])
     .then(([grid, lakes]) => {
       const b = { year, data: fireData(buildFireMarks(year, grid, undefined, pastWaterWetAt(lakes, year))) };
       built.set(year, b);
@@ -48,8 +50,12 @@ function marksFor(year: number): Promise<Built> {
   return p;
 }
 
-// Background warm-up: build the remaining years one at a time, nearest to the
-// current time first, yielding between years so on-demand loads go first.
+// Background warm-up: build the years nearest the current time one at a time (grid only), yielding between years so
+// on-demand loads go first. Only the nearest few: the warm-up used to take every year (28 further years, 67 MiB and a busy
+// worker for two minutes on a default visit, docs/ops/first-load.md), and it follows the slider, so scrubbing steps
+// land on warm years without a visitor who never scrubs paying for the rest.
+/** Years kept warm round the current time, counting the pair on screen: about 1 MiB of image each. */
+const WARM_YEARS = 6;
 // A year that fails to load is left out from then on: asking again at once got the same answer about ten times a second
 // for as long as the page was open (humans_1950.webp, 404 at the edge on 2026-11-29). Going to that year still asks for it.
 const warmFailed = new Set<number>();
@@ -62,14 +68,14 @@ function warm(center: number) {
   const step = () => {
     const next = [...PEOPLE_YEARS]
       .sort((a, b) => Math.abs(a - warmCenter) - Math.abs(b - warmCenter))
-      .slice(0, MAX_BUILT)
+      .slice(0, Math.min(WARM_YEARS, MAX_BUILT))
       .find((y) => !built.has(y) && !warmFailed.has(y));
     if (next === undefined || inFlight.size > 0) {
       warming = next !== undefined;
       if (warming) setTimeout(step, 300);
       return;
     }
-    marksFor(next)
+    marksFor(next, true)
       .catch(() => warmFailed.add(next))
       .finally(() => setTimeout(step, 150));
   };

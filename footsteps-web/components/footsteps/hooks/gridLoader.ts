@@ -48,6 +48,28 @@ export function loadGridData(year: number): Promise<GridData> {
   });
 }
 
+// Grid-only requests (the background warm-up): one per year at a time, nothing cached here (the caller keeps what it makes).
+const gridOnly = new Map<number, Promise<GridData>>();
+const grids = new Map<string, { resolve: (data: GridData) => void; reject: (error: Error) => void }>();
+let gridId = 0;
+
+/** The year's decoded grid for a caller that never needs its units (the firelight's warm-up). Takes the grid from a full
+ * request already held or under way; otherwise the worker reads the cells alone and builds nothing. */
+export function loadGridOnly(year: number): Promise<GridData> {
+  const ready = cache.get(year)?.data ?? early.get(year);
+  if (ready) return Promise.resolve(ready);
+  if (pending.has(year)) return loadGridData(year);
+  const asked = gridOnly.get(year);
+  if (asked) return asked;
+  const id = `grid-${++gridId}`;
+  const promise = new Promise<GridData>((resolve, reject) => {
+    grids.set(id, { resolve, reject });
+    startWorker().postMessage({ id, year, gridOnly: true });
+  }).finally(() => gridOnly.delete(year));
+  gridOnly.set(year, promise);
+  return promise;
+}
+
 export async function loadUnitMorph(
   fromYear: number,
   toYear: number,
@@ -85,12 +107,20 @@ function startWorker(): Worker {
     worker = createGridWorker();
     worker.onmessage = ({ data }: MessageEvent<GridReply>) => {
       if ('id' in data) {
+        const grid = grids.get(data.id);
+        if (grid) {
+          grids.delete(data.id);
+          if ('error' in data) grid.reject(new Error(data.error));
+          else if ('grid' in data) grid.resolve(data.grid);
+          return;
+        }
         const morph = morphs.get(data.id);
         const view = views.get(data.id);
         morphs.delete(data.id);
         views.delete(data.id);
         if ('error' in data) (morph ?? view)?.reject(new Error(data.error));
         else if ('view' in data) view?.resolve(data.view);
+        else if ('grid' in data) return;
         else morph?.resolve(data.morph);
         return;
       }
@@ -120,9 +150,10 @@ function startWorker(): Worker {
       pending.clear();
       early.clear();
       dataWaiters.clear();
-      for (const request of [...morphs.values(), ...views.values()]) request.reject(error);
+      for (const request of [...morphs.values(), ...views.values(), ...grids.values()]) request.reject(error);
       morphs.clear();
       views.clear();
+      grids.clear();
       worker?.terminate();
       worker = null;
     };

@@ -5,7 +5,7 @@ const sent: unknown[] = [];
 const worker = { onmessage: null as Listener, onerror: null, postMessage: (m: unknown) => sent.push(m), terminate() {} };
 jest.mock('./gridWorkerClient', () => ({ createGridWorker: () => worker }));
 
-import { loadGrid, loadGridData, loadViewMorph } from './gridLoader';
+import { loadGrid, loadGridData, loadGridOnly, loadViewMorph } from './gridLoader';
 
 const grid = (year: number) => ({ year, length: 1 }) as never;
 const reply = (data: unknown) => worker.onmessage?.({ data });
@@ -52,4 +52,30 @@ it('asks for the view alone only while a year is still to be built', async () =>
   // Both years held (from the tests above), or a region as wide as the world: nothing to get ahead of.
   expect(loadViewMorph(-1000, 0, region)).toBeNull();
   expect(loadViewMorph(200, 300, { west: -180, south: -90, east: 180, north: 90 })).toBeNull();
+});
+
+it('asks the worker for the grid alone for the warm-up, once per year', async () => {
+  sent.length = 0;
+  const first = loadGridOnly(700);
+  const again = loadGridOnly(700);
+  expect(sent).toEqual([{ id: expect.any(String), year: 700, gridOnly: true }]);
+  expect(again).toBe(first);
+  reply({ id: (sent[0] as { id: string }).id, grid: grid(700) });
+  await expect(first).resolves.toEqual(grid(700));
+  expect(await settled(loadGridOnly(800))).toBe(false); // a new year is a new request
+  expect(sent).toHaveLength(2);
+});
+
+it('takes the warm-up grid from a full request already under way, and fails with the worker', async () => {
+  sent.length = 0;
+  const full = loadGrid(900);
+  const only = loadGridOnly(900);
+  expect(sent).toEqual([{ year: 900 }]); // no second request
+  reply({ year: 900, data: grid(900) });
+  await expect(only).resolves.toEqual(grid(900));
+  reply({ year: 900, snapshot: { year: 900, data: grid(900) } });
+  await full;
+  const failing = loadGridOnly(1000);
+  reply({ id: (sent[1] as { id: string }).id, error: 'HTTP 404' });
+  await expect(failing).rejects.toThrow('HTTP 404');
 });

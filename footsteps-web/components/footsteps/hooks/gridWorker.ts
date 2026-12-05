@@ -22,11 +22,15 @@ export type GridReply =
   | { year: number; error: string }
   | { id: string; morph: MorphPoints }
   | { id: string; view: ViewMorph }
+  /** A grid-only request's grid: the cells alone, nothing built or kept in the worker. */
+  | { id: string; grid: GridData }
   | { id: string; error: string };
 type Pair = { id: string; fromYear: number; toYear: number; region: Region; season: Season };
 type Request =
   | { settlements: boolean; sites: boolean; pastWater: boolean; spread: boolean; ice?: boolean }
   | { year: number }
+  /** The year's decoded grid alone: no settlement files, no units. For the firelight's background warm-up. */
+  | { id: string; year: number; gridOnly: true }
   /** `view`: build only the region's cells, ahead of any whole year still to be built. */
   | (Pair & { view?: true });
 type Endpoint = { units: Units; width: number };
@@ -123,6 +127,17 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     units.clear();
     readings.clear();
     builds.clear();
+    return;
+  }
+  if ('gridOnly' in data) {
+    // A read already under way for the year is joined; otherwise the cells alone are read, so the one worker never
+    // builds the year's settlement model (about a second a year) for a caller that wants only the grid.
+    const { id, year } = data;
+    const cells = readings.get(year)?.data ?? readYearGrid(year, false, sites, pastWater, spread, ice).data;
+    cells.then(
+      (grid) => self.postMessage({ id, grid } satisfies GridReply),
+      (error: unknown) => self.postMessage({ id, error: message(error) } satisfies GridReply),
+    );
     return;
   }
   if ('id' in data) {

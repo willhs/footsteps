@@ -80,3 +80,20 @@ test('a view that cannot be built says so and does not hold the whole years back
   await settle();
   expect(kinds()).toEqual(['data -1000', 'error', 'snapshot -1000']);
 });
+
+test('a grid-only request reads the cells without the settlement files and builds no units', async () => {
+  send({ id: 'grid-1', year: 500, gridOnly: true });
+  await settle();
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  expect(mockRead.mock.calls[0][1]).toBe(false); // settlements off: no catalog, habitat or site images
+  expect(replies).toEqual([{ id: 'grid-1', grid: expect.objectContaining({ length: 1 }) }]);
+});
+
+test('a grid-only request joins a read already started for the year', async () => {
+  send({ year: 500 });
+  await settle();
+  send({ id: 'grid-2', year: 500, gridOnly: true });
+  await settle();
+  expect(mockRead).toHaveBeenCalledTimes(1);
+  expect(replies.filter((r) => 'grid' in r)).toHaveLength(1);
+});

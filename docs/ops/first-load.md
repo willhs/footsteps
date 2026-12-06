@@ -278,10 +278,10 @@ Looks wrong (seen on prod with the full default view, or in the baselines):
 |---|---|
 | `grid/adjusted/` (7 images) | byte-identical to a build of main |
 | terrain, terrain/detail, pastwater, habitat, grid | published and the right file type (full `scripts/smoke.sh`: 346 ok, no warnings); not compared with a build |
-| modelled people, 100,000-11,000 BCE | **stale**: 48 of 90 years differ (55,000-11,000 BCE). Published before the Philippines row; at 40,000 BCE its box has 1,339 people on prod (neighbours' edges) and 26,526 on main |
-| `food/food.json` | **stale**: 31 of 1,370 cells differ (confidence marks from 13dad3a) |
+| modelled people, 100,000-11,000 BCE | was stale (48 of 90 years differed; at 40,000 BCE the Philippines box had 1,339 people on prod, 26,514 on main). **Republished 2026-12-06** (Steady d357b4fd): all 90 public files under `/grid/humans_{year}.webp?v=2` are byte-identical to a build of main. [prehistory-population.md](prehistory-population.md) |
+| `food/food.json` | was stale (31 of 1,370 cells differed). **Republished 2026-12-06**: `/food/food.json?v=2` equals a build of main. [food.md](food.md) |
 
-Steady d357b4fd rebuilds and publishes the two stale ones.
+The two stale ones are republished under new `?v=` URLs (`MODELLED_GRID_VERSION`, `useFood.ts`), so no Cloudflare purge was needed for visitors on the new code.
 
 ## Biggest remaining costs
 

@@ -12,6 +12,15 @@ export const TARGET_YEARS = [
 // These are a MODEL, not data: every screen that shows them says "modelled".
 export const MODELLED_YEARS: readonly number[] = Array.from({ length: 90 }, (_, i) => -100000 + i * 1000);
 
+/** The modelled people images' cache buster (`/grid/humans_{year}.webp?v=`, years before HYDE). Bump when they are regenerated:
+ * Cloudflare caches /grid for a day. The HYDE years keep bare URLs: they have not been republished since.
+ * v2: the Philippines row (Tabon, 47 ka; 91eb9cf) reached the published images (2026-12-06). */
+export const MODELLED_GRID_VERSION = 2;
+
+/** The HYDE years' cache buster, for `/grid/humans_{year}.webp?v=` and `/grid/landuse_{year}.png?v=`. Bump when any is regenerated.
+ * v2: the 1950-2025 maps were republished (GHS blend) while Cloudflare still held the old ones and a cached 404 for 1950. */
+export const HYDE_GRID_VERSION = 2;
+
 // Method, sources and limits of the modelled years (docs/research/0002).
 export const MODEL_NOTES_URL =
   'https://github.com/willhs/footsteps/blob/main/docs/research/0002-pre-hyde-population-model/research.md';

@@ -2,7 +2,7 @@
 // pattern inside the region; only its total changes, and the people added or removed are not taken from anywhere else
 // (the world total moves by that much). Applied per cell in `gridDataFrom` (components/footsteps/hooks/gridData.ts).
 // Research 0017 (docs/research/0017-australia-philippines) reads Australia's sources, research 0019
-// (docs/research/0019-farming-fronts-and-the-congo) the Congo's.
+// (docs/research/0019-farming-fronts-and-the-congo) the Congo's, research 0026 (docs/research/0026-timeline-audit-gaps) Samoa's.
 // The anthropology atlas behind the person cards applies the same table (footstep-generator/world_corrections.py); after a change,
 // see lib/worldCorrections.test.ts.
 
@@ -57,6 +57,19 @@ const CONGO_COLLAPSE_END = 600;
 const CONGO_RESETTLEMENT_START = 1000;
 const CONGO_RESETTLEMENT_END = 1400; // the end of their second expansion phase; HYDE's own figure from here
 
+// Samoa between its Lapita settlement and the growth ~1,000 years ago. Harris et al. 2020 (PNAS 117:9458, PMC7196816; read in
+// full 2026-12-06) model 1,197 Samoan genomes with IBDNe: the effective population size was "extremely low" from ~3,000 to
+// ~1,000 years ago, "the minimum Ne estimate is 700 to 900 individuals, and the largest is only 3,300 to 3,440", then it grows
+// past 10,000. A census is normally larger than Ne, so the largest Ne is a floor, not a best guess. HYDE 3.5 has 17 people at
+// 0 CE and 1,076 at 1000, below even that, while Tonga (a quarter of Samoa's land) has 2,500-4,400.
+// Rieth, Morrison & Addison 2008 (J Isl Coast Archaeol 3:214, abstract) date settlements across the archipelago by ~2300-2000
+// cal BP, so the floor is reached by 0 CE. HYDE's own total passes it by 1300 (3,632, measured on the served images).
+const SAMOA_EARLY_NE_MAX = 3_440; // Harris et al. 2020, the largest Ne between ~3,000 and ~1,000 years ago
+const SAMOA_LAPITA = -1000; // the first-settlement row's date (lib/firstSettlement.json); HYDE's next image year with people is 0 CE
+const SAMOA_SETTLED_ACROSS = 0; // ~2300-2000 cal BP, Rieth et al. 2008
+const SAMOA_GROWTH_START = 1200; // HYDE grows past the floor between 1200 (2,422) and 1300
+const SAMOA_HYDE_AGAIN = 1300;
+
 export const REGION_TOTALS: readonly RegionTotal[] = [
   {
     id: 'australia',
@@ -94,6 +107,22 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
     note: 'Lowered: the forest\'s first farmers collapsed 400-600 CE and stayed few until ~1000 CE; HYDE keeps growing.',
     source:
       'Seidensticker et al. 2021, Sci Adv 7:eabd8352: 1,149 radiocarbon dates from 726 sites show a collapse 400-600 CE and low activity 600-1000 CE, then resettlement. Depth (about a quarter of the 350 CE peak) read off their Fig. 2A; foragers, who leave few dated pottery sites, are lowered with everyone else.',
+  },
+  {
+    id: 'samoa',
+    name: 'Samoa',
+    // Savai'i, Upolu, Tutuila and Manu'a; the first-settlement row's box (lib/firstSettlement.json).
+    boxes: [[-173, -15, -168, -13]],
+    targetPeople: SAMOA_EARLY_NE_MAX,
+    weights: [
+      [SAMOA_LAPITA, 0],
+      [SAMOA_SETTLED_ACROSS, 1],
+      [SAMOA_GROWTH_START, 1],
+      [SAMOA_HYDE_AGAIN, 0],
+    ],
+    note: `Raised: HYDE has almost no one on Samoa before 1000 CE; Samoan genomes put at least ~${SAMOA_EARLY_NE_MAX.toLocaleString('en-US')} here.`,
+    source:
+      'Harris et al. 2020, PNAS 117:9458: Samoan genomes give an effective population of 700-3,440 from ~3,000 to ~1,000 years ago, then growth. A census is usually larger, so this is a floor. Settled across the islands by ~2300-2000 cal BP (Rieth et al. 2008).',
   },
 ];
 

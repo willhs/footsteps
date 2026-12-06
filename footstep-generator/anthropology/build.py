@@ -42,6 +42,16 @@ import world_corrections  # noqa: E402  the map's corrections to HYDE, from the 
 GRID = ROOT / "data" / "tiles" / "grid"
 PREHISTORY = ROOT / "data" / "tiles" / "prehistory"
 USER_AGENT = "footsteps-anthropology-build"  # the site's front end refuses a bare urllib request (holocene_shares.py)
+CONSTANTS_TS = ROOT / "footsteps-web" / "lib" / "constants.ts"
+
+
+def grid_version(name: str) -> int:
+    """A cache buster the app puts on grid URLs (`?v=`), read from lib/constants.ts so the build fetches what the app does:
+    the edge keeps old copies of reused URLs."""
+    match = re.search(rf"export const {name} = (\d+);", CONSTANTS_TS.read_text())
+    if not match:
+        raise SystemExit(f"{name} not found in {CONSTANTS_TS}")
+    return int(match.group(1))
 RAW = Path(os.environ.get("FOOTSTEPS_RAW") or ROOT / "data" / "raw")  # FOOTSTEPS_RAW: a scratch copy, e.g. in a job workspace
 OUT = ROOT / "deploy" / "budgie" / "api" / "anthropology.json.gz"
 VERSION = 1
@@ -148,7 +158,9 @@ class Images:
         if self.base:
             if name in self.fetched:
                 return self.fetched[name]
-            request = urllib.request.Request(f"{self.base}/grid/{name}", headers={"User-Agent": USER_AGENT})
+            year = int(re.search(r"_(-?\d+)\.", name).group(1))
+            version = grid_version("HYDE_GRID_VERSION" if year >= anth.HYDE_FIRST else "MODELLED_GRID_VERSION")
+            request = urllib.request.Request(f"{self.base}/grid/{name}?v={version}", headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(request) as response:
                 self.fetched[name] = response.read()
             return self.fetched[name]

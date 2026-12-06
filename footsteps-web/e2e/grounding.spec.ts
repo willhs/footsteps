@@ -4,7 +4,7 @@ import path from 'path';
 test('Units clicks read the loaded image, including empty cells, without fetching facts', async ({ page }) => {
   test.setTimeout(120_000);
   let gridRequests = 0;
-  await page.route('**/grid/humans_*.webp', async route => {
+  await page.route('**/grid/humans_*.webp*', async route => {
     gridRequests++;
     if (route.request().url().includes('humans_-1000.webp')) {
       await route.fulfill({ path: path.join(__dirname, 'fixtures/humans_-1000.webp'), contentType: 'image/webp' });

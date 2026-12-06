@@ -3,6 +3,7 @@ import { gridDataFrom } from '@/components/footsteps/hooks/gridData';
 
 const australia = REGION_TOTALS.find((r) => r.id === 'australia')!;
 const congo = REGION_TOTALS.find((r) => r.id === 'congo_rainforest')!;
+const samoa = REGION_TOTALS.find((r) => r.id === 'samoa')!;
 
 // grid_image.py's encoding, as in holoceneShares.test.ts.
 const MAX_PEOPLE = 5_000_000;
@@ -49,6 +50,23 @@ test('the Congo rainforest falls 400-600 CE, stays low to 1000 and is HYDE again
   expect(congo.targetPeople).toBeGreaterThan(150_000);
   expect(congo.targetPeople).toBeLessThan(250_000);
   expect(regionTotalAt(congo, 800, 1_860_000)).toBe(congo.targetPeople);
+});
+
+test('Samoa is raised to the early genomic floor by 0 CE, held to 1200 and HYDE again by 1300', () => {
+  expect(inRegion(samoa, -171.8, -13.8)).toBe(true); // Apia, Upolu
+  expect(inRegion(samoa, -172.5, -13.6)).toBe(true); // Savai'i
+  expect(inRegion(samoa, -170.7, -14.3)).toBe(true); // Pago Pago, Tutuila
+  expect(inRegion(samoa, -175.2, -21.1)).toBe(false); // Nuku'alofa, Tonga
+  expect(regionWeightAt(samoa, -1000)).toBe(0);
+  expect(regionWeightAt(samoa, 0)).toBe(1);
+  expect(regionWeightAt(samoa, 1000)).toBe(1);
+  expect(regionWeightAt(samoa, 1300)).toBe(0);
+  // HYDE has 17 people at 0 CE; the target is Harris et al. 2020's largest early Ne (3,300-3,440).
+  expect(regionTotalAt(samoa, 0, 17)).toBe(samoa.targetPeople);
+  expect(samoa.targetPeople).toBeGreaterThanOrEqual(3_300);
+  expect(samoa.targetPeople).toBeLessThanOrEqual(3_440);
+  // HYDE's 1300 total (3,632) is already above it, so the hand-back does not fall.
+  expect(samoa.targetPeople).toBeLessThan(3_632);
 });
 
 test('regions do not overlap', () => {

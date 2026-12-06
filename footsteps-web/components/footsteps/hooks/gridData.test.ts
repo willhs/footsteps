@@ -6,7 +6,7 @@ jest.mock('../../../lib/domesticatesGate', () => {
 });
 import { UnitKind } from '../layers/units';
 import { WayOfLife } from '@/lib/waysOfLife';
-import { MODELLED_GRID_VERSION } from '@/lib/constants';
+import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION } from '@/lib/constants';
 
 // The decoder tests fake the browser's image path and have no site terrain; modelled years then warn and carry on.
 beforeEach(() => { jest.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -33,7 +33,7 @@ test('decodes population levels exactly as grid_image.py defines them', async ()
   } as unknown as typeof OffscreenCanvas;
 
   const grid = await decodeYearGrid(-1000);
-  expect(fetchMock).toHaveBeenCalledWith('/grid/humans_-1000.webp');
+  expect(fetchMock).toHaveBeenCalledWith(`/grid/humans_-1000.webp?v=${HYDE_GRID_VERSION}`);
   expect(grid.data.length).toBe(3); // the level-0 cell has no people
   expect(Array.from(grid.data.cellIds)).toEqual([1, 2, 3]);
   const logMax = Math.log1p(5_000_000);
@@ -44,13 +44,13 @@ test('decodes population levels exactly as grid_image.py defines them', async ()
 });
 
 test('serves population from WebP', () => {
-  expect(gridUrl(-1000)).toBe('/grid/humans_-1000.webp');
+  expect(gridUrl(-1000)).toBe(`/grid/humans_-1000.webp?v=${HYDE_GRID_VERSION}`);
 });
 
-test('asks for the modelled years with their cache buster, and the HYDE years bare', () => {
+test('asks for the modelled years with their cache buster, and the HYDE years theirs', () => {
   expect(gridUrl(-50000)).toBe(`/grid/humans_-50000.webp?v=${MODELLED_GRID_VERSION}`);
   expect(gridUrl(-11000)).toBe(`/grid/humans_-11000.webp?v=${MODELLED_GRID_VERSION}`);
-  expect(gridUrl(-10000)).toBe('/grid/humans_-10000.webp');
+  expect(gridUrl(-10000)).toBe(`/grid/humans_-10000.webp?v=${HYDE_GRID_VERSION}`);
 });
 
 // Modelled years are 720 × 360 images; the decoder shares each cell's people
@@ -82,7 +82,11 @@ test('upsamples a modelled 0.5° cell to 36 cells of the HYDE grid, keeping its 
 });
 
 // Fake the browser's image path: each URL decodes to its own RGBA pixels.
-function mockImages(images: Record<string, Uint8ClampedArray | 'missing'>, width: number, height: number) {
+function mockImages(given: Record<string, Uint8ClampedArray | 'missing'>, width: number, height: number) {
+  // HYDE people and land-use URLs carry ?v=HYDE_GRID_VERSION; the fixtures name them bare.
+  const images = Object.fromEntries(
+    Object.entries(given).map(([k, v]) => [/^\/grid\/(humans_-?\d+\.webp|landuse_-?\d+\.png)$/.test(k) ? `${k}?v=${HYDE_GRID_VERSION}` : k, v]),
+  );
   global.fetch = jest.fn(async (url: string) => {
     const image = images[url];
     return image === 'missing'
@@ -130,7 +134,7 @@ describe('way of life from HYDE land use', () => {
       1,
     );
     const grid = await decodeYearGrid(-1000);
-    expect(global.fetch).toHaveBeenCalledWith('/grid/landuse_-1000.png');
+    expect(global.fetch).toHaveBeenCalledWith(`/grid/landuse_-1000.png?v=${HYDE_GRID_VERSION}`);
     expect(Array.from(grid.data.ways)).toEqual([WayOfLife.Forager, WayOfLife.Farmer, WayOfLife.Herder, WayOfLife.Farmer]);
     expect(Array.from(grid.units.kind)).toContain(UnitKind.Camp);
   });

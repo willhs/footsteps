@@ -11,6 +11,14 @@ Last-Modified on prod with the last commit touching its generator on `main`; `.g
 `data-drift` issue open while anything is behind. Its first run (before the republish above) found modelled people before 10,000 BCE (#178) and food (#180) behind, matching
 the hand check; four older look-alikes (generated before their commit landed) are recorded as `known_current` with the reason.
 
+## [2026-12-06] fix | Desert sand stripes fade out sooner (zoom 9 Nile)
+
+At zoom 9 the 1800 m megadune and 320 m dune stripes in `groundDetail.ts` covered the whole desert as regular kilometre-wide waves. They now use their own fade (`smoothstep(0.02, 0.06, mpp/1800)` and `smoothstep(0.05, 0.15, mpp/320)`): gone by ~110 and ~48 m per pixel. Zoom 11 and 13 look the same; zoom 9 is much calmer, with a faint fine texture left. Before/after shots at zoom 8, 9, 11, 13 on the Nile view are in the job's evidence directory. Will judges the look.
+
+## [2026-12-06] fix | HYDE grid and land-use URLs carry ?v=HYDE_GRID_VERSION
+
+Cloudflare held a cached 404 for `humans_1950.webp` and the old 2000/2025 maps. The app, first-load preload and `smoke.sh` now ask for `/grid/humans_{year}.webp` and `/grid/landuse_{year}.png` with `?v=HYDE_GRID_VERSION` (2), beside `MODELLED_GRID_VERSION`. Bump it when regenerating. The one-off Cloudflare purge stays with Will.
+
 ## [2026-12-06] update | Republished the modelled people images and food.json from main, under new ?v= URLs
 Prod's `/grid/humans_{-100000..-11000}.webp` (48 of 90 differed) and `/food/food.json` (31 of 1,370 cells) predated the Philippines row (`91eb9cf`) and the cited farming fronts (`13dad3a`). Rebuilt from main (the atlas, `holoceneShares.json`, `prehistory_totals.json` and research 0009's results were already current), rsynced to budgie, and versioned the URLs the way terrain's `DETAIL_VERSION` is: `MODELLED_GRID_VERSION = 2` (`lib/constants.ts`, used by `gridUrl`, the first-load preload, `smoke.sh` and `verify-prehistory-arrivals.mjs`; HYDE years stay bare) and `useFood.ts` `?v=2`. Public bytes under `?v=2` equal the build for all 90 images and every food cell; the Philippines box at 40,000 BCE went from 1,339 people (14 cells) to 26,514 (139). `scripts/smoke.sh` against prod: 346 ok. The bare grid URLs expire from the edge by themselves in a day (purge: Steady 70d2801a). See `docs/ops/prehistory-population.md`, `docs/ops/food.md`.
 

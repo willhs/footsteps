@@ -96,7 +96,7 @@ Dutch coast, deltas), not along a river in higher ground.
 
 **Shader** (`layers/groundDetail.ts`, a deck.gl `LayerExtension` injected into the ground `SimpleMeshLayer`): grass tone patches, grain
 and clumps; a lumpy canopy (crowns where noise is high, dark gaps between; sparse crowns for savanna); sand megadunes, dunes,
-ripples and grain; ice streaks, cooler tone and a net of cracks; reed-olive wet ground with dark pools; banded rock on steep slopes.
+ripples and grain (the 1800 m and 320 m dune stripes fade out by ~110 and ~48 m per pixel, sooner than the other patterns, so the desert at zoom 9 is not ruled with kilometre-wide corrugation: Nile 3000 BCE, 2026-12-06); ice streaks, cooler tone and a net of cracks; reed-olive wet ground with dark pools; banded rock on steep slopes.
 
 **Size follows the pixel.** A pixel at close-up zoom is 20-80 m, far bigger than a tuft or a crown. Every pattern is noise on the
 ground's metres with a nominal size (a crown is ~14 m), but its lattice never drops below about 3 pixels: it grows with the pixel size and

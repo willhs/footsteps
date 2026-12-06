@@ -143,4 +143,8 @@ To rebuild and publish (~3 min per GHS year; ~3.4 GB of downloads, kept out of g
     GRID_ONLY=1 scripts/deploy-budgie.sh
 
 The grid images are cached for a day plus a week's stale-while-revalidate (`deploy/budgie/Caddyfile`), so a
-repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing.
+repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing, so the app asks for every HYDE
+people and land-use image with `?v=HYDE_GRID_VERSION` (`lib/constants.ts`, same idea as `MODELLED_GRID_VERSION`).
+**After regenerating any of them, bump `HYDE_GRID_VERSION`**; `smoke.sh` and the first-load preload read the same constant.
+The old bare URLs may still sit in Cloudflare (a cached 404 for `humans_1950.webp` was seen on 2026-11-29): purging them is
+harmless but no longer needed for visitors.

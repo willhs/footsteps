@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] fix | Desert sand stripes fade out sooner (zoom 9 Nile)
+
+At zoom 9 the 1800 m megadune and 320 m dune stripes in `groundDetail.ts` covered the whole desert as regular kilometre-wide waves. They now use their own fade (`smoothstep(0.02, 0.06, mpp/1800)` and `smoothstep(0.05, 0.15, mpp/320)`): gone by ~110 and ~48 m per pixel. Zoom 11 and 13 look the same; zoom 9 is much calmer, with a faint fine texture left. Before/after shots at zoom 8, 9, 11, 13 on the Nile view are in the job's evidence directory. Will judges the look.
+
 ## [2026-12-06] fix | HYDE grid and land-use URLs carry ?v=HYDE_GRID_VERSION
 
 Cloudflare held a cached 404 for `humans_1950.webp` and the old 2000/2025 maps. The app, first-load preload and `smoke.sh` now ask for `/grid/humans_{year}.webp` and `/grid/landuse_{year}.png` with `?v=HYDE_GRID_VERSION` (2), beside `MODELLED_GRID_VERSION`. Bump it when regenerating. The one-off Cloudflare purge stays with Will.

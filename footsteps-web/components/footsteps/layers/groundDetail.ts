@@ -145,6 +145,8 @@ const FS_FILTER_COLOR = `
     }
 
     // Sand: megadunes, dunes, ripples and grain, each fading out as it shrinks under a few pixels.
+    // The 1800 m megadune and 320 m dune stripes go sooner than gFade (gone by ~110 and ~48 m per pixel): drawn over the whole desert at zoom 9 they read
+    // as kilometre-wide corrugation (the Nile, 3000 BCE), far bigger than any dune a viewer could pick out there.
     float sand = wDesert * (1.0 - wet);
     if (sand > 0.01) {
       float swirl = gNoise(gm / 2200.0) - 0.5;
@@ -152,7 +154,7 @@ const FS_FILTER_COLOR = `
       float mid = gDune(fract((along + 260.0 * (gNoise(gm / 700.0) - 0.5) + 90.0 * across / 1000.0) / 320.0));
       float rip = 0.5 + 0.5 * sin(6.2832 * (along + 18.0 * (gNoise(gm / 60.0) - 0.5)) / 16.0);
       float grain = gFbm(gm + 500.0, 3.0, gmpp) - 0.5;
-      float shade = 0.28 * (big - 0.5) * gFade(1800.0, gmpp) + 0.2 * (mid - 0.5) * gFade(320.0, gmpp) + 0.1 * (rip - 0.5) * gFade(16.0, gmpp) + 0.16 * grain;
+      float shade = 0.28 * (big - 0.5) * (1.0 - smoothstep(0.02, 0.06, gmpp / 1800.0)) + 0.2 * (mid - 0.5) * (1.0 - smoothstep(0.05, 0.15, gmpp / 320.0)) + 0.1 * (rip - 0.5) * gFade(16.0, gmpp) + 0.16 * grain;
       c *= 1.0 + sand * shade;
       c = mix(c, c * vec3(1.06, 0.97, 0.84), sand * clamp(shade * 2.0 + 0.5, 0.0, 1.0) * 0.5);
     }

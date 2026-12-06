@@ -40,6 +40,15 @@ The task notes called D-PLACE CC-BY; the current D-PLACE datasets are CC BY-NC.
 
 ## How the rules use the data
 
+- **The map's corrections first** (`footstep-generator/world_corrections.py`): before any rule below, the people and land use
+  get the same cited corrections the map draws with (`gridDataFrom`): islands empty before their first settlers and the
+  ice-age abandonments, the islands HYDE misses, Australia and the Congo moved toward published totals, the continental
+  shares of 13,000-4,000 BCE, and no cropland or grazing before a crop or herd animal had arrived. The tables are the app's
+  own (`footsteps-web/lib/`; `worldCorrections.json` is exported from the TS ones), so the person card's way of life and
+  head count agree with the map. The atlas stores a digest of those tables and a test fails when they change without a
+  rebuild. After changing one, refresh the counts without the D-PLACE or Seshat downloads:
+  `poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
+
 - **Way of life** (HYDE): farming when the cell has ≥ 0.1 ha of cropland per person; herding
   when ≥ 5% of its land is grazed and grazing is ≥ 20× cropland; both → mixed; neither →
   foraging. Eras ≥ 1800 with a D-PLACE fishing society within 500 km turn foraging into fishing.

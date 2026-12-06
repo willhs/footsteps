@@ -169,6 +169,12 @@ These need SSH/rsync access to `will@budgie` (the home network). Defaults to
 Data rsyncs only add and replace files, never delete. The script pulls images built from `main`, so push first.
 A change to `docker-compose.yml` itself needs one run of the script.
 
+**Catching unpublished data.** `scripts/check_data_drift.py` compares each dataset on prod (its files' Last-Modified,
+which rsync keeps from when the file was made) with the last commit on `main` that touched its generator. The
+`Prod data drift` workflow runs it daily and keeps one `data-drift` issue open while anything is behind; it closes
+itself once prod catches up. A file regenerated on a branch before its PR merged reads as older than the merge:
+republish it, or name that commit in the dataset's `known_current`.
+
 The smoke script checks app HTML and file signatures for every configured grid
 and Dots year. It does not verify browser rendering. Build output is static;
 serve `out/` with a static server rather than `pnpm start`.

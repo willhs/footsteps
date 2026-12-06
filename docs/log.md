@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] ops | Flag prod data that is older than main
+
+The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's
+Last-Modified on prod with the last commit touching its generator on `main`; `.github/workflows/data-drift.yml` runs it daily and keeps one
+`data-drift` issue open while anything is behind. Its first run (before the republish above) found modelled people before 10,000 BCE (#178) and food (#180) behind, matching
+the hand check; four older look-alikes (generated before their commit landed) are recorded as `known_current` with the reason.
+
 ## [2026-12-06] fix | Desert sand stripes fade out sooner (zoom 9 Nile)
 
 At zoom 9 the 1800 m megadune and 320 m dune stripes in `groundDetail.ts` covered the whole desert as regular kilometre-wide waves. They now use their own fade (`smoothstep(0.02, 0.06, mpp/1800)` and `smoothstep(0.05, 0.15, mpp/320)`): gone by ~110 and ~48 m per pixel. Zoom 11 and 13 look the same; zoom 9 is much calmer, with a faint fine texture left. Before/after shots at zoom 8, 9, 11, 13 on the Nile view are in the job's evidence directory. Will judges the look.

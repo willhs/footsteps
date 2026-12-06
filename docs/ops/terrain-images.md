@@ -220,6 +220,14 @@ scripts/smoke.sh https://footsteps.willhs.me   # checks terrain/earth_{year}.web
 ## Known limits
 
 - Krapp is 0.5°: ice-sheet and biome edges are soft; coasts are sharper (ETOPO).
+- **The blocky blur at zoom 7 in deep time (diagnosed 2026-12-06; `?year=-50000&lat=54&lon=-2&zoom=7`, the `uk-50000bce-empty`
+  baseline).** The blocks are the Krapp biome grid, not the pyramid, the ice overlay or a shader bug: `terrain_image.py` blurs the
+  0.5° biome colour with sigma 1.2 cells (`era = blur(colour, 1.2)`, ~40 km), so each biome cell is a soft ~90 px rectangle at
+  zoom 7 (0.0055°/px), and the ratio `era ÷ ref` carries it through the pyramid's `photo × ratio`. Where today's photo is uniformly
+  green (Britain) the ratio is the only structure, so the blocks show. The ice overlay (2.5′, nearest) is ~4 px and is not the
+  cause. Anything finer than 0.5° would be invented, so the honest fixes are to label it or add imagined sub-cell texture
+  (elevation- or noise-dithered biome edges, behind a flag); shrinking the blur only sharpens the squares. Not done: it needs a
+  regenerate and `GRID_ONLY=1 scripts/deploy-budgie.sh`, and a look from Will.
 - Isostatic depression is not modelled beyond what Krapp's mask carries. The coast uses
   one global sea level against today's elevation, so regional sea level (ice loading,
   rebound) is not modelled.

@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] investigation | Zoom-7 blocky blur at 50,000 BCE is the Krapp 0.5° biome grid
+
+Checked the `uk-50000bce-empty` baseline against `terrain_image.py`: the soft rectangles are Krapp biome cells (0.5°, blurred sigma 1.2 cells) carried through `era ÷ ref`, not the detail pyramid, the 2.5′ ice overlay or the shader. No code changed; options and the reason are in `docs/ops/terrain-images.md` Known limits.
+
 ## [2026-12-05] update | ?sky=1 raises the hand-tilt cap so the horizon can be reached
 
 Research 0020 found the sky backdrop and haze never showed: auto-tilt is off and deck.gl caps a right-drag tilt at 60°, short of the ~72° the horizon needs. With `?sky=1` the view now sets `maxPitch` to `SKY_MAX_PITCH` (80°). Flag off: unchanged. Option B (delete the sky backdrop, haze and ground-lift code) is not taken; Will picks. Not yet looked at in a browser (no screenshots).

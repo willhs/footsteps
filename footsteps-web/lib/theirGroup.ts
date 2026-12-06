@@ -29,13 +29,24 @@ export type GroupSociety = {
   residence: number | null;
   /** EA033: levels of authority beyond the local community. */
   levelsAbove: number | null;
+  /** How they lived (`?lived=1`, lib/howTheyLived.ts): EA034 high gods. */
+  highGods?: number | null;
+  /** SCCS891: fighting within the society (1 continual, 2 frequent, 3 infrequent). */
+  internalWar?: number | null;
+  /** SCCS893: attacked from outside (same codes). */
+  attacked?: number | null;
+  /** SCCS1: how much food came by trade. */
+  tradeFood?: number | null;
+  /** SCCS1734: markets outside the local community. */
+  marketOutside?: number | null;
 };
 
 export type GroupFile = {
   version: 1;
   caveat: string;
   columns: string[];
-  societies: [string, string, number | null, string, number | null, number | null, number | null, number | null, number | null, number | null][];
+  /** The first ten columns are "their group"; the five after them (added for `?lived=1`) may be absent in an older file. */
+  societies: [string, string, number | null, string, number | null, number | null, number | null, number | null, number | null, number | null, ...(number | null)[]][];
 };
 
 /** `societies[i]` is the society `Units.society === i` means (the dwelling table's order). */
@@ -43,9 +54,9 @@ export type GroupTable = { caveat: string; societies: (GroupSociety | undefined)
 
 export function parseGroups(file: GroupFile, dwellings: Pick<DwellingTable, 'societies'>): GroupTable {
   const byId = new Map(
-    file.societies.map(([id, name, year, region, campSize, mobility, moves, communitySize, residence, levelsAbove]) => [
+    file.societies.map(([id, name, year, region, campSize, mobility, moves, communitySize, residence, levelsAbove, highGods = null, internalWar = null, attacked = null, tradeFood = null, marketOutside = null]) => [
       id,
-      { name, year, region, campSize, mobility, moves, communitySize, residence, levelsAbove },
+      { name, year, region, campSize, mobility, moves, communitySize, residence, levelsAbove, highGods, internalWar, attacked, tradeFood, marketOutside },
     ]),
   );
   return { caveat: file.caveat, societies: dwellings.societies.map((s) => byId.get(s.id)) };
@@ -139,7 +150,7 @@ function movesRow(s: GroupSociety): CardFact[] {
   return [{ icon: 'moves', text, label: 'Moves' }];
 }
 
-const recordedYear = (year: number | null) => (year === null ? '' : `, ${year < 0 ? `${-year} BCE` : year}`);
+export const recordedYear = (year: number | null) => (year === null ? '' : `, ${year < 0 ? `${-year} BCE` : year}`);
 
 /** Undefined when there is nothing honest to say: another kind of human (no recorded society is like them), or a person
  * whose group the model drew from no society (`?settlements=0`). */

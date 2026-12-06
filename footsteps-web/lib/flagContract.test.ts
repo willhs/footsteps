@@ -53,6 +53,8 @@ const LEGACY: Record<string, [Legacy, string]> = {
   hour: ['raw', 'lib/timeOfDay.ts:32'],
   // Added after 9bd8879 (no a4562ff parser):
   theirgroup: ['is-1', 'added by 2f39f30 (opt-in)'],
+  knew: ['is-1', 'added for the how-they-lived trials (opt-in)'],
+  lived: ['is-1', 'added for the how-they-lived trials (opt-in)'],
   fps: ['is-1', 'added for Steady 9d8504a2 (debug)'],
   dpr: ['raw', 'added for Steady 9d8504a2 (debug)'],
   dwellings: ['raw', 'added with research 0023 (choice, lib/dwellingLook.ts)'],

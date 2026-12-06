@@ -67,6 +67,12 @@ export const ICON_GLYPHS = {
   residence: '🤝',
   authority: '👑',
 
+  // Trials (off until reviewed): who they knew (lib/whoTheyKnew.ts) and how they lived (lib/howTheyLived.ts)
+  gathering: '🫂',
+  'high-god': '🙏',
+  raids: '🛡️',
+  trade: '🔁',
+
   // Footwear (lib/footwear.ts)
   barefoot: '👣',
   wraps: '🥾',

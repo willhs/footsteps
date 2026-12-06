@@ -145,6 +145,21 @@ distance and way of life, so farmers near Ulaanbaatar can be drawn from the Garo
 
 Browser check, three example people: `pnpm --dir footsteps-web build && node footsteps-web/scripts/verify-their-group.mjs /abs/evidence`.
 
+## Trials: who they knew, and how they lived (2026-12-06)
+
+Two small trials of showing more about how people lived without cluttering the map. Both off until Will reviews them.
+
+- **Who they knew** (`?knew=1`, `lib/whoTheyKnew.ts`, `layers/knewRings.ts`): click a forager band, or one of its people, and two faint,
+  neutral rings appear round it: the nearest ~165 people (a seasonal gathering of several groups) and the nearest ~840 (their wider world).
+  The sizes are Hamilton et al. 2007, Table 1 (doi:10.1098/rspb.2007.0564): geometric means over 339 recorded hunter-gatherer societies.
+  Hill et al. 2014 (doi:10.1371/journal.pone.0102806) is behind the ⓘ: adults of different bands met often, so the wider world was people
+  they could meet. Membership is a modelling choice (nearest people in the year's grid, outward from the click), so a ring is a distance,
+  not a border. Rings past 600 km are left out. Foragers only. Nothing on the map until you click; the card names each ring.
+  The hover card's "Part of a regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
+- **How they lived** (`?lived=1`, `lib/howTheyLived.ts`): one row of icons on the person card (high god, raids, trade); tapping one opens its
+  recorded line(s), "Recorded for the X". From the analog society, like "their group" (`groups.json` columns 11-15: EA034, SCCS891, SCCS893,
+  SCCS1, SCCS1734). An icon with no record is left out, never borrowed. "High god", not "belief": one code is not what people believed.
+
 ## How analogs are ranked
 
 `nearest_analogs(export, lat, lon, year, way, biome=, temp_c=, precip_mm=, k=3)`; `describe()` prints the result with its caveat.

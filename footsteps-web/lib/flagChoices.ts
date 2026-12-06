@@ -34,6 +34,8 @@ const MENU_LABELS: readonly Omit<MenuFlag, 'on' | 'defaultOn'>[] = [
   { name: 'routine', group: 'People', label: 'Daily routine', hint: 'People follow a day by the local sun time: asleep, hearth, play, trips' },
   { name: 'avatar', group: 'People', label: '3D person', hint: 'An animated 3D figure in the person card instead of the drawing' },
   { name: 'theirgroup', group: 'People', label: 'Their group', hint: 'On a clicked person’s card: household, and what was recorded for a society like their group (modelled)' },
+  { name: 'knew', group: 'People', label: 'Who they knew', hint: 'Click a forager band: faint rings for the ~165 they gathered with and the ~840 of their wider world (modelled)' },
+  { name: 'lived', group: 'People', label: 'How they lived', hint: 'On a clicked person’s card: icons for high god, raids and trade, as recorded for a society like their group' },
   { name: 'ice', group: 'Data', label: 'Ice sheets', hint: 'Dated ice-sheet edges, 0-80,000 years ago (PaleoMIST)' },
   { name: 'pastwater', group: 'Data', label: 'Past lakes and coasts', hint: 'Dated past water: Lake Mega-Chad, European glacial lakes, the Mesopotamian coast' },
   { name: 'spread', group: 'Data', label: 'Climate-adjusted spread', hint: 'HYDE people moved by climate then vs now, 10,000-4,000 BCE (modelled)' },

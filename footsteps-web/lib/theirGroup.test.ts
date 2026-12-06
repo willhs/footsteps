@@ -85,6 +85,11 @@ describe('their group on the person card', () => {
     expect(COMMUNITY_SIZE_WORDS[code]).not.toMatch(/^Communities of/);
   });
 
+  it('says EA012 code 4 names the mother’s brother, not a plain uncle (avunculocal, not patrilocal)', () => {
+    expect(RESIDENCE_WORDS[4]).toMatch(/mother’s brother/);
+    expect(RESIDENCE_WORDS[4]).not.toMatch(/uncle/);
+  });
+
   it('has the table in step with the dwelling table, with words for every code in it', () => {
     expect(file.societies.map((row) => row[0])).toEqual(dwellings.societies.map((s) => s.id));
     for (const s of groups.societies) {

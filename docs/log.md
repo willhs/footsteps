@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] fix | Their group: EA012 code 4 names the mother's brother
+
+EA012 code 4 ("Avuncu-virilocal", optionally patrilocal or avunculocal) said "the husband's father's or uncle's family", which reads as the father's brother and so as patrilocal. It now says "the husband's father's family or his mother's brother", matching codes 1 and 3. `lib/theirGroup.test.ts` pins the wording.
+
 ## [2026-12-06] review | Sceptical review of the 5 Dec overnight wave (research 0025)
 
 All 11 commits (e61561f, 7841ff6, 868b36e, 05c70e4, 4a5ebb1, 6a92a3d, ae15fab, e1e5e89, abc88ae, 16a2a96, 8a1a437) do what they claim. Prod serves main (`8a1a437`), smoke passes, and 9 views load with no console errors and no 4xx/5xx. The before/after checks used builds of 57f8765 and main on prod data. One gap was filed: EA012 code 4 still says "uncle" for the mother's brother (task d3787672).

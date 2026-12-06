@@ -85,7 +85,7 @@ export const RESIDENCE_WORDS: Record<number, string> = {
   1: 'Couples lived by the husband’s mother’s brother',
   2: 'Couples lived with either family',
   3: 'Couples lived with the wife’s family or the husband’s mother’s brother',
-  4: 'Couples lived with the husband’s father’s or uncle’s family',
+  4: 'Couples lived with the husband’s father’s family or his mother’s brother',
   5: 'Couples lived with the wife’s mother’s family',
   6: 'Couples set up a home of their own',
   7: 'Husband and wife kept separate homes',

@@ -22,6 +22,25 @@ export function iceEpochAt(year: number): IceEpoch | null {
   return ICE.epochs.find((e) => year >= e.from_year && year <= e.to_year) ?? null;
 }
 
+/** Years either side of an epoch window's edge over which the drawn ice hands over from one epoch to the next, so scrubbing
+ * does not make the margins jump every 2.5 ka. The rest of each window (60 % of it) shows its epoch alone, and everything that
+ * counts (the groups kept off the ice, the hover row, the note) still reads the nearest epoch: the hand-over is only drawn. */
+export const ICE_HANDOVER_YEARS = 500;
+
+/** What the ice overlay draws at `year`: the nearest epoch, and near a window edge the epoch across it with `share` (0..1)
+ * of the way handed over to it (0.5 at the edge). Null before 80 ka. */
+export function iceHandoverAt(year: number): { epoch: IceEpoch; other: IceEpoch | null; share: number } | null {
+  const epoch = iceEpochAt(year);
+  if (!epoch) return null;
+  const i = ICE.epochs.indexOf(epoch);
+  // Epochs are listed oldest first: the later window starts at to_year + 1, the earlier one ends at from_year - 1.
+  const toLater = epoch.to_year + 0.5 - year;
+  const toEarlier = year - (epoch.from_year - 0.5);
+  const [other, gap] = toLater < toEarlier ? [ICE.epochs[i + 1], toLater] : [ICE.epochs[i - 1], toEarlier];
+  if (!other || gap >= ICE_HANDOVER_YEARS) return { epoch, other: null, share: 0 };
+  return { epoch, other, share: 0.5 * (1 - gap / ICE_HANDOVER_YEARS) };
+}
+
 /** The patch ids in force at a year: what the site ranker takes with the past-water epochs. */
 export function iceIds(year: number): number[] {
   return iceEpochAt(year)?.patches.map((p) => p.id) ?? [];

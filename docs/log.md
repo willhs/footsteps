@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] feature | Smoother change between data years
+
+A 5-second scrub at zoom 6 on prod waited on the next year pair for about 60 % of it, so the groups froze and then jumped. Now the drawn time
+glides to the scrub once a pair lands (`hooks/useCatchUp.ts`, groups, cities and fires), the next pair's unit morph is built ahead in the
+direction of the scrub (`prefetchUnitMorph`, a 4-pair cache in `gridLoader.ts`), and the fires' wait dim eases instead of blinking. deck.gl
+draws `opacity` as `opacity ** (1/2.2)`, so the additive fires were 46 % brighter mid-way between years and fading layers vanished from a quarter
+strength: time cross-fades now go through `lib/linearOpacity.ts`. Ice margins dissolve across each 2.5 ka window edge (drawn only;
+`docs/ops/ice-sheets.md`). Research 0018 had left this out as "cross-fade good enough".
+
 ## [2026-12-06] fix | Their group: EA012 code 4 names the mother's brother
 
 EA012 code 4 ("Avuncu-virilocal", optionally patrilocal or avunculocal) said "the husband's father's or uncle's family", which reads as the father's brother and so as patrilocal. It now says "the husband's father's family or his mother's brother", matching codes 1 and 3. `lib/theirGroup.test.ts` pins the wording.

@@ -70,11 +70,44 @@ export function loadGridOnly(year: number): Promise<GridData> {
   return promise;
 }
 
-export async function loadUnitMorph(
+/** Unit morphs kept (pair, region, season): the pair on screen, the one just left (a scrub back) and the next one ahead
+ * (prefetchUnitMorph), with one spare. Each is one region's groups, a few MB at most. */
+const MORPH_CACHE_PAIRS = 4;
+const morphCache = new Map<string, Promise<MorphPoints>>();
+const morphKey = (fromYear: number, toYear: number, region: Region, season: Season) =>
+  `${fromYear}:${toYear}:${region.west},${region.south},${region.east},${region.north}:${season}`;
+
+export function loadUnitMorph(
   fromYear: number,
   toYear: number,
   region: Region,
   season: Season = 'off',
+): Promise<MorphPoints> {
+  const key = morphKey(fromYear, toYear, region, season);
+  const held = morphCache.get(key);
+  if (held) {
+    morphCache.delete(key);
+    morphCache.set(key, held);
+    return held;
+  }
+  const made = buildUnitMorph(fromYear, toYear, region, season);
+  morphCache.set(key, made);
+  made.catch(() => morphCache.delete(key));
+  while (morphCache.size > MORPH_CACHE_PAIRS) morphCache.delete(morphCache.keys().next().value!);
+  return made;
+}
+
+/** Start building a pair's morph before the time reaches it, so crossing a data year does not wait (scrubbing froze and then
+ * jumped there: on 2026-12-06 a five-second scrub at zoom 6 on prod waited on the next pair for about 60 % of it). */
+export function prefetchUnitMorph(fromYear: number, toYear: number, region: Region, season: Season = 'off'): void {
+  loadUnitMorph(fromYear, toYear, region, season).catch((error) => console.warn('[grid] morph prefetch failed', fromYear, toYear, error));
+}
+
+async function buildUnitMorph(
+  fromYear: number,
+  toYear: number,
+  region: Region,
+  season: Season,
 ): Promise<MorphPoints> {
   // Establish the worker and its endpoint data through the ordinary loader.
   await loadGrid(toYear);

@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import useGridLayer, { loadGrid } from './useGridLayer';
+import useGridLayer, { loadGrid, neighbourPair } from './useGridLayer';
+import { PEOPLE_YEARS } from '../../../lib/constants';
 import type { Units } from '../layers/units';
 
 // Exercise the hook's layer inputs without requiring WebGL in jsdom.
@@ -236,5 +237,16 @@ describe('stickyBox', () => {
     const box = stickyBox(null, view);
     expect(stickyBox(box, { west: 11, east: 12, south: 20, north: 21 })).not.toBe(box);
     expect(stickyBox(box, { west: 10.4, east: 10.6, south: 20.4, north: 20.6 })).not.toBe(box);
+  });
+});
+
+describe('neighbourPair: the pair ahead of the scrub', () => {
+  test('later and earlier, and nothing past either end', () => {
+    const i = PEOPLE_YEARS.indexOf(1000);
+    expect(neighbourPair(PEOPLE_YEARS[i], PEOPLE_YEARS[i + 1], 1)).toEqual([PEOPLE_YEARS[i + 1], PEOPLE_YEARS[i + 2]]);
+    expect(neighbourPair(PEOPLE_YEARS[i], PEOPLE_YEARS[i + 1], -1)).toEqual([PEOPLE_YEARS[i - 1], PEOPLE_YEARS[i]]);
+    const n = PEOPLE_YEARS.length;
+    expect(neighbourPair(PEOPLE_YEARS[n - 2], PEOPLE_YEARS[n - 1], 1)).toBeNull();
+    expect(neighbourPair(PEOPLE_YEARS[0], PEOPLE_YEARS[1], -1)).toBeNull();
   });
 });

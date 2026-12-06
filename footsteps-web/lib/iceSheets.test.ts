@@ -95,3 +95,28 @@ describe('iceNote and pastWaterNote blame only their own layer', () => {
     expect(water?.title).toContain('about 250 people');
   });
 });
+
+describe('iceHandoverAt: the drawn ice dissolves across a window edge', () => {
+  const { iceHandoverAt, ICE_HANDOVER_YEARS } = jest.requireActual('./iceSheets') as typeof import('./iceSheets');
+  const later = ICE.epochs.findIndex((e) => e.bp === 20000);
+  const edge = ICE.epochs[later].from_year - 0.5; // between the 22.5 ka and 20 ka windows
+  test('mid-window is the nearest epoch alone', () => {
+    const e = ICE.epochs[later];
+    expect(iceHandoverAt((e.from_year + e.to_year) / 2)).toEqual({ epoch: e, other: null, share: 0 });
+  });
+  test('the share rises to one half at the edge from both sides, so nothing jumps there', () => {
+    const before = iceHandoverAt(Math.floor(edge))!;
+    const after = iceHandoverAt(Math.ceil(edge))!;
+    expect(before.epoch.bp).toBe(22500);
+    expect(before.other!.bp).toBe(20000);
+    expect(after.epoch.bp).toBe(20000);
+    expect(after.other!.bp).toBe(22500);
+    expect(before.share).toBeCloseTo(0.5, 2);
+    expect(after.share).toBeCloseTo(0.5, 2);
+    expect(iceHandoverAt(edge - ICE_HANDOVER_YEARS / 2)!.share).toBeCloseTo(0.25, 2);
+    expect(iceHandoverAt(edge - ICE_HANDOVER_YEARS - 1)!.other).toBeNull();
+  });
+  test('the oldest epoch has nothing earlier to hand over to', () => {
+    expect(iceHandoverAt(ICE.epochs[0].from_year)!.other).toBeNull();
+  });
+});

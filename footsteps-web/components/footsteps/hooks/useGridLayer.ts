@@ -11,7 +11,7 @@ import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
-import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph } from './gridLoader';
+import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph, prefetchUnitMorph } from './gridLoader';
 import type { MorphPoints } from './unitMorph';
 import { WORLD, type Region } from './unitRegion';
 import {
@@ -24,6 +24,7 @@ import {
 } from './peopleView';
 import useYearCrossfade from './useYearCrossfade';
 import useHandover from './useHandover';
+import useCatchUp from './useCatchUp';
 import { bracket } from '@/lib/time';
 import type { Season } from '@/lib/seasons';
 import GridYearLayer from '../layers/GridYearLayer';
@@ -58,6 +59,14 @@ type Scene = {
   style: GridStyle;
   region: Region;
 };
+/** The data-year pair next to (y0, y1) on the `heading` side, or null at either end of PEOPLE_YEARS. */
+export function neighbourPair(y0: number, y1: number, heading: 1 | -1): [number, number] | null {
+  const i = PEOPLE_YEARS.indexOf(heading > 0 ? y1 : y0);
+  const j = i + heading;
+  if (i < 0 || j < 0 || j >= PEOPLE_YEARS.length) return null;
+  return heading > 0 ? [PEOPLE_YEARS[i], PEOPLE_YEARS[j]] : [PEOPLE_YEARS[j], PEOPLE_YEARS[i]];
+}
+
 const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
 
 /** People drawn from the per-year population images. In `auto` the look follows
@@ -181,6 +190,13 @@ export default function useGridLayer({
     citiesFrom: AllocatedCity[];
     citiesTo: AllocatedCity[];
   } | null>(null);
+  // Which way time last moved (1 later, -1 earlier): the pair ahead is built before the scrub reaches it.
+  const heading = useRef<1 | -1>(1);
+  const lastTime = useRef(time ?? year);
+  if ((time ?? year) !== lastTime.current) {
+    heading.current = (time ?? year) > lastTime.current ? 1 : -1;
+    lastTime.current = time ?? year;
+  }
   useEffect(() => {
     if (!morphWanted) {
       setMorphScene(null);
@@ -197,7 +213,11 @@ export default function useGridLayer({
     Promise.all([loadUnitMorph(y0, y1, region, season), loadGrid(y0), loadGrid(y1)])
       .then(([data, from, to]) => {
         whole = true;
-        if (live) setMorphScene({ y0, y1, region, data, citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] });
+        if (!live) return;
+        setMorphScene({ y0, y1, region, data, citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] });
+        // Then the next pair the way time is moving, so the scrub crosses into it without a wait.
+        const next = neighbourPair(y0, y1, heading.current);
+        if (next) prefetchUnitMorph(next[0], next[1], region, season);
       })
       .catch((error) => console.warn('[grid] failed to morph', y0, y1, error));
     return () => {
@@ -223,13 +243,17 @@ export default function useGridLayer({
         : null,
     [morphScene],
   );
-  // While the next pair builds, hold the old morph at its nearer end.
-  const morphProgress = morphScene
-    ? morphScene.y0 === y0 && morphScene.y1 === y1
-      ? f
-      : (time ?? year) > morphScene.y1
-        ? 1
-        : 0
+  // While the next pair builds, hold the old morph at its nearer end. The drawn time then glides from that end to `time`
+  // once the pair lands (useCatchUp), instead of snapping across the gap the wait left.
+  const morphFresh = !!morphScene && morphScene.y0 === y0 && morphScene.y1 === y1;
+  const morphTarget = morphScene
+    ? morphFresh
+      ? (time ?? year)
+      : Math.min(morphScene.y1, Math.max(morphScene.y0, time ?? year))
+    : (time ?? year);
+  const morphTime = useCatchUp(morphTarget, morphScene ? morphScene.y1 - morphScene.y0 : 1);
+  const morphProgress = morphScene && morphScene.y1 > morphScene.y0
+    ? Math.min(1, Math.max(0, (morphTime - morphScene.y0) / (morphScene.y1 - morphScene.y0)))
     : 0;
   const target = useRef(scene);
   target.current =

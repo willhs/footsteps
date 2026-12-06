@@ -7,10 +7,18 @@ import { flags } from '@/lib/flags';
 import { useEffect, useMemo, useState } from 'react';
 import type { LayersList } from '@deck.gl/core';
 import { bracket } from '@/lib/time';
+import useCatchUp from './useCatchUp';
+import { linearOpacity } from '@/lib/linearOpacity';
+
 import { PEOPLE_YEARS, TARGET_YEARS } from '@/lib/constants';
 import { loadGridData, loadGridOnly } from './gridLoader';
 import FireLayer, { buildFireMarks, fireData, fireVisibleFraction } from '../layers/FireLayer';
 import { loadPastWater, pastWaterWetAt, type PastWaterLayers } from '@/lib/pastWater';
+
+/** How bright the fires stay while the year pair on screen is held from another time (the pair for `time` still building). */
+const WAITING_DIM = 0.4;
+/** The dim's time constant: a wait under about a tenth of a second barely shows. */
+const DIM_TAU_MS = 250;
 
 // Fire marks per data year, kept compact (positions, radius, rank) so every
 // year can stay in memory and scrubbing never waits once they are warm.
@@ -118,7 +126,13 @@ export default function usePresenceLayers({
   // dropping to nothing.
   const current = pair;
   const fresh = !!pair && pair.a.year === y0 && pair.b.year === y1;
-  const fade = fresh ? f : pair && time > pair.b.year ? 1 : 0;
+  // The drawn time glides from the held end to `time` once the pair lands (useCatchUp), so the fires never jump across the wait.
+  const firesTarget = pair && !fresh ? Math.min(pair.b.year, Math.max(pair.a.year, time)) : time;
+  const firesTime = useCatchUp(firesTarget, pair ? pair.b.year - pair.a.year : 1);
+  const fade = pair && pair.b.year > pair.a.year ? Math.min(1, Math.max(0, (firesTime - pair.a.year) / (pair.b.year - pair.a.year))) : fresh ? f : 0;
+  // Held from another time while this one builds: dimmed, so it reads as waiting rather than as the answer. The dim eases
+  // in and out (a short wait barely shows), where it used to switch at once and blink on every crossing of a data year.
+  const dim = useCatchUp(fresh ? 1 : WAITING_DIM, 1, DIM_TAU_MS);
   const visibleFraction = fireVisibleFraction(view.zoom);
 
   const fireLayers = useMemo(
@@ -134,9 +148,9 @@ export default function usePresenceLayers({
   const layers: LayersList = [];
   if (enabled && far > 0)
     fireLayers.forEach((l, i) => {
-      // Held from another time while this one builds: dimmed, so it reads as
-      // waiting rather than as the answer.
-      const opacity = far * (fresh ? 1 : 0.4) * (i === 0 ? 1 - fade : fade);
+      // Additive fires: the two years' shares must add to one as drawn, so a fire in both years keeps its brightness
+      // (only the year share is linearised; the zoom hand-over and the wait dim keep the look they were tuned with).
+      const opacity = far * dim * linearOpacity(i === 0 ? 1 - fade : fade);
       // At a data year one of the pair has opacity 0: not drawn at all (it was ~32,000 fire sprites shaded for nothing).
       layers.push(l.clone({ visibleFraction, opacity, visible: opacity > 0.001 }));
     });

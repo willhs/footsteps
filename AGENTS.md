@@ -122,6 +122,8 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   Watchtower on budgie pulls them, the workflow quick-smokes prod (`scripts/smoke.sh --quick`) and rolls `:latest` back to the
   last `:good` image if that fails (`scripts/image-pins.sh`, README "Rolling back"; `scripts/rollback-drill.sh` rehearses it), then runs the full smoke. `scripts/deploy-budgie.sh` publishes the
   data that is not in git (`GRID_ONLY=1` for data only, `API_ONLY=1` to pull the API now). It needs the home network.
+  `scripts/check_data_drift.py` (daily, `.github/workflows/data-drift.yml`) keeps a `data-drift` issue open while a dataset on prod is older than
+  its generator on `main`; add a dataset there when `deploy-budgie.sh` publishes a new one.
 - `deploy/budgie/api/`: day API (`day_api.py`) and `GET /api/anthropology` (`atlas.py`), a sourced
   record per 5° cell × era, 100,000 BCE–1900, built by `footstep-generator/anthropology/` (see its README). Before
   10,000 BCE (`deep.py`) it is a modelled record: foragers only, arrival table, Neanderthals and Denisovans, a cited

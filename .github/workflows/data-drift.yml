@@ -1,0 +1,64 @@
+name: Prod data drift
+
+# Data is published by hand (GRID_ONLY=1 scripts/deploy-budgie.sh), so a merged data fix can sit unpublished.
+# Once a day, scripts/check_data_drift.py compares each dataset on https://footsteps.willhs.me with the last change
+# to its generator on main. While anything is behind, one issue labelled data-drift stays open with the table;
+# it closes itself when prod catches up. The job fails only when prod cannot be read.
+on:
+  schedule:
+    - cron: '17 19 * * *'  # 08:17 NZDT, before the day starts
+  workflow_dispatch:
+
+concurrency:
+  group: data-drift
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  LABEL: data-drift
+  TITLE: "Prod data is behind main"
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the check reads when each generator last changed
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compare prod with main
+        id: drift
+        run: |
+          set +e
+          python3 scripts/check_data_drift.py --markdown > body.md
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          cat body.md
+
+      - name: Open, update or close the issue
+        env:
+          CODE: ${{ steps.drift.outputs.code }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [[ $CODE == 2 ]]; then echo "::error::prod could not be read"; exit 1; fi
+          open=$(gh issue list --label "$LABEL" --state open --json number --jq '.[0].number // empty')
+          if [[ $CODE == 1 ]]; then
+            if [[ -n $open ]]; then
+              gh issue edit "$open" --body-file body.md
+            else
+              gh label create "$LABEL" --color d93f0b --description "Prod data older than main" --force
+              gh issue create --title "$TITLE" --label "$LABEL" --assignee "$OWNER" --body-file body.md
+            fi
+          elif [[ -n $open ]]; then
+            gh issue comment "$open" --body "✅ Prod has caught up with main."
+            gh issue close "$open"
+          fi

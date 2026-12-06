@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] ops | Flag prod data that is older than main
+
+The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's
+Last-Modified on prod with the last commit touching its generator on `main`; `.github/workflows/data-drift.yml` runs it daily and keeps one
+`data-drift` issue open while anything is behind. First run: modelled people before 10,000 BCE (#178) and food (#180) are behind, matching
+the hand check; four older look-alikes (generated before their commit landed) are recorded as `known_current` with the reason.
+
 ## [2026-12-06] fix | Their group: EA012 code 4 names the mother's brother
 
 EA012 code 4 ("Avuncu-virilocal", optionally patrilocal or avunculocal) said "the husband's father's or uncle's family", which reads as the father's brother and so as patrilocal. It now says "the husband's father's family or his mother's brother", matching codes 1 and 3. `lib/theirGroup.test.ts` pins the wording.

@@ -161,7 +161,7 @@ test('prefetches neighbours, retains data while loading, ignores stale requests 
   expect(layer().props.id).toBe('units-0@-180,-90,180,90');
   expect(layer().props.opacity).toBe(1);
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
-    expect.arrayContaining(['/grid/humans_-1000.webp', '/grid/humans_100.webp']),
+    expect.arrayContaining([expect.stringMatching(/^\/grid\/humans_-1000\.webp/), expect.stringMatching(/^\/grid\/humans_100\.webp/)]),
   );
   const initialData = layer().props.data;
   jest.useFakeTimers();

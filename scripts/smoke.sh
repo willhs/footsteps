@@ -35,12 +35,14 @@ for y in $DOT_YEARS; do
   magic=$(curl -sS --max-time 20 -r 0-6 -H 'Accept-Encoding: identity' "$BASE/pmtiles/humans_${y}.pmtiles" | head -c 7)
   if [[ "$magic" == "PMTiles" ]]; then echo "ok   $y"; else echo "FAIL $y (got: ${magic:-nothing})"; fail=1; fi
 done
+# Ask with the app's ?v= (HYDE_GRID_VERSION in lib/constants.ts), as for the modelled years below.
+HYDE_V=$(sed -n 's/^export const HYDE_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/constants.ts")
 for y in $YEARS; do
   # Read the whole response: head can cause curl SIGPIPE when Range is ignored.
   # humans_*.webp: "RIFF" size "WEBP" "VP8L" (lossless). landuse_*.png: PNG signature.
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid humans $y"; else echo "FAIL grid humans $y"; fail=1; fi
-  magic=$(curl -fsS --max-time 20 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/grid/landuse_${y}.png" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/grid/landuse_${y}.png?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "$magic" == 89504e470d0a1a0a* ]]; then echo "ok   grid landuse $y"; else echo "FAIL grid landuse $y"; fail=1; fi
 done
 # Modelled people: same lossless WebP as the HYDE years, read from the same /grid/ path.

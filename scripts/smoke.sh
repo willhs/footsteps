@@ -44,8 +44,10 @@ for y in $YEARS; do
   if [[ "$magic" == 89504e470d0a1a0a* ]]; then echo "ok   grid landuse $y"; else echo "FAIL grid landuse $y"; fail=1; fi
 done
 # Modelled people: same lossless WebP as the HYDE years, read from the same /grid/ path.
+# Ask with the app's ?v= (MODELLED_GRID_VERSION in lib/constants.ts): the edge keeps the bare URL for a day after a republish.
+MODELLED_V=$(sed -n 's/^export const MODELLED_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/constants.ts")
 for y in $MODELLED_YEARS; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${MODELLED_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid modelled $y"; else echo "FAIL grid modelled $y"; fail=1; fi
 done
 # Terrain (lossy WebP: "RIFF" size "WEBP" "VP8 "): every slider year plus the oldest.

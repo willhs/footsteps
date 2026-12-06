@@ -1,6 +1,6 @@
 import { PRELOAD_TABLES, firstLoadUrls, preloadScript } from './firstLoadPreload';
 import { bracket, bracketIn, clampTime, terrainBracket } from './time';
-import { DEFAULT_TIME, TARGET_YEARS, TERRAIN_VERSION } from './constants';
+import { DEFAULT_TIME, MODELLED_GRID_VERSION, TARGET_YEARS, TERRAIN_VERSION } from './constants';
 import { gridUrl, landUseUrl } from '@/components/footsteps/hooks/gridData';
 import { adjustedSpreadYear } from './adjustedSpread';
 import { pastWaterTerrainYear } from './pastWater';
@@ -28,6 +28,11 @@ describe('firstLoadUrls', () => {
     const asked = Number(new URLSearchParams(q).get('year'));
     expect(urls(`?${q}`)).toEqual(appFetches(clampTime(asked)));
     expect(urls(`?${q}&spread=0&pastwater=0`)).toEqual(appFetches(clampTime(asked), { spread: false, pastWater: false }));
+  });
+
+  it('preloads a modelled year with its cache buster, as the app asks for it', () => {
+    expect(urls('?year=-50000')).toContain(`/grid/humans_-50000.webp?v=${MODELLED_GRID_VERSION}`);
+    expect(urls('?year=-50000')).not.toContain('/grid/humans_-50000.webp');
   });
 
   it('skips land use before HYDE (the model has none)', () => {

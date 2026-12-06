@@ -6,6 +6,7 @@ jest.mock('../../../lib/domesticatesGate', () => {
 });
 import { UnitKind } from '../layers/units';
 import { WayOfLife } from '@/lib/waysOfLife';
+import { MODELLED_GRID_VERSION } from '@/lib/constants';
 
 // The decoder tests fake the browser's image path and have no site terrain; modelled years then warn and carry on.
 beforeEach(() => { jest.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -44,6 +45,12 @@ test('decodes population levels exactly as grid_image.py defines them', async ()
 
 test('serves population from WebP', () => {
   expect(gridUrl(-1000)).toBe('/grid/humans_-1000.webp');
+});
+
+test('asks for the modelled years with their cache buster, and the HYDE years bare', () => {
+  expect(gridUrl(-50000)).toBe(`/grid/humans_-50000.webp?v=${MODELLED_GRID_VERSION}`);
+  expect(gridUrl(-11000)).toBe(`/grid/humans_-11000.webp?v=${MODELLED_GRID_VERSION}`);
+  expect(gridUrl(-10000)).toBe('/grid/humans_-10000.webp');
 });
 
 // Modelled years are 720 × 360 images; the decoder shares each cell's people
@@ -142,7 +149,7 @@ describe('way of life from HYDE land use', () => {
     const h = 360;
     const pixels = new Uint8ClampedArray(w * h * 4);
     pixels.set(level(450), (100 * w + 400) * 4); // ~1,000 people in a 0.5° block
-    mockImages({ '/grid/humans_-50000.webp': pixels }, w, h);
+    mockImages({ [`/grid/humans_-50000.webp?v=${MODELLED_GRID_VERSION}`]: pixels }, w, h);
     const grid = await decodeYearGrid(-50000);
     expect(global.fetch).not.toHaveBeenCalledWith(expect.stringContaining('landuse'));
     expect(new Set(grid.data.ways)).toEqual(new Set([WayOfLife.Forager]));

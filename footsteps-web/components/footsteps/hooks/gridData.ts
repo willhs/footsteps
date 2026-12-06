@@ -1,6 +1,6 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
-import { TARGET_YEARS } from '@/lib/constants';
+import { MODELLED_GRID_VERSION, TARGET_YEARS } from '@/lib/constants';
 import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
 import { CROPS, HERDS, domesticatesBits, gateEra } from '@/lib/domesticatesGate';
@@ -71,7 +71,8 @@ function sharedLevel(level: number, parts: number) {
 }
 
 export function gridUrl(year: number, adjusted = false) {
-  return adjusted ? adjustedGridUrl(year) : `/grid/humans_${year}.webp`;
+  if (adjusted) return adjustedGridUrl(year);
+  return isModelled(year) ? `/grid/humans_${year}.webp?v=${MODELLED_GRID_VERSION}` : `/grid/humans_${year}.webp`;
 }
 
 /** HYDE land use for a year: same 4320 × 2160 cells; R = cropland share, G = grazing share

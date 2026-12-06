@@ -106,7 +106,7 @@ present it also checks sample places and that fewer than 10% of HYDE-cropland ce
 
 ## Opt-in hover row
 
-`?food=1` fetches `/food/food.json?v=1` on first hover. Up to four possible foods,
+`?food=1` fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump the number when the export is republished). Up to four possible foods,
 with two crops and two food animals preferred, carry individual confidence and
 “checked” or “not verified” labels; the whole row is modelled. Availability
 comes from the arrival table, not HYDE's farming gate: early Levantine farming
@@ -164,3 +164,8 @@ Cape, Near East horse, Hyksos and Anyang dates. The forager table is generalisat
 
 Published data: the built `food.json.gz` and the web export are git-ignored. After this lands, publish with
 `GRID_ONLY=1 scripts/deploy-budgie.sh` from the home network (see above).
+
+**Published 2026-12-06 (Steady d357b4fd).** Prod's `food.json` was the 28 Nov 21:48 export, older than `13dad3a`: 31 of 1,370 cells differed
+(the 5° cells at 35-55°N, 10°W-25°E; `confidence`/`checked` on wheat, barley and pulses). `food/build.py` + `food/export_web.py` from main,
+`rsync` of `footsteps-web/public/food/food.json` to budgie, `useFood.ts` `?v=1` → `?v=2`. The public file (`?v=2`) is now equal to the build
+(0 cells differ, same non-cell keys). Cloudflare did not cache `/food/food.json` (`cf-cache-status: DYNAMIC`).

@@ -8,8 +8,11 @@ purpose: "Record implementation and documentation updates"
 
 The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's
 Last-Modified on prod with the last commit touching its generator on `main`; `.github/workflows/data-drift.yml` runs it daily and keeps one
-`data-drift` issue open while anything is behind. First run: modelled people before 10,000 BCE (#178) and food (#180) are behind, matching
+`data-drift` issue open while anything is behind. Its first run (before the republish above) found modelled people before 10,000 BCE (#178) and food (#180) behind, matching
 the hand check; four older look-alikes (generated before their commit landed) are recorded as `known_current` with the reason.
+
+## [2026-12-06] update | Republished the modelled people images and food.json from main, under new ?v= URLs
+Prod's `/grid/humans_{-100000..-11000}.webp` (48 of 90 differed) and `/food/food.json` (31 of 1,370 cells) predated the Philippines row (`91eb9cf`) and the cited farming fronts (`13dad3a`). Rebuilt from main (the atlas, `holoceneShares.json`, `prehistory_totals.json` and research 0009's results were already current), rsynced to budgie, and versioned the URLs the way terrain's `DETAIL_VERSION` is: `MODELLED_GRID_VERSION = 2` (`lib/constants.ts`, used by `gridUrl`, the first-load preload, `smoke.sh` and `verify-prehistory-arrivals.mjs`; HYDE years stay bare) and `useFood.ts` `?v=2`. Public bytes under `?v=2` equal the build for all 90 images and every food cell; the Philippines box at 40,000 BCE went from 1,339 people (14 cells) to 26,514 (139). `scripts/smoke.sh` against prod: 346 ok. The bare grid URLs expire from the edge by themselves in a day (purge: Steady 70d2801a). See `docs/ops/prehistory-population.md`, `docs/ops/food.md`.
 
 ## [2026-12-06] fix | Their group: EA012 code 4 names the mother's brother
 

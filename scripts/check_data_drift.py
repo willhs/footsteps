@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -35,8 +36,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PROD = "https://footsteps.willhs.me"
 GEN = "footstep-generator"
 REQUEST_TIMEOUT_S = 20
-# A query string makes Cloudflare go to budgie instead of answering from its edge cache.
-CACHE_BUST = "drift-check"
+# A query string Cloudflare has not seen makes it ask budgie instead of answering from its edge cache. It must be new
+# on every run: the edge caches a fixed one too (a fixed "?drift-check" read a week-old copy on 2026-12-06).
+CACHE_BUST_KEY = "drift-check"
 
 
 @dataclass(frozen=True)
@@ -148,7 +150,8 @@ def last_change(ds: Dataset) -> tuple[datetime | None, str]:
 
 
 def prod_made(base: str, probe: str) -> datetime:
-    req = urllib.request.Request(f"{base}/{probe}?{CACHE_BUST}", method="HEAD",
+    bust = f"{CACHE_BUST_KEY}={time.time_ns()}"
+    req = urllib.request.Request(f"{base}/{probe}?{bust}", method="HEAD",
                                  headers={"User-Agent": "footsteps-data-drift-check"})
     with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_S) as resp:
         header = resp.headers.get("Last-Modified")

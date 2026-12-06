@@ -3,6 +3,8 @@
 // (the world total moves by that much). Applied per cell in `gridDataFrom` (components/footsteps/hooks/gridData.ts).
 // Research 0017 (docs/research/0017-australia-philippines) reads Australia's sources, research 0019
 // (docs/research/0019-farming-fronts-and-the-congo) the Congo's.
+// The anthropology atlas behind the person cards applies the same table (footstep-generator/world_corrections.py); after a change,
+// see lib/worldCorrections.test.ts.
 
 type Box = readonly [west: number, south: number, east: number, north: number]; // degrees
 

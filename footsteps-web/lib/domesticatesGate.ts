@@ -2,6 +2,8 @@
 // from the food table's dated claims (footstep-generator/food/gate.py; research 0008). HYDE's land use is allocated from
 // population by per-capita rules, so it has grazing land in Australia before 1788 and cropland in the Americas at 10,000 BCE;
 // lib/waysOfLife.ts uses this gate so a cell is not called farmers before a crop, or herders before a herd animal, is there.
+// The anthropology atlas behind the person cards applies the same gate (footstep-generator/world_corrections.py); after a change,
+// rebuild its counts (lib/worldCorrections.test.ts says how).
 import gate from './domesticatesGate.json';
 
 type Gate = { version: number; eras: number[]; crop: string[]; herd: string[] };

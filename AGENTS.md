@@ -35,6 +35,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   See `docs/ops/close-up-scene.md`.
   Dots uses static PMTiles archives and snaps to the nearest built year.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.
+- One corrected world: `footstep-generator/world_corrections.py` applies the map's corrections (first settlement, missing islands, region totals, continental shares, domesticates gate) from the app's own tables to the anthropology atlas behind the person cards (`build.py people --base https://footsteps.willhs.me` refreshes its counts). `lib/worldCorrections.json` is exported from the TS tables by `lib/worldCorrections.test.ts`; `tests/test_world_corrections.py` checks the port and that the atlas was built with the current tables.
 - `footstep-generator/grid_image.py`: HYDE density → people per cell → one ~1 MB
   lossless WebP per year in `data/tiles/grid/`. Browser decoding is in
   `footsteps-web/components/footsteps/hooks/useGridLayer.ts`.

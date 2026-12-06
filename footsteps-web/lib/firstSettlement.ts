@@ -10,6 +10,8 @@
 //
 // Boxes are drawn tight round the islands so no mainland coast falls inside one. `year` is the first HYDE year that keeps
 // people: a calendar year (negative = BCE) at or after the first dated settlement, rounded to the HYDE years.
+// The anthropology atlas behind the person cards applies the same boxes (footstep-generator/world_corrections.py); after a change,
+// see lib/worldCorrections.test.ts.
 import firstSettlements from './firstSettlement.json';
 
 export type FirstSettlement = {

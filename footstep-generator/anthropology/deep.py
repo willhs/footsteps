@@ -39,6 +39,7 @@ sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
 import atlas as anth  # noqa: E402
 import grid_image  # noqa: E402
 import habitat_lookup as hab  # noqa: E402
+import world_corrections  # noqa: E402  the map's corrections (ice-age abandonments, continental shares)
 
 ATLAS = ROOT / "deploy" / "budgie" / "api" / "anthropology.json.gz"
 ARRIVALS = HERE.parent / "prehistory" / "arrivals.yaml"
@@ -117,13 +118,25 @@ def mode(values: np.ndarray, valid: np.ndarray, size: int = 29) -> np.ndarray:
 
 # --- per cell x era climate and people ------------------------------------------------------
 
-def era_blocks(era: int, area: np.ndarray) -> dict[str, np.ndarray]:
+PeopleOf = Callable[[int], np.ndarray]  # a year's modelled population image, people per 0.5 degree pixel
+
+
+def local_people(era: int) -> np.ndarray:
+    return grid_image.decode(PREHISTORY / f"humans_{era}.webp")
+
+
+def era_people(era: int, people_of: PeopleOf) -> np.ndarray:
+    """The era's modelled people as the map draws them (world_corrections.corrected_people)."""
+    return world_corrections.corrected_people(people_of(era), era)
+
+
+def era_blocks(era: int, area: np.ndarray, people_of: PeopleOf = local_people) -> dict[str, np.ndarray]:
     """For one deep era: per 5 degree cell (36, 72) temperature, rain, biome, ice %, land km2, people."""
     k = anth.ka_of_era(era)
     with Image.open(HABITAT / f"bp_{k}.webp") as im:
         img = np.array(im)
     biome, tb, pb = img[..., 0], img[..., 1], img[..., 2]
-    people = grid_image.decode(PREHISTORY / f"humans_{era}.webp")
+    people = era_people(era, people_of)
     land = biome > 0
     clear = land & (biome != ICE)
 
@@ -146,12 +159,12 @@ def era_blocks(era: int, area: np.ndarray) -> dict[str, np.ndarray]:
     }
 
 
-def climate_and_people() -> tuple[dict[str, dict], list[int]]:
+def climate_and_people(people_of: PeopleOf = local_people) -> tuple[dict[str, dict], list[int]]:
     area = pixel_area_km2()
     eras = anth.DEEP_ERAS
     stack = {name: [] for name in ("temp", "rain", "biome", "ice", "land_km2", "people")}
     for era in eras:
-        for name, arr in era_blocks(era, area).items():
+        for name, arr in era_blocks(era, area, people_of).items():
             stack[name].append(arr)
     arrays = {name: np.stack(v) for name, v in stack.items()}  # (eras, 36, 72)
     cells = {}
@@ -169,6 +182,17 @@ def climate_and_people() -> tuple[dict[str, dict], list[int]]:
                 "land_km2": round(float(land.max())),
             }
     return cells, eras
+
+
+def refresh_people(deep: dict, people_of: PeopleOf = local_people) -> dict:
+    """Replace only each deep cell's `people` row (climate, fauna and regions kept). A cell that gains people in an era
+    keeps its old land area; cells the images newly reach are left out (rebuild the deep section for those)."""
+    per_era = np.stack([blocks(era_people(era, people_of)).sum(-1) for era in anth.DEEP_ERAS])  # (eras, 36, 72)
+    for r in range(36):
+        for c in range(72):
+            if (cell := deep["cells"].get(cell_key(r, c))) is not None:
+                cell["people"] = [round(float(v)) for v in per_era[:, r, c]]
+    return deep
 
 
 # --- fauna per 5 degree cell ----------------------------------------------------------------
@@ -258,10 +282,10 @@ def refresh_tables(atlas: dict) -> dict:
     return atlas
 
 
-def build_deep() -> dict:
+def build_deep(people_of: PeopleOf = local_people) -> dict:
     tables = table_sections()
     regions = tables["regions"]
-    cells, _ = climate_and_people()
+    cells, _ = climate_and_people(people_of)
     species, fauna = fauna_by_cell()
     of = region_index(regions)
     for key, cell in cells.items():
@@ -280,8 +304,8 @@ def build_deep() -> dict:
     }
 
 
-def add_to(atlas: dict) -> dict:
-    atlas["deep"] = build_deep()
+def add_to(atlas: dict, people_of: PeopleOf = local_people) -> dict:
+    atlas["deep"] = build_deep(people_of)
     atlas["sources"] = {**{k: v for k, v in atlas["sources"].items() if k not in DEEP_SOURCES}, **DEEP_SOURCES}
     return atlas
 

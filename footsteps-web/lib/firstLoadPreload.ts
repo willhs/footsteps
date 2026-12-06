@@ -3,7 +3,7 @@
 // self-contained: no imports or outside names inside them. The tables they need are passed in as JSON.
 import { FLAGS } from './flagRegistry';
 import { flags, parseFlags, type FlagSnapshot } from './flags';
-import { DEFAULT_TIME, PEOPLE_YEARS, TARGET_YEARS, TERRAIN_VERSION, TERRAIN_YEARS } from './constants';
+import { DEFAULT_TIME, MODELLED_GRID_VERSION, PEOPLE_YEARS, TARGET_YEARS, TERRAIN_VERSION, TERRAIN_YEARS } from './constants';
 import { ADJUSTED_SPREAD_YEARS, ADJUSTED_VERSION } from './adjustedSpread';
 import { PAST_WATER_SCENARIOS } from './pastWater';
 import { TIME_MAX, TIME_MIN, bracketIn } from './time';
@@ -20,6 +20,8 @@ export type PreloadTables = {
   /** People years read from `/grid/adjusted/` instead with the climate-adjusted spread (on unless `?spread=0`). */
   adjustedYears: readonly number[];
   adjustedVersion: number;
+  /** Cache buster of the modelled (before `hydeMin`) people images. */
+  modelledVersion: number;
   /** Earth years read from `/terrain/pastwater/` instead with past water (on unless `?pastwater=0`). */
   pastWaterEarthYears: readonly number[];
 };
@@ -34,6 +36,7 @@ export const PRELOAD_TABLES: PreloadTables = {
   terrainVersion: TERRAIN_VERSION,
   adjustedYears: ADJUSTED_SPREAD_YEARS,
   adjustedVersion: ADJUSTED_VERSION,
+  modelledVersion: MODELLED_GRID_VERSION,
   pastWaterEarthYears: [...new Set(PAST_WATER_SCENARIOS.flatMap((s) => s.terrain.years))],
 };
 
@@ -64,7 +67,11 @@ export function firstLoadUrls(
   // preload of either could be the wasted one.
   for (const y of earth.y0 === earth.y1 ? [earth.y0] : [earth.y0, earth.y1]) if (!(pastWater && t.pastWaterEarthYears.indexOf(y) >= 0)) urls.push(`/terrain/earth_${y}.webp?v=${t.terrainVersion}`);
   for (const y of people.y0 === people.y1 ? [people.y0] : [people.y0, people.y1]) {
-    urls.push(spread && t.adjustedYears.indexOf(y) >= 0 ? `/grid/adjusted/humans_${y}.webp?v=${t.adjustedVersion}` : `/grid/humans_${y}.webp`);
+    urls.push(
+      spread && t.adjustedYears.indexOf(y) >= 0
+        ? `/grid/adjusted/humans_${y}.webp?v=${t.adjustedVersion}`
+        : `/grid/humans_${y}.webp` + (y < t.hydeMin ? `?v=${t.modelledVersion}` : ''),
+    );
     if (y >= t.hydeMin) urls.push(`/grid/landuse_${y}.png`);
   }
   return urls;

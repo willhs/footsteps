@@ -14,7 +14,7 @@ export default function useFood(hovering: boolean, always = false): FoodData | n
   useEffect(() => {
     if (!enabled || !hovering) return;
     let live = true;
-    if (!pending) pending = fetch('/food/food.json?v=1').then((response) => {
+    if (!pending) pending = fetch('/food/food.json?v=2').then((response) => {
       if (!response.ok) throw new Error(`food: HTTP ${response.status}`);
       return response.json();
     }).catch((error) => { pending = null; throw error; });

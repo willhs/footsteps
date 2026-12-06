@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-06] review | Sceptical review of the 5 Dec overnight wave (research 0025)
+
+All 11 commits (e61561f, 7841ff6, 868b36e, 05c70e4, 4a5ebb1, 6a92a3d, ae15fab, e1e5e89, abc88ae, 16a2a96, 8a1a437) do what they claim. Prod serves main (`8a1a437`), smoke passes, and 9 views load with no console errors and no 4xx/5xx. The before/after checks used builds of 57f8765 and main on prod data. One gap was filed: EA012 code 4 still says "uncle" for the mother's brother (task d3787672).
+
 ## [2026-12-06] investigation | Zoom-7 blocky blur at 50,000 BCE is the Krapp 0.5° biome grid
 
 Checked the `uk-50000bce-empty` baseline against `terrain_image.py`: the soft rectangles are Krapp biome cells (0.5°, blurred sigma 1.2 cells) carried through `era ÷ ref`, not the detail pyramid, the 2.5′ ice overlay or the shader. No code changed; options and the reason are in `docs/ops/terrain-images.md` Known limits.

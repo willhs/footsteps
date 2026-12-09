@@ -8,7 +8,7 @@ import { animClock } from '@/lib/gait';
 import { solarNowMs } from '@/lib/solarClock';
 import { sunPosition } from '@/lib/sunTime';
 import {
-  EMBER_LIGHT_SHARE, EMBER_REACH_SHARE, FIRE_GLSL, PLUME_DRIFT_M, PLUME_RISE_M, PUFF_LIFE_S, WIND_SWING_RAD, poolOf, puffsOf,
+  PLUME_DRIFT_M, PLUME_RISE_M, PUFF_LIFE_S, WIND_SWING_RAD, poolOf, puffsOf,
   type Pool, type Puff, type StandingHearth,
 } from '@/lib/hearths';
 
@@ -131,22 +131,17 @@ export class FirelightLayer extends ScatterplotLayer<Pool, PoolProps> {
       ...shaders,
       modules: [...shaders.modules, hearthFx],
       inject: {
-        'vs:#decl': `in float instanceSeed;\nout float vEmber;\n${NIGHT_GLSL}\n${FIRE_GLSL}`,
-        'fs:#decl': 'in float vEmber;',
+        'vs:#decl': `in float instanceSeed;\n${NIGHT_GLSL}`,
         'vs:#main-end': `
           // A fire's flicker: three slow, unrelated waves per hearth, and a little flare now and then.
           float t = hearthFx.time + instanceSeed * 97.0;
           float flicker = 0.80 + 0.10 * sin(t * 7.3) + 0.06 * sin(t * 12.9 + 1.7) + 0.04 * sin(t * 3.1 + 4.2);
           float lit = hearthNight(instancePositions.xy);
-          // Local sun hour here: noon where the sun is overhead (lib/hearths.ts emberShareAt). Late at night the fire is coals: dimmer, a smaller glow.
-          float hour = mod(12.0 + degrees(radians(instancePositions.x) - hearthFx.sun.x) / 15.0 + 48.0, 24.0);
-          vEmber = emberShare(hour);
-          float strength = mix(1.0, ${EMBER_LIGHT_SHARE.toFixed(2)}, vEmber);
-          vFillColor = vec4(mix(vec3(1.0, 0.55, 0.20), vec3(1.0, 0.35, 0.10), vEmber), 0.95 * lit * flicker * strength * layer.opacity);
+          vFillColor = vec4(1.0, 0.55, 0.20, 0.95 * lit * flicker * layer.opacity);
           // No light by day: send the quad out of the clip volume, so it costs no pixels.
           if (lit < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
         `,
-        'fs:DECKGL_FILTER_COLOR': `color.a *= pow(max(0.0, 1.0 - length(geometry.uv) / mix(1.0, ${EMBER_REACH_SHARE.toFixed(2)}, vEmber)), 0.9);`,
+        'fs:DECKGL_FILTER_COLOR': 'color.a *= pow(max(0.0, 1.0 - length(geometry.uv)), 0.9);',
       },
     };
   }

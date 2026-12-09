@@ -124,6 +124,38 @@ export function strengthOf(h: Pick<Hearth, 'kind' | 'homes'>): number {
  * household spacing (12 m) so each family's fire reads on its own rather than merging into one glow. Imagined. */
 export const CAMP_FIRELIGHT_M = 3.5;
 
+/** How a family's fire burns through the night, by local sun time. Ju/'hoansi families eat at their own fires in the late afternoon and
+ * evening; after the evening's talk "as the fire faded to coals, people returned to their respective hearths to settle in for the night",
+ * and around 2 am some adults get up to stoke it a little against predators (Wiessner 2014, Embers of society, PNAS 111:14027,
+ * doi:10.1073/pnas.1404212111, read 2026-12-09). So: full fires in the evening, coals from about bedtime, flames again when people wake
+ * (about half an hour before sunrise, lib/routine.ts). Before 2026-12-09 every family's fire blazed all night, which at dawn read as
+ * far more fire than people. Hours are imagined; the pattern is recorded for one people. */
+export const FIRE_HOURS = { embersFrom: 22, coalsBy: 23.5, rekindleFrom: 5.5, fullBy: 6.5 } as const;
+/** How bright a bed of coals is, and how far its glow reaches, against a fire in flame. Imagined. */
+export const EMBER_LIGHT_SHARE = 0.35;
+export const EMBER_REACH_SHARE = 0.5;
+
+/** 1 for a fire in flame, 0 for coals, at a local sun hour (0-24). `FIRE_GLSL` is the same function for the shader: change both. */
+export function emberShareAt(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  const smooth = (a: number, b: number, x: number) => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  // Hours after noon, so the night is one stretch: 22 h is 10, 5.5 h is 17.5.
+  const n = (h - 12 + 24) % 24;
+  const { embersFrom, coalsBy, rekindleFrom, fullBy } = FIRE_HOURS;
+  return smooth(embersFrom - 12, coalsBy - 12, n) * (1 - smooth(rekindleFrom + 12, fullBy + 12, n));
+}
+
+/** GLSL twin of `emberShareAt` (smoothstep is the same curve). */
+export const FIRE_GLSL = `
+  float emberShare(float hour) {
+    float n = mod(hour - 12.0 + 24.0, 24.0);
+    return smoothstep(${(FIRE_HOURS.embersFrom - 12).toFixed(2)}, ${(FIRE_HOURS.coalsBy - 12).toFixed(2)}, n)
+      * (1.0 - smoothstep(${(FIRE_HOURS.rekindleFrom + 12).toFixed(2)}, ${(FIRE_HOURS.fullBy + 12).toFixed(2)}, n));
+  }`;
+
 export function poolRadiusOf(h: Pick<Hearth, 'kind'>): number {
   if (h.kind === 'lamp') return 8; // a lamp's glow through a snow-house wall
   if (h.kind === 'camp') return CAMP_FIRELIGHT_M;

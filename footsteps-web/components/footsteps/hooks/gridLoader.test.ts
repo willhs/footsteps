@@ -29,10 +29,14 @@ const settled = async <T,>(p: Promise<T>) => {
   return done;
 };
 
+const buildWorker = () => workers[0];
+const viewWorker = () => workers[1];
+
 it('gives the grid as soon as it is decoded, before the units', async () => {
   const data = loadGridData(-1000);
   const full = loadGrid(-1000);
-  expect(sent).toEqual([{ year: -1000 }]); // one request for both
+  expect(buildWorker().sent).toEqual([{ year: -1000 }]); // one request for both
+  expect(viewWorker().sent).toEqual([{ id: expect.any(String), year: -1000, gridOnly: true }]); // and the grid alone
   reply({ year: -1000, data: grid(-1000) });
   await expect(data).resolves.toEqual(grid(-1000));
   expect(await settled(full)).toBe(false);
@@ -40,7 +44,20 @@ it('gives the grid as soon as it is decoded, before the units', async () => {
   await expect(loadGridData(-1000)).resolves.toEqual(grid(-1000));
   reply({ year: -1000, snapshot: { year: -1000, data: grid(-1000) } });
   await expect(full).resolves.toMatchObject({ year: -1000 });
-  expect(sent).toHaveLength(1);
+  expect(sent).toHaveLength(2);
+});
+
+it('takes the grid from the view worker when the build worker is busy with another year', async () => {
+  const data = loadGridData(-3000);
+  const full = loadGrid(-3000);
+  const alone = viewWorker().sent.slice(-1)[0] as { id: string };
+  reply({ id: alone.id, grid: grid(-3000) });
+  await expect(data).resolves.toEqual(grid(-3000));
+  await expect(loadGridData(-3000)).resolves.toEqual(grid(-3000)); // held until the snapshot
+  expect(await settled(full)).toBe(false);
+  reply({ year: -3000, data: grid(-3000) }); // the build worker's copy, later: nothing changes
+  reply({ year: -3000, snapshot: { year: -3000, data: grid(-3000) } });
+  await expect(full).resolves.toMatchObject({ year: -3000 });
 });
 
 it('still answers from the full snapshot if no early grid comes', async () => {
@@ -87,16 +104,18 @@ it('asks the worker for the grid alone for the warm-up, once per year', async ()
   expect(sent).toHaveLength(2);
 });
 
-it('takes the warm-up grid from a full request already under way, and fails with the worker', async () => {
+it('asks the view worker for the warm-up grid even while a full request is under way, and fails with it', async () => {
   sent.length = 0;
   const full = loadGrid(900);
   const only = loadGridOnly(900);
-  expect(sent).toEqual([{ year: 900 }]); // no second request
-  reply({ year: 900, data: grid(900) });
+  expect(buildWorker().sent.slice(-1)[0]).toEqual({ year: 900 });
+  const alone = viewWorker().sent.slice(-1)[0] as { id: string; year: number };
+  expect(alone).toMatchObject({ year: 900, gridOnly: true });
+  reply({ id: alone.id, grid: grid(900) });
   await expect(only).resolves.toEqual(grid(900));
   reply({ year: 900, snapshot: { year: 900, data: grid(900) } });
   await full;
   const failing = loadGridOnly(1000);
-  reply({ id: (sent[1] as { id: string }).id, error: 'HTTP 404' });
+  reply({ id: (viewWorker().sent.slice(-1)[0] as { id: string }).id, error: 'HTTP 404' });
   await expect(failing).rejects.toThrow('HTTP 404');
 });

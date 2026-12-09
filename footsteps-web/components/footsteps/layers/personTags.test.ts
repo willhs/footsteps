@@ -3,7 +3,7 @@ jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { UnitKind } from './units';
 import { peopleForGroups, type Person } from './people';
 import { epochHour, planDay } from '@/lib/routine';
-import { MAX_TAGS, MIN_TAG_SCALE, TAG_ZOOM, chooseTags, groundProjector, tagText, tagVisibility, type Project } from './personTags';
+import { MAX_TAGS, MIN_TAG_SCALE, TAG_ZOOM, chooseTags, groundProjector, tagSizeFix, tagText, tagVisibility, type Project } from './personTags';
 import { WebMercatorViewport } from '@deck.gl/core';
 
 const village = { lon: 31.131, lat: 30.8885, kind: UnitKind.Village, people: 150 };
@@ -149,4 +149,18 @@ describe('tags on the close-up\'s raised ground', () => {
     expect(tag.scale).toBeGreaterThan(MIN_TAG_SCALE);
     expect(tag.scale).toBeCloseTo(1, 1);
   });
+});
+
+test('tags keep their size when the lifted close-up camera stands back from the ground (zoom 20 drew them at half size)', () => {
+  const view = { longitude: 20, latitude: -24, zoom: 20, pitch: 0, bearing: 0, width: 1280, height: 900 };
+  const flat = new WebMercatorViewport(view);
+  const GROUND_M = 1600;
+  // Camera on its ground: no change.
+  const onGround = new WebMercatorViewport({ ...view, position: [0, 0, GROUND_M] });
+  expect(tagSizeFix(onGround, flat, [20, -24], GROUND_M)).toBeCloseTo(1, 3);
+  // Camera 100 m too high at zoom 20 (it stands ~93 m up): pixel sizes drawn at about half, so the tag is drawn about twice as big.
+  const tooHigh = new WebMercatorViewport({ ...view, position: [0, 0, GROUND_M + 100] });
+  const fix = tagSizeFix(tooHigh, flat, [20, -24], GROUND_M);
+  expect(fix).toBeGreaterThan(0.4);
+  expect(fix).toBeLessThan(0.55);
 });

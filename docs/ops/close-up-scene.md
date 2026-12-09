@@ -387,6 +387,9 @@ the wind blows. The settlement note says so.
   per household, at the place `sheltersForGroups` / `sheltersForTown` stand a dwelling (so the smoke is over its roof when `?shelters=1` is also on; it needs no dwelling table).
   A town roof is a hearth standing for several households and its smoke is thicker (`strengthOf`, capped at 2.5). At most `MAX_HEARTHS` = 1,200 are drawn
   (thinned by seed, so a pan keeps the same ones): at most 4,800 puffs and 1,200 pools. Each hearth has `PUFFS_PER_HEARTH` = 4 puffs spaced through a 40 s cycle.
+- **Name tags at the closest zoom** (2026-12-09): the sky lift kept the camera at least 80 m above the ground under it. At zoom 20 the camera is only ~100 m up, so that floor
+  stood it about twice as far back as the zoom says and every pixel-sized mark, the name tags included, was drawn at about half size. The clearance is now at most half the
+  camera's height (`MAX_CLEARANCE_SHARE`, `lib/sky.ts`), and the tags divide their pixel sizes by the drawn scale at the view centre (`tagSizeFix`, `layers/personTags.ts`).
 - **Wind**: one direction per 0.5° square (`windAt`, seeded by the square), swinging by up to 0.7 rad over about ten minutes.
 - **Motion on the GPU** (`layers/SmokeLayer.ts`): a puff's only per-instance data is its seed (phase, wobble, size, strength) and the place's wind. The vertex shader turns the
   time uniform (`animClock`, frozen by `?still=1`) into a rise (90 m), a drift (up to 140 m with the wind), a widening and a fade, and builds the camera-facing sprite. No per-frame CPU work;

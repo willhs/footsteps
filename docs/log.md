@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] fix | Missing islands and deep-past abandonments now reach the person cards
+
+Research 0027 found two corrections the map applies that the anthropology atlas dropped. Checked against the committed atlas first: Tahiti, the Marquesas, Rapa Nui and the Azores returned no record in 1700, and Britain at 20,000 BCE read "foraging, mobile camp, 0 people".
+- **Missing islands.** `build.py` `hyde_cells` picked its land cells from the uncorrected images, so an island HYDE leaves empty had no cell. The land mask now counts the people the map draws (`corrected_people`), and `refresh_people` adds cells the images newly reach (analogues, ecoregion, Seshat, languages; no deep-past entry) instead of refusing the changed set; a cell that has gone is still refused. `cell_entries` is split out of `build` for it. Ran `build.py people --base https://footsteps.willhs.me`: 904 → 910 cells (Society Islands ×2, Marquesas, Rapa Nui, Azores ×2). Tahiti 1700 now gives 17,500 in its cell (35,000 across the Society Islands, as the map draws). The islands' way of life reads "foraging" because HYDE's land use is empty there, as on the map.
+- **Deep abandonments.** `atlas.record_deep`: a cell with 0 corrected people reads uninhabited (it said foraging whenever the arrival table said humans had reached the region); the hominins note says so.
+- **World total.** `corrected_people` now scales the continental shares back to the world total before them, as `gridDataFrom` does (deep cells were 4.2% low at 13,000 BCE; the 10,000-4,000 BCE HYDE counts also change).
+- `refresh_people` sets `built` to today. Tests: end-to-end that the island cells and their people appear in the committed atlas, `hyde_cells` and `refresh_people` on a stub world, deep cells read uninhabited, shares keep the world total.
+
 ## [2026-12-10] update | Samoa correction starts at 0 CE, note wording fixed
 
 The Samoa weight ramped from 1000 BCE, so the "Raised" note showed from -999 while the drawn correction was near zero until about 500 BCE. The first weight point is now -1 (weight 0), so the correction and its note start at 0 CE, the first image with people. The note now says "HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~3,440" (the genomes give an effective population, an inference, not a census). `worldCorrections.json` re-exported; the atlas people counts refreshed with `build.py people --base https://footsteps.willhs.me`. `regionTotals.test.ts` pins the weight at -1000, -500 and -1 as 0.

@@ -223,7 +223,8 @@ def region_factors(year: int, people: np.ndarray) -> np.ndarray | None:
 def corrected_people(people: np.ndarray, year: int) -> np.ndarray:
     """A whole-world population image with the map's corrections, in gridDataFrom's order: unsettled cells emptied,
     missing islands filled (HYDE's grid only), then region totals (measured on the image after those two steps, HYDE's
-    grid only) and continental shares. The two multipliers never apply in the same year."""
+    grid only) and continental shares, which are then scaled back to the world total they started from. The two
+    multipliers never apply in the same year."""
     height, width = people.shape
     out = people.astype(np.float64, copy=True)
     if width < MIN_WORLD_WIDTH:
@@ -242,7 +243,13 @@ def corrected_people(people: np.ndarray, year: int) -> np.ndarray:
             out *= regions
 
     if (shares := share_factors(year, height, width)) is not None:
+        # gridDataFrom: the multipliers keep the world total of the image they were fitted on, so scale back to the total
+        # before them (the unsettled cells and missing islands already applied). Cells in no continent box keep their 1.
+        total_before_shares = float(out.sum())
         out *= shares
+        total_after_shares = float(out.sum())
+        if total_after_shares > 0:
+            out *= total_before_shares / total_after_shares
     return out
 
 

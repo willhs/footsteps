@@ -105,6 +105,25 @@ def test_siberia_follows_its_dated_counts():
     )
 
 
+def test_continental_shares_move_people_between_continents_but_keep_the_world_total():
+    """gridDataFrom scales the shares' result back to the total before them, so a continent can only gain what another loses."""
+    year = -13000  # a year with a shares row, between the forager model's and HYDE's
+    factors = wc.share_factors(year, HEIGHT, WIDTH)
+    assert factors is not None and factors.min() != factors.max()
+    people = np.zeros((HEIGHT, WIDTH))
+    spots = {"africa": cell(20, 5), "americas": cell(-60, -10), "europe": cell(10, 50), "oceania": cell(135, -25)}
+    for n, spot in enumerate(spots.values(), start=1):
+        people[spot] = 1_000 * n
+    out = wc.corrected_people(people, year)
+    assert out.sum() == pytest.approx(people.sum(), rel=1e-12)
+    ratio = out[cell(20, 5)] / people[cell(20, 5)]
+    assert ratio != pytest.approx(1.0, abs=1e-3)  # the shares did something
+    # Each cell keeps the share's own proportions: out / people = factor × one world-wide constant.
+    constant = people.sum() / (people * factors).sum()
+    for spot in spots.values():
+        assert out[spot] == pytest.approx(people[spot] * factors[spot] * constant)
+
+
 def test_no_crops_before_they_arrived():
     landuse = np.full((180, 360, 3), 0.5)  # a coarse grid is fine: the gate is per 1 degree cell
     paris_row, paris_col = int(90 - 48.85), int(2.35 + 180)

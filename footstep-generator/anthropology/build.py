@@ -183,15 +183,16 @@ class Images:
 def hyde_cells(images: Images | None = None) -> dict[str, list]:
     """CellKey -> 30 rows of [people, land_km2, crop, graze, irri, lived] for every cell with land.
 
-    Which cells have land comes from the images as published; the rows from the people and land use the map draws
+    Which cells have land comes from the land use as published and the people the map draws, so islands HYDE leaves empty
+    (Tahiti, the Marquesas, Rapa Nui, the Azores) have a cell; the rows from the people and land use the map draws
     (world_corrections.corrected_people, gated_landuse)."""
     images = images or Images()
     g = grid_image.GLOBAL_GRID
     cell_px = round(anth.CELL_DEG / g["cellsize"])
     pixel_km2 = grid_image.cell_areas_km2(g["nrows"], g["cellsize"], g["yllcorner"])[:, None]
     land = np.zeros((g["nrows"], g["ncols"]), dtype=bool)
-    for year in anth.ERAS:  # land = people or land use in any era
-        land |= (images.people(year) > 0) | (images.landuse(year).max(axis=2) > 0)
+    for year in anth.ERAS:  # land = people or land use in any era, people as the map draws them (missing islands count)
+        land |= (world_corrections.corrected_people(images.people(year), year) > 0) | (images.landuse(year).max(axis=2) > 0)
     per_era = []
     for year in anth.ERAS:
         people, landuse = images.people(year), images.landuse(year)
@@ -214,16 +215,28 @@ def hyde_cells(images: Images | None = None) -> dict[str, list]:
 
 def refresh_people(atlas: dict, images: Images) -> dict:
     """Replace only the head counts and land use (each cell's `hyde` rows, and `people` in the deep past) from the images,
-    keeping the D-PLACE, Seshat, climate and language parts. The set of cells must be unchanged."""
+    keeping the D-PLACE, Seshat, climate and language parts. Cells the images newly reach (islands the map fills that HYDE
+    leaves empty) are added, with their analogues, ecoregion, Seshat and languages, and no deep-past entry: nobody lived
+    there before the map's first rows. A cell that has gone from the images is refused: rebuild the whole atlas."""
     import deep  # noqa: PLC0415  (deep imports this module's neighbours; only needed here)
+    import languages  # noqa: PLC0415
     cells = hyde_cells(images)
-    if set(cells) != set(atlas["cells"]):
-        raise SystemExit("the land cells changed: rebuild the whole atlas (build.py)")
+    if gone := set(atlas["cells"]) - set(cells):
+        raise SystemExit(f"land cells gone from the images ({sorted(gone)[:3]}...): rebuild the whole atlas (build.py)")
     for key, rows in cells.items():
-        atlas["cells"][key]["hyde"] = rows
+        if key in atlas["cells"]:
+            atlas["cells"][key]["hyde"] = rows
+    if added := {key: rows for key, rows in cells.items() if key not in atlas["cells"]}:
+        entries, societies = cell_entries(added)
+        atlas["cells"].update(entries)
+        atlas["societies"].update(societies)
+        atlas["cells"] = dict(sorted(atlas["cells"].items()))
+        languages.add_to(atlas, RAW)  # per cell from Glottolog alone, so the cells already there come out the same
+        print(f"added {len(added)} cells: {', '.join(sorted(added))}", flush=True)
     if atlas.get("deep"):
         deep.refresh_people(atlas["deep"], images.people)
     atlas["corrections"] = world_corrections.tables_digest()
+    atlas["built"] = date.today().isoformat()
     return atlas
 
 
@@ -414,8 +427,9 @@ def seshat_snapshots(zip_path: Path) -> dict[str, dict[str, dict]]:
 
 # --- assemble -------------------------------------------------------------------------------
 
-def build(images: Images | None = None) -> dict:
-    cells = hyde_cells(images)
+def cell_entries(cells: dict[str, list]) -> tuple[dict[str, dict], dict[str, dict]]:
+    """(CellKey -> its atlas entry, the D-PLACE societies those entries cite) for cells of `hyde_cells`' rows: each cell's
+    HYDE rows, nearest analogue societies by way of life, nearest ecoregion and Seshat snapshots."""
     societies = decode_societies(RAW / "dplace" / "dplace-dataset-ea.zip", RAW / "dplace" / "dplace-dataset-teow.zip")
     keys = sorted(cells)
     analogues = {cls: nearest(keys, societies, 2500, lambda s, cls=cls: s["class"] == cls)
@@ -432,12 +446,17 @@ def build(images: Images | None = None) -> dict:
             entry["seshat"] = seshat[key]
         used.update(v[0] for v in entry["analogues"].values())
         out_cells[key] = entry
+    return out_cells, {sid: s for sid, s in societies.items() if sid in used}
+
+
+def build(images: Images | None = None) -> dict:
+    out_cells, used_societies = cell_entries(hyde_cells(images))
     return {
         "version": VERSION, "built": date.today().isoformat(), "cell_deg": anth.CELL_DEG,
         "eras": anth.ERAS, "licence": "CC BY-NC-SA 4.0 (derived from the sources below)",
         "sources": SOURCES,
         "corrections": world_corrections.tables_digest(),  # the map's correction tables these counts were built with
-        "societies": {sid: s for sid, s in societies.items() if sid in used},
+        "societies": used_societies,
         "cells": out_cells,
     }
 

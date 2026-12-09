@@ -299,10 +299,15 @@ class Atlas:
         if people > 0 and not sapiens_here:
             s_note += (" The population model still draws people here (its regions blur at their edges "
                        "and in places the catch-all region leaks onto islands), so read this cell as a model artefact.")
+        if people <= 0 and sapiens_here:
+            s_note += (" The map draws nobody in this cell in this era (the population model, after the map's corrections "
+                       "for abandoned and not-yet-settled places), so it reads as uninhabited here.")
         fields["hominins"] = field(hom, PREHISTORY, s_note)
 
         land = cell["land_km2"]
-        way = "foraging" if sapiens_here or people > 0 else "uninhabited"
+        # The head count is the map's own (corrections applied, build.py), so a cell it empties reads uninhabited even
+        # where the arrival table says humans had reached the region: an abandonment or a not-yet-settled island.
+        way = "foraging" if people > 0 else "uninhabited"
         fields["subsistence"] = field(
             {"way": way, "cropland_share": 0, "grazing_share": 0, "irrigated_share": 0}, PREHISTORY,
             "Before farming (c. 10,000 BCE in the Near East) everyone lived by hunting and gathering. "

@@ -167,6 +167,25 @@ def test_people_the_model_draws_are_foragers_wherever_the_arrival_table_says_abs
     assert azores["fields"]["subsistence"]["value"]["way"] == "foraging" and "artefact" in azores["fields"]["hominins"]["note"]
 
 
+def test_a_cell_the_map_empties_reads_uninhabited_even_where_humans_had_arrived():
+    """The way of life follows the corrected head count, not the arrival table alone."""
+    emptied = 0
+    for key, cell in DEEP["cells"].items():
+        south, west = (int(v) for v in key.split(","))
+        for era in atlas.DEEP_ERAS[::5]:
+            if cell["people"][atlas.DEEP_ERAS.index(era)] > 0:
+                continue
+            fields = at(south + 2.5, west + 2.5, era)["fields"]
+            assert fields["subsistence"]["value"]["way"] == "uninhabited", (key, era)
+            assert fields["settlement"]["value"]["type"] == "uninhabited", (key, era)
+            emptied += fields["hominins"]["value"]["sapiens"]["status"] != "absent"
+    assert emptied > 0  # some of them are places the arrival table says people had reached
+    britain = at(52.5, -2.5, -20000)["fields"]  # an ice-age abandonment: people had arrived, the map draws nobody
+    assert britain["hominins"]["value"]["sapiens"]["status"] != "absent"
+    assert britain["subsistence"]["value"]["way"] == "uninhabited" and britain["settlement"]["value"]["people_in_cell"] == 0
+    assert "reads as uninhabited" in britain["hominins"]["note"]
+
+
 def test_europe_before_and_after_sapiens_arrive():
     before = at(47.5, 2.5, -60000)["fields"]
     assert before["hominins"]["value"]["sapiens"]["status"] == "absent"

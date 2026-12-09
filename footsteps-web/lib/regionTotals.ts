@@ -69,7 +69,7 @@ const CONGO_RESETTLEMENT_END = 1400; // the end of their second expansion phase;
 // Rieth, Morrison & Addison 2008 (J Isl Coast Archaeol 3:214, abstract) date settlements across the archipelago by ~2300-2000
 // cal BP, so the floor is reached by 0 CE. HYDE's own total passes it by 1300 (3,632, measured on the served images).
 const SAMOA_EARLY_NE_MAX = 3_440; // Harris et al. 2020, the largest Ne between ~3,000 and ~1,000 years ago
-const SAMOA_LAPITA = -1000; // the first-settlement row's date (lib/firstSettlement.json); HYDE's next image year with people is 0 CE
+const SAMOA_CORRECTION_START = -1; // the year before 0 CE: the first image with people is 0 CE, so the correction (and its note) starts there, not at Lapita (-1000)
 const SAMOA_SETTLED_ACROSS = 0; // ~2300-2000 cal BP, Rieth et al. 2008
 const SAMOA_GROWTH_START = 1200; // HYDE grows past the floor between 1200 (2,422) and 1300
 const SAMOA_HYDE_AGAIN = 1300;
@@ -150,12 +150,12 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
     boxes: [[-173, -15, -168, -13]],
     targets: [[SAMOA_SETTLED_ACROSS, SAMOA_EARLY_NE_MAX]],
     weights: [
-      [SAMOA_LAPITA, 0],
+      [SAMOA_CORRECTION_START, 0],
       [SAMOA_SETTLED_ACROSS, 1],
       [SAMOA_GROWTH_START, 1],
       [SAMOA_HYDE_AGAIN, 0],
     ],
-    note: `Raised: HYDE has almost no one on Samoa before 1000 CE; Samoan genomes put at least ~${SAMOA_EARLY_NE_MAX.toLocaleString('en-US')} here.`,
+    note: `Raised: HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~${SAMOA_EARLY_NE_MAX.toLocaleString('en-US')}.`,
     source:
       'Harris et al. 2020, PNAS 117:9458: Samoan genomes give an effective population of 700-3,440 from ~3,000 to ~1,000 years ago, then growth. A census is usually larger, so this is a floor. Settled across the islands by ~2300-2000 cal BP (Rieth et al. 2008).',
   },

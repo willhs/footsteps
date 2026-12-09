@@ -57,7 +57,10 @@ test('Samoa is raised to the early genomic floor by 0 CE, held to 1200 and HYDE 
   expect(inRegion(samoa, -172.5, -13.6)).toBe(true); // Savai'i
   expect(inRegion(samoa, -170.7, -14.3)).toBe(true); // Pago Pago, Tutuila
   expect(inRegion(samoa, -175.2, -21.1)).toBe(false); // Nuku'alofa, Tonga
+  // No correction, and no note, before 0 CE: the first drawn people are at 0 CE.
   expect(regionWeightAt(samoa, -1000)).toBe(0);
+  expect(regionWeightAt(samoa, -500)).toBe(0);
+  expect(regionWeightAt(samoa, -1)).toBe(0);
   expect(regionWeightAt(samoa, 0)).toBe(1);
   expect(regionWeightAt(samoa, 1000)).toBe(1);
   expect(regionWeightAt(samoa, 1300)).toBe(0);

@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] update | Samoa correction starts at 0 CE, note wording fixed
+
+The Samoa weight ramped from 1000 BCE, so the "Raised" note showed from -999 while the drawn correction was near zero until about 500 BCE. The first weight point is now -1 (weight 0), so the correction and its note start at 0 CE, the first image with people. The note now says "HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~3,440" (the genomes give an effective population, an inference, not a census). `worldCorrections.json` re-exported; the atlas people counts refreshed with `build.py people --base https://footsteps.willhs.me`. `regionTotals.test.ts` pins the weight at -1000, -500 and -1 as 0.
+
 ## [2026-12-10] fix | Data-drift check: crashes exit 2, inputs include imports, evidence dataset added
 
 `scripts/check_data_drift.py`: a git error is reported per dataset as unreadable and any unexpected exception makes `main()` return 2 (never 1, which the workflow reads as "behind"). Unreadable rows now win over behind. Inputs gained the generators' imports (terrain_image, climate_series, grid_image, prehistory_population, habitat_lookup) and a new "Dated sites" dataset (`evidence/p3k14c_sites.json.gz`) that will read BEHIND until the sites are republished (prod copy 13 Nov, 380b469 newer).

@@ -86,9 +86,23 @@ def test_australia_moves_to_its_target_and_the_rest_stays():
     people[cell(2.35, 48.85)] = 1_000  # Paris, outside every region
     australia = next(r for r in wc.corrections()["region_totals"] if r["id"] == "australia")
     out = wc.corrected_people(people, 1700)
-    assert out[cell(151.2, -33.9)] + out[cell(133.9, -23.7)] == pytest.approx(australia["target_people"])
+    assert out[cell(151.2, -33.9)] + out[cell(133.9, -23.7)] == pytest.approx(wc.region_target_at(australia, 1700))
     assert out[cell(151.2, -33.9)] / out[cell(133.9, -23.7)] == pytest.approx(3)  # HYDE's pattern kept
     assert out[cell(2.35, 48.85)] == 1_000
+
+
+def test_siberia_follows_its_dated_counts():
+    """A region with several dated targets: the 1795 count at 1800, the 1719-22 count at 1700, read linearly between."""
+    siberia = next(r for r in wc.corrections()["region_totals"] if r["id"] == "siberia")
+    people = np.zeros((HEIGHT, WIDTH))
+    people[cell(68.3, 58.2)] = 3_000_000  # Tobolsk
+    people[cell(104.3, 52.3)] = 1_000_000  # Irkutsk
+    for year in (1700, 1800):
+        out = wc.corrected_people(people, year)
+        assert out[cell(68.3, 58.2)] + out[cell(104.3, 52.3)] == pytest.approx(wc.region_target_at(siberia, year))
+    assert wc.region_target_at(siberia, 1750) == pytest.approx(
+        (wc.region_target_at(siberia, 1700) + wc.region_target_at(siberia, 1800)) / 2
+    )
 
 
 def test_no_crops_before_they_arrived():

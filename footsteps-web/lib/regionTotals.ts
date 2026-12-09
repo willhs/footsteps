@@ -2,7 +2,8 @@
 // pattern inside the region; only its total changes, and the people added or removed are not taken from anywhere else
 // (the world total moves by that much). Applied per cell in `gridDataFrom` (components/footsteps/hooks/gridData.ts).
 // Research 0017 (docs/research/0017-australia-philippines) reads Australia's sources, research 0019
-// (docs/research/0019-farming-fronts-and-the-congo) the Congo's, research 0026 (docs/research/0026-timeline-audit-gaps) Samoa's.
+// (docs/research/0019-farming-fronts-and-the-congo) the Congo's, research 0026 (docs/research/0026-timeline-audit-gaps) Samoa's,
+// research 0028 (docs/research/0028-siberia-greenland-australia-sourced) Siberia's and Norse Greenland's.
 // The anthropology atlas behind the person cards applies the same table (footstep-generator/world_corrections.py); after a change,
 // see lib/worldCorrections.test.ts.
 
@@ -13,9 +14,12 @@ export type RegionTotal = {
   name: string;
   /** A cell belongs to the region when its centre is inside one of these boxes, which must not overlap. */
   boxes: readonly Box[];
-  /** The region's total that the correction moves toward. */
-  targetPeople: number;
-  /** [calendar year, weight], ascending: 0 is HYDE's total as it is, 1 is `targetPeople`; linear between, 0 outside. */
+  /**
+   * [calendar year, people], ascending, at least one: the region's total that the correction moves toward, linear
+   * between the anchors and flat outside them. One anchor is a single target for every year (its year is then only a label).
+   */
+  targets: readonly (readonly [number, number])[];
+  /** [calendar year, weight], ascending: 0 is HYDE's total as it is, 1 is the year's target; linear between, 0 outside. */
   weights: readonly (readonly [number, number])[];
   /** One short line for the place notes (lib/estimate.ts), saying which way the region is moved and why. */
   note: string;
@@ -70,6 +74,37 @@ const SAMOA_SETTLED_ACROSS = 0; // ~2300-2000 cal BP, Rieth et al. 2008
 const SAMOA_GROWTH_START = 1200; // HYDE grows past the floor between 1200 (2,422) and 1300
 const SAMOA_HYDE_AGAIN = 1300;
 
+// Siberia, the Russian empire's Asian part as it stood in 1795. HYDE 3.5 has about three times the counted people at
+// every count: 1.32 million at 1600, 1.49 million at 1700, 3.79 million at 1800 and 12.1 million at 1900 in the boxes
+// below (research 0028, measured on the served images). Dmochowski 2019 (Przegląd Narodowościowy 9, doi:10.2478/pn-2019-0017,
+// p. 225, read in full 2026-12-10), citing Dolgikh 1960, Kabuzan 1979 and Dmochowski 2001, gives the counts used here.
+// Each is for Siberia and the Far East together, a little larger than the boxes (Amur, Primorye and Sakhalin were not
+// Russian in 1795 and stay out), so at 1600 and 1900 the target is if anything high.
+const SIBERIA_17TH_CENTURY = 236_000; // "in the 17th century it was inhabited by only 236,000 people" (Dolgikh 1960: 617)
+const SIBERIA_1719_MALE_SOULS = 241_000; // the first revision, 1719-22: "241,000 'male souls' (i.e., around 0.5 million people)"
+const SIBERIA_1719 = SIBERIA_1719_MALE_SOULS * 2; // both sexes, as the page reads it
+const SIBERIA_1795 = 1_188_200; // "increased from 1,188.2 thousand in 1795" (Dmochowski 2001: 264)
+const SIBERIA_1897 = 5_758_800; // "... and up to 5,758.8 thousand in 1897", the first all-empire census
+const SIBERIA_COUNTS_FROM = 1600; // the 17th-century figure, at the image year when Russians were still a few thousand
+const SIBERIA_FIRST_REVISION = 1700; // 1719-22, the nearest image year
+const SIBERIA_FIFTH_REVISION = 1800; // 1795
+const SIBERIA_CENSUS = 1900; // 1897
+const SIBERIA_BEFORE_COUNTS = 1500; // no count before the conquest: HYDE's own figure, ramped from here
+const SIBERIA_HYDE_AGAIN = 1950; // the next image year after 1900, a different source (lib/constants.ts MODERN_YEARS)
+
+// The Norse in Greenland. Lynnerup 1998 (Meddelelser om Grønland, Man & Society 24, doi:10.7146/mog-ms.v24.146787; read
+// 2026-12-10) counts the churchyards' burials: ~26,000 Norse dead, "an average of 1,400 individuals throughout 500 years"
+// (p. 4), so "the peak population level, lasting perhaps for a 100-year period, may have been about 2,000" (pp. 110-111).
+// His model (p. 117): "a starting population of 500, reaching a peak of some 2,000 over a period of about 200 years,
+// followed by a 'stable' interval of about 100 years, followed finally by a decline to 0 over 200 years". Farm-count
+// estimates of 3,000-6,000 he reads as maxima (p. 117), so 2,000 is a floor for the peak. HYDE 3.5 has 1,150-1,200 people
+// in the box below from 1100 to 1300 (research 0028). Late Dorset and Thule people lived further north, outside the box.
+const NORSE_PEAK = 2_000;
+const NORSE_GROWING = 1100; // Lynnerup's model is ~1,000 here, near HYDE's 1,150, so HYDE is kept
+const NORSE_PEAK_FROM = 1200; // ~200 years after the founding
+const NORSE_PEAK_TO = 1300; // ~100 years stable
+const NORSE_DECLINING = 1400; // halfway down his 200-year decline; Thule people are arriving, HYDE's figure again
+
 export const REGION_TOTALS: readonly RegionTotal[] = [
   {
     id: 'australia',
@@ -79,7 +114,7 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
       [112, -44, 154, -11.8],
       [129, -11.8, 143.5, -10.6],
     ],
-    targetPeople: AUSTRALIA_CONTACT,
+    targets: [[FIRST_FLEET, AUSTRALIA_CONTACT]],
     weights: [
       [LAST_PULSE_START, 0],
       [LAST_PULSE_END, 1],
@@ -97,7 +132,7 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
     // and the Great Lakes (east of 28° E) stay out, and so does Bioko (west of 9° E): the woodland and Bioko peaked 900-1200 CE,
     // while the forest was low.
     boxes: [[9, -6, 28, 4.5]],
-    targetPeople: CONGO_LOW,
+    targets: [[CONGO_RESETTLEMENT_START, CONGO_LOW]],
     weights: [
       [CONGO_COLLAPSE_START, 0],
       [CONGO_COLLAPSE_END, 1],
@@ -113,7 +148,7 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
     name: 'Samoa',
     // Savai'i, Upolu, Tutuila and Manu'a; the first-settlement row's box (lib/firstSettlement.json).
     boxes: [[-173, -15, -168, -13]],
-    targetPeople: SAMOA_EARLY_NE_MAX,
+    targets: [[SAMOA_SETTLED_ACROSS, SAMOA_EARLY_NE_MAX]],
     weights: [
       [SAMOA_LAPITA, 0],
       [SAMOA_SETTLED_ACROSS, 1],
@@ -123,6 +158,56 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
     note: `Raised: HYDE has almost no one on Samoa before 1000 CE; Samoan genomes put at least ~${SAMOA_EARLY_NE_MAX.toLocaleString('en-US')} here.`,
     source:
       'Harris et al. 2020, PNAS 117:9458: Samoan genomes give an effective population of 700-3,440 from ~3,000 to ~1,000 years ago, then growth. A census is usually larger, so this is a floor. Settled across the islands by ~2300-2000 cal BP (Rieth et al. 2008).',
+  },
+  {
+    id: 'siberia',
+    name: 'Siberia',
+    // East of the Urals and north of the 1795 frontier: Tobolsk, Tomsk and the Altai mining district, Yeniseisk, Irkutsk,
+    // Yakutsk, Okhotsk, Kamchatka and Chukotka (across 180°). Tuva (Qing in 1795), Amur, Primorye and Sakhalin stay out.
+    // The Perm and Orenburg lands on the Urals' east slope (Yekaterinburg, Chelyabinsk) were not Siberia and stay out too.
+    // The Irtysh and Altai lines take in some of the Kazakh steppe (HYDE has ~130,000 there in 1800), and the Kolyvan box a
+    // corner of north Mongolia: small next to the error.
+    boxes: [
+      [64, 54.5, 90, 78],
+      [59, 60, 64, 78],
+      [76, 50, 90, 54.5],
+      [90, 53, 120, 78],
+      [100, 50, 120, 53],
+      [120, 56, 180, 78],
+      [144, 50, 180, 56],
+      [-180, 64, -169.2, 72],
+    ],
+    targets: [
+      [SIBERIA_COUNTS_FROM, SIBERIA_17TH_CENTURY],
+      [SIBERIA_FIRST_REVISION, SIBERIA_1719],
+      [SIBERIA_FIFTH_REVISION, SIBERIA_1795],
+      [SIBERIA_CENSUS, SIBERIA_1897],
+    ],
+    weights: [
+      [SIBERIA_BEFORE_COUNTS, 0],
+      [SIBERIA_COUNTS_FROM, 1],
+      [SIBERIA_CENSUS, 1],
+      [SIBERIA_HYDE_AGAIN, 0],
+    ],
+    note: 'Lowered: HYDE has about three times the people that Russian counts found in Siberia, 1600-1900.',
+    source:
+      "Dmochowski 2019, Przegląd Narodowościowy 9 (doi:10.2478/pn-2019-0017), p. 225: Siberia and the Far East had 236,000 people in the 17th century (Dolgikh), 241,000 male souls in 1719-22, 1,188,200 in 1795 and 5,758,800 in 1897 (Kabuzan; Dmochowski 2001). HYDE has 1.3, 1.5, 3.8 and 12.1 million.",
+  },
+  {
+    id: 'norse_greenland',
+    name: 'Norse Greenland',
+    // The Eastern and Western Settlements, Cape Farewell to north of Nuuk; Disko Bay, the far north and the east coast stay out.
+    boxes: [[-53, 59, -42, 65.5]],
+    targets: [[NORSE_PEAK_FROM, NORSE_PEAK]],
+    weights: [
+      [NORSE_GROWING, 0],
+      [NORSE_PEAK_FROM, 1],
+      [NORSE_PEAK_TO, 1],
+      [NORSE_DECLINING, 0],
+    ],
+    note: `Raised: the Norse settlements peaked at ~${NORSE_PEAK.toLocaleString('en-US')} people around 1200-1300, by their churchyards; HYDE has ~1,200.`,
+    source:
+      'Lynnerup 1998, Meddelelser om Grønland, Man & Society 24 (doi:10.7146/mog-ms.v24.146787), pp. 110-111 and 117: ~26,000 burials, an average of ~1,400 Norse over 500 years and a peak of about 2,000 lasting ~100 years. Farm-count estimates of 3,000-6,000 are maxima.',
   },
 ];
 
@@ -144,9 +229,23 @@ export function inRegion(region: RegionTotal, lon: number, lat: number): boolean
   return region.boxes.some(([west, south, east, north]) => lon >= west && lon < east && lat >= south && lat < north);
 }
 
-/** The region's target total at `year`, given HYDE's total there: HYDE's moved toward `targetPeople` by the year's weight. */
+/** The published figure the region moves toward at `year`: its `targets` read linearly, held flat before the first and after the last. */
+export function regionTargetAt(region: RegionTotal, year: number): number {
+  const t = region.targets;
+  if (year <= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) {
+    if (year <= t[i][0]) {
+      const [y0, a] = t[i - 1];
+      const [y1, b] = t[i];
+      return a + ((b - a) * (year - y0)) / (y1 - y0);
+    }
+  }
+  return t[t.length - 1][1];
+}
+
+/** The region's total at `year`, given HYDE's total there: HYDE's moved toward the year's target by the year's weight. */
 export function regionTotalAt(region: RegionTotal, year: number, hydeTotal: number): number {
-  return hydeTotal + regionWeightAt(region, year) * (region.targetPeople - hydeTotal);
+  return hydeTotal + regionWeightAt(region, year) * (regionTargetAt(region, year) - hydeTotal);
 }
 
 /** A region's multiplier for one image and the populated cells it covers (ascending). */

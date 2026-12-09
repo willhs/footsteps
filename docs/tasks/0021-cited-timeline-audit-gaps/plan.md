@@ -29,19 +29,19 @@ worse than HYDE's uniform error; (b) is a small type change and follows every co
 ## Phases
 
 ### Phase 1: the target curve
-- [ ] `regionTotals.ts`: `targets` + `regionTargetAt`; `regionTotalAt` uses it; existing rows become one anchor.
-- [ ] `world_corrections.py`: `region_target_at` from `targets`; JSON export writes `targets`.
-- [ ] Tests: one-anchor rows unchanged; a multi-anchor target interpolates and holds flat outside.
+- [x] `regionTotals.ts`: `targets` + `regionTargetAt`; `regionTotalAt` uses it; existing rows become one anchor.
+- [x] `world_corrections.py`: `region_target_at` from `targets`; JSON export writes `targets`.
+- [x] Tests: one-anchor rows unchanged; a multi-anchor target interpolates and holds flat outside.
 
 ### Phase 2: the rows
-- [ ] `siberia` row: boxes of the 1795 empire east of the Urals, anchors 1600/1700/1800/1900 from Dmochowski 2019 p.225.
-- [ ] `norse_greenland` row: the Eastern and Western Settlements' box, Lynnerup 1998's ~2,000 peak, 1200-1300.
-- [ ] Tests for both (cities in/out, weights, targets inside the sources' ranges).
+- [x] `siberia` row: boxes of the 1795 empire east of the Urals, anchors 1600/1700/1800/1900 from Dmochowski 2019 p.225.
+- [x] `norse_greenland` row: the Eastern and Western Settlements' box, Lynnerup 1998's ~2,000 peak, 1200-1300.
+- [x] Tests for both (cities in/out, weights, targets inside the sources' ranges).
 
 ### Phase 3: evidence and docs
-- [ ] Before/after per region and year (measure.py `--apply`), into research 0028.
-- [ ] `UPDATE_WORLD_CORRECTIONS=1` export; rebuild the atlas digest with `build.py people` (or name why not).
-- [ ] Log and index fragments; AGENTS.md line if the shape changed.
+- [x] Before/after per region and year (measure.py prints before and after), into research 0028.
+- [x] `UPDATE_WORLD_CORRECTIONS=1` export; rebuild the atlas digest with `build.py people` (or name why not).
+- [x] Log and index fragments; AGENTS.md line if the shape changed.
 
 ## Assumptions
 

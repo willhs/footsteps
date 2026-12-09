@@ -186,6 +186,12 @@ def region_weight_at(region: dict, year: float) -> float:
     return 0.0
 
 
+def region_target_at(region: dict, year: float) -> float:
+    """The published figure the region moves toward: its targets read linearly, held flat outside the first and last."""
+    years, people = zip(*region["targets"])
+    return float(np.interp(year, years, people))
+
+
 def in_region(region: dict, lon: float, lat: float) -> bool:
     return any(west <= lon < east and south <= lat < north for west, south, east, north in region["boxes"])
 
@@ -205,7 +211,7 @@ def region_factors(year: int, people: np.ndarray) -> np.ndarray | None:
         total = float(people[inside].sum())
         if total <= 0:
             continue
-        target = total + weight * (region["target_people"] - total)
+        target = total + weight * (region_target_at(region, year) - total)
         if factors is None:
             factors = np.ones((height, width), dtype=np.float64)
         factors[inside] = target / total

@@ -81,6 +81,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0024-later-landings-2026-11-29-sceptical-review/research.md`](research/0024-later-landings-2026-11-29-sceptical-review/research.md) — the later 29 Nov fixes (first load, Nile fields, globe, Naples, dwellings, spread, notes) hold up; `pnpm visual` baselines are stale, the spread note waits on the whole map, and one night check was lost
 - [`research/0025-overnight-wave-2026-12-05-sceptical-review/research.md`](research/0025-overnight-wave-2026-12-05-sceptical-review/research.md) — the 5 Dec overnight wave and the 7 commits after it all hold up on main and prod; one gap: EA012 code 4 wording
 - [`research/0026-timeline-audit-gaps/research.md`](research/0026-timeline-audit-gaps/research.md) — the audit's last open gaps: Samoa raised to a genomic floor 0-1300 CE (Harris 2020); Greenland 800, Siberia 1800 and Australia 1000-1500 checked, no change
+- [`research/0028-siberia-greenland-australia-sourced/research.md`](research/0028-siberia-greenland-australia-sourced/research.md) — 0026's unread sources read: Siberia lowered ~3x to the Russian counts 1600-1900, Norse Greenland raised to Lynnerup's ~2,000 peak, Greenland 800 and Australia unchanged
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 
@@ -106,6 +107,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0016-fields-gardens-paths-around-settlements/task.md`](tasks/0016-fields-gardens-paths-around-settlements/task.md) ([plan](tasks/0016-fields-gardens-paths-around-settlements/plan.md)) — fields, gardens, corrals and worn paths round settlements in the close-up behind `?fields=1`
 - [`tasks/0018-3d-animated-person-part-1/task.md`](tasks/0018-3d-animated-person-part-1/task.md) ([plan](tasks/0018-3d-animated-person-part-1/plan.md)) — 3D animated person, part 1: a rigged CC0 human in the person card behind `?avatar=3d`
 - [`tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md`](tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md) ([plan](tasks/0019-3d-animated-person-part-2-wardrobe-work/plan.md)) — 3D animated person, part 2: wardrobe by era, region, climate and way of life from a cited table, tools and work loops by role, behind `?avatar=3d`
+- [`tasks/0021-cited-timeline-audit-gaps/task.md`](tasks/0021-cited-timeline-audit-gaps/task.md) ([plan](tasks/0021-cited-timeline-audit-gaps/plan.md)) — cited rows for the timeline-audit gaps: dated region targets, Siberia and Norse Greenland
 
 ## Design
 

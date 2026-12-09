@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] research | Siberia lowered to the Russian counts, Norse Greenland raised to its churchyard peak
+
+Research 0028 reads the sources research 0026 left unread. Siberia is not near-empty in HYDE but about three times the counts at
+every one (Dmochowski 2019 p. 225, after Kabuzan and Dolgikh: 236,000 in the 17th century, 241,000 male souls in 1719-22,
+1,188,200 in 1795, 5,758,800 in 1897); a `siberia` row in `lib/regionTotals.ts` moves the 1795 empire's Asian part to those
+counts from 1600 to 1900 (3.79 million → 1.19 million at 1800). To carry several counts a row now has dated `targets`
+(`[year, people][]`) in place of `targetPeople`; the old rows are one anchor each and draw as before. A `norse_greenland` row
+raises the Eastern and Western Settlements to Lynnerup 1998's ~2,000 peak at 1200-1300 (HYDE ~1,200). Greenland in 800 is
+left out: HYDE has nobody there (0026's 45 people were on Baffin Island), Late Dorset were in the north-west from ~500 CE
+(Holly & Friesen 2025) but no source gives a number. Australia 1000-1500 unchanged (research 0017). The person cards' atlas
+was rebuilt with the new tables. See [research 0028](../research/0028-siberia-greenland-australia-sourced/research.md).
+
 ## [2026-12-10] update | Language expansions: 19 of the 21 unchecked rows checked against literature
 
 `languages_expansions.yaml` went from 12 rows `checked` / 21 `unverified` to 31 / 2. Each source was found with OpenAlex and its abstract (or, for Cochrane et al. 2021, the open-access full text) read this session; no citation is from memory. All 13 historical rows (Spanish, Portuguese, English, Arabic, Turkic) now cite a scholarly source, not Wikipedia. Deep rows checked: island Southeast Asia, West Polynesia, Madagascar, Quechua (Wari, Inca) and Aymara. Three corrections: La Isabela 1493 → 1494 (founded early January 1494), West Polynesia 2,900-3,200 → 2,700-3,000 BP (nothing supports 3,200), island Southeast Asia 3,500-4,000 → 3,300-4,000 BP. Still `unverified`, with the reason updated: Pama-Nyungan and Uralic (no figure in the open abstract, full text paywalled or refused). `expansions.json` rebuilt (6,499 bytes); only West Polynesia's `from_year` moved. `docs/ops/languages.md` carries the new counts and caveats.

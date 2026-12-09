@@ -1,6 +1,6 @@
 ---
 title: Cited timeline-audit gaps (Siberia ~1800, Greenland ~800, Australia 1000-1500)
-status: in-progress
+status: done
 steady_task: 1b721493-249a-4e8f-8197-808ac553dbb2
 created: 2026-12-10
 ---

@@ -9,8 +9,8 @@ purpose: "How the close-up 3D ground is drawn, what ?ground=1 (biome surface det
 
 From zoom 8 on the flat map the ground is drawn as a 3D landscape (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
 `lib/close3d.ts`). On by default; `?close3d=0` keeps the map flat. Since 2026-11-24 it is seen from straight above at every zoom (a
-right-drag still tilts it by hand): the tilt that grew with zoom made zooming onto a group hard (Will). `?tilt=1` brings that tilt back
-(`pitchForZoom`, 55° from zoom 8), and `?sky=1` tilts as before, since its sky needs the horizon in frame.
+right-drag still tilts it by hand): the tilt that grew with zoom made zooming onto a group hard (Will). The tilt-with-zoom (`?tilt=1`,
+`pitchForZoom`) and its zoom controller were removed on 2026-11-28 and their code deleted (2026-12-09).
 
 **Where it is put together** (since 2026-11-29). `footsteps-web/lib/closeUp.ts` holds the rules: which flags and which view switch on
 the ground, the sky's light, homes, fields and hearths, and what stands on the ground (dwellings, tree clearings).
@@ -20,20 +20,11 @@ and ice come from `hooks/useCloseUpGround.ts`; the flat Earth under it from `hoo
 in these, not as a clone of the layer elsewhere. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
-Zooming on the tilted map (`?tilt=1` or `?sky=1`; `components/footsteps/views/tiltController.ts`): the zoom sets the tilt itself, holds the point where the cursor
-meets the 3D ground (the loaded relief, `lib/groundHeights.ts` `heightAt`; sea level put the spot well beyond the group pointed at), and
-zooming in glides that point halfway to the middle of the screen per zoom level, so a group aimed at near the horizon comes in front of
-you instead of staying edge-on. One scroll (wheel events with the cursor still) keeps the same point; zooming out holds the cursor's point.
-
 With `?sky=1` the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
 moved with, so the camera never jumps: before 2026-11-24 a new lift was worked out for each new centre and zoom, which moved the camera and
-slid the whole view by up to a few hundred pixels over mountains (the Alps at zoom 12-13: 4.8-6.3 km). About 0.9 s after the map stops
-(`REANCHOR_AFTER_MS` in `FootstepsViz.tsx`), the view is described again with its target on the ground the centre looks at
-(`views/liftAnchor.ts` `reanchor`): the centre slides along the line of sight and the zoom changes so the camera has not moved, and
-nothing on screen moves. Not during a drag (deck drags in a plane at the lift's height), an animation (a new centre or zoom cancels it) or
-a scroll (the glide counts levels from its start), and not below zoom 12, where the tilt still follows the zoom; there it stops on the
-line of sight at zoom 12. The zoom number can change on that (the Alps: 13.4 → 14.7, the camera now that close to the ground in view).
-`hooks/useGroundLift.ts` still gives the starting lift for a view set from the URL or the tour, and raises the camera whenever it would
+slid the whole view by up to a few hundred pixels over mountains (the Alps at zoom 12-13: 4.8-6.3 km). (A re-description of the view on
+the ground after the map stopped, `views/liftAnchor.ts`, only ran with the tilt-with-zoom and was deleted with it.)
+`hooks/useGroundLift.ts` still gives the starting lift for a view set from the URL, and raises the camera whenever it would
 stand less than its clearance above the ground under it (that one move is visible).
 
 | Part | Source | Label |
@@ -124,9 +115,9 @@ the sun stands where the local sun clock puts it; the light's colour, haze, sky 
 | Draw distance | the far plane at 5 camera distances (`SKY_FAR_DISTANCES`; deck.gl's own is 10 once the horizon is in frame), set per tilt as the MapView's `farZMultiplier`; the haze ramp follows it. It also culls tiles: Rome 1000 BCE at zoom 12, 1728 × 1080 @2x, 112 elevation tiles instead of 138, 59 fps panning instead of 53 (2026-11-24, one run each) | `lib/close3d.ts` `farMultiplier`, `FootstepsViz.tsx` |
 | Haze | `1 − exp(−d · density / 45 km)`, density the air's mean along the line of sight (thinning over 8 km of height), so zooming out does not fog the view: before 2026-11-24 it counted distance only (`1 − exp(−d / 60 km)`) and whited the view out from zoom ~11.5 down (the camera is ~150 km from the ground at zoom 9, nearly all through thin air). The fade into the sky at the far plane applies only where the far plane cuts the ground short of the screen's top (`farFade`) | `layers/skyLight.ts` |
 | Sky | a CSS gradient behind the deck canvas (zenith → horizon colour at the horizon row): it shows wherever nothing is drawn, above the horizon and past the far plane | `lib/sky.ts` `skyBackdrop`, `views/DeckGLView.tsx` `backdrop` |
-| Tilt | 55° is 16.6° short of the horizon (deck.gl's 36.9° field of view), so the flag tilts on from zoom 10 to 74° by zoom 12 (`SKY_PITCH`); the horizon then sits ~7% below the top | `lib/close3d.ts` `pitchForZoom(zoom, sky)` |
+| Tilt | by hand only (right-drag). 55° is 16.6° short of the horizon (deck.gl's 36.9° field of view), so with the sky the cap is raised to 80° (`SKY_MAX_PITCH`); at 74° (`SKY_PITCH`) the horizon sits ~7% below the top | `lib/close3d.ts` |
 | Camera lift | deck.gl measures the camera from sea level; at 74° and zoom 13 it is ~2.2 km up, inside the Alps' drawn (×1.6) summits. The flag lifts the whole camera (`viewState.position[2]`) to the drawn ground height at the view centre, or more if the ground under the camera needs it, from one zoom-10 Terrarium tile; the elevation `TileLayer` gets the same height as `zRange` so it picks the foreground tiles | `hooks/useGroundLift.ts`, `lib/sky.ts` `cameraLift`, `Close3DLayer` `groundTop` |
-| Things on the ground | fields, trees, shelters (and `?plants=1` marks) take the same light and haze (`SkyTint`): their daylight colours times the light on flat ground now over noon's (`lib/sky.ts` `overlayTint`, 1 by day, moonlit blue at night), then the ground's distance haze. Before 2026-11-28 they stayed noon-bright over a night-dark ground and stood out unhazed at the horizon; the painted ground under grazed land (`land-paint`) takes the ground's own extensions | `layers/skyLight.ts` `SkyTint`, `Close3DLayer.ts` |
+| Things on the ground | fields, trees and shelters take the same light and haze (`SkyTint`): their daylight colours times the light on flat ground now over noon's (`lib/sky.ts` `overlayTint`, 1 by day, moonlit blue at night), then the ground's distance haze. Before 2026-11-28 they stayed noon-bright over a night-dark ground and stood out unhazed at the horizon; the painted ground under grazed land (`land-paint`) takes the ground's own extensions | `layers/skyLight.ts` `SkyTint`, `Close3DLayer.ts` |
 | Water | wherever the mesh's cover layer says open water (sea, `?pastwater=1` lakes; `?ice=1` has no meltwater of its own, so water by the ice is sea or a past-water lake): two drifting noise layers as ripple normals (lattice ≥ 4 px so they do not shimmer), sky reflection by Fresnel, a specular glint toward the sun or moon, a lighter greener band in the shallows next to the shore, and a broken foam line where the layer crosses the shoreline (−0.75), pulsing with the shader clock | `layers/skyLight.ts` |
 | Sea with no bathymetry | Terrarium is exactly 0 m over some coastal seas (the Bay of Naples at zoom 12: SRTM's fill), which would draw as land. An exact 0 m patch that reaches the tile edge (or is large) counts as sea while the sea level is within 2 m of today's, lit or not (so with `?sky=0` too), and for where plants and trees may stand | `lib/close3d.ts` `tileWater` |
 
@@ -235,7 +226,7 @@ says what is modelled and what is invented. Needs the settlement model and the c
 | Farmed area of a village | HYDE cropland of its 5′ cell (`/grid/landuse_{year}.png`, the image the ways of life come from) × the group's share of the cell's people; at least 0.5 ha per villager (`SUBSISTENCE_M2_PER_PERSON`) | modelled (HYDE), floor imagined |
 | How far out | packed round the village, as far as 60 % of the ring holds that area, never past 2 km; intensity falls off as 1 - (d/R)² | radius cited (Chisholm 1962; Vita-Finzi & Higgs 1970), layout imagined |
 | Plots | 150 m blocks on a grid turned per village, each split into 1-3 strips with balks between, corners jittered; 20 % fallow, 10 % pasture | imagined |
-| Crop colour | one of the crops the food table has round the 5° cell at the era (staples favoured): ripening cereals gold, paddies bright green, maize and roots dark green; winter look in the hemisphere's winter with `?seasons=1` | crops modelled (food.md), colour imagined |
+| Crop colour | one of the crops the food table has round the 5° cell at the era (staples favoured): ripening cereals gold, paddies bright green, maize and roots dark green | crops modelled (food.md), colour imagined |
 | Terraces | farmland on a slope of 8-25° (the close-up's own Terrarium heights) becomes three beds along the contour; steeper is not farmed | imagined |
 | Kitchen gardens | one beside each of a village's first households (households.ts, where its houses stand) | imagined |
 | Towns and cities | gardens among the roofs, then a ring of fields beyond the last roof from the town's cell cropland | imagined |

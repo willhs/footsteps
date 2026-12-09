@@ -152,7 +152,7 @@ cores) with code at e4a3762. Raw results are in job e605d216's evidence folder (
 - **`layers/fields.ts` now splits** (30 KiB source): `useLand` loads it with `import()` once the fields flag is on and groups are in view; `WATER_CELL_DEG`
   moved to `hooks/gridData.ts`. Local build: the page chunk 380 -> 378 kB, `fields` now in its own chunk (shared with shelters code).
 - **Still does not split:** `layers/shelters.ts`, `lib/sky.ts` and `lib/avatar.ts`: the
-   globe's hooks (`useGridLayer`, `lib/hearths.ts`, `liftAnchor`, `Portrait`) import functions from them, so moving them out means
+   globe's hooks (`useGridLayer`, `lib/hearths.ts`, `Portrait`) import functions from them, so moving them out means
   splitting those modules first. Open follow-up.
 
 ### After first people

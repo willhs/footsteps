@@ -10,7 +10,6 @@ import { weatherFor } from '@/lib/weather';
 import SkyLight, { SkyTint } from './skyLight';
 import type { SceneLight } from '@/lib/sky';
 import { ZOOM } from '../hooks/peopleView';
-import { SHAPES } from '@/lib/dwellings';
 import type { LakePlane } from '@/lib/pastWater';
 import { shelterMeshes, type Shelter } from './shelters';
 import { dwellingGrow, PLAIN_LOOK, roofColour, YARD_RADIUS, YARD_RGBA, type DwellingLook } from '@/lib/dwellingLook';

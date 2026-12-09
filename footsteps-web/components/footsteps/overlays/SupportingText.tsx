@@ -81,7 +81,6 @@ function SupportingText({
   now,
   // Additional props intentionally omitted to avoid unused var warnings
 }: Props) {
-  const isDevelopment = process.env.NODE_ENV === 'development';
   const [groundOn, setGroundOn] = useState(false);
   const [weatherOn, setWeatherOn] = useState(false);
   const [fieldsOn, setFieldsOn] = useState(false);

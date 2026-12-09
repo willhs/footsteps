@@ -15,7 +15,6 @@ import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import { parseDwellingLook, PLAIN_LOOK } from '@/lib/dwellingLook';
 import { sceneLight } from '@/lib/sky';
 import { sunPosition } from '@/lib/sunTime';
-import type { Season } from '@/lib/seasons';
 import NightExtension from '../layers/NightExtension';
 import { shelterHoverOf, type Shelter, type ShelterHover } from '../layers/shelters';
 import useCloseUpGround from './useCloseUpGround';
@@ -79,7 +78,7 @@ export function useCloseUp({ zoom, globe, settlements }: { zoom: number; globe: 
 }
 
 export function useCloseUpScene({
-  closeUp, time, backdrop, era, now, longitude, latitude, lift, shelters: inViewShelters, inView, grid, season,
+  closeUp, time, backdrop, era, now, longitude, latitude, lift, shelters: inViewShelters, inView, grid,
 }: {
   closeUp: ReturnType<typeof useCloseUp>;
   time: number;
@@ -97,12 +96,11 @@ export function useCloseUpScene({
   shelters: readonly Shelter[];
   inView: GroupsInView | null;
   grid: GridData | null;
-  season: Season;
 }) {
   const { flags: on, rules } = closeUp;
   const code = useLazy(CLOSE3D_MODULE, rules.on);
   const ground = useCloseUpGround(time, rules.on, era);
-  const land = useLand({ enabled: rules.fields, inView, season, grid });
+  const land = useLand({ enabled: rules.fields, inView, grid });
   const light = useMemo(() => (rules.lit ? sceneLight(longitude, latitude, now.getTime()) : null), [rules.lit, longitude, latitude, now]);
   const { shelters, clearings } = useMemo(() => standingOnGround(on, inViewShelters), [on, inViewShelters]);
   // The dwelling under the cursor is gone when the set changes (a pan, zoom out or scrub): drop its card rather than leave it stale.

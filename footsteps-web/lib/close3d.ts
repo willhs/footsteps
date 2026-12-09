@@ -7,9 +7,8 @@
 
 /** Zoom at which the landscape replaces the flat map. */
 export const CLOSE3D_ZOOM = 8;
-/** Tilt reached by CLOSE3D_FULL_ZOOM. */
+/** A typical close-up tilt (the touch tilt button's, lib/touchCamera.ts): the horizon stays out of frame. */
 export const CLOSE3D_PITCH = 55;
-const CLOSE3D_FULL_ZOOM = 10;
 /** Relief is drawn this many times taller than it is, so hills read from above. */
 export const EXAGGERATION = 1.6;
 /** Terrarium pixels between the ground mesh's vertices. Close3DLayer fetches tiles one zoom coarser than the screen
@@ -64,24 +63,11 @@ export function close3dNote(plants: boolean, ground: boolean, weather = false, t
   };
 }
 
-/** Tilt reached with `?sky=1` (lib/sky.ts) by SKY_FULL_ZOOM: steep enough that the horizon, and the sky above it, are in frame
+/** A tilt steep enough that the horizon, and the sky above it, are in frame (lib/sky.ts)
  * (at CLOSE3D_PITCH the top of the screen looks 16.6° below the horizon). */
 export const SKY_PITCH = 74;
 /** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame. */
 export const SKY_MAX_PITCH = 80;
-const SKY_FROM_ZOOM = 10;
-export const SKY_FULL_ZOOM = 12;
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-/** Camera tilt for a zoom: flat until CLOSE3D_ZOOM, CLOSE3D_PITCH by CLOSE3D_FULL_ZOOM; with `sky`, on from SKY_FROM_ZOOM to SKY_PITCH by SKY_FULL_ZOOM. */
-export function pitchForZoom(zoom: number, sky = false): number {
-  const t = Math.min(1, Math.max(0, (zoom - CLOSE3D_ZOOM) / (CLOSE3D_FULL_ZOOM - CLOSE3D_ZOOM)));
-  const pitch = CLOSE3D_PITCH * smooth(t);
-  if (!sky) return pitch;
-  const s = Math.min(1, Math.max(0, (zoom - SKY_FROM_ZOOM) / (SKY_FULL_ZOOM - SKY_FROM_ZOOM)));
-  return pitch + (SKY_PITCH - CLOSE3D_PITCH) * smooth(s);
-}
 
 /** Metres per screen pixel at a zoom and latitude (deck.gl's 512 px world). */
 /** deck.gl's default field of view (altitude 1.5) and far-plane multiplier for a MapView. */

@@ -7,7 +7,6 @@ import {
   FARM_RADIUS_M,
   farmedArea,
   SUBSISTENCE_M2_PER_PERSON,
-  growing,
   isSwidden,
   landPatches,
   patchArea,
@@ -20,7 +19,7 @@ import {
 import { drapeLand, tileLandKey, NOT_FARMED_FROM_DEG, TERRACE_FROM_DEG } from './fieldsDrape';
 import { UnitKind } from './units';
 
-const ctx: LandContext = { season: 'off', crops: () => ['wheat', 'barley'] };
+const ctx: LandContext = { crops: () => ['wheat', 'barley'] };
 const village = (lon: number, lat: number, crop: number, extra: Partial<LandGroup> = {}): LandGroup => ({
   lon, lat, kind: UnitKind.Village, people: 300, crop, grazing: 0.1, cellShare: 1, water: null, ...extra,
 });
@@ -122,16 +121,12 @@ test('neighbours within a few km are joined by one track', () => {
   expect(landPatches(apart, [], ctx).some((p) => p.kind === 'path')).toBe(false);
 });
 
-test('fields are coloured by crop and season', () => {
-  expect(growing('off', 50)).toBe(true);
-  expect(growing('december', 50)).toBe(false);
-  expect(growing('december', -30)).toBe(true);
-  expect(growing('june', 5)).toBe(true);
-  const rice: LandContext = { season: 'off', crops: () => ['rice'] };
+test('fields are coloured by crop', () => {
+  const rice: LandContext = { crops: () => ['rice'] };
   const g = village(110, 25, 0.5);
   const colours = new Set(landPatches([g], [], rice).filter((p) => p.kind === 'field').map((p) => p.rgb[1] > p.rgb[0]));
   expect(colours).toEqual(new Set([true])); // paddies are green
-  expect(CROP_LOOK.wheat.grow[0]).toBeGreaterThan(CROP_LOOK.wheat.grow[2]); // ripening wheat is golden
+  expect(CROP_LOOK.wheat[0]).toBeGreaterThan(CROP_LOOK.wheat[2]); // ripening wheat is golden
 });
 
 test('cropsAround reads the 5° cell at the era, staples first', () => {
@@ -168,7 +163,7 @@ test('no pasture where no grazing animal had arrived', () => {
 });
 
 test('tropical root-crop villages farm scattered swidden clearings, not strip fields', () => {
-  const amazon: LandContext = { season: 'off', crops: () => ['cassava', 'maize'], herds: () => false };
+  const amazon: LandContext = { crops: () => ['cassava', 'maize'], herds: () => false };
   const g = village(-60, -3, 0.05);
   const patches = landPatches([g], [], amazon).filter(isArea);
   const fields = patches.filter((p) => p.kind === 'field' || p.kind === 'fallow');

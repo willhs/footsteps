@@ -9,7 +9,6 @@ import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
 import { HYDE_MIN } from '@/lib/time';
 import type { LandSet } from '../layers/Close3DLayer';
 // layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
-import type { Season } from '../layers/fields';
 import { UnitKind } from '../layers/units';
 import type { GroupsInView } from './useGridLayer';
 import useFood from './useFood';
@@ -83,7 +82,7 @@ function cellPeople(grid: GridData, lon: number, lat: number): number | null {
 }
 
 /** `grid`: the year's cells (useGridLayer), for each group's share of its cell's people; null shares the whole cell's cropland with each. */
-export default function useLand({ enabled, inView, season, grid }: { enabled: boolean; inView: GroupsInView | null; season: Season; grid: GridData | null }): LandSet | null {
+export default function useLand({ enabled, inView, grid }: { enabled: boolean; inView: GroupsInView | null; grid: GridData | null }): LandSet | null {
   const food = useFood(enabled, enabled);
   const [fields, setFields] = useState<typeof import('../layers/fields') | null>(null);
   const wantFields = enabled && inView !== null;
@@ -132,9 +131,9 @@ export default function useLand({ enabled, inView, season, grid }: { enabled: bo
         };
       }),
       towns.map((t) => ({ ...t, crop: landUseAt(shares, t.lon, t.lat).crop, cellShare: cellShare(t.lon, t.lat, t.people), water: w && waterHere(w, t.lon, t.lat) })),
-      { season, crops: (lon, lat) => (food ? cropsAround(food, lon, lat, year) : []), herds: food ? (lon, lat) => herdsAround(food, lon, lat, year) : undefined },
+      { crops: (lon, lat) => (food ? cropsAround(food, lon, lat, year) : []), herds: food ? (lon, lat) => herdsAround(food, lon, lat, year) : undefined },
     );
     // A new key for every new set of patches: the close-up drapes a tile again only when its key changes.
     return { key: `land${++landVersion}`, patches };
-  }, [enabled, inView, use, water, food, season, grid, fields]);
+  }, [enabled, inView, use, water, food, grid, fields]);
 }

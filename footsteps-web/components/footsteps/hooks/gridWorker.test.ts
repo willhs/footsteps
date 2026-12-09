@@ -24,7 +24,7 @@ const arrive = new Map<number, () => void>();
 const send = (data: unknown) => scope.onmessage!({ data });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const kinds = () => replies.map((r) => ('view' in r ? 'view' : 'snapshot' in r ? `snapshot ${r.year}` : 'data' in r ? `data ${r.year}` : 'error' in r ? 'error' : 'morph'));
-const pair = { fromYear: -2000, toYear: -1000, region: { west: 10, south: 40, east: 15, north: 45 }, season: 'off' };
+const pair = { fromYear: -2000, toYear: -1000, region: { west: 10, south: 40, east: 15, north: 45 } };
 
 beforeAll(async () => {
   await import('./gridWorker');

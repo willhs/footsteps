@@ -11,7 +11,7 @@ import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
-import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph, prefetchUnitMorph } from './gridLoader';
+import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph, prefetchUnitMorph, prefetchViewMorph } from './gridLoader';
 import type { MorphPoints } from './unitMorph';
 import { WORLD, type Region } from './unitRegion';
 import {
@@ -210,6 +210,9 @@ export default function useGridLayer({
         if (live && !whole) setMorphScene({ y0, y1, region, ...view });
       })
       .catch((error) => console.warn('[grid] failed to build the view', y0, y1, error));
+    // The next pair's view too, in the view worker beside this one: the scrub's first sight of that pair.
+    const ahead = neighbourPair(y0, y1, heading.current);
+    if (ahead) prefetchViewMorph(ahead[0], ahead[1], region, season);
     Promise.all([loadUnitMorph(y0, y1, region, season), loadGrid(y0), loadGrid(y1)])
       .then(([data, from, to]) => {
         whole = true;

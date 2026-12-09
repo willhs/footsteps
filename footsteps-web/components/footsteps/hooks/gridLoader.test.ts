@@ -1,14 +1,27 @@
 // The worker answers a year twice: its decoded grid first, then the full snapshot with units. The far-out firelight
 // (loadGridData) must not wait for the units; loadGrid still waits for everything.
+// View morphs go to a second worker of their own, so a whole year being built never holds them up.
 type Listener = ((event: { data: unknown }) => void) | null;
+type FakeWorker = { onmessage: Listener; onerror: null; postMessage: (m: unknown) => void; terminate(): void; sent: unknown[] };
 const sent: unknown[] = [];
-const worker = { onmessage: null as Listener, onerror: null, postMessage: (m: unknown) => sent.push(m), terminate() {} };
-jest.mock('./gridWorkerClient', () => ({ createGridWorker: () => worker }));
+const workers: FakeWorker[] = [];
+jest.mock('./gridWorkerClient', () => ({
+  createGridWorker: () => {
+    const made: FakeWorker = { onmessage: null, onerror: null, sent: [], terminate() {}, postMessage: (m) => (sent.push(m), made.sent.push(m)) };
+    workers.push(made);
+    return made;
+  },
+}));
 
-import { loadGrid, loadGridData, loadGridOnly, loadViewMorph } from './gridLoader';
+import { loadGrid, loadGridData, loadGridOnly, loadUnitMorph, loadViewMorph } from './gridLoader';
 
 const grid = (year: number) => ({ year, length: 1 }) as never;
-const reply = (data: unknown) => worker.onmessage?.({ data });
+/** The worker that was sent the message answers it (the build worker for years, the view worker for views). */
+const reply = (data: unknown) => {
+  const id = (data as { id?: string }).id;
+  const to = id ? workers.find((w) => w.sent.some((m) => (m as { id?: string }).id === id)) : workers[0];
+  to?.onmessage?.({ data });
+};
 const settled = async <T,>(p: Promise<T>) => {
   let done = false;
   p.then(() => (done = true), () => (done = true));
@@ -42,14 +55,22 @@ it('rejects the grid when the year fails', async () => {
   await expect(data).rejects.toThrow('HTTP 404');
 });
 
-it('asks for the view alone only while a year is still to be built', async () => {
+it('asks the view worker for the view alone until the pair\'s whole morph is in', async () => {
   const region = { west: 10, south: 40, east: 15, north: 45 };
   sent.length = 0;
   const view = loadViewMorph(200, 300, region)!;
   expect(sent).toEqual([{ id: expect.any(String), fromYear: 200, toYear: 300, region, season: 'off', view: true }]);
+  const viewWorker = workers.find((w) => w.sent.includes(sent[0]));
+  expect(viewWorker).not.toBe(workers[0]); // not the worker that builds whole years
   reply({ id: (sent[0] as { id: string }).id, view: { data: 'groups' } });
   await expect(view).resolves.toEqual({ data: 'groups' });
-  // Both years held (from the tests above), or a region as wide as the world: nothing to get ahead of.
+  expect(loadViewMorph(200, 300, region)).toBe(view); // held: asked once
+  expect(sent).toHaveLength(1);
+  // Once the pair's whole morph is in, or for a region as wide as the world: nothing to get ahead of.
+  const whole = loadUnitMorph(-1000, 0, region);
+  await new Promise((r) => setTimeout(r, 0));
+  reply({ id: (sent[sent.length - 1] as { id: string }).id, morph: 'all' });
+  await whole;
   expect(loadViewMorph(-1000, 0, region)).toBeNull();
   expect(loadViewMorph(200, 300, { west: -180, south: -90, east: 180, north: 90 })).toBeNull();
 });

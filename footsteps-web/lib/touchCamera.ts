@@ -1,7 +1,7 @@
 // Turning and tilting without a mouse (docs/ops/mobile.md): a two-finger twist turns the map and nothing turned it back, and
 // tilting the close-up was a right-drag only. Which buttons a touch screen needs for the view on screen.
 
-/** The tilt the button gives: where the close-up's own tilt-with-zoom settles (lib/close3d.ts pitchForZoom), inside deck.gl's 60° limit. */
+/** The tilt the button gives: the close-up's typical tilt (lib/close3d.ts CLOSE3D_PITCH), inside deck.gl's 60° limit. */
 export const TOUCH_TILT_PITCH = 55;
 
 /** Smaller than this, in degrees, the map looks straight and north is up: no button for a hair's turn. */

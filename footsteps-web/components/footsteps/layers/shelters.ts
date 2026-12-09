@@ -8,7 +8,7 @@ import { HOUSEHOLD_SPACING_M, facingOf, hearthOf, householdsOf, offsetByMetres }
 import { groupSeed, nominalPeople, peopleDrawn } from './people';
 
 export { nominalPeople };
-import { BAND_SIZE, CAMP_SIZE, MIN_GROUP_PEOPLE, UnitKind, VILLAGE_SIZE } from './units';
+import { UnitKind } from './units';
 
 /** One drawn dwelling. `homes` is how many households it stands for: 1 in a camp or village, more in a town. */
 export type Shelter = {

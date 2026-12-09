@@ -29,10 +29,8 @@ import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
 import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
 import { seaLevelAt } from '@/lib/climate';
-import { EXAGGERATION, SKY_FULL_ZOOM, SKY_MAX_PITCH, farMultiplier, pitchForZoom } from '@/lib/close3d';
+import { SKY_MAX_PITCH, farMultiplier } from '@/lib/close3d';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
-import { heightAt } from '@/lib/groundHeights';
-import { reanchor } from './views/liftAnchor';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
 
 import useGridLayer from '@/components/footsteps/hooks/useGridLayer';
@@ -67,7 +65,6 @@ import { setSolarClockAt, solarClockParams } from '@/lib/solarClock';
 import { DEFAULT_DIAL_HOUR, dialInstant, hourParam, skyPhase, type DialSun } from '@/lib/timeOfDay';
 import parseInitialViewState from '@/lib/parseInitialViewState';
 import { sunHours } from '@/lib/sunTime';
-import type { Season } from '@/lib/seasons';
 import { SettlementNote } from './SettlementNote';
 import FirstHints from './FirstHints';
 
@@ -144,8 +141,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const [debugModes, setDebugModes] = useState(false);
   const [hoverCard, setHoverCard] = useState(true);
   const [settlements, setSettlements] = useState(true);
-  // The seasonal scenario control was removed (2026-11-28); groups stay where the year-round model puts them.
-  const season: Season = 'off';
   const now = useSolarClock();
   // The time-of-day dial (lib/timeOfDay.ts) sets one sun for the whole Earth: its hour, at the place the view was centred on when
   // it was set (the start view, or wherever the dial was last turned). Panning and zooming then never move the sun or the night
@@ -211,59 +206,27 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   // The close-up never tilts by itself as you zoom (removed 2026-11-28: a tilt that changes with zoom made it hard to zoom onto a
   // group). A right-drag still tilts by hand; deck.gl stops that at 60°, short of the horizon (~72°), so with `?sky=1` the cap is raised to
   // SKY_MAX_PITCH and the sky shows once you tilt up to it.
-  const autoTilt = false;
-  const closePitch = autoTilt ? pitchForZoom(viewState.zoom, skyOn) : viewState.pitch ?? 0;
+  const closePitch = viewState.pitch ?? 0;
   // With the sky the camera looks out to the horizon; draw the ground only as far as the haze leaves it visible (rounded, so
   // the view is not rebuilt every frame of a zoom).
   const farZ = lit ? Math.round(farMultiplier(closePitch) * 100) / 100 : undefined;
   const farZMultiplier = farZ !== undefined && farZ < 1.01 ? farZ : undefined;
-  const tiltForZoom = useMemo(() => (autoTilt ? (zoom: number) => pitchForZoom(zoom, skyOn) : undefined), [autoTilt, skyOn]);
-  // The close-up ground's drawn height (lib/groundHeights.ts, exaggerated as drawn; the sea's surface at 0), for zooming onto what is under the cursor.
-  const groundZ = useMemo(() => (tiltForZoom ? (lon: number, lat: number) => { const h = heightAt(lon, lat); return h === null ? null : Math.max(0, h) * EXAGGERATION; } : undefined), [tiltForZoom]);
   // With the sky tilt the camera is low; lift it by the ground under it so it never stands inside a mountain (deck.gl measures it from sea level).
   const groundLift = useGroundLift(lit, viewState.longitude, viewState.latitude, viewState.zoom, closePitch, typeof window === 'undefined' ? 800 : window.innerHeight);
-  // A view the map moved keeps the lift it was moved with (views/liftAnchor.ts: re-described on the ground when not animating), so the
-  // camera does not jump; a view set any other way (the URL, the tour) starts from `full`. Either way never below the camera's clearance.
+  // A view the map moved keeps the lift it was moved with, so the camera does not jump; a view set any other way (the URL) starts
+  // from `full`. Either way never below the camera's clearance.
   const liftAnchor = useRef<{ longitude: number; latitude: number; zoom: number; lift: number } | null>(null);
   const anchor = liftAnchor.current;
   const anchored = anchor && anchor.longitude === viewState.longitude && anchor.latitude === viewState.latitude && anchor.zoom === viewState.zoom ? anchor.lift : null;
   const lift = lit ? Math.max(groundLift.min, anchored ?? groundLift.full) : 0;
   const liftRef = useRef(0);
   liftRef.current = lift;
-  const viewStateRef = useRef(viewState);
-  viewStateRef.current = viewState;
   const deckViewState = closeUpOnMap
     ? { ...viewState, pitch: closePitch, ...(lit ? { maxPitch: SKY_MAX_PITCH } : {}), ...(lit ? { position: [0, 0, lift] as [number, number, number] } : {}) }
     : viewState;
-  /** How long after the map stops moving its lift is re-described on the ground (longer than a scroll's pause between wheel steps). */
-  const REANCHOR_AFTER_MS = 900;
   // `lit` at another zoom than the one on screen.
   const liftOnAt = useCallback((zoom: number) => skyOn && closeUpOnMap && zoom >= CLOSE_UP_FROM_ZOOM, [skyOn, closeUpOnMap]);
 
-  // A moment after the map stops moving, describe the view again with its target on the ground the centre looks at: the camera stays
-  // put (views/liftAnchor.ts). Not while it moves: deck drags in a plane at the lift's height, a new centre or zoom cancels its animations,
-  // and a scroll's glide counts zoom levels from its start (views/tiltController.ts). Not below SKY_FULL_ZOOM, where the tilt still follows
-  // the zoom.
-  const interaction = useRef<Record<string, boolean | undefined>>({});
-  const reanchorTimer = useRef<number | undefined>(undefined);
-  const reanchorSoon = useCallback(() => {
-    window.clearTimeout(reanchorTimer.current);
-    reanchorTimer.current = window.setTimeout(() => {
-      if (interaction.current.isDragging || interaction.current.inTransition) return reanchorSoon();
-      const a = liftAnchor.current;
-      const vs = viewStateRef.current;
-      if (!a || !groundZ || !liftOnAt(vs.zoom) || vs.zoom < SKY_FULL_ZOOM || a.longitude !== vs.longitude || a.latitude !== vs.latitude || a.zoom !== vs.zoom) return;
-      const pitch = pitchForZoom(vs.zoom, true);
-      const r = reanchor({ longitude: vs.longitude, latitude: vs.latitude, zoom: vs.zoom, pitch, bearing: vs.bearing ?? 0, width: window.innerWidth, height: window.innerHeight }, a.lift, groundZ, SKY_FULL_ZOOM);
-      if (!r) return;
-      liftAnchor.current = r;
-      onViewStateChange({ viewState: { ...vs, longitude: r.longitude, latitude: r.latitude, zoom: r.zoom, pitch } });
-    }, REANCHOR_AFTER_MS);
-  }, [groundZ, liftOnAt, onViewStateChange]);
-  useEffect(() => () => window.clearTimeout(reanchorTimer.current), []);
-  const onInteractionStateChange = useCallback((state: Record<string, boolean | undefined>) => {
-    interaction.current = state;
-  }, []);
   const onDeckViewStateChange = useCallback(
     (change: Parameters<typeof onViewStateChange>[0] & { interactionState?: Record<string, boolean | undefined> }) => {
       const vs = change.viewState as typeof change.viewState & { position?: number[] };
@@ -275,9 +238,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         ? { longitude: vs.longitude, latitude: vs.latitude, zoom: vs.zoom, lift: vs.position?.[2] ?? liftRef.current }
         : null;
       onViewStateChange(change);
-      if (liftAnchor.current) reanchorSoon();
     },
-    [onViewStateChange, liftOnAt, reanchorSoon],
+    [onViewStateChange, liftOnAt],
   );
   // One light for the view, from its centre (rounded to 0.1°, so panning does not rebuild it every frame).
   const lightLon = Math.round(viewState.longitude * 10) / 10;
@@ -382,7 +344,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     view: viewState,
     size: screenSize,
     globe: is3DMode,
-    season,
     households: settlements,
     routineEpoch,
     ...closeUp.people,
@@ -403,7 +364,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     shelters,
     inView,
     grid,
-    season,
   });
 
   const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, zoom: viewState.zoom, seaLevel: seaLevelAt(clampTime(time)), onGround: close3d });
@@ -575,9 +535,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         viewState={deckViewState}
         backdrop={light ? skyBackdrop(light, deckViewState.pitch ?? 0) : undefined}
         onViewStateChange={onDeckViewStateChange}
-        onInteractionStateChange={onInteractionStateChange}
-        tilt={tiltForZoom}
-        ground={groundZ}
         farZMultiplier={farZMultiplier}
         layers={layers}
         containerProps={hoverCard ? hoverBind : undefined}
@@ -707,7 +664,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
           )}
           {/* The settlement model's one-line note, above the hover card. */}
           {settlements && renderMode !== 'dots' && renderMode !== 'grid' && (
-            <SettlementNote season={season} shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
+            <SettlementNote shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
           )}
           {/* Hover card, docked here rather than following the cursor; the details panel takes its place while open. */}
           {tooltipData && <PopulationTooltip data={tooltipData} onClose={() => setTooltipData(null)} />}

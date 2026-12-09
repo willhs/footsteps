@@ -38,9 +38,7 @@ export type LandGroup = {
   water: WaterHere | null;
 };
 export type LandTown = TownInView & { crop: number; cellShare: number; water: WaterHere | null };
-export type Season = 'off' | 'june' | 'december';
 export type LandContext = {
-  season: Season;
   /** Crop ids around a place at the year (lib/food.ts `cropsAround`); empty when unknown. */
   crops: (lon: number, lat: number) => readonly string[];
   /** Whether grazing animals had reached a place (lib/food.ts `herdsAround`); unset means unknown, and pasture is drawn as before. */
@@ -99,52 +97,46 @@ const MAX_GARDENS = 60;
 
 // --- Colours -------------------------------------------------------------------------------------------------------
 
-/** A crop's look in its growing season and out of it. */
-type Look = { grow: Rgb; rest: Rgb };
-const CEREAL: Look = { grow: [212, 178, 92], rest: [132, 142, 84] };
-const MILLET: Look = { grow: [188, 154, 86], rest: [146, 120, 88] };
-const PADDY: Look = { grow: [112, 176, 74], rest: [118, 140, 132] };
-const MAIZE: Look = { grow: [86, 136, 52], rest: [158, 132, 94] };
-const PULSE: Look = { grow: [128, 156, 64], rest: [140, 114, 82] };
-const ROOT: Look = { grow: [72, 118, 56], rest: [128, 104, 78] };
-const TALL: Look = { grow: [64, 124, 54], rest: [96, 118, 64] };
+/** A crop's colour in its growing season. */
+type Look = Rgb;
+const CEREAL: Look = [212, 178, 92];
+const MILLET: Look = [188, 154, 86];
+const PADDY: Look = [112, 176, 74];
+const MAIZE: Look = [86, 136, 52];
+const PULSE: Look = [128, 156, 64];
+const ROOT: Look = [72, 118, 56];
+const TALL: Look = [64, 124, 54];
 export const CROP_LOOK: Record<string, Look> = {
   wheat: CEREAL,
-  barley: { grow: [222, 196, 116], rest: CEREAL.rest },
+  barley: [222, 196, 116],
   ne_pulses: PULSE,
   rice: PADDY,
   african_rice: PADDY,
   millets_ne_asia: MILLET,
-  sorghum: { grow: [176, 128, 78], rest: MILLET.rest },
+  sorghum: [176, 128, 78],
   pearl_millet: MILLET,
   maize: MAIZE,
   potato: ROOT,
   cassava: ROOT,
   sweet_potato: ROOT,
   yam: ROOT,
-  taro: { grow: [70, 128, 76], rest: ROOT.rest },
-  squash: { grow: [112, 144, 60], rest: ROOT.rest },
+  taro: [70, 128, 76],
+  squash: [112, 144, 60],
   common_bean: PULSE,
   soybean: PULSE,
   banana: TALL,
   sugarcane: TALL,
 };
-const GENERIC: Look = { grow: [160, 156, 84], rest: [134, 114, 84] };
+const GENERIC: Look = [160, 156, 84];
 const LOOKS: Record<Exclude<AreaKind, 'field'> | 'path', Look> = {
-  fallow: { grow: [156, 136, 98], rest: [142, 120, 90] },
-  pasture: { grow: [118, 152, 78], rest: [134, 136, 96] },
-  garden: { grow: [78, 126, 58], rest: [112, 96, 70] },
-  corral: { grow: [112, 92, 70], rest: [112, 92, 70] },
-  grazed: { grow: [206, 198, 140], rest: [196, 188, 142] },
-  clearing: { grow: [124, 102, 76], rest: [124, 102, 76] },
-  path: { grow: [172, 148, 110], rest: [164, 140, 106] },
+  fallow: [156, 136, 98],
+  pasture: [118, 152, 78],
+  garden: [78, 126, 58],
+  corral: [112, 92, 70],
+  grazed: [206, 198, 140],
+  clearing: [124, 102, 76],
+  path: [172, 148, 110],
 };
-
-/** Growing season at a latitude: the tropics always; elsewhere the hemisphere's summer, unless `?seasons=1` picks the other. */
-export function growing(season: Season, lat: number): boolean {
-  if (season === 'off' || Math.abs(lat) < 15) return true;
-  return (season === 'june') === (lat >= 0);
-}
 
 // --- Seeded numbers -----------------------------------------------------------------------------------------------
 
@@ -217,12 +209,12 @@ function neighbours(sites: readonly Site[], reach: number): Near[][] {
  * expected kept area is `area` (until blocks near the centre saturate). Each kept block is split into 1-3 strips along one of its sides; a
  * strip is fallow, pasture or a field of one of the crops around. */
 function farmland(
-  out: LandPatch[], site: Site, area: number, inner: number, outerMax: number, others: readonly [number, number][], ctx: LandContext, grow: boolean,
+  out: LandPatch[], site: Site, area: number, inner: number, outerMax: number, others: readonly [number, number][], ctx: LandContext,
 ) {
   if (area <= 0) return;
   const { seed } = site;
   const crops0 = ctx.crops(site.lon, site.lat);
-  if (isSwidden(crops0, site.lat)) return clearings(out, site, area, inner, outerMax, others, crops0, grow);
+  if (isSwidden(crops0, site.lat)) return clearings(out, site, area, inner, outerMax, others, crops0);
   const pastured = ctx.herds ? ctx.herds(site.lon, site.lat) : true;
   const theta = hash(seed, 1) * Math.PI;
   const [cos, sin] = [Math.cos(theta), Math.sin(theta)];
@@ -277,14 +269,14 @@ function farmland(
         const hs = hash32(seed, cellKey * 4 + s, 14);
         const roll = lo16(hs);
         const k = 0.92 + 0.16 * hi16(hs);
-        if (roll < FALLOW_SHARE) out.push({ kind: 'fallow', corners, rgb: shade(grow ? LOOKS.fallow.grow : LOOKS.fallow.rest, k), wash: false });
-        else if (roll < FALLOW_SHARE + PASTURE_SHARE && !pastured) out.push({ kind: 'fallow', corners, rgb: shade(grow ? LOOKS.fallow.grow : LOOKS.fallow.rest, k), wash: false });
-        else if (roll < FALLOW_SHARE + PASTURE_SHARE) out.push({ kind: 'pasture', corners, rgb: shade(grow ? LOOKS.pasture.grow : LOOKS.pasture.rest, k), wash: false });
+        if (roll < FALLOW_SHARE) out.push({ kind: 'fallow', corners, rgb: shade(LOOKS.fallow, k), wash: false });
+        else if (roll < FALLOW_SHARE + PASTURE_SHARE && !pastured) out.push({ kind: 'fallow', corners, rgb: shade(LOOKS.fallow, k), wash: false });
+        else if (roll < FALLOW_SHARE + PASTURE_SHARE) out.push({ kind: 'pasture', corners, rgb: shade(LOOKS.pasture, k), wash: false });
         else {
           // The first crops listed are the region's staples: favour them.
           const pick = crops.length ? crops[Math.floor(hash(seed, cellKey * 4 + s, 16) ** 1.7 * crops.length)] : null;
           const look = (pick && CROP_LOOK[pick]) || GENERIC;
-          out.push({ kind: 'field', corners, rgb: shade(grow ? look.grow : look.rest, k), wash: false });
+          out.push({ kind: 'field', corners, rgb: shade(look, k), wash: false });
         }
       }
     }
@@ -294,7 +286,7 @@ function farmland(
 /** Swidden: about `area` m² of round clearings scattered through the ring from `inner` to `outerMax` (no strips, no pasture). A third of
  * them are last years' clearings going back to bush (fallow); the rest are planted with the staples. Imagined layout. */
 function clearings(
-  out: LandPatch[], site: Site, area: number, inner: number, outerMax: number, others: readonly [number, number][], crops: readonly string[], grow: boolean,
+  out: LandPatch[], site: Site, area: number, inner: number, outerMax: number, others: readonly [number, number][], crops: readonly string[],
 ) {
   const mean = ((CLEARING_M[0] + CLEARING_M[1]) / 2) ** 2 * Math.PI;
   const n = Math.min(80, Math.max(1, Math.round(area / (mean * (1 - FALLOW_SHARE)))));
@@ -311,7 +303,7 @@ function clearings(
     const pick = crops[Math.floor(hash(site.seed, k, 85) ** 1.7 * crops.length)];
     const look = fallow ? LOOKS.fallow : CROP_LOOK[pick] ?? GENERIC;
     const centre: Site = { ...site, ...lonLat(offsetByMetres(site.lon, site.lat, x, y)), seed: hash32(site.seed, k, 86) };
-    disk(out, centre, fallow ? 'fallow' : 'field', shade(grow ? look.grow : look.rest, 0.92 + 0.16 * hash(site.seed, k, 87)), false, 0, radius, 10, 0.25, 88);
+    disk(out, centre, fallow ? 'fallow' : 'field', shade(look, 0.92 + 0.16 * hash(site.seed, k, 87)), false, 0, radius, 10, 0.25, 88);
     if (out.length > placed) left--;
   }
 }
@@ -341,7 +333,7 @@ function disk(out: LandPatch[], site: Site, kind: AreaKind, rgb: Rgb, wash: bool
 
 /** A worn track from a to b (metre offsets from `site`), bent twice by a seeded sideways wobble and cut into stretches of at most ~250 m so
  * the drape follows the ground. */
-function track(out: LandPatch[], site: Site, to: [number, number], salt: number, grow: boolean) {
+function track(out: LandPatch[], site: Site, to: [number, number], salt: number) {
   const len = Math.hypot(to[0], to[1]);
   if (len < 1) return;
   const [nx, ny] = [-to[1] / len, to[0] / len];
@@ -349,7 +341,7 @@ function track(out: LandPatch[], site: Site, to: [number, number], salt: number,
     const off = k === 0 || k === 3 ? 0 : (hash(site.seed, salt, k) - 0.5) * 0.16 * len;
     return [to[0] * t + nx * off, to[1] * t + ny * off] as [number, number];
   });
-  const rgb = grow ? LOOKS.path.grow : LOOKS.path.rest;
+  const rgb = LOOKS.path;
   for (let k = 0; k < 3; k++) {
     const [a, b] = [bends[k], bends[k + 1]];
     const pieces = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 250));
@@ -370,7 +362,7 @@ function track(out: LandPatch[], site: Site, to: [number, number], salt: number,
 }
 
 /** Kitchen gardens beside the first households of a village (households.ts: the same places its houses stand). */
-function gardens(out: LandPatch[], site: Site, people: number, grow: boolean) {
+function gardens(out: LandPatch[], site: Site, people: number) {
   const homes = Math.min(MAX_GARDENS, Math.ceil(nominalPeople(site.kind, people) / 4.5));
   const theta = hash(site.seed, 21) * Math.PI;
   let n = 0;
@@ -379,7 +371,7 @@ function gardens(out: LandPatch[], site: Site, people: number, grow: boolean) {
     const a = hash(site.seed, home.index, 22) * Math.PI * 2;
     const k = 0.9 + 0.2 * hash(site.seed, home.index, 23);
     const corners = rect(site.lon, site.lat, home.x + Math.cos(a) * 14, home.y + Math.sin(a) * 14, GARDEN_M[0], GARDEN_M[1], theta);
-    out.push({ kind: 'garden', corners, rgb: shade(grow ? LOOKS.garden.grow : LOOKS.garden.rest, k), wash: false });
+    out.push({ kind: 'garden', corners, rgb: shade(LOOKS.garden, k), wash: false });
   }
   return homes;
 }
@@ -418,7 +410,7 @@ export function landPatches(groups: readonly LandGroup[], towns: readonly LandTo
     const herds = ctx.herds ? ctx.herds(site.lon, site.lat) : true;
     const key = [
       site.seed, site.kind, g ? `${Math.round(g.people)}/${g.crop.toFixed(4)}/${g.grazing.toFixed(3)}/${g.cellShare.toFixed(4)}` : `${Math.round(town!.people)}/${town!.crop.toFixed(4)}/${town!.cellShare.toFixed(4)}`,
-      water ? `${Math.round(water.metres)}/${water.dir?.map((v) => v.toFixed(3)).join(',')}` : '-', ctx.season, crops.join(','), herds,
+      water ? `${Math.round(water.metres)}/${water.dir?.map((v) => v.toFixed(3)).join(',')}` : '-', crops.join(','), herds,
       claimants.map((n) => sites[n.index].seed).join(','), joins.map((n) => sites[n.index].seed).join(','),
     ].join('|');
     let mine = cache.get(key);
@@ -436,12 +428,11 @@ function siteLand(
   site: Site, g: LandGroup | null, town: LandTown | null, claimants: readonly Near[], joins: readonly Near[], sites: readonly Site[], ctx: LandContext,
 ): LandPatch[] {
   const out: LandPatch[] = [];
-  const grow = growing(ctx.season, site.lat);
   const claims = claimants.map((n) => n.offset);
   if (site.kind === UnitKind.Village && g) {
-    const homes = gardens(out, site, g.people, grow);
+    const homes = gardens(out, site, g.people);
     const area = Math.max(farmedArea(g.crop, g.lat, g.cellShare), nominalPeople(g.kind, g.people) * SUBSISTENCE_M2_PER_PERSON);
-    farmland(out, site, area, villageCore(homes), FARM_RADIUS_M, claims, ctx, grow);
+    farmland(out, site, area, villageCore(homes), FARM_RADIUS_M, claims, ctx);
   } else if (site.kind === UnitKind.Glow && town) {
     // Gardens among the roofs: a sunflower out of phase with the roofs' (shelters.ts), then a ring of fields beyond the last roof.
     const radius = townRadius(town.people);
@@ -452,28 +443,28 @@ function siteLand(
       const a = k * 2.399963229728653 + 1.3 + hash(site.seed, 32) * Math.PI * 2;
       const w = 14 + 12 * hash(site.seed, k, 33);
       const corners = rect(site.lon, site.lat, Math.cos(a) * r, Math.sin(a) * r, w, w * 0.7, theta);
-      out.push({ kind: 'garden', corners, rgb: shade(grow ? LOOKS.garden.grow : LOOKS.garden.rest, 0.9 + 0.2 * hash(site.seed, k, 34)), wash: false });
+      out.push({ kind: 'garden', corners, rgb: shade(LOOKS.garden, 0.9 + 0.2 * hash(site.seed, k, 34)), wash: false });
     }
-    farmland(out, site, farmedArea(town.crop, town.lat, town.cellShare), radius + 40, radius + FARM_RADIUS_M, claims, ctx, grow);
+    farmland(out, site, farmedArea(town.crop, town.lat, town.cellShare), radius + 40, radius + FARM_RADIUS_M, claims, ctx);
   } else if (site.kind === UnitKind.Camp && g) {
     // Grazed, paler grass round the camp (out further where more of the cell is grazed), and a corral ring a little off its centre.
     const grazed = 200 + 600 * Math.min(1, Math.max(0, g.grazing));
-    disk(out, site, 'grazed', grow ? LOOKS.grazed.grow : LOOKS.grazed.rest, true, 0, grazed, 24, 0.3, 41);
+    disk(out, site, 'grazed', LOOKS.grazed, true, 0, grazed, 24, 0.3, 41);
     const ring = 18 + 12 * Math.min(1, nominalPeople(g.kind, g.people) / 120);
     const a = hash(site.seed, 42) * Math.PI * 2;
     const corral: Site = { ...site, ...lonLat(offsetByMetres(site.lon, site.lat, Math.cos(a) * 45, Math.sin(a) * 45)) };
-    disk(out, corral, 'corral', LOOKS.corral.grow, false, ring - 5, ring, 14, 0.04, 43);
+    disk(out, corral, 'corral', LOOKS.corral, false, ring - 5, ring, 14, 0.04, 43);
   } else if (site.kind === UnitKind.Band && g) {
     // Foragers plant nothing: a trodden clearing round the hearths.
     // As wide as the ring of shelters and the hearths in front of them, and a margin where people come and go (households.ts).
     const homes = Math.ceil(nominalPeople(g.kind, g.people) / MEAN_HOUSEHOLD);
     const ring = (HOUSEHOLD_SPACING_M.camp / 1.9) * Math.sqrt(homes) + HOUSEHOLD_SPACING_M.camp * 0.15;
-    disk(out, site, 'clearing', LOOKS.clearing.grow, false, 0, ring + HEARTH_FROM_HOME_M + CLEARING_MARGIN_M, 10, 0.2, 51);
+    disk(out, site, 'clearing', LOOKS.clearing, false, 0, ring + HEARTH_FROM_HOME_M + CLEARING_MARGIN_M, 10, 0.2, 51);
   }
   // Worn tracks only between settled places (villages and towns), which used the same ways for generations. The tracks to the nearest
   // fresh water and between foragers' or herders' camps were dropped on 2026-11-28: the water direction is a 5′ raster's gradient, not a
   // stream you can see, and the straight lines read as invented, not as worn ground (Will).
-  if (SETTLED.has(site.kind)) for (const n of joins) if (SETTLED.has(sites[n.index].kind)) track(out, site, n.offset, 70 + (sites[n.index].seed & 0xffff), grow);
+  if (SETTLED.has(site.kind)) for (const n of joins) if (SETTLED.has(sites[n.index].kind)) track(out, site, n.offset, 70 + (sites[n.index].seed & 0xffff));
   return out;
 }
 

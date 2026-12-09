@@ -199,7 +199,8 @@ and era always get the same societies, which keeps the day cache valid.
   the uncertainty note that the analog is a later record, and not to copy named customs or events. The day stays labelled speculative.
 - `typical_adult_time_use`: measured hours from [time_use.yaml](../../footstep-generator/anthropology/time_use.yaml) (research 0005), for foraging
   and farming only, with the study range, scope and sources. Herding, fishing and cities have no figure, so the key is left out and the model is
-  told to give no hours. `recalled` figures and `sex_note` never reach the API (`time_use.py` filters them). The farming row is from Agta
+  told to give no hours. Only `read` and `secondary` figures and no `sex_note` reach the API (`time_use.py` filters them; `recalled` and `unverified` ones stay in the yaml). The Agta figures
+  are shares of daylight time in the paper, turned into hours by the yaml's named `daylight_hours` (12.0, computed for ~17°N, not from the paper). The farming row is from Agta
   foragers who took up farming and says so.
 - **No work is assigned by sex.** Neither source passes a sex difference to the prompt (the export's `sex_*` variables are not in
   `grounding.TRAIT_KEYS`, which a test checks; the YAML's `sex_note` is dropped), and the system prompt forbids it.

@@ -114,17 +114,23 @@ specific match wins (other kind of human, then region, climate, way), the narrow
 
 - **Region** from rough culture-area boxes (`regionOf`: arctic, nile, near-east, mediterranean, steppe, europe, south-asia,
   east-asia, mesoamerica, andes, americas, africa, oceania), first match wins. **Climate** from latitude as
-  `lib/footwear.ts` does, colder in the glacial: cold at |lat| ≥ 50, or ≥ 40 before 10,000 BCE; hot below 23.
-- **Sources**: every row cites at least one; each source is `checked` (found on Crossref 2026-11-24, title, year and
-  authors as cited, and the title or abstract states the claim) or `unverified` with why. Checked: Toups 2011 (lice,
-  clothing ≥ 83 ka), Gilligan 2010 (simple vs fitted clothing), Collard 2016 and Wales 2012 (Neanderthal clothing),
-  Henshilwood 2004, Bouzouggar 2007, Hoffmann 2018 (shell beads, pigments), Soffer 2000 (string skirts on figurines),
-  Kvavadze 2009 (30 ka flax), the Tarkhan dress (linen, 3482-3102 BC), O'Sullivan 2016 (Ötzi's hide clothing), Frei 2015
-  (Egtved girl), Olson 2017 (tunic and toga), Beck 2014 (Turfan trousers), Moulherat 2002 (Mehrgarh cotton), Gong 2016
-  (8,500-year-old silk), Splitstoser 2016 (Huaca Prieta indigo cotton), Murra 1962 (Inca cloth). Unverified (found, not
-  read for this claim): Bar-Yosef 1998's Natufian shell headgear, Sikora 2017's Sunghir beads, Vogelsang-Eastwood 1993,
-  Hallstatt Textiles, Croom 2002, Rudenko 1970, the Han-clothing article, Anawalt 1981, the Inuit skin-clothing book, the
-  bark-cloth chapter, and rows on general ethnographic reading (later Europe, Africa and Americas farmers, early steppe).
+  `lib/footwear.ts` does, colder in the glacial: cold at |lat| ≥ 50, or ≥ 40 before 10,000 BCE; hot below 23. These are `FIGURES.coldLatitude`, `glacialColdLatitude`, `glacialEnd` and
+  `hotLatitude`, each named and marked `unverified` (Wales 2012 predicts coverage from coldest-month temperature, wind and rain, not latitude).
+- **Sources**: every row cites at least one; each source is `checked` (re-read 2026-12-10: the DOI resolves, and the abstract, or the
+  open full text where the note says so, states the claim and any figure in the cite) or `unverified` with why. Checked: Toups 2011 (lice,
+  clothing at least 83 ka, possibly 170 ka), Collard 2016 (full text: Neanderthal capes, eyed needles 37-40 ka) and Wales 2012
+  (Neanderthal clothing), Bouzouggar 2007 and Hoffmann 2018 (shell beads, pigments), Soffer 2000 (figurine headgear, bandeaux, a skirt), Kvavadze
+  2009 (30 ka flax), the Tarkhan dress (full text: linen, 3482-3102 BC), O'Sullivan 2016 (full text: Ötzi's goat, sheep and bear clothes), Frei 2015
+  (full text: Egtved girl, circa 3,400 years old), Olson 2017 (tunic and toga), Beck 2014 and Moulherat 2002 (titles only), Gong 2016
+  (8,500-year-old silk), Splitstoser 2016 (Huaca Prieta indigo cotton), Murra 1962 (title only). Unverified (found, not
+  read for this claim): Gilligan 2010 (closed; Collard and Wales carry its claim), Henshilwood 2004's ~75 ka (not in its abstract), Bar-Yosef 1998's
+  Natufian shell headgear and dates, Sikora 2017's Sunghir beads, Vogelsang-Eastwood 1993, Hallstatt Textiles, Croom 2002, Rudenko 1970, the
+  Han-clothing article, Anawalt 1981, the Inuit skin-clothing book, the bark-cloth chapter, and rows on general ethnographic reading (later
+  Europe, Africa and Americas farmers, early steppe). **Numbers:** every year a row starts or ends at is a named `FIGURES` constant or is
+  explained in the row's `era` (`checked` only when a checked source backs the dated bound); face-paint chances are `PAINT` (chosen, `unverified`);
+  `rowFor`'s weights are `SCORE` (engine settings). `lib/wardrobe.test.ts` fails on a figure with no basis. Corrected in the 2026-12-10 pass: the Egtved
+  date ("~1370 BC" is not in the paper; circa 3,400 years old is), Beck's "1200-900 BC" (the title says late 2nd millennium BC), Hoffmann's
+  115-120 ka, the Ötzi animals, and `up-hot`, which rested on a bead paper for its clothes and now cites Bouzouggar for its beads.
 - **The atlas over the table**: garment phrases map to pieces and materials by pattern (`atlasPieces`); the atlas's
   caption replaces the row's when it applies. A record whose clothing source is real overrides the table; a modelled
   gap-fill (`source: model`) overrides only a row resting on unverified sources, never a checked row or other humans.

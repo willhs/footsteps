@@ -66,10 +66,40 @@ A 24-hour ring on the card, drawn from the same record as the text:
 3. Sleep (Yetish 2015) and childcare hours.
 4. Then wire the loader and prompt change above. Size: S.
 
+## Sourcing pass, 2026-12-10
+
+Every figure in `time_use.yaml` and `lib/wardrobe.ts` re-checked against papers found with OpenAlex, and read where open. Never from memory.
+
+**Read in full or in the part that holds the number**
+
+| Source | What was read | Result |
+|---|---|---|
+| Dyble et al. 2019, doi:10.1038/s41562-019-0614-6 (author manuscript, LSHTM) | Results text, Methods, Fig. 2a-b | Time is reported as **shares of daylight time, not hours**. The yaml's hours moved with a named `daylight_hours` (12.0, computed for ~17°N: not from the paper). |
+| Yetish et al. 2015, doi:10.1016/j.cub.2015.09.046 | Summary, Results "Sleep Duration" (PMC4720388) | Sleep 5.7-7.1 h (mean 6.4), sleep period 6.9-8.5 h, Hadza, San, Tsimane. |
+| Collard et al. 2016, Bouzouggar et al. 2007, Frei et al. 2015, O'Sullivan et al. 2016, Stevenson & Dee 2016 | Open full texts | See wardrobe table below. |
+
+**Corrected**
+
+- Agta domestic chores 24.0% of daylight = 2.9 h (kept) but the 2.0-3.5 h range had no source; now 2.4-3.3 h (the two adult group means).
+- Agta leisure: the yaml's 4.3 h / 3.0-6.0 h was the all-camp mean from a press release. The paper's leisure **includes sleeping, resting and playing**, and falls as a camp farms more (beta = -0.185, P = 0.031), so the forager figure is the three least-farming camps: **4.9 h (4.5-5.4)**, and the farming one is **3.4 h (2.7-4.3)** (was null, "size not read").
+- Agta farming work: 4.3 h kept (35.7% of daylight in the four most-farming camps); range 3.0-5.5 had no source, now **4.0-4.7**. The "about 1.4 h a day more" is **1.0 h** between those camps and the least-farming ones (1.6 h across the paper's full 0-80% regression). `routine.ts` `FOOD_GETTING_HOURS.farming` follows.
+- Awake hours: 16 [14, 17] `recalled` became 16.3 [15.5, 17.1] `read` (24 h minus the sleep period); `routine.ts` now takes `AWAKE_HOURS` = 15.5-17.1 (was a hand-typed 15-17). Sleep 6.4 h [5.7, 7.1] added to `human_baseline`.
+- Kraft et al. 2021: the DOI used (10.1038/s41562-020-01002-7) is a **different paper** (Hadza GPS movement). The claim probably belongs to Kraft et al. 2021 Science, doi:10.1126/science.abf0130; its abstract does not say it. Row marked `unverified`.
+- Hawkes, O'Connell & Blurton Jones 1997: DOI and pages added (10.1086/204646, 38:551-577); still not opened.
+- wardrobe.ts cites: Egtved "~1370 BC / short-sleeved" is not in the paper (circa 3,400 years old; short corded skirt and short blouse); Beck "~1200-900 BC" is not in the title ("late 2nd millennium BC"); Hoffmann is 115-120 ka; Ötzi's coat is sheep and goat, the hat brown bear.
+- Gilligan 2010 and Henshilwood 2004 were marked `checked` on the title; the claim (draped-then-fitted; ~75 ka) is not in anything that could be read, so both are now `unverified`. Collard and Wales (read) carry the clothing claim; `up-hot` cites Bouzouggar instead of Henshilwood for its beads.
+
+**Left unverified (and why)**
+
+- Lee 1979 (!Kung 2.2-2.4 h, ~6 h working day, 44.5/40.1 h a week): a book; no open text. Hawkes 1997 (Hadza 4-6 h): paywalled. They sit under the foraging `food_getting` 4.0 [2.2-6.0], which stays `secondary` because only the Agta end (2.7-3.6 h) was read. Needs someone with library access.
+- Kraft 2021 Science, Johnson 1975, Hill et al. 1985: not opened.
+- wardrobe.ts: Gilligan 2010, Henshilwood 2004's date, Sikora 2017's beads, Bar-Yosef 1998's dates and shell headgear, Vogelsang-Eastwood 1993, Hallstatt Textiles, Croom 2002, Rudenko 1970, the Han article, Anawalt 1981, the Inuit and bark-cloth works. The year bounds (`era`) of 23 of the 28 rows rest on a general reading or a chosen split and say so; the cold, glacial and tropics latitude cutoffs, the under-5 age and the face-paint chances are named `unverified` modelling choices.
+- The `east-asia` row's wide-sleeved robe from 2000 BCE is probably too early (the Han cut); fixing it needs the Han article read.
+
 ## Sources
 
 - Dyble et al. 2019, Nat Hum Behav, doi:10.1038/s41562-019-0614-6; [Cambridge summary](https://www.cam.ac.uk/research/news/farmers-have-less-leisure-time-than-hunter-gatherers-study-suggests)
 - Lee 1979, The !Kung San (via secondary summaries, e.g. [Original affluent society](https://www.wikipedia.com/wiki/Original_affluent_society))
-- Kraft et al. 2021, Nat Hum Behav, doi:10.1038/s41562-020-01002-7
+- Kraft et al. 2021, Science 374:eabf0130, doi:10.1126/science.abf0130 (the earlier doi:10.1038/s41562-020-01002-7 was a different paper; abstract read only)
 - Hawkes, O'Connell & Blurton Jones 1997, Curr Anthropol 38 (not read)
 - Johnson 1975, Ethnology; Hill et al. 1985; Gurven & Kaplan 2006 (not read)

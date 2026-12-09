@@ -1,12 +1,19 @@
 # Time use by way of life: hours per day, adults, awake-day activities.
 #
 # Read docs/research/0005-time-use/research.md before using. Rules:
-#  - Every figure carries a range (lo..hi across studies/seasons, NOT a confidence interval),
-#    a citation and a `check` status:
-#      read      = the number was seen in a source this session (secondary page counts as "secondary")
-#      secondary = seen in a press release / review quoting the paper, paper not opened
-#      recalled  = from memory of the literature; MUST be checked against the paper before it is
-#                  shown to a user as fact
+#  - Every figure carries a range (lo..hi across studies/camps/seasons, NOT a confidence interval),
+#    a citation, a `where` (page, figure or table, or why there is none) and a `check` status:
+#      read        = the number was read in the paper itself this session (2026-12-10): its text,
+#                    or a figure read off the page (then `where` says so, and the reading error)
+#      secondary   = seen in a press release / review / critic quoting the paper, paper not opened
+#      recalled    = from memory of the literature; MUST be checked against the paper before it is
+#                    shown to a user as fact
+#      unverified  = tried and failed to check (paper behind a paywall, claim not in the abstract):
+#                    `basis` says what was tried. Not exported.
+#      none        = no figure
+#    Only `read` and `secondary` figures with a value reach time_use.json (time_use.py).
+#  - A figure that is arithmetic on a read figure says so in `basis` and names the constant
+#    (`daylight_hours`) it used; `share_of_daylight` holds the paper's own number.
 #  - Definitions differ between studies (what counts as "work", observation vs interview). Do not
 #    add rows across studies.
 #  - No figure is split by sex. The day API does not divide work by sex (commit 4a654a6). Two
@@ -17,42 +24,60 @@ version: 1
 units: hours_per_day_adult
 activities: [food_getting, food_processing, childcare, tools_crafts, social_leisure, sleep, travel]
 
+# Dyble et al. 2019 report time as SHARES of daylight time, never hours. Hours below are share x this.
+daylight_hours:
+  value: 12.0
+  range: [11.1, 13.2]
+  check: derived
+  basis: "Not from the paper. The paper says only that scans were taken in daylight (first scan 06:30-09:00 in the text, 06:30-09:30 in the Methods, then three more at 3 h intervals) and names Palanan, Isabela (northern Sierra Madre). Day length at about 17 N, sunrise to sunset, computed for the year: mean 12.1 h, 11.1 h at the December solstice, 13.2 h at the June one. Rounded to 12.0. Every Agta hour below moves with this: hours = share x 12.0."
+
 ways_of_life:
   foraging:
-    summary: "Mobile hunter-gatherers. Food getting about 2-6 h; the rest is mostly domestic work and leisure."
+    summary: "Mobile hunter-gatherers. Food getting about 2-6 h (only the Agta end read); domestic work about 3 h and daylight leisure about 5 h in the Agta camps that forage most."
     measured_among: "20th-21st century mobile hunter-gatherers (!Kung, Hadza, Agta), not Palaeolithic people"
     figures:
       food_getting:
         value: 4.0
         range: [2.2, 6.0]
         scope: "food getting only, not processing or chores"
-        basis: "!Kung ~2.2-2.4 h (food getting only, Lee as restated by critics); Lee's ~6 h on a working day, ~2.5 working days a week; Hadza foraging roughly 4-6 h on foraging days; Agta out-of-camp work ~24 h/week (~3.4 h/day)"
-        cite: ["Lee 1979 The !Kung San", "Hawkes, O'Connell & Blurton Jones 1997 Curr Anthropol 38", "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"]
+        basis: "A hedged span over three groups, 2026-12-10: only the Agta part could be read, so the span stays `secondary`. READ (Dyble 2019): the three Agta camps that do least non-foraging work spend 22.5-30% of daylight on out-of-camp work, mean 27.3% = 3.3 h (2.7-3.6 h); out-of-camp work includes some non-foraging work and walking. NOT READ: !Kung ~2.2-2.4 h food getting only, ~6 h on a working day, ~2.5 working days a week (Lee 1979 The !Kung San, a book, via critics; Dyble's own introduction, read, says only that Sahlins argued hunter-gatherers work 2-4 h a day); Hadza foraging 4-6 h on foraging days (Hawkes, O'Connell & Blurton Jones 1997, doi:10.1086/204646, Curr Anthropol 38:551-577, paywalled, not opened). The 2.2 low end, the 6.0 high end and the 4.0 midpoint rest on those unread sources. Pooling a 3.3 h Agta figure with them is a judgment, not a measurement."
+        where: "Dyble 2019 Fig. 2b (read off, +-1 percentage point, +-0.12 h); Lee and Hawkes not located"
+        cite: ["Lee 1979 The !Kung San", "Hawkes, O'Connell & Blurton Jones 1997 Curr Anthropol 38:551, doi:10.1086/204646", "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"]
         check: secondary
       food_processing:
         value: null
         range: null
-        basis: "Lee's broader 'work' (processing, tools, housework) was 44.5 h/week men, 40.1 h/week women (~6 h/day) total, so processing+crafts+housework is roughly 2-3 h/day on top of getting"
+        basis: "Lee's broader 'work' (processing, tools, housework) was 44.5 h/week men, 40.1 h/week women (~6 h/day) total, so processing+crafts+housework is roughly 2-3 h/day on top of getting. Critics' restatement of Lee; the book was not opened."
+        where: "not located (Lee 1979, a book)"
         cite: ["Lee 1979 The !Kung San, via secondary summary"]
         check: secondary
       domestic_chores:
         value: 2.9
-        range: [2.0, 3.5]
+        range: [2.4, 3.3]
         scope: "daylight hours"
-        basis: "Agta ~20 h/week domestic chores (~2.9 h/day), mixed adults, daylight 6am-6pm sampling"
-        cite: ["Dyble et al. 2019, via Cambridge press release"]
-        check: secondary
+        share_of_daylight: 0.240
+        basis: "Dyble 2019: adults of all ten Agta camps (N = 142) spent 24.0% (SD 12.0) of daylight time on domestic chores; 24.0% x 12.0 h = 2.9 h. The range is the 20.2% and 27.7% group means the paper reports for the two groups of adults, x 12.0 h. Chores were not significantly related to how much a camp farms (beta = -0.062, P = 0.293), so the all-camp figure stands for the foraging camps too. Replaces a figure that was quoted from a press release as ~20 h/week and a 2.0-3.5 h range that nothing read supports."
+        where: "Dyble 2019 main text, results paragraph 'Across all camps, adults (N = 142)...' (manuscript lines 74-76, 77-82, 112-113)"
+        cite: ["Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"]
+        check: read
       social_leisure:
-        value: 4.3
-        range: [3.0, 6.0]
-        scope: "daylight hours only, so the evening is not counted"
-        basis: "Agta ~30 h/week daylight leisure (~4.3 h/day); daylight only, so evening not counted. Lowest around age 30, rises later in life"
-        cite: ["Dyble et al. 2019, via Cambridge press release"]
-        check: secondary
-      childcare: {value: null, range: null, basis: "not separated in the figures read this session", cite: [], check: none}
-      tools_crafts: {value: null, range: null, basis: "inside Lee's ~2-3 h of non-food work; not separated", cite: ["Lee 1979"], check: none}
-      sleep: {value: null, range: null, basis: "no forager figure read; see human_baseline", cite: [], check: none}
-      travel: {value: null, range: null, basis: "camp moves and walking to patches are inside food getting for the Hadza and !Kung studies", cite: [], check: none}
+        value: 4.9
+        range: [4.5, 5.4]
+        scope: "daylight hours only, so the evening is not counted; includes resting, playing and sleeping in daylight"
+        basis: "Dyble 2019 Fig. 2a: the three Agta camps that do least non-foraging work spend 40.3, 45.2 and 37.6% of daylight at leisure, mean 41.0% x 12.0 h = 4.9 h (4.5-5.4 h). 'Leisure' in the paper includes socialising, resting, playing and sleeping, so it is not only social time. The all-camp mean is 34.7% (4.2 h), but leisure falls as a camp farms more (beta = -0.185, P = 0.031), so the foraging-most camps are the foraging figure. Replaces 4.3 h / 3.0-6.0, which came from a press release's ~30 h/week."
+        where: "Dyble 2019 Fig. 2a (read off, +-1 percentage point, +-0.12 h); text 'Leisure time included socialising, resting, playing, and sleeping'; all-camp mean in the results paragraph"
+        cite: ["Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"]
+        check: read
+      childcare:
+        value: null
+        range: null
+        basis: "Dyble 2019 does separate it (12.2% of daylight across adults, 1.5 h), but the pooled value hides a large gap between the two groups of adults (4.9% against 19.5%) and this table does not split by sex. Left null on purpose; the figure is read, not missing."
+        where: "Dyble 2019 results paragraph (manuscript lines 74-82)"
+        cite: ["Dyble et al. 2019"]
+        check: none
+      tools_crafts: {value: null, range: null, basis: "inside Lee's ~2-3 h of non-food work; not separated", where: "not located", cite: ["Lee 1979"], check: none}
+      sleep: {value: null, range: null, basis: "Not a forager row: Yetish 2015 pools Hadza, San and Tsimane (one of them horticulturalists); see human_baseline.sleep_hours", where: "see human_baseline", cite: [], check: none}
+      travel: {value: null, range: null, basis: "camp moves and walking to patches are inside food getting for the Hadza and !Kung studies", where: "not located", cite: [], check: none}
     seasonal: "Dry vs wet season changes food getting (Hadza, !Kung water holes) but no per-season hours were read. Treat as unknown."
     sex_note: "Lee reports ~2.7 vs 2.1 working days a week (men vs women); Dyble finds field work shifts women away from chores. Context only; not for the prompt."
 
@@ -62,9 +87,10 @@ ways_of_life:
       food_getting:
         value: null
         range: null
-        basis: "Kraft et al. 2021 found horticulture gave higher return rates than hunting and gathering 'despite minimal differences in the amount of time devoted to subsistence' (Hadza vs Tsimane). Tsimane interview data (2005-2009) cover hunting, fishing, garden labour, foraging hours; Johnson 1973 (Machiguenga) and Hill et al. 1985 (Ache) have time tables. Numbers not extracted."
-        cite: ["Kraft et al. 2021 Nat Hum Behav, doi:10.1038/s41562-020-01002-7", "Johnson 1975 Time allocation in a Machiguenga community, Ethnology", "Hill, Kaplan, Hawkes & Hurtado 1985 Ache men's time allocation"]
-        check: none
+        basis: "UNVERIFIED claim, kept for the record: 'horticulture gave higher return rates than hunting and gathering despite minimal differences in the amount of time devoted to subsistence (Hadza vs Tsimane)'. The DOI this row used (10.1038/s41562-020-01002-7) is a different paper, Kraft et al. 2021 Nat Hum Behav, 'Gendered movement ecology and landscape use in Hadza hunter-gatherers', which is about GPS tracks, not return rates. The paper the claim most likely came from is Kraft et al. 2021 Science 374:eabf0130 'The energetics of uniquely human subsistence strategies'; its abstract (read, PubMed 34941390) says hunter-gatherers and subsistence farmers 'spend more energy but less time on subsistence' than other apes and 'acquire substantially more energy per hour', and does not make the Hadza-Tsimane time comparison. The full text is paywalled and the OSF copy holds code only, so the quoted wording is not confirmed. Johnson 1975 (Machiguenga) and Hill et al. 1985 (Ache) were not opened. No number extracted."
+        where: "not located: Science paper full text not reachable"
+        cite: ["Kraft et al. 2021 Science 374:eabf0130, doi:10.1126/science.abf0130", "Johnson 1975 Time allocation in a Machiguenga community, Ethnology", "Hill, Kaplan, Hawkes & Hurtado 1985 Ache men's time allocation"]
+        check: unverified
     seasonal: "Ache work fewer hours a day at the settlement than on forest treks (source read as a summary only)."
 
   farming:
@@ -73,17 +99,20 @@ ways_of_life:
     figures:
       food_getting:
         value: 4.3
-        range: [3.0, 5.5]
-        scope: "all work for the farming Agta, about 1.4 h a day more than foraging Agta"
-        basis: "Agta who farm: ~30 h/week on work vs ~20 h/week for foragers (the paper's farming vs foraging work estimate), ~1.4 h/day more; ~4.3 h/day"
-        cite: ["Dyble et al. 2019, via Cambridge press release"]
-        check: secondary
+        range: [4.0, 4.7]
+        scope: "all out-of-camp work, farming and foraging, in the Agta camps that do most non-foraging work; the camps that do least spend about 1 h a day less"
+        basis: "Dyble 2019 Fig. 2b: the four camps with 47-81% of out-of-camp work non-foraging (mostly farming) spend 34.3, 33.3, 36.3 and 39.0% of daylight on out-of-camp work, mean 35.7% x 12.0 h = 4.3 h (4.0-4.7 h). The foraging-most camps are 27.3% (3.3 h), a gap of 1.0 h a day between group means; the paper's regression over the full 0-80% range gives +16.4 points per unit of non-foraging share (beta = 0.164, P = 0.041), about +13 points (1.6 h) across 0 to 80%. The old note of 'about 1.4 h a day more' came from a press release and matches neither. Range narrowed from 3.0-5.5 (no source read): it is the spread of those four camps, so it is one population's camps, not a spread of studies."
+        where: "Dyble 2019 Fig. 2b (read off, +-1 percentage point, +-0.12 h); beta in the results paragraph (manuscript lines 103-113)"
+        cite: ["Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"]
+        check: read
       social_leisure:
-        value: null
-        range: null
-        basis: "Leisure fell with farming engagement (the paper's finding). Size not read."
-        cite: ["Dyble et al. 2019"]
-        check: none
+        value: 3.4
+        range: [2.7, 4.3]
+        scope: "daylight hours only; includes resting, playing and sleeping in daylight; the Agta camps that do most non-foraging work"
+        basis: "Dyble 2019 Fig. 2a: the four camps with 47-81% of out-of-camp work non-foraging spend 24.6, 35.5, 22.4 and 31.5% of daylight at leisure, mean 28.5% x 12.0 h = 3.4 h (2.7-4.3 h). Was null ('size not read'); the paper gives it. Compare foraging 4.9 h."
+        where: "Dyble 2019 Fig. 2a (read off, +-1 percentage point, +-0.12 h)"
+        cite: ["Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"]
+        check: read
     seasonal: "Agricultural peaks (planting, harvest) are the main seasonal driver; no hours read."
     caution: "The only farming figure is from foragers who took up farming, not from long-established peasants. Do not generalise to ancient farmers."
 
@@ -92,7 +121,19 @@ ways_of_life:
     figures: {}
     gap: "Candidates to read: Turkana (Gray, Little), Maasai, Mongolian herders time-allocation studies."
 
-# A rough whole-day frame so a schedule always sums sensibly. This is a hedge, not a finding.
+# A rough whole-day frame so a schedule always sums sensibly. Not exported to the API; read by lib/routine.ts.
 human_baseline:
-  awake_hours: {value: 16, range: [14, 17], cite: [], check: recalled,
-    note: "Sleep of about 5.7-7.1 h a night in small-scale societies is recalled from Yetish et al. 2015 Curr Biol (Hadza, San, Tsimane). Verify before using; the sleep figure is the lowest-confidence row here."}
+  awake_hours:
+    value: 16.3
+    range: [15.5, 17.1]
+    cite: ["Yetish et al. 2015 Curr Biol 25:2862, doi:10.1016/j.cub.2015.09.046"]
+    check: read
+    where: "Yetish 2015 Summary and Results 'Sleep Duration', Fig. 1b, Table S1 (supplement, not opened)"
+    basis: "24 h minus the sleep PERIOD (onset to offset) of 6.9-8.5 h that the paper reports across Hadza, San and Tsimane, so 15.5-17.1 h; 16.3 is the midpoint (period 7.7 h). Naps are left out: they occurred on <7% of winter and <22% of summer days and averaged 32 min. Replaces 16 h [14, 17], recalled; the 14 h low end has nothing behind it."
+  sleep_hours:
+    value: 6.4
+    range: [5.7, 7.1]
+    cite: ["Yetish et al. 2015 Curr Biol 25:2862, doi:10.1016/j.cub.2015.09.046"]
+    check: read
+    where: "Yetish 2015 Summary and Results 'Sleep Duration' (5.7-7.1 h sleep durations); the 6.4 h average is in the paper's blurb"
+    basis: "Time actually asleep by wrist actigraphy (Actiwatch-2), Hadza, San and Tsimane pooled; the paper reports 1 h more in winter than in summer. One of the three groups (Tsimane) is forager-horticulturalist, so it is not filed under foraging."

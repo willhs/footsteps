@@ -56,10 +56,10 @@ export and fails if they drift. `check` is that yaml's status.
 
 | What | Value | Source | Status |
 |---|---|---|---|
-| Time away on food-getting trips (walking included) | foragers 2.2-6.0 h, farmers 3.0-5.5 h | time_use.yaml `food_getting`: Lee 1979 (!Kung); Hawkes, O'Connell & Blurton Jones 1997 Curr Anthropol 38; Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6 | secondary (read via summaries) |
+| Time away on food-getting trips (walking included) | foragers 2.2-6.0 h, farmers 4.0-4.7 h | time_use.yaml `food_getting`: foragers Lee 1979 (!Kung) and Hawkes, O'Connell & Blurton Jones 1997 Curr Anthropol 38:551, doi:10.1086/204646 (neither opened) with the Agta end (2.7-3.6 h) read; farmers Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6, Fig. 2b (the four Agta camps that farm most, share of daylight x 12 h) | foragers `secondary` (only the Agta end read); farmers `read` (figure read off, ±0.12 h) |
 | Share of adults going out on a day | about 0.6-0.75 for the main roles | Between Lee's ~2.5 working days in 7 (!Kung) and the Hadza's near-daily foraging | a hedge, not a finding |
-| Time awake | 15-17 h (so 7-9 h in bed), children +1.5 h, under-5s +3 h, elders -0.5 h | time_use.yaml `human_baseline` (14-17 h awake); Yetish et al. 2015 Curr Biol 25:2862 (5.7-7.1 h asleep) | `recalled`, paper not opened; child and elder offsets assumed |
-| Waking about half an hour before sunrise | `wake = sunrise - 0.5 ± 0.75 h` | Same Yetish paper | `recalled` |
+| Time awake | 15.5-17.1 h (`AWAKE_HOURS`; so 6.9-8.5 h in bed), children +1.5 h, under-5s +3 h, elders -0.5 h | time_use.yaml `human_baseline.awake_hours`: 24 h minus the 6.9-8.5 h sleep period in Yetish et al. 2015 Curr Biol 25:2862, doi:10.1016/j.cub.2015.09.046 (Hadza, San, Tsimane) | `read`; child and elder offsets assumed |
+| Waking about half an hour before sunrise | `wake = sunrise - 0.5 ± 0.75 h` | Same Yetish paper says people usually woke before sunrise (read); it gives no half hour | direction `read`, the half hour assumed |
 | Season | sunrise and sunset from the day length at the person's latitude, held to 8-16 h | `dayLengthHours` (`lib/sunTime.ts`); the clamp is an assumption for the poles | geometry exact, clamp assumed |
 | Who does which job | Hunting mostly male; gathering, water and fuel mostly female; herding mostly male. Used as odds that tilt a role, never a rule ("hunter" is a role drawn without sex, so a woman can be one) | Murdock & Provost 1973 Ethnology 12:203, SCCS (D-PLACE) | `recalled`; time_use.yaml splits no figure by sex (research 0005 "Sex and gender") |
 | Herding trips of 6-9 h | | None: time_use.yaml has no herding figure (its `gap`) | assumed |

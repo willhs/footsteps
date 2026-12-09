@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] fix | Data-drift check: crashes exit 2, inputs include imports, evidence dataset added
+
+`scripts/check_data_drift.py`: a git error is reported per dataset as unreadable and any unexpected exception makes `main()` return 2 (never 1, which the workflow reads as "behind"). Unreadable rows now win over behind. Inputs gained the generators' imports (terrain_image, climate_series, grid_image, prehistory_population, habitat_lookup) and a new "Dated sites" dataset (`evidence/p3k14c_sites.json.gz`) that will read BEHIND until the sites are republished (prod copy 13 Nov, 380b469 newer).
+
 ## [2026-12-10] fix | Gap-fill cache key includes the cell way of life
 
 day_api.gapfill_key appends the way (foraging/farming/...), so a corrections change that flips a cell invalidates its cached model fill. Existing fills are orphaned once (key shape changed); they regenerate on demand.

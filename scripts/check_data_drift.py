@@ -12,10 +12,11 @@ A dataset is BEHIND when its inputs changed after prod's copy was made. Regenera
 
   scripts/check_data_drift.py [--base URL] [--markdown]
 
-Exit 0 when every dataset is current, 1 when any is behind, 2 when prod could not be read.
+Exit 0 when every dataset is current, 1 when any is behind, 2 when anything could not be read or the check crashed
+(2 wins over 1: a table with unreadable rows is not a trustworthy report).
 Runs daily in .github/workflows/data-drift.yml, which keeps one GitHub issue open while anything is behind.
 
-Limits: inputs are listed by hand below (direct inputs, not every transitive import), and a file regenerated on a
+Limits: inputs are listed by hand below (each generator's own module imports, checked by test_inputs_cover_generator_imports), and a file regenerated on a
 branch before its PR merged reads as older than the merge, so it shows BEHIND until republished (or until its
 dataset's known_current names that commit).
 """
@@ -57,7 +58,8 @@ DATASETS: tuple[Dataset, ...] = (
     Dataset(
         "Modelled people before 10,000 BCE",
         "grid/humans_-50000.webp",
-        (f"{GEN}/prehistory_population.py", f"{GEN}/prehistory/", f"{GEN}/grid_image.py"),
+        (f"{GEN}/prehistory_population.py", f"{GEN}/prehistory/", f"{GEN}/grid_image.py",
+         f"{GEN}/terrain_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/prehistory_population.py",
     ),
     Dataset(
@@ -69,7 +71,7 @@ DATASETS: tuple[Dataset, ...] = (
     Dataset(
         "People 1950-2025",
         "grid/humans_2000.webp",
-        (f"{GEN}/modern_population.py",),
+        (f"{GEN}/modern_population.py", f"{GEN}/grid_image.py"),
         f"{GEN}/modern_population.py",
         # 713b9fb (GHS-POP from 1980) was committed by Will 8 h after generating; the 1950/2000/2025 images
         # on prod were checked against it on 2026-12-06.
@@ -78,7 +80,8 @@ DATASETS: tuple[Dataset, ...] = (
     Dataset(
         "Climate-adjusted spread (?spread=1)",
         "grid/adjusted/humans_-8000.webp",
-        (f"{GEN}/hyde_climate_spread.py",),
+        (f"{GEN}/hyde_climate_spread.py", f"{GEN}/prehistory_population.py", f"{GEN}/prehistory/",
+         f"{GEN}/terrain_image.py", f"{GEN}/grid_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/hyde_climate_spread.py",
         # c4b9b1d ("v3 images") was committed 5 h after the v3 images were made; prod serves them for ?v=3.
         known_current="c4b9b1d",
@@ -110,14 +113,23 @@ DATASETS: tuple[Dataset, ...] = (
     Dataset(
         "Animals (fauna)",
         "fauna/species.json",
-        (f"{GEN}/fauna/",),
+        (f"{GEN}/fauna/", f"{GEN}/habitat_lookup.py"),
         f"{GEN}/fauna/export_web.py",
     ),
     Dataset(
         "Food",
         "food/food.json",
-        (f"{GEN}/food/",),
+        (f"{GEN}/food/", f"{GEN}/habitat_lookup.py"),
         f"{GEN}/food/build.py, then food/export_web.py",
+    ),
+    Dataset(
+        "Dated sites (?evidence=1)",
+        "evidence/p3k14c_sites.json.gz",  # fetched by EvidenceNearby (footsteps-web/lib/evidence.ts)
+        (f"{GEN}/evidence/p3k14c.py", f"{GEN}/evidence/regions.py", f"{GEN}/evidence/calibrate.py",
+         f"{GEN}/prehistory/arrivals.yaml"),
+        f"{GEN}/evidence/p3k14c.py",
+        # Not pinned: prod's copy is from 13 Nov and 380b469 changed these inputs after it, so this reads BEHIND
+        # until the sites are rebuilt and published.
     ),
 )
 
@@ -163,7 +175,12 @@ def prod_made(base: str, probe: str) -> datetime:
 def check(base: str) -> list[Result]:
     results = []
     for ds in DATASETS:
-        changed, commit = last_change(ds)
+        # One dataset that cannot be read (git or prod) is reported as unreadable, never as behind.
+        try:
+            changed, commit = last_change(ds)
+        except (subprocess.CalledProcessError, ValueError, OSError) as e:
+            results.append(Result(ds, None, None, "", error=f"git history of inputs: {e}"))
+            continue
         try:
             made = prod_made(base, ds.probe)
         except (urllib.error.URLError, ValueError, TimeoutError) as e:
@@ -212,11 +229,16 @@ def main() -> int:
     parser.add_argument("--base", default=PROD)
     parser.add_argument("--markdown", action="store_true", help="a table for the GitHub issue")
     args = parser.parse_args()
-    results = check(args.base.rstrip("/"))
-    print(report(results, args.markdown))
-    if any(r.behind for r in results):
-        return 1
-    return 2 if any(r.error for r in results) else 0
+    try:
+        results = check(args.base.rstrip("/"))
+        text = report(results, args.markdown)
+    except Exception as e:  # noqa: BLE001 - anything unexpected must read as "could not check", never as "behind"
+        print(f"data drift check crashed: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+    print(text)
+    if any(r.error for r in results):
+        return 2
+    return 1 if any(r.behind for r in results) else 0
 
 
 if __name__ == "__main__":

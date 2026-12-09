@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] fix | Gap-fill cache key includes the cell way of life
+
+day_api.gapfill_key appends the way (foraging/farming/...), so a corrections change that flips a cell invalidates its cached model fill. Existing fills are orphaned once (key shape changed); they regenerate on demand.
+
 ## [2026-12-10] update | Sourced the figures in wardrobe.ts and time_use.yaml
 
 Re-checked every figure against papers found with OpenAlex, reading the open ones (research 0005, "Sourcing pass"). time_use.yaml: the Agta hours were shares of daylight, so the yaml now names `daylight_hours` and each Agta figure carries its share and where in the paper it sits; leisure, chores and farming ranges corrected, awake hours read from Yetish 2015, the Kraft 2021 DOI (a different paper) marked unverified. `time_use.json` re-exported; `routine.ts` takes `AWAKE_HOURS` and the new farming range. wardrobe.ts: years, latitude cutoffs, child age, paint chances and rank weights are named `FIGURES`, `PAINT`, `SCORE`; each row says what its years rest on (`era`); Egtved, Beck, Hoffmann, Ötzi cites corrected; Gilligan and Henshilwood downgraded to unverified. New tests fail on a figure with no status or place.

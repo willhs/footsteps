@@ -252,8 +252,19 @@ def test_gapfill_prompt_for_a_modelled_era_forbids_farming_and_marks_the_facts_m
 
 
 def test_deep_gapfill_cache_key_is_separate_from_hyde_and_versioned():
-    assert day_api.gapfill_key(at(47.5, 2.5, -30000)) == f"v{REAL.version}.d{DEEP['version']}:45,0:-30000"
-    assert day_api.gapfill_key(at(32.5, 44.4, -2500)) == f"v{REAL.version}:30,40:-3000"
+    assert day_api.gapfill_key(at(47.5, 2.5, -30000)) == f"v{REAL.version}.d{DEEP['version']}:45,0:-30000:foraging"
+    farm = at(32.5, 44.4, -2500)
+    assert day_api.gapfill_key(farm) == f"v{REAL.version}:30,40:-3000:{farm['fields']['subsistence']['value']['way']}"
+
+
+def test_gapfill_key_changes_when_a_cells_way_of_life_changes():
+    record = at(32.5, 44.4, -2500)
+    before = day_api.gapfill_key(record)
+    other = "foraging" if record["fields"]["subsistence"]["value"]["way"] != "foraging" else "farming"
+    changed = {**record, "fields": {**record["fields"], "subsistence": {
+        **record["fields"]["subsistence"], "value": {**record["fields"]["subsistence"]["value"], "way": other}}}}
+    assert day_api.gapfill_key(changed) != before
+    assert day_api.gapfill_key(record) == before
 
 
 @pytest.fixture

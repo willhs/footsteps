@@ -466,7 +466,10 @@ def reserve_generation(con: sqlite3.Connection, ip: str, kind: Literal["day", "g
 
 
 def gapfill_key(record: dict) -> str:
-    return f"v{record['atlas_version']}:{record['cell']['key']}:{record['era']['start']}"
+    # The way of life is in the key: a corrections-table change that flips a cell's way (farming -> foraging) must not
+    # serve the diet and tools a model wrote for the old one. Unchanged cells keep their way, so they keep the same key.
+    way = (record["fields"]["subsistence"]["value"] or {}).get("way", "unknown")
+    return f"v{record['atlas_version']}:{record['cell']['key']}:{record['era']['start']}:{way}"
 
 
 def cached_record(con: sqlite3.Connection, lat: float, lon: float, year: int) -> dict | None:

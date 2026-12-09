@@ -1,0 +1,10 @@
+what	why	evidence	result
+Playbook: investigation, size L	Deliverable is a review note plus filed tasks, not a code change	task.md	research note, no plan.md
+Number 0027 from manager_reserve_doc_number	Parallel timeline-audit job could collide	reserve result: 0027	reserved
+One reviewer subagent per PR (#184-188), #189 inline	Six independent reviews; #189 is a 15-line docs diff	agent reports	5 reports
+Re-check each headline finding myself before filing	Subagents' errors come back in the same confident tone	howTheyLived.ts:13-18,64; day_api.py:469; build.py:57; data-drift.yml:41-52; lib/evidence.ts:39	all confirmed
+Dropped reviewer claim that #188 ice link needs ?ice=1	ice is on by default	lib/flagRegistry.js:20	claim dropped
+Grouped findings into 7 Steady tasks by touched files	Fewer, chainable jobs; touches set so overlapping jobs queue	task ids in note table	7 tasks filed
+Open-PR fixes filed as tasks to apply on top of the PR	Task says no GitHub comments; PR comments kept as text in the note	note sections #187, #188	text only
+Did not file Samoa-as-foragers or #189 religion-row follow-up	First is a general HYDE island-cropland question, second depends on #187 merging	note	mentioned, not filed
+Note lands via Manager on the job branch, not a separate claude/ PR branch	Workspace rules forbid creating branches; daemon lands the docs-only note	CLAUDE.md workspace rules	assumption stated

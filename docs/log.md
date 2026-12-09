@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] chore | AGENTS.md checked against the repo; smoke.sh covers every dataset
+
+`AGENTS.md` had become a diverged copy of `.gent/rules.md` instead of a symlink; it is a symlink again and the source carries the merged, corrected text (removed `?evidence`/`?plants` flags and missing files, wrong paths, ethnography variable count 45, jest command). `scripts/smoke.sh` gained one signature check each for water, sites, ice, ground, prehistory totals, other humans, languages. Full run against prod: 354 ok, 0 fail.
+
 ## [2026-12-06] ops | Flag prod data that is older than main
 
 The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's

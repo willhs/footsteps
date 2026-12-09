@@ -2,7 +2,7 @@
 
 An interactive globe of historical human population. Prioritise clear quantitative
 storytelling: pixels should communicate data, not decoration. The current data
-covers 10,000 BCE–1900 CE (30 years, measured: HYDE); the slider and terrain reach back to 100,000 BCE,
+covers 10,000 BCE–1900 CE (30 years, measured: HYDE) and 1980–2025 (GHS-POP, `footstep-generator/modern_population.py`, research 0021; 1950–1970 a rough blend); the slider and terrain reach back to 100,000 BCE,
 and before HYDE (`HYDE_MIN` in `lib/time.ts`) the people are a labelled MODEL (`evidenceAt` is `'modelled'`,
 the counter shows a low–high range). The present is aspirational.
 Read [docs/philosophy/vision.md](docs/philosophy/vision.md) first: it is the one
@@ -22,9 +22,9 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   shelters, smoke, ground, weather, other humans, routine, avatar (3D person), ice, pastwater, spread, terrain_tiles, food, langs. Removed (their
   parameters are no longer read): `tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`. Where text below says "off until reviewed"
   or "`?x=1`" for a kept feature, read it as on by default. `docs/ops/flags.md` is current.
-- Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/layers/Close3DLayer.ts`,
+- Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
   `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail. Plant marks by Krapp biome
-  are off by default (`?plants=1`): cones and blobs read as toys, not trees. Biome surface detail drawn in the ground shader
+  were removed (the `plants` flag is no longer read): cones and blobs read as toys, not trees. Biome surface detail drawn in the ground shader
   (grass, closed canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`) is off until
   Will reviews it (`?ground=1`; the note then says "surface imagined"). Imagined weather in the same shader (cloud shadows by the place's rainfall, wind in the grass) is off too:
   `?weather=1`, `lib/weather.ts`, the note adds "weather imagined". On by default; `?close3d=0` keeps it flat.
@@ -45,7 +45,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   Close in (zoom 3–8, stretched beyond), `footstep-generator/terrain_tiles.py`'s one year-independent pyramid of the 500 m
   Blue Marble photo (`data/tiles/terrain/detail/`, ~138 MB, alpha = today's land) is recoloured per year on the GPU as
   `photo × era ÷ ref` (`lib/terrainDetail.ts`, `layers/TerrainDetailLayer.ts`; the close-up 3D ground uses the same rule),
-  so scrubbing fetches no tiles. The fine texture on past eras is today's ground, labelled imagined. Behind `?terrain_tiles=1` until Will flips it (after task 0009 it no longer slows the close-up; zoom 4 is still ~0.37 s slower to full detail; docs/ops/terrain-bench.md).
+  so scrubbing fetches no tiles. The fine texture on past eras is today's ground, labelled imagined. On by default (`?terrain_tiles=0` turns it off; zoom 4 is still ~0.37 s slower to full detail: docs/ops/terrain-bench.md).
 - `footstep-generator/prehistory_population.py`: a MODELLED world population (Tallavaara NPP fit, Beyer climate,
   arrival table, scaled to a literature curve, blended into HYDE) → one 0.5° WebP per 1,000 years, 100,000–11,000 BCE,
   in `grid_image.py`'s encoding, plus `totals.json` (also copied to `footsteps-web/public/prehistory_totals.json`, which `lib/time.ts`
@@ -60,7 +60,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
 - `footstep-generator/fauna/phylacine.py`: PHYLACINE 1.2.1 present-natural ranges + a cited extinction table (`losses.py`) →
   `data/fauna/fauna.json.gz`: large mammals per 1° cell per 1 ka step, 100,000 BCE–1900. A modelled dataset; the anthropology atlas reads it for big game before 10,000 BCE (`anthropology/deep.py`).
   See `docs/ops/fauna.md`.
-- `footstep-generator/anthropology/ethnography.py`: D-PLACE (Ethnographic Atlas, SCCS, Binford, TEOW, ecoClimate) → 1,404 societies with 41 variables
+- `footstep-generator/anthropology/ethnography.py`: D-PLACE (Ethnographic Atlas, SCCS, Binford, TEOW, ecoClimate) → 1,404 societies with 45 variables
   (`deploy/budgie/api/ethnography.json.gz`, committed) and `nearest_analogs` (`deploy/budgie/api/analogs.py`), the 3 most similar societies for a place,
   year and way of life, with a score and a plain "the ethnographic present is not the past" caveat. The day API puts them in the "Imagine their day"
   prompt as "like the X (recorded 1930s)" (`grounding.py`), beside measured adult hours from `anthropology/time_use.yaml` (exported to `time_use.json` by
@@ -112,10 +112,9 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   model inside hand-drawn ranges → `footsteps-web/public/other_humans/bands.json`, committed), drawn by `hooks/useOtherHumansLayer.ts`
   until each was last seen. On by default (Features menu; `?humans=0` off). See `docs/ops/other-humans.md`.
 - `footstep-generator/evidence/`: p3k14c radiocarbon dates calibrated, grouped into sites and exported
-  (`data/evidence/p3k14c_sites.json.gz`); drawn only behind `?evidence=1` (cool marks that fade with time, bunched when zoomed out:
-  `footsteps-web/lib/evidenceMarks.ts`, `hooks/useEvidenceLayer.ts`). Copy it to `footsteps-web/public/evidence/`. See its README and research 0003.
+  (`data/evidence/p3k14c_sites.json.gz`); read by `footsteps-web/lib/evidence.ts` for the details panel's "evidence nearby" list (the `?evidence=1` map marks were removed 2026-11-28). Copy it to `footsteps-web/public/evidence/`. See its README and research 0003.
   `evidence/aadr.py`: AADR ancient-DNA individuals (date, place, hominin) as a second kind of evidence
-  (`data/evidence/aadr_samples.json.gz`); drawn with the radiocarbon marks behind `?evidence=1` (`lib/aadr.ts`). See its README and research 0010.
+  (`data/evidence/aadr_samples.json.gz`). See its README and research 0010.
   `model_vs_evidence.py` compares the modelled pre-HYDE people with the p3k14c sites per region (research 0009: box-order bugs in `arrivals.yaml`, west Europe glacial-maximum shape, proposals).
   `regions.py` loads the same `arrivals.yaml` boxes for p3k14c and AADR (one source of truth); `arrival_check.py` tabulates modelled arrival against the earliest p3k14c and direct AADR dates per region (research 0010).
 - `footsteps-web/lib/constants.ts`: authoritative `TARGET_YEARS`, `TERRAIN_YEARS` and `DOT_TILE_YEARS`.
@@ -129,7 +128,9 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   record per 5° cell × era, 100,000 BCE–1900, built by `footstep-generator/anthropology/` (see its README). Before
   10,000 BCE (`deep.py`) it is a modelled record: foragers only, arrival table, Neanderthals and Denisovans, a cited
   technocomplex table (`deep_past.yaml`), Beyer/Krapp climate, fauna ranges. "Imagine their day" works there, labelled more strongly.
-  `scripts/smoke.sh [base-url]`: HTML and WebP/PNG/PMTiles signatures (grid, terrain) for configured years.
+  `scripts/smoke.sh [--quick] [base-url]`: app and API, then the file signature of every served dataset (PMTiles, grid, terrain and detail, habitat, pastwater, water, sites, ice, other humans, languages, ground, prehistory totals).
+  `scripts/check_data_drift.py` (daily, `.github/workflows/data-drift.yml`) keeps a `data-drift` issue open while a dataset on prod is older than
+  its generator on `main`; add a dataset there when `deploy-budgie.sh` publishes a new one.
 
 - Features menu (map controls, top right): the features behind flags as checkboxes, remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).
 
@@ -165,7 +166,7 @@ Run checks appropriate to changed files before committing:
 - Documentation/configuration: `git diff --check`; validate TOML/config syntax.
 - Frontend: `pnpm --dir footsteps-web lint`,
   `pnpm --dir footsteps-web exec tsc --noEmit`,
-  `pnpm --dir footsteps-web test -- --runInBand`.
+  `pnpm --dir footsteps-web test` (jest).
 - Static-export changes: `pnpm --dir footsteps-web build`.
 - Python processing: `poetry run pytest footstep-generator/tests/ -q`.
 - Deployment/data changes: `scripts/smoke.sh [base-url]` against the intended server.

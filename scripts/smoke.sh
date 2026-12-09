@@ -3,7 +3,7 @@
 # archive really is PMTiles, and each grid (HYDE and modelled) and terrain image has the right file signature. Checks magic bytes, not status codes: a missing
 # object once came back as HTTP 206 with an XML error body, which passed.
 #   scripts/smoke.sh [--quick] [base-url]
-# --quick checks one of each kind (app, day API, a PMTiles archive, a grid, terrain and habitat image): a handful
+# --quick checks one of each kind (app, day API, a PMTiles archive, a grid, terrain and habitat image) plus the small static datasets: a handful
 # of requests, a few seconds. The deploy workflow runs it before deciding whether to roll back the new image.
 set -euo pipefail
 QUICK=0
@@ -103,5 +103,15 @@ done
 for y in $YEARS; do
   magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/habitat/use_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   habitat use $y"; else echo "FAIL habitat use $y"; fail=1; fi
+done
+# Small static datasets committed under footsteps-web/public/ (no ?v=): one file each, signature only.
+# WebP: "RIFF" size "WEBP" (lossless or lossy). JSON: first byte is "{" (0x7b).
+for f in water/water_distance.webp sites/site_terrain.webp ice/ice_0_eurasia.webp ground/savanna-farming.webp; do
+  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
+done
+for f in prehistory_totals.json other_humans/bands.json languages/expansions.json ground/index.json; do
+  magic=$(curl -fsS --max-time 20 -r 0-0 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  if [[ "$magic" == 7b ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
 done
 exit $fail

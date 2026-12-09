@@ -5,7 +5,7 @@ import { animClock } from '@/lib/gait';
 import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
 import { solarNowMs } from '@/lib/solarClock';
 import type { Person } from '../layers/people';
-import { TAG_CORNER_PX, TAG_FONT_PX, TAG_GAP_PX, TAG_PAD_PX, chooseTags, groundProjector, tagVisibility, type Tag } from '../layers/personTags';
+import { TAG_CORNER_PX, TAG_FONT_PX, TAG_GAP_PX, TAG_PAD_PX, chooseTags, groundProjector, tagSizeFix, tagVisibility, type Tag } from '../layers/personTags';
 
 type View = { longitude: number; latitude: number; zoom: number; pitch?: number; bearing?: number; position?: [number, number, number] };
 
@@ -83,6 +83,16 @@ export default function usePersonTags({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, people, longitude, latitude, zoom, pitch, bearing, eye?.[2], width, height, frame, routineEpoch, onGround, groundVer]);
 
+  // How much smaller than asked deck.gl draws a pixel size at the view centre (tagSizeFix): the tags are drawn that much larger.
+  const sizeFix = useMemo(() => {
+    if (!active) return 1;
+    const base = { longitude, latitude, zoom, pitch, bearing, width, height };
+    const viewport = new WebMercatorViewport({ ...base, ...(eye ? { position: eye } : {}) });
+    return tagSizeFix(viewport, new WebMercatorViewport(base), [longitude, latitude], zAt(longitude, latitude));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, longitude, latitude, zoom, pitch, bearing, eye?.[2], width, height, onGround, groundVer]);
+  const grow = 1 / sizeFix;
+
   return useMemo(
     () =>
       active
@@ -92,9 +102,9 @@ export default function usePersonTags({
               data: tags,
               getPosition: (t) => [t.position[0], t.position[1], zAt(t.position[0], t.position[1])],
               getText: (t) => t.text,
-              getSize: TAG_FONT_PX,
+              getSize: TAG_FONT_PX * grow,
               getColor: [255, 236, 200, 255],
-              getPixelOffset: [TAG_GAP_PX, 0],
+              getPixelOffset: [TAG_GAP_PX * grow, 0],
               getTextAnchor: 'start',
               getAlignmentBaseline: 'center',
               characterSet: CHARACTERS,
@@ -103,18 +113,18 @@ export default function usePersonTags({
               fontWeight: 600,
               background: true,
               getBackgroundColor: TAG_PILL_RGBA,
-              backgroundPadding: TAG_PAD_PX,
-              backgroundBorderRadius: TAG_CORNER_PX,
+              backgroundPadding: [TAG_PAD_PX[0] * grow, TAG_PAD_PX[1] * grow],
+              backgroundBorderRadius: TAG_CORNER_PX * grow,
               fontSettings: { sdf: true, fontSize: 64, buffer: 8 },
               opacity,
               pickable: false,
               // Like the prints: drawn over the raised ground of the close-up 3D view.
               parameters: { depthCompare: 'always', depthWriteEnabled: false },
-              updateTriggers: { getPosition: [frame, onGround, groundVer] },
+              updateTriggers: { getPosition: [frame, onGround, groundVer], getSize: [grow], getPixelOffset: [grow] },
             }),
           ]
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [active, tags, opacity, frame, onGround, groundVer],
+    [active, tags, opacity, frame, onGround, groundVer, grow],
   );
 }

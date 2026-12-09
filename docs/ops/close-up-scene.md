@@ -387,6 +387,13 @@ the wind blows. The settlement note says so.
   per household, at the place `sheltersForGroups` / `sheltersForTown` stand a dwelling (so the smoke is over its roof when `?shelters=1` is also on; it needs no dwelling table).
   A town roof is a hearth standing for several households and its smoke is thicker (`strengthOf`, capped at 2.5). At most `MAX_HEARTHS` = 1,200 are drawn
   (thinned by seed, so a pan keeps the same ones): at most 4,800 puffs and 1,200 pools. Each hearth has `PUFFS_PER_HEARTH` = 4 puffs spaced through a 40 s cycle.
+- **One fire per family, coals late at night** (2026-12-09): one hearth per household (about 4.5 people, Hamilton et al. 2007) is the recorded pattern: Ju/'hoansi
+  "families gathered at their own fires for the evening meal" (Wiessner 2014, PNAS 111:14027). The same paper has the fires fade to coals as people go to sleep, so the
+  firelight now follows the local sun hour (`emberShareAt`, GLSL twin `FIRE_GLSL`): full in the evening, down to coals (35 % light, half the reach) from 22:00-23:30
+  until people wake at about 05:30-06:30. Before, every family's fire blazed all night, which at dawn read as more fire than people.
+- **Name tags at the closest zoom** (2026-12-09): the sky lift kept the camera at least 80 m above the ground under it. At zoom 20 the camera is only ~100 m up, so that floor
+  stood it about twice as far back as the zoom says and every pixel-sized mark, the name tags included, was drawn at about half size. The clearance is now at most half the
+  camera's height (`MAX_CLEARANCE_SHARE`, `lib/sky.ts`), and the tags divide their pixel sizes by the drawn scale at the view centre (`tagSizeFix`, `layers/personTags.ts`).
 - **Wind**: one direction per 0.5° square (`windAt`, seeded by the square), swinging by up to 0.7 rad over about ten minutes.
 - **Motion on the GPU** (`layers/SmokeLayer.ts`): a puff's only per-instance data is its seed (phase, wobble, size, strength) and the place's wind. The vertex shader turns the
   time uniform (`animClock`, frozen by `?still=1`) into a rise (90 m), a drift (up to 140 m with the wind), a widening and a fade, and builds the camera-facing sprite. No per-frame CPU work;

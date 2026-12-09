@@ -31,7 +31,7 @@ grazing), made by [habitat_lookup.py](habitat-lookup.md). The cited table needs 
 
 A **domesticate** (`food.model.Taxon`) is a list of dated **claims**: "by *ka* thousand years BP (calibrated), this
 domesticate was present in these boxes". Claims are either an `origin` (an independent domestication centre) or a
-`spread` (arrival by diffusion). 34 domesticates (19 crops, 15 animals), 531 claims (45 origins).
+`spread` (arrival by diffusion). 35 domesticates (19 crops, 16 animals), 582 claims (46 origins).
 
 | Rule | Detail |
 |---|---|
@@ -79,6 +79,18 @@ Polynesia → Hawaii); no New World crop reaches the Old World before the Columb
 before 1493 CE; the modern horse at the Don-Volga 4.2 ka; chickens no older than the 2022 redating; the pooling
 helpers on synthetic arrays; and the whole pipeline over a synthetic world in `tmp_path`. With real habitat tiles
 present it also checks sample places and that fewer than 10% of HYDE-cropland cells at year 0 have no crop claimed.
+
+## Herd-gate fill-ins (research 0027)
+
+`food/gate.py` reads this table for its herd grid, so a place with no herd animal in it loses HYDE's grazing on the map and the person
+cards. Fronts for sheep, goats and cattle (`_herd_fillins` in `animals.py`, boxes at the end of `regions.py`) now cover the Atlantic
+Sahara, Somalia, the Caucasus, the Baltic and Volga-Oka forest zone, the Russian north, western Norway and the Low Countries;
+dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-1803) and New Zealand (1814). Only western Norway
+(Hjelle et al. 2006), Hawaii (NPS) and the Dhar Tichitt neighbour date are read; the rest are low-confidence fronts. Still without a
+herd animal where herding was real (1900 HYDE people with grazing, measured by reading the live images): Yunnan, Sichuan, Tibet
+(no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, the Kola coast.
+After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDATE_WORLD_CORRECTIONS=1 pnpm --dir footsteps-web exec jest lib/worldCorrections.test.ts`,
+`poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
 
 ## Limits (read before using it)
 

@@ -47,6 +47,16 @@ const PROBES: readonly Probe[] = [
   ['Lake Chad 12000 BCE', 14, 13, -12000],
   ['Mississippi 9000 BCE', -90, 35, -9000],
   ['Java 5000 BCE', 110, -7.5, -5000],
+  // Herd animals the gate had missed (research 0027): where each is attested, and a year just before it
+  ['Moscow 1900', 37.6, 55.75, 1900],
+  ['Bergen 1900', 5.3, 60.4, 1900],
+  ['Mauritanian Adrar 1500', -12.5, 22.5, 1500],
+  ['Mauritanian Adrar 1000 BCE', -12.5, 22.5, -1000],
+  ['Puntland 1500', 52.5, 7.5, 1500],
+  ['Auckland 1800', 174.8, -36.85, 1800],
+  ['Auckland 1900', 174.8, -36.85, 1900],
+  ['Hawaii 1700', -155.5, 19.7, 1700],
+  ['Hawaii 1800', -155.5, 19.7, 1800],
 ];
 
 const CASE_YEARS_UNSETTLED = [-20000, -14000, -1000, 500, 900, 1300, 1700];

@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] update | Domesticates gate: herd animals added where herding is attested (research 0027)
+
+The gate had no herd animal at Moscow and Bergen (through 1900), the Mauritanian Adrar, Somalia east of 45 E, New Zealand and Hawaii (1900), so the map and the person cards cleared HYDE's grazing there and called herding or mixed places farmers or foragers. `food/animals.py` now has cited fronts (new boxes in `food/regions.py`): sheep, goats and cattle in the Atlantic Sahara (3.5 ka), Somalia (3 ka), the Caucasus (8 ka), the Volga-Oka forest zone and the Baltic (4.5-4.8 ka, Fatyanovo and Corded Ware), the Russian north (from 800 CE), western Norway (4.5 ka, read: Hjelle et al. 2006 abstract, bones of cattle, sheep and goats 2600-2200 cal BC) and the Low Countries; dromedaries in the Atlantic Sahara and Somalia; and dated arrivals in Hawaii (goats 1778, cattle 1793, horses 1803, read on the NPS paniolo page) and New Zealand (cattle and horses 1814, Te Ara, not read: its pages refused our fetch). `domesticatesGate.json` regenerated, `worldCorrections.json` re-exported with nine new probes, and the atlas refreshed (`build.py people --base`): 46 cells and 619 era-rows changed, all at those places. Measured against the live images: 1-degree cells with people and grazing but no herd animal in 1900 fell from 474 (63 M people) to 160 (23 M). Still open: Yunnan, Sichuan and Tibet (yak is not in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, Kola. `food.json` (the `?food=1` hover) was not rebuilt or published.
+
 ## [2026-12-10] fix | Missing islands and deep-past abandonments now reach the person cards
 
 Research 0027 found two corrections the map applies that the anthropology atlas dropped. Checked against the committed atlas first: Tahiti, the Marquesas, Rapa Nui and the Azores returned no record in 1700, and Britain at 20,000 BCE read "foraging, mobile camp, 0 people".

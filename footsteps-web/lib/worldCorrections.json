@@ -696,6 +696,96 @@
     "continent": "southeast_asia",
     "regions": [],
     "domesticates": 0
+   },
+   {
+    "label": "Moscow 1900",
+    "lon": 37.6,
+    "lat": 55.75,
+    "year": 1900,
+    "unsettled": false,
+    "continent": "europe",
+    "regions": [],
+    "domesticates": 3
+   },
+   {
+    "label": "Bergen 1900",
+    "lon": 5.3,
+    "lat": 60.4,
+    "year": 1900,
+    "unsettled": false,
+    "continent": "europe",
+    "regions": [],
+    "domesticates": 3
+   },
+   {
+    "label": "Mauritanian Adrar 1500",
+    "lon": -12.5,
+    "lat": 22.5,
+    "year": 1500,
+    "unsettled": false,
+    "continent": "africa",
+    "regions": [],
+    "domesticates": 2
+   },
+   {
+    "label": "Mauritanian Adrar 1000 BCE",
+    "lon": -12.5,
+    "lat": 22.5,
+    "year": -1000,
+    "unsettled": false,
+    "continent": "africa",
+    "regions": [],
+    "domesticates": 2
+   },
+   {
+    "label": "Puntland 1500",
+    "lon": 52.5,
+    "lat": 7.5,
+    "year": 1500,
+    "unsettled": false,
+    "continent": null,
+    "regions": [],
+    "domesticates": 2
+   },
+   {
+    "label": "Auckland 1800",
+    "lon": 174.8,
+    "lat": -36.85,
+    "year": 1800,
+    "unsettled": false,
+    "continent": "sahul",
+    "regions": [],
+    "domesticates": 1
+   },
+   {
+    "label": "Auckland 1900",
+    "lon": 174.8,
+    "lat": -36.85,
+    "year": 1900,
+    "unsettled": false,
+    "continent": "sahul",
+    "regions": [],
+    "domesticates": 3
+   },
+   {
+    "label": "Hawaii 1700",
+    "lon": -155.5,
+    "lat": 19.7,
+    "year": 1700,
+    "unsettled": false,
+    "continent": null,
+    "regions": [],
+    "domesticates": 1
+   },
+   {
+    "label": "Hawaii 1800",
+    "lon": -155.5,
+    "lat": 19.7,
+    "year": 1800,
+    "unsettled": false,
+    "continent": null,
+    "regions": [],
+    "domesticates": 3
    }
   ],
   "unsettled_cells": [

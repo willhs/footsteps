@@ -46,7 +46,7 @@ it('asks for the view alone only while a year is still to be built', async () =>
   const region = { west: 10, south: 40, east: 15, north: 45 };
   sent.length = 0;
   const view = loadViewMorph(200, 300, region)!;
-  expect(sent).toEqual([{ id: expect.any(String), fromYear: 200, toYear: 300, region, season: 'off', view: true }]);
+  expect(sent).toEqual([{ id: expect.any(String), fromYear: 200, toYear: 300, region, view: true }]);
   reply({ id: (sent[0] as { id: string }).id, view: { data: 'groups' } });
   await expect(view).resolves.toEqual({ data: 'groups' });
   // Both years held (from the tests above), or a region as wide as the world: nothing to get ahead of.

@@ -25,7 +25,6 @@ import {
 import useYearCrossfade from './useYearCrossfade';
 import useHandover from './useHandover';
 import { bracket } from '@/lib/time';
-import type { Season } from '@/lib/seasons';
 import GridYearLayer from '../layers/GridYearLayer';
 import {
   PeopleLayer,
@@ -71,7 +70,6 @@ export default function useGridLayer({
   view = { longitude: 0, latitude: 0, zoom: 1 },
   size = { width: 1440, height: 900 },
   globe = false,
-  season = 'off',
   households = false,
   routineEpoch = null,
   dwellings = null,
@@ -91,7 +89,6 @@ export default function useGridLayer({
   view?: View;
   size?: { width: number; height: number };
   globe?: boolean;
-  season?: Season;
   /** `?settlements=1`: people stand in households of about 4-5 round their group's spot (layers/households.ts). */
   households?: boolean;
   /** The daily routine's plan hour (lib/routine.ts `epochHour`), or null for the old always-the-same gait (`?routine=1`). */
@@ -189,12 +186,12 @@ export default function useGridLayer({
     let live = true;
     let whole = false;
     // First the view's own groups (a first load, or a year not built yet), then the ordinary morph from the whole years.
-    loadViewMorph(y0, y1, region, season)
+    loadViewMorph(y0, y1, region)
       ?.then((view) => {
         if (live && !whole) setMorphScene({ y0, y1, region, ...view });
       })
       .catch((error) => console.warn('[grid] failed to build the view', y0, y1, error));
-    Promise.all([loadUnitMorph(y0, y1, region, season), loadGrid(y0), loadGrid(y1)])
+    Promise.all([loadUnitMorph(y0, y1, region), loadGrid(y0), loadGrid(y1)])
       .then(([data, from, to]) => {
         whole = true;
         if (live) setMorphScene({ y0, y1, region, data, citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] });
@@ -203,7 +200,7 @@ export default function useGridLayer({
     return () => {
       live = false;
     };
-  }, [morphWanted, y0, y1, region, season]);
+  }, [morphWanted, y0, y1, region]);
   const morphLayer = useMemo(
     () =>
       morphScene

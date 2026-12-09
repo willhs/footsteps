@@ -241,7 +241,6 @@ function getPMTiles(url: string): PMTiles {
   // - If NEXT_PUBLIC_PM_ADD_RK=true and URL is relative/same-origin, use
   //   QueryParamRangeSource to defeat Chrome cache-entry locking during dev.
   const addRk = (process.env.NEXT_PUBLIC_PM_ADD_RK || 'false') === 'true';
-  const isAbsolute = /^https?:\/\//i.test(url);
   let source: any;
   if (addRk) {
     source = new QueryParamRangeSource(url);

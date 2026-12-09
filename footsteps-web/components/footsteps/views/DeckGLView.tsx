@@ -3,13 +3,24 @@
 import DeckGL, { type DeckGLProps, type DeckGLRef } from '@deck.gl/react';
 import {
   _GlobeView as GlobeView,
+  MapController,
   MapView,
   type LayersList,
 } from '@deck.gl/core';
 import { lonLatAt } from '@/lib/hoverCard';
 import type { PixelRatio } from '@/lib/frameRate';
-import { TiltMapController, type GroundZ } from './tiltController';
 import { HTMLAttributes, MutableRefObject, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
+
+const CONTROLLER = {
+  type: MapController,
+  dragPan: true,
+  inertia: 300,
+  scrollZoom: { speed: 0.02, smooth: true },
+  dragRotate: true,
+  touchZoom: true,
+  touchRotate: true,
+  keyboard: false,
+};
 
 type BasicViewState = {
   longitude: number;
@@ -45,10 +56,6 @@ interface DeckGLViewProps {
   children?: ReactNode;
   /** CSS background shown wherever nothing is drawn (`?sky=1`: the sky, lib/sky.ts skyBackdrop); the default is the night gradient. */
   backdrop?: string;
-  /** The map's tilt for a zoom when it tilts with zoom (the close-up); zooming then keeps the spot under the cursor put. */
-  tilt?: (zoom: number) => number | null;
-  /** Drawn height (m) of the 3D ground under a point, so a tilted zoom holds the ground you point at, not sea level beyond it. */
-  ground?: GroundZ;
   /** deck.gl's far-plane multiplier for the map (lib/close3d.ts farMultiplier); unset keeps deck.gl's default. */
   farZMultiplier?: number;
 }
@@ -68,8 +75,6 @@ export default function DeckGLView({
   unprojectRef,
   children,
   backdrop,
-  tilt,
-  ground,
   farZMultiplier,
 }: DeckGLViewProps) {
   const is3D = mode === '3d';
@@ -101,21 +106,6 @@ export default function DeckGLView({
   // is not black past it. deck.gl draws a copy only where it is on screen, so views away from the antimeridian pay nothing.
   const mapView = useMemo(() => new MapView({ repeat: true, ...(farZMultiplier ? { farZMultiplier } : {}) }), [farZMultiplier]);
 
-  const controller = useMemo(
-    () => ({
-      type: TiltMapController,
-      tilt,
-      ground,
-      dragPan: true,
-      inertia: 300,
-      scrollZoom: { speed: 0.02, smooth: true },
-      dragRotate: true,
-      touchZoom: true,
-      touchRotate: true,
-      keyboard: false,
-    }),
-    [tilt, ground],
-  );
 
   return (
     <div
@@ -137,7 +127,7 @@ export default function DeckGLView({
         viewState={viewState}
         onViewStateChange={onViewStateChange}
         onInteractionStateChange={onInteractionStateChange}
-        controller={controller}
+        controller={CONTROLLER}
         layers={layers}
         onClick={onClick}
         onAfterRender={onAfterRender}

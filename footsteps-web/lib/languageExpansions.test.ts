@@ -84,7 +84,12 @@ test('the line is short: family, range, and disputed where it applies', () => {
   );
   const spanish = data.rows.find((r) => r.id === 'spanish-mexico')!;
   expect(expansionLine([spanish]).text).toContain('Spanish (from 1519 CE)');
-  expect(expansionLine([spanish]).detail).toMatch(/not all verified/);
+  expect(spanish.checked).toBe(true);
+  expect(expansionLine([spanish]).detail).toBe('cited · rough areas');
+  // Pama-Nyungan's date is still the research's secondary reading (languages_expansions.yaml `unverified`).
+  const pamaNyungan = data.rows.find((r) => r.id === 'pama-nyungan')!;
+  expect(pamaNyungan.checked).toBe(false);
+  expect(expansionLine([spanish, pamaNyungan]).detail).toMatch(/not all verified/);
 });
 
 describe('hover card row', () => {

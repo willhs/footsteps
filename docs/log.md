@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] update | Language expansions: 19 of the 21 unchecked rows checked against literature
+
+`languages_expansions.yaml` went from 12 rows `checked` / 21 `unverified` to 31 / 2. Each source was found with OpenAlex and its abstract (or, for Cochrane et al. 2021, the open-access full text) read this session; no citation is from memory. All 13 historical rows (Spanish, Portuguese, English, Arabic, Turkic) now cite a scholarly source, not Wikipedia. Deep rows checked: island Southeast Asia, West Polynesia, Madagascar, Quechua (Wari, Inca) and Aymara. Three corrections: La Isabela 1493 → 1494 (founded early January 1494), West Polynesia 2,900-3,200 → 2,700-3,000 BP (nothing supports 3,200), island Southeast Asia 3,500-4,000 → 3,300-4,000 BP. Still `unverified`, with the reason updated: Pama-Nyungan and Uralic (no figure in the open abstract, full text paywalled or refused). `expansions.json` rebuilt (6,499 bytes); only West Polynesia's `from_year` moved. `docs/ops/languages.md` carries the new counts and caveats.
+
 ## [2026-12-10] chore | AGENTS.md checked against the repo; smoke.sh covers every dataset
 
 `AGENTS.md` had become a diverged copy of `.gent/rules.md` instead of a symlink; it is a symlink again and the source carries the merged, corrected text (removed `?evidence`/`?plants` flags and missing files, wrong paths, ethnography variable count 45, jest command). `scripts/smoke.sh` gained one signature check each for water, sites, ice, ground, prehistory totals, other humans, languages. Full run against prod: 354 ok, 0 fail.

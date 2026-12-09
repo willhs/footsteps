@@ -126,6 +126,9 @@ VARIABLES: tuple[Variable, ...] = (
     Variable("external_war_attacked", "SCCS", "SCCS893", "War and conflict"),
     Variable("market_within", "SCCS", "SCCS1733", "Markets and trade"),
     Variable("market_outside", "SCCS", "SCCS1734", "Markets and trade"),
+    # Belief beside EA034's one high-god code: trance and spirit possession (Bourguignon 1973), for the person card's
+    # belief row (`?lived=1`). Added with `refresh EA`, which needs only the Atlas zip.
+    Variable("trance", "EA", "EA112", "Religion and ritual"),
 )
 BY_KEY = {v.key: v for v in VARIABLES}
 SEX_DIVISION_KEYS = tuple(v.key for v in VARIABLES if v.key.startswith("sex_"))
@@ -133,8 +136,8 @@ SEX_DIVISION_KEYS = tuple(v.key for v in VARIABLES if v.key.startswith("sex_"))
 # The four constants the Groups/Belief/Trade/Conflict question is about, and the variables that speak to each.
 CONSTANT_KEYS: dict[str, tuple[str, ...]] = {
     "groups": ("community_size", "camp_size_aggregated", "marital_residence", "levels_beyond_local"),
-    "belief": ("high_gods",),
-    "trade": ("trade_as_food", "trade_share", "market_outside", "trade_in_subsistence"),
+    "belief": ("high_gods", "trance"),
+    "trade": ("trade_as_food", "trade_share", "market_within", "market_outside", "trade_in_subsistence"),
     "conflict": ("internal_war", "external_war_attacking", "external_war_attacked"),
 }
 
@@ -340,6 +343,36 @@ def build_export() -> dict:
     }
 
 
+def refresh_dataset(export: dict, dataset: str) -> dict:
+    """Re-read one dataset's `VARIABLES` into an existing export, leaving everything else as built.
+
+    For adding a variable when only that dataset's zip is at hand (a full `build` needs all five). Refuses a zip from
+    another release than the export was built from, so one export never mixes two versions of a dataset."""
+    pinned = export["datasets"][dataset]["commit"]
+    if zip_commit(dataset) != pinned:
+        raise SystemExit(f"{ZIPS[dataset].name} is commit {zip_commit(dataset)}, the export pins {pinned}: run a full build")
+    raw = read_dataset(dataset)
+    wanted = [v for v in VARIABLES if v.dataset == dataset]
+    labels = code_labels(dataset, [v.var for v in wanted])
+    for society in export["societies"]:
+        sid = society["ids"].get(dataset)
+        if not sid:  # values a society without this dataset carries came from elsewhere (Binford's diet mix)
+            continue
+        for var in wanted:
+            v = variable_value(var, raw.rows[sid].get(var.var), labels.get(var.var, {}))
+            if v is None:
+                society["values"].pop(var.key, None)
+            else:
+                society["values"][var.key] = v
+    for var in wanted:
+        export["variables"][var.key] = {"dataset": var.dataset, "id": var.var, "constant": var.constant, "kind": var.kind,
+                                        "coverage": sum(var.key in s["values"] for s in export["societies"]),
+                                        **({"unit": var.unit} if var.unit else {}),
+                                        **({"codes": labels[var.var]} if var.kind == "code" else {})}
+    export["variables"] = {v.key: export["variables"][v.key] for v in VARIABLES}  # the VARIABLES order, as build writes it
+    return export
+
+
 def coverage_by_region(societies: list[dict], keys: Iterable[str]) -> dict[str, int]:
     """Societies per world region carrying at least one of `keys`. A region outside the scheme raises."""
     out = dict.fromkeys(WORLD_REGIONS, 0)
@@ -371,11 +404,20 @@ def coverage_tables(export: dict, drawn_ids: set[str]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=["fetch", "build", "coverage"], default="build")
+    parser.add_argument("command", nargs="?", choices=["fetch", "build", "coverage", "refresh"], default="build")
+    parser.add_argument("dataset", nargs="?", choices=["EA", "SCCS", "Binford"],
+                        help="refresh: the one dataset whose variables to re-read into the committed export")
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
     if args.command == "fetch":
         return build.fetch(DOWNLOADS)
+    if args.command == "refresh":
+        if not args.dataset:
+            parser.error("refresh needs a dataset, e.g. `refresh EA`")
+        export = refresh_dataset(load(args.out), args.dataset)
+        args.out.write_bytes(gzip.compress(json.dumps(export, separators=(",", ":")).encode(), mtime=0))
+        print(f"{args.dataset}: {', '.join(v.key for v in VARIABLES if v.dataset == args.dataset)} -> {args.out.relative_to(ROOT)}")
+        return None
     if args.command == "coverage":
         print(coverage_tables(load(args.out), {r[0] for r in json.loads(DRAWN.read_text())["societies"]}))
         return None

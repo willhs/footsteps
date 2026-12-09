@@ -78,7 +78,6 @@ import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
-import { howTheyLived } from '@/lib/howTheyLived';
 import { whoTheyKnew } from '@/lib/whoTheyKnew';
 import { knewRingsLayer } from './layers/knewRings';
 
@@ -370,7 +369,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const lookPoint = touch ? tappedPoint : hoverPoint;
   // `?theirgroup=1` (lib/theirGroup.ts, off until reviewed): what was recorded for the analog society of the person's group.
   // Fetched when a person is first opened, not on page load.
-  // `?lived=1` (lib/howTheyLived.ts, a trial) reads the same table for its belief, raids and trade icons.
+  // `?lived=1` (lib/howTheyLived.ts, a trial) adds belief, conflict and trade rows to the same block, from the same table.
   const [groups, setGroups] = useState<GroupTable | null>(null);
   const [theirGroupOn, setTheirGroupOn] = useState(false);
   const [livedOn, setLivedOn] = useState(false);
@@ -384,10 +383,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   useEffect(() => {
     if (wantsGroups) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
   }, [wantsGroups]);
-  const lived = useMemo(
-    () => (livedOn && groups && selectedPerson && !selectedPerson.kindOfHuman ? howTheyLived(selectedPerson.society, groups) ?? null : null),
-    [livedOn, groups, selectedPerson],
-  );
   const screenSize =
     typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight };
   const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, groupsShown } = useGridLayer({
@@ -694,8 +689,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                   placed: selectedGroup.kind !== UnitKind.Glow,
                 }
               }
-              person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, theirGroupOn ? groups : null) : null}
-              lived={lived}
+              person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups, { group: theirGroupOn, lived: livedOn }) : null}
               knew={knew}
               portrait={
                 selectedPerson

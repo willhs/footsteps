@@ -1,77 +1,107 @@
-// "How they lived" (`?lived=1`, a trial, off until reviewed): one row of icons on the clicked person's card for belief, conflict
-// and trade, each opening one short line. Only what was RECORDED for the analog society the settlement model drew their group
-// from (`Person.society`, as "their group"), said as such. An icon with nothing recorded is left out, never borrowed from a
-// neighbour: research and coverage in docs/ops/ethnography.md "Groups, belief, trade, conflict: is there enough to show?"
-// (high god 310 of 425 drawn societies, conflict about 90, trade about 100). The ethnographic present is not the past.
+// "How they lived" (`?lived=1`, a trial, off until reviewed): belief, conflict and trade as one short row each, inside the
+// person card's "Their group" block, under its one "Recorded for the X" line. Only what was RECORDED for the analog society
+// the settlement model drew their group from (`Person.society`), never a neighbour's: a row with nothing recorded is left out.
+// Coverage among the 425 drawn societies (docs/ops/ethnography.md "Groups, belief, trade, conflict"): belief 341
+// (high god 310, trance 239), conflict 97, trade 99. The ethnographic present is not the past.
 //
-// Codes (D-PLACE codebooks, the words below follow them): EA034 high gods; SCCS891 internal warfare and SCCS893 attacked by
-// outsiders (1 continual, 2 frequent, 3 infrequent); SCCS1 food from trade; SCCS1734 markets outside the community.
-import type { IconName } from './icons';
-import { recordedYear, type GroupSociety, type GroupTable } from './theirGroup';
+// Codes (D-PLACE codebooks; the words below follow them):
+//   EA034  high gods (Murdock, after Swanson 1960, doi:10.3998/mpub.6484)
+//   EA112  trance and possession (Bourguignon 1973; book not in OpenAlex, only a review of it: unverified here)
+//   SCCS891 fighting within, SCCS892 attacking outsiders, SCCS893 attacked by outsiders: 1 continual, 2 frequent,
+//          3 infrequent (Ember & Ember 1992, doi:10.1177/0022002792036002002)
+//   SCCS1  food from trade (Murdock & Morrow 1970, doi:10.2307/3773028)
+//   SCCS1733 / SCCS1734 markets within / outside the community: 10 none, 20-22 present, 22 with far-off goods
+//          (the D-PLACE codebook; its source paper not checked)
+import type { CardFact } from '@/components/footsteps/layers/people';
+import type { GroupSociety } from './theirGroup';
 
-/** EA034. Says "high god", not "belief": one code about one kind of god is not what people believed. */
+/** EA034. Says "high god", never "belief": one code about one kind of god is not what people believed. */
 export const HIGH_GOD_WORDS: Record<number, string> = {
   1: 'No high god',
   2: 'A high god, distant from daily life',
-  3: 'A high god active in daily life, not tied to morals',
+  3: 'An active high god, not tied to morals',
   4: 'A high god who upheld morals',
 };
-const WAR_FREQUENCY: Record<number, string> = { 1: 'continual', 2: 'frequent', 3: 'rare' };
-/** SCCS1. Codes 1-3 mean little or no food came by trade. */
+
+/** EA112. Trance (an altered state) and possession (a spirit taking a person over) are coded apart. */
+export const TRANCE_WORDS: Record<number, string> = {
+  1: 'trance, not put down to spirits',
+  2: 'belief in spirit possession, without trance',
+  3: 'trance, as spirit possession',
+  4: 'trance, some of it as spirit possession',
+  5: 'trance, and spirit possession apart from it',
+  6: 'trance, as spirit possession',
+  7: 'trance, some of it as spirit possession',
+  8: 'no trance or spirit possession',
+};
+
+/** SCCS891-893: continual, frequent, infrequent. */
+const WAR_FREQUENCY: Record<number, string> = { 1: 'constantly', 2: 'often', 3: 'rarely' };
+
+/** SCCS1. Code 5 is "< 50%" after code 4's "< 10%", so a tenth to a half. */
 export const TRADE_FOOD_WORDS: Record<number, string> = {
   1: 'No trade',
-  2: 'Traded, but no food by trade',
+  2: 'Traded, but not for food',
   3: 'Traded only for salt and minerals',
   4: 'Under a tenth of food by trade',
-  5: 'Under half of food by trade',
+  5: 'A tenth to half of food by trade',
   7: 'Over half of food by trade',
 };
-/** SCCS1734: 10 none, 20-22 present (22 with goods from far away). */
+
+/** SCCS1733 and SCCS1734. */
 const MARKET_NONE = 10;
 const MARKET_FAR_GOODS = 22;
 
-export type LivedChip = {
-  key: 'belief' | 'conflict' | 'trade';
-  icon: IconName;
-  /** One word under the icon's tooltip and for screen readers. */
-  label: string;
-  /** The recorded lines, shown when the icon is opened. */
-  lines: string[];
-};
+const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1);
+const sentence = (clauses: string[]) => (clauses.length ? capitalise(clauses.join('; ')) : undefined);
 
-export type HowTheyLived = { recordedFor: string; chips: LivedChip[] };
-
-function conflictLines(s: GroupSociety): string[] {
-  const lines: string[] = [];
-  if (s.attacked != null && WAR_FREQUENCY[s.attacked]) lines.push(`Raids from outside: ${WAR_FREQUENCY[s.attacked]}`);
-  if (s.internalWar != null && WAR_FREQUENCY[s.internalWar]) lines.push(`Fighting among their own: ${WAR_FREQUENCY[s.internalWar]}`);
-  return lines;
+export function beliefText(s: GroupSociety): string | undefined {
+  const god = s.highGods != null ? HIGH_GOD_WORDS[s.highGods] : undefined;
+  const trance = s.trance != null ? TRANCE_WORDS[s.trance] : undefined;
+  return sentence([god, trance].filter((c): c is string => !!c));
 }
 
-function tradeLines(s: GroupSociety): string[] {
-  const lines: string[] = [];
-  if (s.tradeFood != null && TRADE_FOOD_WORDS[s.tradeFood]) lines.push(TRADE_FOOD_WORDS[s.tradeFood]);
-  if (s.marketOutside != null)
-    lines.push(s.marketOutside === MARKET_NONE ? 'No markets beyond home' : s.marketOutside === MARKET_FAR_GOODS ? 'Went to markets, with goods from far away' : 'Went to markets beyond home');
-  return lines;
+export function conflictText(s: GroupSociety): string | undefined {
+  const clause = (code: number | null | undefined, words: string) =>
+    code != null && WAR_FREQUENCY[code] ? `${words} ${WAR_FREQUENCY[code]}` : undefined;
+  return sentence(
+    [
+      clause(s.attacked, 'attacked by outsiders'),
+      clause(s.attacking, 'attacked others'),
+      clause(s.internalWar, 'fought among themselves'),
+    ].filter((c): c is string => !!c),
+  );
 }
 
-/** The row for a person whose group was drawn from analog `society`, or undefined when nothing is recorded (or no analog). */
-export function howTheyLived(society: number | undefined, table: GroupTable): HowTheyLived | undefined {
-  const s = society === undefined ? undefined : table.societies[society];
-  if (!s) return undefined;
-  const chips: LivedChip[] = [];
-  if (s.highGods != null && HIGH_GOD_WORDS[s.highGods]) chips.push({ key: 'belief', icon: 'high-god', label: 'High god', lines: [HIGH_GOD_WORDS[s.highGods]] });
-  const conflict = conflictLines(s);
-  if (conflict.length) chips.push({ key: 'conflict', icon: 'raids', label: 'Raids', lines: conflict });
-  const trade = tradeLines(s);
-  if (trade.length) chips.push({ key: 'trade', icon: 'trade', label: 'Trade', lines: trade });
-  if (!chips.length) return undefined;
-  return { recordedFor: `the ${s.name} (${s.region}${recordedYear(s.year)})`, chips };
+function marketClause(within: number | null | undefined, outside: number | null | undefined): string | undefined {
+  const has = (code: number | null | undefined) => (code == null ? undefined : code !== MARKET_NONE);
+  const home = has(within);
+  const beyond = has(outside);
+  if (home === undefined && beyond === undefined) return undefined;
+  const far = within === MARKET_FAR_GOODS || outside === MARKET_FAR_GOODS ? ', with goods from far away' : '';
+  if (home && beyond) return `markets at home and beyond${far}`;
+  if (home) return `markets ${beyond === false ? 'only ' : ''}at home${far}`;
+  if (beyond) return `markets ${home === false ? 'only ' : ''}beyond home${far}`;
+  return home === false && beyond === false ? 'no markets' : home === false ? 'no markets at home' : 'no markets beyond home';
+}
+
+export function tradeText(s: GroupSociety): string | undefined {
+  const food = s.tradeFood != null ? TRADE_FOOD_WORDS[s.tradeFood] : undefined;
+  return sentence([food, marketClause(s.marketWithin, s.marketOutside)].filter((c): c is string => !!c));
+}
+
+/** The belief, conflict and trade rows for analog `s`, each left out when nothing is recorded for it. */
+export function livedRows(s: GroupSociety): CardFact[] {
+  const rows: [CardFact['icon'], string | undefined, string][] = [
+    ['belief', beliefText(s), 'Belief'],
+    ['conflict', conflictText(s), 'Conflict'],
+    ['trade', tradeText(s), 'Trade'],
+  ];
+  return rows.filter(([, text]) => text).map(([icon, text, label]) => ({ icon, text: text!, label }));
 }
 
 export const LIVED_NOTES = [
-  'How they lived: recorded for one society like their group (D-PLACE, mostly 1850-1950), never for these people. A missing icon means nothing was recorded.',
-  'High god: the Ethnographic Atlas codes only whether a high god existed and cared about morals (EA034). It is not a description of what people believed.',
-  'Raids and trade: the Standard Cross-Cultural Sample (SCCS891, SCCS893, SCCS1, SCCS1734) covers about 186 well-described societies, so most groups have no record.',
+  'Belief, conflict and trade: recorded for that one society, mostly 1850-1950, never for these people. A missing row means nothing was recorded.',
+  'Belief is two codes, not what people believed: whether a high god was known and cared about morals (Ethnographic Atlas EA034, after Swanson 1960), and trance and spirit possession (EA112, Bourguignon 1973).',
+  'Conflict and trade come from the Standard Cross-Cultural Sample, about 186 well-described societies, so most groups have neither: warfare after Ember & Ember 1992 (SCCS891-893), food by trade after Murdock & Morrow 1970 (SCCS1), markets SCCS1733-1734.',
 ];

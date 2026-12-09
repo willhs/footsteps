@@ -8,9 +8,7 @@ import { FIGURE_NOTE, type CardFact, type Person, type PersonCard } from '../lay
 import { FactList, useInfoNotes } from './CardFacts';
 import type { IconName } from '@/lib/icons';
 import { THEIR_GROUP_LABEL, type TheirGroup } from '@/lib/theirGroup';
-import { LIVED_NOTES, type HowTheyLived } from '@/lib/howTheyLived';
 import { KNEW_LABEL, KNEW_NOTES, knewLines, type WhoTheyKnew } from '@/lib/whoTheyKnew';
-import { Icon } from '@/components/ui/Icon';
 import { CloseIcon } from '@/components/ui/icons';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
@@ -26,7 +24,6 @@ export default function GroundingPanel({
   portrait,
   place,
   pointed,
-  lived = null,
   knew = null,
   onClose,
 }: {
@@ -45,8 +42,6 @@ export default function GroundingPanel({
   place?: { lat: number; lon: number; year: number } | null;
   /** Touch screens only: what a mouse would show on hovering the tapped spot (the place card, a dwelling, a site). */
   pointed?: ReactNode;
-  /** `?lived=1` (a trial): belief, raids and trade recorded for the person's analog society. */
-  lived?: HowTheyLived | null;
   /** `?knew=1` (a trial): the rings drawn round the selected forager band. */
   knew?: WhoTheyKnew | null;
   onClose: () => void;
@@ -94,7 +89,6 @@ export default function GroundingPanel({
               </div>
             </div>
             {personInfo.panel(personNotes)}
-            {lived && <LivedRow lived={lived} />}
             {person.theirGroup && <TheirGroupBlock group={person.theirGroup} />}
             {day && <PersonDay request={day} modelled={modelled} />}
           </div>
@@ -137,55 +131,16 @@ export default function GroundingPanel({
   );
 }
 
-/** "Their group" (`?theirgroup=1`, lib/theirGroup.ts): the household drawn here, then what was recorded for the analog. */
+/** "Their group" (`?theirgroup=1`, lib/theirGroup.ts): the household drawn here, then what was recorded for the analog; `?lived=1`
+ * adds belief, conflict and trade rows under the same "Recorded for" line (lib/howTheyLived.ts). */
 function TheirGroupBlock({ group }: { group: TheirGroup }) {
   return (
-    <div aria-label="Their group" role="group" data-testid="their-group" className="border-t border-[var(--ov-divider)] pt-3">
-      <h3 className="ov-eyebrow">Their group</h3>
+    <div aria-label={group.heading} role="group" data-testid="their-group" className="border-t border-[var(--ov-divider)] pt-3">
+      <h3 className="ov-eyebrow">{group.heading}</h3>
       <p className="ov-note mb-1.5 text-[var(--ov-text-3)]">{THEIR_GROUP_LABEL}</p>
       {group.household && <FactList facts={[group.household]} className="mb-1.5" />}
       <p className="ov-note mb-0.5 text-[var(--ov-text-2)]">{group.recordedFor}</p>
       <FactList facts={group.rows} />
-    </div>
-  );
-}
-
-/** "How they lived" (`?lived=1`, lib/howTheyLived.ts): one row of icons; tapping one opens its recorded line(s). The row stays one
- * line high however many topics it carries, which is the question the trial asks. */
-function LivedRow({ lived }: { lived: HowTheyLived }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const info = useInfoNotes('How this is recorded');
-  const chip = lived.chips.find((c) => c.key === open);
-  return (
-    <div aria-label="How they lived" role="group" data-testid="how-they-lived" className="border-t border-[var(--ov-divider)] pt-3">
-      <div className="flex items-center gap-1.5">
-        <h3 className="ov-eyebrow mr-1">How they lived</h3>
-        {lived.chips.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={open === c.key}
-            aria-label={c.label}
-            title={c.label}
-            onClick={() => setOpen((o) => (o === c.key ? null : c.key))}
-            className={`ov-icon-btn ov-tip h-7 w-7 rounded-full text-[15px] ${open === c.key ? 'bg-[var(--ov-divider)]' : ''}`}
-          >
-            <Icon name={c.icon} />
-          </button>
-        ))}
-        <span className="ml-auto">{info.button}</span>
-      </div>
-      {chip && (
-        <div className="mt-1.5">
-          <ul className="ov-body flex flex-col gap-0.5 text-[var(--ov-text)]">
-            {chip.lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <p className="ov-note mt-0.5 text-[var(--ov-text-3)]">Recorded for {lived.recordedFor}</p>
-        </div>
-      )}
-      {info.panel(LIVED_NOTES)}
     </div>
   );
 }

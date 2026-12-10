@@ -114,7 +114,7 @@ The second number is among the 425 societies the settlement model draws groups f
 |---|---|---|---|---|---|---|---|---|---|
 | societies | 548 / 94 | 42 / 24 | 83 / 45 | 187 / 63 | 58 / 21 | 51 / 20 | 320 / 114 | 115 / 44 | 1,404 / 425 |
 | Groups | 544 / 94 | 42 / 24 | 83 / 45 | 186 / 63 | 43 / 21 | 50 / 20 | 316 / 114 | 113 / 44 | 1,377 / 425 |
-| Belief | 289 / 66 | 39 / 24 | 62 / 37 | 104 / 47 | 11 / 9 | 31 / 17 | 164 / 74 | 75 / 36 | 775 / 310 |
+| Belief | 353 / 70 | 40 / 24 | 76 / 45 | 132 / 53 | 13 / 10 | 44 / 18 | 205 / 82 | 93 / 39 | 956 / 341 |
 | Trade | 44 / 19 | 6 / 3 | 23 / 17 | 34 / 18 | 3 / 2 | 11 / 8 | 33 / 15 | 32 / 18 | 186 / 100 |
 | Conflict | 38 / 18 | 6 / 3 | 22 / 16 | 29 / 17 | 3 / 2 | 11 / 8 | 33 / 15 | 31 / 18 | 173 / 97 |
 
@@ -122,6 +122,7 @@ The second number is among the 425 societies the settlement model draws groups f
   community size 355, Binford camp size 154. A card still needs "not recorded".
 - **Belief: not on its own.** 73% of drawn societies, but it is one coarse code (a high god, and whether it cared about morals). Shown as
   "their belief" it would read as far more than that. Thinnest in Australasia (9 of 21). Needs another source (Pulotu, Seshat) first.
+  Since 2026-12-09 the row is two codes (EA112 trance and possession added: 341 of 425), worded as the codes, never as "their belief".
 - **Trade: no.** 100 of 425 (24%): three cards in four would say "not recorded". Europe 3, Australasia 2.
 - **Conflict: no.** 97 of 425 (23%), the same shape. Borrowing a neighbour's code would put war on people nobody recorded it for.
 
@@ -144,6 +145,32 @@ disagree with the map about which people are there. The analog is only as near a
 distance and way of life, so farmers near Ulaanbaatar can be drawn from the Garo of north-east India.
 
 Browser check, three example people: `pnpm --dir footsteps-web build && node footsteps-web/scripts/verify-their-group.mjs /abs/evidence`.
+
+## Trials: who they knew, and how they lived (2026-12-06)
+
+Two small trials of showing more about how people lived without cluttering the map. Both off until Will reviews them.
+
+- **Who they knew** (`?knew=1`, `lib/whoTheyKnew.ts`, `layers/knewRings.ts`): click a forager band, or one of its people, and two faint,
+  neutral rings appear round it: the nearest ~165 people (a seasonal gathering of several groups) and the nearest ~840 (their wider world).
+  The sizes are Hamilton et al. 2007, Table 1 (doi:10.1098/rspb.2007.0564): geometric means over 339 recorded hunter-gatherer societies.
+  Hill et al. 2014 (doi:10.1371/journal.pone.0102806) is behind the ⓘ: adults of different bands met often, so the wider world was people
+  they could meet. Membership is a modelling choice (nearest people in the year's grid, outward from the click), so a ring is a distance,
+  not a border. Rings past 600 km are left out. Foragers only. Nothing on the map until you click; the card names each ring.
+  The hover card's "Part of a regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
+- **How they lived** (`?lived=1`, `lib/howTheyLived.ts`): belief, conflict and trade as one short row each (✨ ⚔️ 🔁), inside the person
+  card's "Their group" block under its one "Recorded for the X" line (alone, the block is headed "How they lived"). Replaced the first
+  trial's icon row (2026-12-09), which hid each line behind a tap and repeated "Recorded for" under Their group. Only the analog
+  society's own codes; a row with nothing recorded is left out, never borrowed. `groups.json` columns 11-18:
+  - Belief: EA034 high gods (after Swanson 1960, doi:10.3998/mpub.6484) and EA112 trance and spirit possession (Bourguignon 1973;
+    the book is not in OpenAlex, only a review of it, so unverified here). Never worded as "their belief".
+  - Conflict: SCCS893 attacked by outsiders, SCCS892 attacking others, SCCS891 fighting within; continual, frequent, infrequent, said as
+    "constantly", "often", "rarely" (Ember & Ember 1992, doi:10.1177/0022002792036002002).
+  - Trade: SCCS1 food from trade (Murdock & Morrow 1970, doi:10.2307/3773028), SCCS1733 and SCCS1734 markets at home and beyond
+    (D-PLACE codebook; source paper not checked).
+  - Rows among the 425 drawn societies: belief 341 (EA112 added 31 to the high-god 310), conflict 97, trade 99. Conflict and trade
+    stay rare: three cards in four have neither.
+  - EA112 was added with `ethnography.py refresh EA`, which re-reads one dataset's variables into the committed export (only that zip
+    needed; it refuses a zip from another commit than the export pins), then `settlements.py --dwellings`.
 
 ## How analogs are ranked
 

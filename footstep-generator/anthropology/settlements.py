@@ -205,12 +205,18 @@ def drawn_societies(catalog: dict, export: dict) -> list[dict]:
 
 
 GROUP_VALUES = ("camp_size_aggregated", "mobility", "moves_per_year", "community_size", "marital_residence",
-                "levels_beyond_local")
+                "levels_beyond_local",
+                # How they lived (`?lived=1`, a trial): EA034 high gods; SCCS891 fighting within, SCCS893 attacked from
+                # outside; SCCS1 food from trade, SCCS1734 markets beyond the community. Appended so older columns keep their place.
+                "high_gods", "internal_war", "external_war_attacked", "trade_as_food", "market_outside",
+                # The rows that replaced that trial's icons: EA112 trance and possession; SCCS892 raiding others; SCCS1733 markets at home.
+                "trance", "external_war_attacking", "market_within")
 
 
 def build_groups(catalog: dict, export: dict) -> dict:
     """What was recorded about each drawn society's groups (Binford B011, B009, B013; Ethnographic Atlas EA031, EA012,
-    EA033), for the person card's "their group" block (`?theirgroup=1`). Codes only (the words are in
+    EA033), for the person card's "their group" block (`?theirgroup=1`), and its high god, conflict and trade (EA034, SCCS891,
+    SCCS893, SCCS1, SCCS1734; then EA112, SCCS892, SCCS1733) for the "how they lived" rows (`?lived=1`). Codes only (the words are in
     `lib/theirGroup.ts`); null means not recorded. Looked up by society id."""
     rows = [[s["id"], s["name"], s.get("year"), s["region"], *(s["values"].get(key) for key in GROUP_VALUES)]
             for s in drawn_societies(catalog, export)]

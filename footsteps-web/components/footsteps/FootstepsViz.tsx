@@ -75,6 +75,8 @@ import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
+import { whoTheyKnew } from '@/lib/whoTheyKnew';
+import { knewRingsLayer } from './layers/knewRings';
 
 
 import ShelterTooltip from './overlays/ShelterTooltip';
@@ -329,10 +331,19 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const lookPoint = touch ? tappedPoint : hoverPoint;
   // `?theirgroup=1` (lib/theirGroup.ts, off until reviewed): what was recorded for the analog society of the person's group.
   // Fetched when a person is first opened, not on page load.
+  // `?lived=1` (lib/howTheyLived.ts, a trial) adds belief, conflict and trade rows to the same block, from the same table.
   const [groups, setGroups] = useState<GroupTable | null>(null);
-  const wantsGroups = !!selectedPerson;
+  const [theirGroupOn, setTheirGroupOn] = useState(false);
+  const [livedOn, setLivedOn] = useState(false);
+  const [knewOn, setKnewOn] = useState(false);
   useEffect(() => {
-    if (wantsGroups && flags().enabled('theirgroup')) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
+    setTheirGroupOn(flags().enabled('theirgroup'));
+    setLivedOn(flags().enabled('lived'));
+    setKnewOn(flags().enabled('knew'));
+  }, []);
+  const wantsGroups = !!selectedPerson && (theirGroupOn || livedOn);
+  useEffect(() => {
+    if (wantsGroups) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
   }, [wantsGroups]);
   const screenSize =
     typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight };
@@ -351,6 +362,19 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     setTotalPopulation,
     setMetricsLoading,
   });
+
+  // `?knew=1` (lib/whoTheyKnew.ts, a trial): rings round a selected forager band for the people they gathered with and knew.
+  const knewAt: [number, number] | null = !knewOn
+    ? null
+    : selectedPerson && !selectedPerson.kindOfHuman && selectedPerson.groupKind === UnitKind.Band
+      ? [selectedPerson.position[0], selectedPerson.position[1]]
+      : selectedGroup?.kind === UnitKind.Band && selectedPlace
+        ? selectedPlace
+        : null;
+  const knew = useMemo(() => (grid && knewAt ? whoTheyKnew(grid, knewAt[0], knewAt[1]) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [grid, knewAt?.[0], knewAt?.[1]]);
+  const knewLayer = useMemo(() => knewRingsLayer(knew), [knew]);
 
   const { layers: sceneBackground, light, shelterHover } = useCloseUpScene({
     closeUp,
@@ -513,6 +537,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     ...otherHumans.below,
     ...(renderMode === 'dots' ? (modelled ? [] : humanLayers) : [...gridLayers, ...smokeLayers, ...presenceLayers, ...tagLayers]),
     ...otherHumans.above,
+    ...(knewLayer && renderMode !== 'dots' ? [knewLayer] : []),
   ] as LayersList;
   // First-load marks (lib/firstLoadMarks.ts): the frame after the Earth, then the year's people, are handed to deck.gl.
   const firstLoad = useRef({ globe: false, people: false, groups: false });
@@ -621,7 +646,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                   placed: selectedGroup.kind !== UnitKind.Glow,
                 }
               }
-              person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups) : null}
+              person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups, { group: theirGroupOn, lived: livedOn }) : null}
+              knew={knew}
               portrait={
                 selectedPerson
                   ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }

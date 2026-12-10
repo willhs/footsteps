@@ -17,7 +17,7 @@ import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, hearthOf, 
 import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { NO_SOCIETY } from '@/lib/dwellings';
-import { theirGroup, type GroupTable, type TheirGroup } from '@/lib/theirGroup';
+import { theirGroup, type GroupTable, type TheirGroup, type TheirGroupParts } from '@/lib/theirGroup';
 
 export type Person = {
   id: number;
@@ -329,9 +329,9 @@ export const FIGURE_NOTE = 'The figure is an imagined illustration, not a likene
 const capitalise = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** The person card as icons and short labels; every caveat goes in `notes`, shown only behind the ⓘ. */
-export function personCard(p: Person, routineMs?: number, groups?: GroupTable | null): PersonCard {
+export function personCard(p: Person, routineMs?: number, groups?: GroupTable | null, parts?: TheirGroupParts): PersonCard {
   const { title, detail } = describePerson(p, routineMs);
-  const their = groups ? theirGroup(p, groups) : undefined;
+  const their = groups ? theirGroup(p, groups, parts) : undefined;
   const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
   const shoes = FOOTWEAR[p.footwear] ?? 'barefoot';
   const people = Math.round(p.groupPeople).toLocaleString();

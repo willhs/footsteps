@@ -369,6 +369,17 @@ def key_for(year: int) -> str:
     return day_api.cache_key(day_api.parse_day(request_for(year)))
 
 
+def test_day_cache_key_changes_when_the_atlas_facts_behind_the_prompt_change():
+    day = day_api.parse_day(request_for(-2500, lat=32.5, lon=44.4))
+    record = at(32.5, 44.4, -2500)
+    before = day_api.cache_key(day, record)
+    sub = record["fields"]["subsistence"]
+    regrazed = {**record, "fields": {**record["fields"], "subsistence": {**sub, "value": {**sub["value"], "grazing_share": 0.5}}}}
+    assert regrazed["fields"]["subsistence"]["value"]["way"] == sub["value"]["way"]
+    assert day_api.cache_key(day, regrazed) != before  # a corrected fact with the same way of life must not serve the old day
+    assert day_api.cache_key(day, at(32.5, 44.4, -2500)) == before  # an unchanged cell keeps its cached day
+
+
 def test_day_cache_keys_for_deep_years_carry_their_own_prompt_version(monkeypatch):
     before = key_for(-30000)
     monkeypatch.setattr(day_api, "DEEP_PROMPT_VERSION", day_api.DEEP_PROMPT_VERSION + 1)

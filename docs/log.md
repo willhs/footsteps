@@ -4,6 +4,21 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-10] research | Sceptical review of 9-10 Dec (research 0029): Samoa note and day cache key fixed
+
+Reviewed the seven Footsteps commits from 10 Dec, plus screenquote c6de821 and Steady 06e7ea68 (not landed), against their intent.
+Two defects were fixed here:
+- `correctionsAt` now shows a region note when the image the map draws carries it. Samoa's "Raised" note was missing from -500 to -1 while the raised 0 CE image was on screen.
+- The day-card cache key now includes the atlas facts the prompt is written from. Before, a corrected cell kept serving day cards written from its old record.
+
+Filed tasks:
+- Atlas way of life on the missing islands (Polynesia reads foraging; the map draws farmers).
+- The herding gate's Caucasus box allows herding north of the mountains about 1.5 ka too early.
+- The gap-fill key leaves out the facts it was written from.
+- screenquote: mark the prod shared invites as shared.
+
+Data-drift (3295b00, a747f99): cleared.
+
 ## [2026-12-10] verify | Corrected atlas no longer serves stale farming gap-fill
 
 Confirmed on production with `GET /api/anthropology?lat=5&lon=15&year=-3000&fill=0`: cell `5,15` is foraging, returns `gapfill: skipped`, and its diet is empty (`value: null`, `source: none`). Before rollout the same request returned cached cereal grains and sheep/goat meat. No model generation or production database edits were used.

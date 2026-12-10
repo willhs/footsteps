@@ -219,7 +219,7 @@ GHS_POP_FROM = 1980
 @dataclass(frozen=True)
 class Day:
     """Everything about one request that the prompt is written from, and nothing else of it. `cache_key`
-    covers every field, so two requests that share a cached day would have sent the same prompt."""
+    covers every field and the atlas record's facts, so two requests that share a cached day would have sent the same prompt."""
     year: int                  # floored to its year step, so it stays in the same atlas era
     lat: float                 # floored to 0.1 degree, so it stays in the same atlas cell
     lon: float
@@ -302,10 +302,14 @@ def parse_day(body: object) -> Day:
     )
 
 
-def cache_key(day: Day) -> str:
+def cache_key(day: Day, record: dict | None = None) -> str:
+    """The request plus the atlas facts the prompt is written from (`prompt` puts `known_facts(record)` in it), so a
+    corrected cell (its way of life, people or matched society) stops serving days written from the old record."""
     parts = [PROMPT_VERSION, *astuple(day)]
     if day.year < atlas.HYDE_FIRST:
         parts.append(f"deep{DEEP_PROMPT_VERSION}")
+    if record is not None:
+        parts.append(json.dumps(atlas.known_facts(record), sort_keys=True, default=str))
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:32]
 
 
@@ -594,7 +598,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "Bad request."})
 
         con = db()
-        key = cache_key(day)
+        record = cached_record(con, day.lat, day.lon, day.year)
+        key = cache_key(day, record)
         row = con.execute("select body, model from days where key = ?", (key,)).fetchone()
         if row:
             return self._send(200, {**json.loads(row[0]), "model": row[1], "cached": True})
@@ -607,7 +612,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(429, {"error": refused})
 
         try:
-            body, model = generate(day, cached_record(con, day.lat, day.lon, day.year))
+            body, model = generate(day, record)
         except Exception as e:  # keep the reason short; details go to the log
             print("generate failed:", repr(e), flush=True)
             return self._send(502, {"error": "Couldn't imagine this day right now."})

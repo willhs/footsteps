@@ -8,7 +8,7 @@ import { unsettledAt } from './firstSettlement';
 import { FIRST_CITIES, citiesBy } from './firstCities';
 import { MISSING_ISLANDS, islandPeopleAt } from './missingIslands';
 import { REGION_TOTALS, inRegion, regionWeightAt } from './regionTotals';
-import { HYDE_MIN, dataStatus, calendarLabel, populationRangeAt, populationRangeLabel, populationLabel } from './time';
+import { HYDE_MIN, dataStatus, calendarLabel, nearestDataYear, populationRangeAt, populationRangeLabel, populationLabel } from './time';
 import { countSourceAt } from './countSource';
 import type { IconName } from './icons';
 
@@ -316,8 +316,11 @@ export function correctionsAt(lon: number, lat: number, time: number): PlaceCave
     const people = near ? islandPeopleAt(island, time) : 0;
     if (people > 0) out.push({ text: `Added: HYDE has no one on ${island.name}; ~${Math.round(people).toLocaleString('en-US')} from the literature.`, source: island.source });
   }
+  // The map draws the nearest image year's people, so a correction applied there shows before its own start year
+  // (Samoa's 0 CE raise is on screen from 500 BCE); the note follows what is drawn as well as the slider year.
+  const drawnYear = nearestDataYear(time);
   for (const region of REGION_TOTALS) {
-    if (inRegion(region, lon, lat) && regionWeightAt(region, time) > 0) {
+    if (inRegion(region, lon, lat) && (regionWeightAt(region, time) > 0 || regionWeightAt(region, drawnYear) > 0)) {
       out.push({ text: region.note, source: region.source });
     }
   }

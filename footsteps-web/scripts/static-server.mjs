@@ -22,7 +22,6 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain',
-  '.pmtiles': 'application/octet-stream',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.geojson', '.svg', '.txt']);
 
@@ -59,7 +58,7 @@ export function serveStatic(roots) {
     headers.ETag = `"${stat.size}-${stat.mtimeMs}"`;
     if (req.headers['if-none-match'] === headers.ETag) return void res.writeHead(304, headers).end();
     headers['Accept-Ranges'] = 'bytes';
-    // Dots reads PMTiles with HTTP Range requests: answer 206 with just those bytes, like Caddy does.
+    // HTTP Range requests: answer 206 with just those bytes, like Caddy does.
     const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
     if (range && (range[1] || range[2]) && !COMPRESSIBLE.has(ext)) {
       const start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));

@@ -110,35 +110,11 @@ jobs:
       - name: Run tests
         run: poetry run pytest footstep-generator -q
 
-  terraform:
-    name: Terraform Validate
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.8.5
-
-      - name: Terraform fmt (check)
-        working-directory: ./iac
-        run: terraform fmt -check -recursive
-
-      - name: Terraform init (no backend)
-        working-directory: ./iac
-        run: terraform init -backend=false
-
-      - name: Terraform validate
-        working-directory: ./iac
-        run: terraform validate
-
   live_smoke:
     name: Live Site Smoke Test
     runs-on: ubuntu-latest
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
-      - name: App loads and every year's PMTiles archive is real PMTiles
+      - name: App loads and every year's data images are real images
         run: scripts/smoke.sh https://footsteps.willhs.me

@@ -137,17 +137,12 @@ test('deduplicates decoded snapshots, preserves seeded placements, retries failu
 
 test('prefetches neighbours, retains data while loading, ignores stale requests and changes only opacity during a fade', async () => {
   const setFeatureCount = jest.fn();
-  const setTotalPopulation = jest.fn();
-  const setMetricsLoading = jest.fn();
   const { result, rerender } = renderHook(
     ({ year }) =>
       useGridLayer({
         year,
-        enabled: true,
         mode: 'units',
         setFeatureCount,
-        setTotalPopulation,
-        setMetricsLoading,
       }),
     { initialProps: { year: 0 } },
   );
@@ -205,19 +200,19 @@ test('prefetches neighbours, retains data while loading, ignores stale requests 
   expect(layer().props.id).toBe('units-100@-180,-90,180,90');
   rerender({ year: 900 });
   await flush();
-  const population =
-    setTotalPopulation.mock.calls[
-      setTotalPopulation.mock.calls.length - 1
+  const count =
+    setFeatureCount.mock.calls[
+      setFeatureCount.mock.calls.length - 1
     ]?.[0];
   await act(async () => {
     resolveOld({ ok: true, blob: async () => new Blob() });
   });
   expect(
-    setTotalPopulation.mock.calls[
-      setTotalPopulation.mock.calls.length - 1
+    setFeatureCount.mock.calls[
+      setFeatureCount.mock.calls.length - 1
     ]?.[0],
-  ).toBe(population);
-  expect(setTotalPopulation).toHaveBeenCalledTimes(3);
+  ).toBe(count);
+  expect(setFeatureCount).toHaveBeenCalledTimes(3);
   expect(
     setFeatureCount.mock.calls[setFeatureCount.mock.calls.length - 1]?.[0],
   ).toBe((await loadGrid(900)).units.length);

@@ -21,10 +21,6 @@ import PhoneSheet from '@/components/ui/PhoneSheet';
 import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
-import type { ColorScheme } from '@/components/footsteps/layers/color';
-import TooltipOverlay, { useTooltipData, useTooltipOverlay } from '@/components/footsteps/overlays/TooltipOverlay';
-import PopulationTooltip from './overlays/PopulationTooltip';
-import useHumanLayers from '@/components/footsteps/hooks/useHumanLayers';
 import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
 import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
@@ -40,7 +36,7 @@ import GroundingPanel from './overlays/GroundingPanel';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
 import { groundingFacts } from './layers/grounding';
-import { MODEL_NOTES_URL, nearestDotTileYear } from '@/lib/constants';
+import { MODEL_NOTES_URL } from '@/lib/constants';
 import { PEOPLE_MODES, type PeopleMode } from './hooks/peopleView';
 import { UnitKind } from './layers/units';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
@@ -82,9 +78,9 @@ import { knewRingsLayer } from './layers/knewRings';
 import ShelterTooltip from './overlays/ShelterTooltip';
 import { shelterHoverOf, type ShelterHover } from './layers/shelters';
 
-// The look follows zoom ('auto'). ?mode=units|grid|dots is a debug override
+// The look follows zoom ('auto'). ?mode=units|grid is a debug override
 // and also reveals the mode button.
-const RENDER_MODE_LABEL: Record<PeopleMode, string> = { auto: 'Auto', dots: 'Dots', grid: 'Grid', units: 'Units' };
+const RENDER_MODE_LABEL: Record<PeopleMode, string> = { auto: 'Auto', grid: 'Grid', units: 'Units' };
 const DEFAULT_RENDER_MODE: PeopleMode = 'auto';
 function renderModeFromUrl(): PeopleMode {
   const m = flags().value('mode');
@@ -121,14 +117,10 @@ interface FootstepsVizProps {
   onLoadingChange?: (loading: [number, number] | null) => void;
 }
 
-const DEFAULT_COLOURSCHEME = 'cyan';
-
-function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
+function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // Views that can only show whole data years use the nearest one; the glow
   // mixes the two data years either side of `time`.
   const year = nearestDataYear(time);
-  const setTooltipData = useTooltipOverlay();
-  const tooltipData = useTooltipData();
 
   // Everything the browser alone knows (query string, cookie) is applied after mount: the static HTML
   // and the first client render both use these defaults, or React throws hydration error #418.
@@ -137,7 +129,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     setIs3DMode(is3D);
     setViewMode(is3D);
   };
-  const [colorScheme, setColorScheme] = useState<ColorScheme>(DEFAULT_COLOURSCHEME);
 
   const [renderMode, setRenderMode] = useState<PeopleMode>(DEFAULT_RENDER_MODE);
   const [debugModes, setDebugModes] = useState(false);
@@ -194,11 +185,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     setPixelRatio(pixelRatioFrom(flags().value('dpr')));
   }, []);
 
-  const [, setTileLoading] = useState<boolean>(true);
-  const [metricsLoading, setMetricsLoading] = useState<boolean>(true);
   const [featureCount, setFeatureCount] = useState<number>(0);
-  const [totalPopulation, setTotalPopulation] = useState<number>(0);
-  const [yearChangedAt, setYearChangedAt] = useState<number>(() => Date.now());
 
   // Zoomed in, the close-up: the 3D landscape and what stands on it (hooks/useCloseUp.ts, rules in lib/closeUp.ts). This
   // component keeps its camera: the lift, the far plane and zooming onto the ground.
@@ -259,20 +246,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   // `?avatar=3d`: fetch the 3D person's code once the people are up, so a click shows the figure without waiting for it.
   useEffect(() => (flags().enabled('avatar') ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), []);
 
-  const { layers: humanLayers, stableLODLevel } = useHumanLayers({
-    enabled: renderMode === 'dots',
-    year: nearestDotTileYear(year),
-    is3DMode,
-    viewState,
-    isZooming,
-    isPanning,
-    colorScheme,
-    setTileLoading,
-    setMetricsLoading,
-    setFeatureCount,
-    setTotalPopulation,
-    setTooltipData,
-  });
 
   // The legend's notes start folded (they took a third of a phone screen); the choice is remembered.
   const [notesOpen, setNotesOpenState] = useState(false);
@@ -350,8 +323,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, groupsShown } = useGridLayer({
     year,
     time,
-    enabled: renderMode !== 'dots',
-    mode: renderMode === 'dots' ? 'auto' : renderMode,
+    mode: renderMode,
     view: viewState,
     size: screenSize,
     globe: is3DMode,
@@ -359,8 +331,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     routineEpoch,
     ...closeUp.people,
     setFeatureCount,
-    setTotalPopulation,
-    setMetricsLoading,
   });
 
   // `?knew=1` (lib/whoTheyKnew.ts, a trial): rings round a selected forager band for the people they gathered with and knew.
@@ -407,7 +377,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const otherHover = otherHumans.hover && onMap(otherHumans.hover.x) ? otherHumans.hover : null;
   const shelterInfo = closeUp.flags.shelters && !otherHover && shelterHover && shelters.length && onMap(shelterHover.x) ? shelterHover : null;
   const cardPoint = hoverCard && !otherHover && !shelterInfo && hoverPoint && onMap(hoverPoint.x) ? hoverPoint : null;
-  const columnBusy = Boolean(cardPoint || otherHover || shelterInfo || tooltipData);
+  const columnBusy = Boolean(cardPoint || otherHover || shelterInfo);
   // The explainer follows the cursor while it is on the map, and keeps the last spot when the cursor leaves for the panel.
   const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
   if (cardPoint) lastPointRef.current = { lon: cardPoint.lon, lat: cardPoint.lat };
@@ -463,7 +433,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     people: taggedPeople,
     view: deckViewState,
     size: screenSize,
-    enabled: tagsOn && renderMode !== 'dots' && !is3DMode,
+    enabled: tagsOn && !is3DMode,
     peopleOpacity: blend.people,
     routineEpoch,
     onGround: close3d,
@@ -489,12 +459,9 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
     onLoadingChange?.(loadingKey ? (loadingKey.split(',').map(Number) as [number, number]) : null);
   }, [loadingKey, onLoadingChange]);
 
-  // Reset metrics when year changes
+  // Reset the count when the year changes
   useEffect(() => {
-    setTileLoading(true);
-    setMetricsLoading(true);
     setFeatureCount(0);
-    setYearChangedAt(Date.now());
   }, [year]);
 
   const peopleView = renderMode === 'auto' || renderMode === 'units';
@@ -506,7 +473,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const modelled = evidenceAt(Math.round(time)) === 'modelled';
   const countSource = countSourceAt(year);
   // `?spread=1`: the grid on screen came from the adjusted image (gridData.ts); the labels follow what is drawn, not the flag.
-  const adjusted = renderMode !== 'dots' && grid?.adjusted === true;
+  const adjusted = grid?.adjusted === true;
 
   // An empty view reads as "still loading": say when no one is on screen (zoomed in, flat map, data loaded).
   // Checked 400 ms after the view settles, not every frame.
@@ -535,7 +502,10 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
-    ...(renderMode === 'dots' ? (modelled ? [] : humanLayers) : [...gridLayers, ...smokeLayers, ...presenceLayers, ...tagLayers]),
+    ...gridLayers,
+    ...smokeLayers,
+    ...presenceLayers,
+    ...tagLayers,
     ...otherHumans.above,
     ...(knewLayer && renderMode !== 'dots' ? [knewLayer] : []),
   ] as LayersList;
@@ -543,8 +513,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
   const firstLoad = useRef({ globe: false, people: false, groups: false });
   firstLoad.current = {
     globe: sceneBackground.length > 0,
-    people: (renderMode === 'dots' ? humanLayers.filter(Boolean).length : presenceLayers.length + gridLayers.length) > 0,
-    groups: renderMode !== 'dots' && groupsShown,
+    people: presenceLayers.length + gridLayers.length > 0,
+    groups: groupsShown,
   };
   const onAfterRender = useCallback(() => {
     if (firstLoad.current.globe) markOnce(FIRST_GLOBE);
@@ -564,8 +534,8 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         layers={layers}
         containerProps={hoverCard ? hoverBind : undefined}
         unprojectRef={hoverCard ? unprojectRef : undefined}
-        // Night lights flicker and bands/villages move on the GPU over the terrain; redraw continuously except in the Dots view.
-        animate={renderMode !== 'dots'}
+        // Night lights flicker and bands/villages move on the GPU over the terrain; redraw continuously.
+        animate
         touch={touch}
         pixelRatio={pixelRatio}
         onClick={(info) => {
@@ -590,33 +560,14 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
 
       {/* Data info overlay */}
       <SupportingText
-        loading={
-          // Grid views compute the total from the time model, so never wait.
-          renderMode === 'dots' &&
-          (metricsLoading ||
-            (Date.now() - yearChangedAt < 1000 && totalPopulation === 0))
-        }
         dotCount={featureCount}
-        countLabel={renderMode === 'dots' ? 'Dots drawn' : renderMode === 'grid' ? 'Cells, whole map' : 'Groups, whole map'}
-        totalPopulation={renderMode === 'dots' ? totalPopulation : populationAt(time)}
+        countLabel={renderMode === 'grid' ? 'Cells, whole map' : 'Groups, whole map'}
+        totalPopulation={populationAt(time)}
         viewState={viewState}
         close3d={close3d}
-        pastWater={pastWaterOn ? pastWaterNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', unresolved, scenariosInView.water) : null}
-        ice={iceOn && scenariosInView.ice ? iceNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', unresolved) : null}
-        spread={spreadOn ? spreadNote(year, renderMode === 'dots' || renderMode === 'grid' ? renderMode : 'units', grid ? grid.adjusted === true : undefined) : null}
-        lodLevel={stableLODLevel}
-        lodEnabled={false}
-        toggleLOD={() => {}}
-        renderMetrics={{
-          loadTime: 0,
-          processTime: 0,
-          renderTime: 0,
-          lastUpdate: 0,
-        }}
-        cacheSize={renderMode === 'dots' ? 1 : 0}
-        progressiveRenderStatus={undefined}
-        viewportBounds={null}
-        is3DMode={is3DMode}
+        pastWater={pastWaterOn ? pastWaterNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved, scenariosInView.water) : null}
+        ice={iceOn && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
+        spread={spreadOn ? spreadNote(year, renderMode === 'grid' ? 'grid' : 'units', grid ? grid.adjusted === true : undefined) : null}
         year={Math.round(time)}
         now={now}
       />
@@ -689,11 +640,10 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
             </div>
           )}
           {/* The settlement model's one-line note, above the hover card. */}
-          {settlements && renderMode !== 'dots' && renderMode !== 'grid' && (
+          {settlements && renderMode !== 'grid' && (
             <SettlementNote shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
           )}
           {/* Hover card, docked here rather than following the cursor; the details panel takes its place while open. */}
-          {tooltipData && <PopulationTooltip data={tooltipData} onClose={() => setTooltipData(null)} />}
           {otherHover && <OtherHumansTooltip hover={otherHover} />}
           {shelterInfo && <ShelterTooltip hover={shelterInfo} table={closeUp.dwellings} />}
           {featured && (
@@ -785,9 +735,6 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
         <VizToggles
           is3DMode={is3DMode}
           onModeChange={changeViewMode}
-          colorScheme={colorScheme}
-          onColorSchemeChange={setColorScheme}
-          showColorScheme={renderMode === 'dots'}
         >
           <ControlRow label="Time of day">
             <TimeOfDayDial hour={shownHour} phase={shownPhase} onChange={turnDial} />
@@ -832,7 +779,7 @@ function FootstepsVizInner({ time, onLoadingChange }: FootstepsVizProps) {
                   setRenderMode((m) => PEOPLE_MODES[(PEOPLE_MODES.indexOf(m) + 1) % PEOPLE_MODES.length])
                 }
                 className="ov-seg-btn border border-[var(--ov-border)]"
-                title="Auto: look chosen by zoom. Units: bands, villages and city glow at every zoom. Grid: one dot per HYDE cell. Dots: pre-built dot tiles."
+                title="Auto: look chosen by zoom. Units: bands, villages and city glow at every zoom. Grid: one dot per HYDE cell."
               >
                 {RENDER_MODE_LABEL[renderMode]}
               </button>
@@ -885,14 +832,6 @@ function TerrainNote() {
       Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen / AWS Terrain Tiles</a> (modern elevation, including seabed).
       Fine surface grain is illustrative.
     </span>
-  );
-}
-
-function FootstepsViz(props: FootstepsVizProps) {
-  return (
-    <TooltipOverlay>
-      <FootstepsVizInner {...props} />
-    </TooltipOverlay>
   );
 }
 

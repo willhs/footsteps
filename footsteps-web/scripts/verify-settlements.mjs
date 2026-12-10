@@ -17,12 +17,6 @@ page.on('console', message => {
   if (message.type() === 'error') errors.push(message.text());
   if (message.type() === 'warning' && /grid|settlement|shader/i.test(message.text())) warnings.push(message.text());
 });
-// Large existing PMTiles stay on production; forward only this data route.
-await page.route('**/pmtiles/**', async route => {
-  const url = new URL(route.request().url());
-  const response = await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}` });
-  await route.fulfill({ response });
-});
 const results = [];
 try {
   for (const scene of [
@@ -38,7 +32,6 @@ try {
     { name: 'ohalo-ranked', flag: '&settlements=1&close3d=0', mode: 'units', year: '21000 BCE', lat: 32.86, lon: 35.55, zoom: 9 },
     { name: 'ohalo-old', flag: '&settlements=1&sites=0&close3d=0', mode: 'units', year: '21000 BCE', lat: 32.86, lon: 35.55, zoom: 9 },
     { name: 'grid-unchanged', flag: '&settlements=1', mode: 'grid', year: '100 CE', lat: 41.9, lon: 12.5 },
-    { name: 'dots-unchanged', flag: '&settlements=1', mode: 'dots', year: '0 CE', lat: 41.9, lon: 12.5 },
   ]) {
     const startErrors = errors.length;
     await page.goto(`${base}/?mode=${scene.mode}&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom ?? 7}${scene.flag}`);

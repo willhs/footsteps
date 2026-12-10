@@ -28,8 +28,8 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
 
 - **first globe**: User Timing mark `footsteps:first-globe`, set in the first deck.gl frame drawn after the Earth layers
   are handed to deck (`lib/firstLoadMarks.ts`, `FootstepsViz` `onAfterRender`).
-- **first people**: mark `footsteps:first-people`, the first frame after the year's people layers (firelight, grid, units or
-  Dots) are handed to deck. Both are visible in DevTools' Performance panel too.
+- **first people**: mark `footsteps:first-people`, the first frame after the year's people layers (firelight, grid or
+  units) are handed to deck. Both are visible in DevTools' Performance panel too.
 - **people images in**: when both opening years' people images had downloaded (the only "people" number for a build
   without the marks: `--no-marks`).
 - **JS wire / parsed**: transfer size and decoded size of the scripts that arrived before first people (main thread;
@@ -37,7 +37,7 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
 - **long tasks**: main-thread tasks over 50 ms before first people; blocking = the sum of each beyond 50 ms.
 - Profiles: `desktop` unthrottled; `fast4g` = 9 Mbps down, 1.5 Mbps up, 150 ms RTT and 4× CPU slowdown.
 - `--flags` loads each opt-in (close-up 3D, `?shelters=1`, `?figures=1`, `?terrain_tiles=1`, `?evidence=1`, `?tour=1`,
-  `?chart=1`, `?bar=old`, `?mode=dots`) and looks for a string from its own chunk; the default visit must not carry it
+  `?chart=1`, `?bar=old`) and looks for a string from its own chunk; the default visit must not carry it
   before first people. `?terrain_tiles=1` needs the pyramid, which is only on prod: copy its `manifest.png?v=2` and
   `ref.webp` into a folder and pass `--serve-extra /terrain/detail=DIR`.
 - `BUNDLE_REPORT=file.json pnpm build` writes every client chunk's modules and sizes (`next.config.js`), to see what a
@@ -84,7 +84,7 @@ Raw runs, the request lists and the bundle reports are in the job's evidence fol
    Dots was already lazy.
 4. **The opening year's images start with the HTML.** An inline head script (`lib/firstLoadPreload.ts`, the app's own
    `bracketIn` inlined as source) adds `<link rel=preload as=fetch>` for the two Earth images (high priority) and the two
-   people images and land-use maps around the opening year (`?year=` or 1000 BCE); none for Dots, `?spread=1`,
+   people images and land-use maps around the opening year (`?year=` or 1000 BCE); none for `?spread=1`,
    `?pastwater=1` or `?tour=1`, whose first images differ. The worker's fetches then come from the HTTP cache (~200 B
    revalidations, no second download). `app/page.tsx` starts the worker on those years when the script runs, before React mounts.
 
@@ -268,7 +268,6 @@ Looks wrong (seen on prod with the full default view, or in the baselines):
 - Britain, 50,000 BCE, zoom 7: a blocky blur. Steady ddf97c05.
 - Alps, zoom 13: faint straight seams in the snow (cause not found in code: snow line and edge normals are already tile-independent; needs a live render); the "Band of 1" card is fixed (groupPeople is the size as drawn). (A flat
   grey half-screen seen there under load was only tiles still arriving.) Steady 729bc308.
-- Dots mode (debug only): the headline reads "1.4M people" where the other modes read 113M (it sums the loaded tiles).
 - `pnpm visual` leaves `spread` and `terrain_tiles` off, so its Doggerland scene says nobody is there while prod's default shows
   foragers.
 

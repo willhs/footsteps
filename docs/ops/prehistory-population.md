@@ -44,7 +44,7 @@ Beringia 476 → 336 because its blocks are partly sea).
 Where it shows "modelled": counter and its note (top left), the timeline header chip and the pale people bars with a
 "modelled | HYDE, measured" boundary, the legend (with a link to research 0002), and the grounding panel (read per 0.5° block).
 "Imagine their day" and the portrait work for these years too: the anthropology atlas has a modelled record per 5° cell × 1,000-year era
-(`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people". Dots mode draws nothing for these years.
+(`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people".
 A band is drawn only where a block holds about 540+ people (15 per HYDE cell), so before ~12,000 BCE clickable people are rare (e.g. around Lake Victoria and Sri Lanka at 20,000 BCE).
 
 ## Run
@@ -67,8 +67,7 @@ documented alternatives (`alt`) are not wired to a switch.
 When regeneration runs in a worktree, copy its entire `data/tiles/prehistory/` directory
 into the main checkout before deploying from main. Compare SHA-256 hashes against the
 regeneration manifest; merging code does not copy these gitignored images.
-`GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`)
-and does not resend PMTiles. The one-day image cache would otherwise serve the old population even after the origin
+`GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`). The one-day image cache would otherwise serve the old population even after the origin
 files are replaced, so the app asks for these images as `/grid/humans_{year}.webp?v=N` (`MODELLED_GRID_VERSION` in
 `lib/constants.ts`, the way `TERRAIN_VERSION` and `DETAIL_VERSION` work; years from 10,000 BCE keep bare URLs). **After
 regenerating and publishing, bump `MODELLED_GRID_VERSION`**, then compare the public response bytes of the versioned URLs

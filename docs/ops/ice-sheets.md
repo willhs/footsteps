@@ -97,7 +97,7 @@ no reconstruction: the layer draws nothing and the note says "unknown, not ice-f
   and never for today's ice (the 0 ka epoch, about 700 CE on) (`hooks/useScenariosInView.ts`, `lib/inView.ts`). The hover text gives the whole-map number of **people** not drawn ("about 2,700 people"), never groups:
   every populated cell counts at least one group however little it holds, so GHS-POP's dust on Greenland read as ~9,000 groups (research 0022).
   Those modern years now have no note at all (today's ice), so the ~2,700 people are not reported anywhere on screen; they stay in the totals.
-  Grid places nobody, Dots is a static archive and says the ice is not applied.
+  Grid places nobody and says so.
 
 ### Who is "under the ice" in the late Holocene
 

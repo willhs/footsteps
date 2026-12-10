@@ -13,43 +13,6 @@ export function formatPopulation(pop: number): string {
   return `${Math.round(pop).toLocaleString()} people`;
 }
 
-import type { IconName } from './icons';
-
-// Translate population counts into a qualitative scale.
-// Used by the hover overlays.
-export function getPopulationScale(population: number): {
-  scale: string;
-  icon: IconName;
-  significance: string;
-} {
-  if (population > 1_000_000) {
-    return {
-      scale: 'Megacity',
-      icon: 'megacity',
-      significance: 'Major urban center',
-    };
-  }
-  if (population > 500_000) {
-    return { scale: 'Metropolis', icon: 'metropolis', significance: 'Large city' };
-  }
-  if (population > 100_000) {
-    return { scale: 'City', icon: 'town', significance: 'Urban settlement' };
-  }
-  if (population > 50_000) {
-    return { scale: 'Large Town', icon: 'town', significance: 'Regional center' };
-  }
-  if (population > 10_000) {
-    return { scale: 'Town', icon: 'town', significance: 'Local hub' };
-  }
-  if (population > 2_000) {
-    return { scale: 'Village', icon: 'village', significance: 'Rural community' };
-  }
-  if (population > 500) {
-    return { scale: 'Hamlet', icon: 'hamlet', significance: 'Small settlement' };
-  }
-  return { scale: 'Outpost', icon: 'tent', significance: 'Remote presence' };
-}
-
 // Format historical years for display
 export function formatYear(year: number): string {
   if (year < 0) {

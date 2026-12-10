@@ -168,7 +168,6 @@ export function iceNote(year: number, mode: PeopleMode, all: Unresolved | undefi
   const area = epoch.patches.reduce((s, p) => s + p.area_km2, 0);
   const head = `Ice sheets: ${ICE.source.name}, ${epoch.ka} ka`;
   const drawn = `Drawn: ${epoch.patches.map((p) => `${REGION_NAME[p.region]} ${(p.area_km2 / 1e6).toFixed(2)} million km²`).join(', ') || 'no ice in these regions'} (${(area / 1e6).toFixed(1)} million km²).`;
-  if (mode === 'dots') return { label: `${head} · not applied to Dots`, title: `Dots is a static archive: its positions do not follow the ice. ${drawn} ${basis}` };
   if (mode === 'grid') return { label: head, title: `Grid shows people per cell and places nobody, so cells under the ice keep their people on the map. ${drawn} ${basis}` };
   if (!unresolved) return { label: head, title: `Groups are not being kept off the ice yet: still loading, or the settlement model or ranked sites are off. ${drawn} ${basis}` };
   const placed = unresolved.groups

@@ -43,7 +43,6 @@ const SWEEP = [
   { id: 'smoke', query: 'year=-3000&lat=25.7&lon=32.6&zoom=9', marker: 'SmokeLayer' },
   { id: 'three.js', query: 'year=-1000&lat=41.9&lon=12.5&zoom=12.8', marker: 'WebGLRenderer' },
   { id: '?bar=old', query: 'bar=old', marker: 'time-overview' },
-  { id: '?mode=dots', query: 'year=-1000&lat=41.9&lon=12.5&zoom=5&mode=dots', marker: 'PMTilesTileLayer' },
 ];
 
 // ---- arguments ------------------------------------------------------------------------------------

@@ -36,7 +36,7 @@ describe('scene table', () => {
 
   it('covers every look of the people and the 3D landscape', () => {
     const modes = SCENES.map((s) => s.query?.mode);
-    expect(modes).toEqual(expect.arrayContaining(['units', 'grid', 'dots']));
+    expect(modes).toEqual(expect.arrayContaining(['units', 'grid']));
     expect(SCENES.some((s) => (s.zoom ?? 0) >= 8 && !s.query.mode)).toBe(true);
     expect(SCENES.map((s) => s.interact)).toEqual(expect.arrayContaining(['hover', 'person']));
   });
@@ -72,7 +72,6 @@ describe('data roots', () => {
   it('maps the folders that are not in git as the deploy script publishes them', () => {
     const roots = dataRoots('/repo');
     expect(roots).toContainEqual({ prefix: '/grid', dir: '/repo/data/tiles/grid' });
-    expect(roots).toContainEqual({ prefix: '/pmtiles', dir: '/repo/data/tiles/humans' });
     expect(roots).toContainEqual({ prefix: '/terrain', dir: '/repo/data/tiles/terrain' });
   });
 });

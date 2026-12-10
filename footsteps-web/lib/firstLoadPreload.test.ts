@@ -39,10 +39,6 @@ describe('firstLoadUrls', () => {
     expect(urls('?year=-50000').some((u) => u.includes('landuse'))).toBe(false);
   });
 
-  it('preloads nothing in Dots', () => {
-    expect(urls('?mode=dots')).toEqual([]);
-  });
-
   it('preloads the adjusted spread images in place of HYDE’s, and leaves out past-water years', () => {
     expect(urls('?year=-6000')).toContain('/grid/adjusted/humans_-6000.webp?v=3');
     expect(urls('?year=-6000&spread=0')).toContain(`/grid/humans_-6000.webp?v=${HYDE_GRID_VERSION}`);

@@ -275,18 +275,12 @@ try {
     report.medianFrameMs < 20 && report.p95FrameMs < 125,
     'Scrubbing exceeds the frame budget (median < 20 ms, p95 < 125 ms)',
   );
-  // Check the adjacent Grid path still renders, and the retained Dots path mounts.
+  // Check the adjacent Grid path still renders, and switching back gives one steady Units layer.
   await page.getByRole('button', { name: 'Units', exact: true }).click();
   await page.waitForFunction(() =>
     window.__verifyDeck.props.layers.some((l) => l?.id === 'grid-900'),
   );
   await page.getByRole('button', { name: 'Grid', exact: true }).click();
-  await page.waitForFunction(() =>
-    window.__verifyDeck.props.layers.some((l) =>
-      l?.id?.startsWith('human-layer-current-'),
-    ),
-  );
-  await page.getByRole('button', { name: 'Dots', exact: true }).click();
   await page.waitForFunction(() => {
     const layers = window.__visibleUnits();
     return (
@@ -298,7 +292,7 @@ try {
   await page.screenshot({
     path: path.join(evidence, 'crossfade-after-mode-switch.png'),
   });
-  console.log('Grid / Dots / Units mode switching passed');
+  console.log('Grid / Units mode switching passed');
   const workers = page.workers();
   assert(workers.length > 0, 'The grid decoder worker did not start');
   for (const worker of workers) {

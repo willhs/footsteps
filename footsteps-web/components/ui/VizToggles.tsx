@@ -2,18 +2,12 @@
 
 import type { ReactNode } from 'react';
 import ToggleButton, { TOGGLE_CONTAINER_TW } from './ToggleButton';
-import ColorSchemeToggle from './ColorSchemeToggle';
 import ControlRow from './ControlRow';
 import { GlobeIcon, MapIcon } from './icons';
-import { type ColorScheme } from '../footsteps/layers/color';
 
 interface VizTogglesProps {
   is3DMode: boolean;
   onModeChange: (is3D: boolean) => void;
-  colorScheme: ColorScheme;
-  onColorSchemeChange: (scheme: ColorScheme) => void;
-  /** The dot colour only applies to the Dots view; hide it elsewhere. */
-  showColorScheme?: boolean;
   className?: string;
   /** Extra rows (use ControlRow) appended to the panel. */
   children?: ReactNode;
@@ -23,9 +17,6 @@ interface VizTogglesProps {
 export default function VizToggles({
   is3DMode,
   onModeChange,
-  colorScheme,
-  onColorSchemeChange,
-  showColorScheme = true,
   className,
   children,
 }: VizTogglesProps) {
@@ -45,12 +36,6 @@ export default function VizToggles({
           </ToggleButton>
         </div>
       </ControlRow>
-
-      {showColorScheme && (
-        <ControlRow label="Dot colour">
-          <ColorSchemeToggle colorScheme={colorScheme} onSchemeChange={onColorSchemeChange} />
-        </ControlRow>
-      )}
 
       {children}
     </div>

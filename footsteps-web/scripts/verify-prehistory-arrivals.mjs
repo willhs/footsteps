@@ -56,8 +56,7 @@ try {
       rows.push({ year, place, cells, text: await page.locator('body').innerText() });
     }
   }
-  // These modes share the prehistory interval; Dots intentionally has no pre-HYDE archive.
-  for (const mode of ['units', 'dots']) {
+  for (const mode of ['units']) {
     await page.goto(`${base}/?year=-30000&lat=29.7&lon=91.1&zoom=6&mode=${mode}&hover=0`);
     await page.locator('canvas').first().waitFor();
     await page.waitForTimeout(3000);
@@ -66,7 +65,7 @@ try {
   // Every deep link above must hydrate cleanly (dev: "Hydration failed", prod: React error #418).
   await fs.writeFile(path.join(out, 'browser-arrivals.json'), JSON.stringify({ rows, errors }, null, 2));
   assert.deepEqual(errors, [], 'Unexpected browser runtime errors');
-  console.log('PASS: 100,000/50,000 BCE checkpoints empty; 30,000/28,000 BCE Jerusalem/Lhasa/Kyushu populated; Grid/Units/Dots screenshots saved.');
+  console.log('PASS: 100,000/50,000 BCE checkpoints empty; 30,000/28,000 BCE Jerusalem/Lhasa/Kyushu populated; Grid/Units screenshots saved.');
 } finally {
   await browser.close();
 }

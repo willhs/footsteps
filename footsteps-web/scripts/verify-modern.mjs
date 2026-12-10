@@ -17,7 +17,7 @@ const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 const served = [];
-await page.route(/\/(grid|habitat|fauna|food|pmtiles|terrain|evidence|prehistory)\//, async (route) => {
+await page.route(/\/(grid|habitat|fauna|food|terrain|evidence|prehistory)\//, async (route) => {
   const url = new URL(route.request().url());
   const file = local && url.pathname.match(/^\/(grid\/(?:humans|landuse)_(?:19[5-9]0|20[0-2][05])\.(?:webp|png)|habitat\/use_(?:19[5-9]0|20[0-2][05])\.webp)$/);
   if (file && fs.existsSync(path.join(local, file[1]))) {

@@ -28,7 +28,7 @@ async function open(scene, on, viewport) {
   const page = await browser.newPage({ viewport });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.route(/\/(grid|terrain|habitat|fauna|food|pmtiles|api)\//, async (route) => {
+  await page.route(/\/(grid|terrain|habitat|fauna|food|api)\//, async (route) => {
     const url = new URL(route.request().url());
     try {
       await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) });

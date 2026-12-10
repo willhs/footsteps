@@ -48,7 +48,7 @@ const NO_HEARTHS: readonly Hearth[] = [];
 export { gridUrl, type GridData, type YearGrid } from './gridData';
 export { loadGrid } from './gridLoader';
 export type GridStyle = 'grid' | 'units';
-export type GridMode = Exclude<PeopleMode, 'dots'>;
+export type GridMode = PeopleMode;
 type View = { longitude: number; latitude: number; zoom: number };
 type Scene = {
   year: number;
@@ -65,7 +65,6 @@ const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
 export default function useGridLayer({
   year,
   time,
-  enabled,
   mode = 'auto',
   view = { longitude: 0, latitude: 0, zoom: 1 },
   size = { width: 1440, height: 900 },
@@ -78,13 +77,10 @@ export default function useGridLayer({
   fields = false,
   smoke = false,
   setFeatureCount,
-  setTotalPopulation,
-  setMetricsLoading,
 }: {
   year: number;
   /** Continuous year: when set, units morph between the data years either side. */
   time?: number;
-  enabled: boolean;
   mode?: GridMode;
   view?: View;
   size?: { width: number; height: number };
@@ -105,8 +101,6 @@ export default function useGridLayer({
   /** `?smoke=1`: the hearths in view are returned as `hearths` (lib/hearths.ts). */
   smoke?: boolean;
   setFeatureCount: (v: number) => void;
-  setTotalPopulation: (v: number) => void;
-  setMetricsLoading: (v: boolean) => void;
 }): {
   layers: LayersList;
   grid: GridData | null;
@@ -129,9 +123,9 @@ export default function useGridLayer({
 } {
   const blend = viewBlend(view.zoom, mode);
   const style: GridStyle = mode === 'grid' ? 'grid' : 'units';
-  const marksOn = enabled && (mode === 'grid' || blend.units > 0);
+  const marksOn = mode === 'grid' || blend.units > 0;
   // Approaching the groups' zoom from the far-out fires: build their data before it is drawn.
-  const unitsSoon = enabled && mode !== 'grid' && view.zoom >= ZOOM.unitsIn - UNITS_PREFETCH_ZOOMS;
+  const unitsSoon = mode !== 'grid' && view.zoom >= ZOOM.unitsIn - UNITS_PREFETCH_ZOOMS;
   // Keep the region while it covers the screen; mutate-in-render is idempotent.
   const regionRef = useRef<Region | null>(null);
   regionRef.current =
@@ -149,7 +143,6 @@ export default function useGridLayer({
   // read the grid (the spread note, the estimate panel, hover) take these as soon as the people are drawn.
   const [early, setEarly] = useState<{ year: number; data: GridData } | null>(null);
   useEffect(() => {
-    if (!enabled) return;
     let live = true;
     loadGridData(year)
       .then((data) => {
@@ -159,7 +152,7 @@ export default function useGridLayer({
     return () => {
       live = false;
     };
-  }, [year, enabled]);
+  }, [year]);
   const [scene, setScene] = useState<Scene | null>(null);
   const [ready, setReady] = useState<Scene | null>(null);
   // Continuous time draws units as one morph between the data years either
@@ -241,18 +234,14 @@ export default function useGridLayer({
   }, [marksOn]);
 
   useEffect(() => {
-    if (!enabled) return;
     let live = true;
-    setMetricsLoading(true);
     loadGrid(year)
       .then((snapshot) => {
         if (!live) return;
         setGrid(snapshot);
-        setTotalPopulation(snapshot.data.total);
         setFeatureCount(
           style === 'units' ? snapshot.units.length : snapshot.data.length,
         );
-        setMetricsLoading(false);
         const index = PEOPLE_YEARS.indexOf(year);
         for (const neighbour of [
           PEOPLE_YEARS[index - 1],
@@ -265,22 +254,12 @@ export default function useGridLayer({
         }
       })
       .catch((error) => {
-        if (live) {
-          setMetricsLoading(false);
-          console.warn('[grid] failed to load', year, error);
-        }
+        if (live) console.warn('[grid] failed to load', year, error);
       });
     return () => {
       live = false;
     };
-  }, [
-    year,
-    enabled,
-    style,
-    setFeatureCount,
-    setTotalPopulation,
-    setMetricsLoading,
-  ]);
+  }, [year, style, setFeatureCount]);
 
   // Prepare a union against the year that will actually precede it. A queued
   // request waits for the active fade, so rapid reversal cannot use stale endpoints.
@@ -484,14 +463,13 @@ export default function useGridLayer({
     const cities = (unitsContinuous && morphScene
       ? blendCities(morphScene.citiesFrom, morphScene.citiesTo, morphProgress)
       : grid?.cities ?? []).filter((city) => city.people > 0);
-    if (!enabled || style !== 'units' || !cities.length) return [];
+    if (style !== 'units' || !cities.length) return [];
     return buildCityLayers(cities, units, view.zoom);
-  }, [grid, enabled, style, units, view.zoom, unitsContinuous, morphScene, morphProgress]);
+  }, [grid, style, units, view.zoom, unitsContinuous, morphScene, morphProgress]);
   // The flat households give way to the close-up's 3D dwellings only once those are built (from street zoom, with the people).
   // Keyed on `homes3d` alone, the groups drew nothing but a faint wash from the close-up's start (zoom 8, CLOSE3D_ZOOM) to street zoom.
   const homesIn3d = homes3d && shelters.length > 0;
   const layerList = useMemo(() => {
-    if (!enabled) return [];
     if (unitsContinuous) {
       return [
         ...(morphLayer
@@ -549,7 +527,6 @@ export default function useGridLayer({
     });
     return markList;
   }, [
-    enabled,
     unitsContinuous,
     morphLayer,
     morphProgress,
@@ -577,8 +554,8 @@ export default function useGridLayer({
     );
   return {
     layers: [...layerList, ...cityLayers],
-    grid: enabled ? (grid?.year === year ? grid.data : early?.year === year ? early.data : null) : null,
-    unresolved: enabled && grid?.year === year ? grid.units.unresolved : undefined,
+    grid: grid?.year === year ? grid.data : early?.year === year ? early.data : null,
+    unresolved: grid?.year === year ? grid.units.unresolved : undefined,
     blend: shownBlend,
     loading: unitsWaiting ? [y0, y1] : null,
     people: people?.steady ?? NO_PEOPLE,

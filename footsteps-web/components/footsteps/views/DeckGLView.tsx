@@ -3,16 +3,17 @@
 import DeckGL, { type DeckGLProps, type DeckGLRef } from '@deck.gl/react';
 import {
   _GlobeView as GlobeView,
-  MapController,
   MapView,
   type LayersList,
 } from '@deck.gl/core';
+import { GroundMapController } from '@/lib/groundController';
 import { lonLatAt } from '@/lib/hoverCard';
 import type { PixelRatio } from '@/lib/frameRate';
 import { HTMLAttributes, MutableRefObject, ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
 
+// Grabs the map on the ground the lifted close-up camera looks at, so a drag keeps the ground under the cursor (lib/groundController.ts).
 const CONTROLLER = {
-  type: MapController,
+  type: GroundMapController,
   dragPan: true,
   inertia: 300,
   scrollZoom: { speed: 0.02, smooth: true },

@@ -26,6 +26,9 @@ slid the whole view by up to a few hundred pixels over mountains (the Alps at zo
 the ground after the map stopped, `views/liftAnchor.ts`, only ran with the tilt-with-zoom and was deleted with it.)
 `hooks/useGroundLift.ts` still gives the starting lift for a view set from the URL, and raises the camera whenever it would
 stand less than its clearance above the ground under it (that one move is visible).
+Drags and zooms grab the map on the lifted plane, not sea level (`lib/groundController.ts`, used by `views/DeckGLView.tsx`): deck.gl's
+MapController grabs at sea level, so over hills at zoom 20 (camera ~100 m above ground, ~900 m above sea level) a drag moved the map
+~9x further than the cursor (fixed 2026-12-10).
 
 | Part | Source | Label |
 |---|---|---|

@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-09] perf | Scrubbing no longer waits on whole-year builds
+
+After #188 a scrub still showed the loading state about half the time. Tracing worker messages on Will's Mac showed the wait was mostly
+the firelight: its grids (the warm-up's and the pair on screen) were read in the one grid worker, queued behind whole-map unit builds
+(about 0.7-1.4 s each, uninterruptible). `gridLoader.ts` now runs a second worker that never builds a whole year: it serves view
+morphs (the cells in view, with the next pair's prefetched in the scrub direction) and grid-only reads; `loadGridData` asks both
+workers and takes the first answer. The build worker's wait-for-views gate is gone. Readings are capped at 4 years per worker.
+Drag probe (7 s drags, share of time `main[data-loading]` was on), PR 188 preview vs this: Nile z6 47 % to 0 %, Europe z5 25 % to 0 %,
+fast Nile z6 48 % to 2 %, deep-time Europe z5 46 % to 0 %; fps unchanged (55-59). Cost: a year is decoded in both workers.
+
 ## [2026-12-06] feature | Smoother change between data years
 
 A 5-second scrub at zoom 6 on prod waited on the next year pair for about 60 % of it, so the groups froze and then jumped. Now the drawn time

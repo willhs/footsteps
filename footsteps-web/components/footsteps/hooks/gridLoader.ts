@@ -37,7 +37,9 @@ function settleData(year: number, data: GridData) {
   waiters?.forEach((resolve) => resolve(data));
 }
 
-/** The year's decoded grid (people per cell, way of life), without waiting for its units. */
+/** The year's decoded grid (people per cell, way of life), without waiting for its units. Asked of both workers: the build
+ * worker reads it on the way to the year's units, but may be in the middle of another year's (about a second, uninterruptible),
+ * so the view worker's copy usually comes first while scrubbing. */
 export function loadGridData(year: number): Promise<GridData> {
   const ready = cache.get(year)?.data ?? early.get(year);
   if (ready) return Promise.resolve(ready);
@@ -45,29 +47,38 @@ export function loadGridData(year: number): Promise<GridData> {
   return new Promise((resolve, reject) => {
     dataWaiters.set(year, [...(dataWaiters.get(year) ?? []), resolve]);
     full.then((snapshot) => settleData(year, snapshot.data), reject);
+    readGridAlone(year).then(
+      (data) => {
+        if (pending.has(year) && !early.has(year)) early.set(year, data);
+        settleData(year, data);
+      },
+      () => {}, // the build worker's answer still comes, or fails the request
+    );
   });
 }
 
-// Grid-only requests (the background warm-up): one per year at a time, nothing cached here (the caller keeps what it makes).
+// Grid-only requests, answered by the view worker: one per year at a time, nothing cached here (the caller keeps what it makes).
 const gridOnly = new Map<number, Promise<GridData>>();
 const grids = new Map<string, { resolve: (data: GridData) => void; reject: (error: Error) => void }>();
 let gridId = 0;
-
-/** The year's decoded grid for a caller that never needs its units (the firelight's warm-up). Takes the grid from a full
- * request already held or under way; otherwise the worker reads the cells alone and builds nothing. */
-export function loadGridOnly(year: number): Promise<GridData> {
-  const ready = cache.get(year)?.data ?? early.get(year);
-  if (ready) return Promise.resolve(ready);
-  if (pending.has(year)) return loadGridData(year);
+function readGridAlone(year: number): Promise<GridData> {
   const asked = gridOnly.get(year);
   if (asked) return asked;
   const id = `grid-${++gridId}`;
   const promise = new Promise<GridData>((resolve, reject) => {
     grids.set(id, { resolve, reject });
-    startWorker().postMessage({ id, year, gridOnly: true });
+    startViewWorker().postMessage({ id, year, gridOnly: true });
   }).finally(() => gridOnly.delete(year));
   gridOnly.set(year, promise);
   return promise;
+}
+
+/** The year's decoded grid for a caller that never needs its units (the firelight's warm-up). From the view worker, which
+ * builds no whole years, so the warm-up never waits behind one (it did: up to 1.4 s a year while scrubbing on 2026-12-09). */
+export function loadGridOnly(year: number): Promise<GridData> {
+  const ready = cache.get(year)?.data ?? early.get(year);
+  if (ready) return Promise.resolve(ready);
+  return readGridAlone(year);
 }
 
 /** Unit morphs kept (pair, region, season): the pair on screen, the one just left (a scrub back) and the next one ahead
@@ -92,8 +103,17 @@ export function loadUnitMorph(
   }
   const made = buildUnitMorph(fromYear, toYear, region, season);
   morphCache.set(key, made);
-  made.catch(() => morphCache.delete(key));
-  while (morphCache.size > MORPH_CACHE_PAIRS) morphCache.delete(morphCache.keys().next().value!);
+  made.then(
+    () => {
+      if (morphCache.get(key) === made) morphsLanded.add(key);
+    },
+    () => morphCache.delete(key),
+  );
+  while (morphCache.size > MORPH_CACHE_PAIRS) {
+    const oldest = morphCache.keys().next().value!;
+    morphCache.delete(oldest);
+    morphsLanded.delete(oldest);
+  }
   return made;
 }
 
@@ -118,21 +138,73 @@ async function buildUnitMorph(
   });
 }
 
-/** The groups round `region` alone, without waiting for either year's whole map (seconds of building): drawn until the
- * ordinary morph is in. Null when there is nothing to get ahead of: both years are held, or the region is the whole world. */
+/** View morphs kept, as the whole-map morphs above: the pair on screen, the one just left and the next one ahead. */
+const VIEW_CACHE_PAIRS = 4;
+const viewCache = new Map<string, Promise<ViewMorph>>();
+/** Pairs whose whole-map morph has landed: nothing for a view morph to get ahead of. */
+const morphsLanded = new Set<string>();
+
+/** The groups round `region` alone, without waiting for either year's whole map (about a second a year to build): drawn until
+ * the ordinary morph is in. Built in a worker of their own, so a whole year being built never holds them up. Null when there is
+ * nothing to get ahead of: the pair's whole-map morph is in, or the region is the whole world. */
 export function loadViewMorph(
   fromYear: number,
   toYear: number,
   region: Region,
   season: Season = 'off',
 ): Promise<ViewMorph> | null {
-  if (region.east - region.west >= 360 || (cache.has(fromYear) && cache.has(toYear))) return null;
+  const key = morphKey(fromYear, toYear, region, season);
+  if (region.east - region.west >= 360 || morphsLanded.has(key)) return null;
+  const held = viewCache.get(key);
+  if (held) {
+    viewCache.delete(key);
+    viewCache.set(key, held);
+    return held;
+  }
   const id = `view-${++morphId}`;
-  return new Promise((resolve, reject) => {
-    const grid = startWorker();
+  const made = new Promise<ViewMorph>((resolve, reject) => {
     views.set(id, { resolve, reject });
-    grid.postMessage({ id, fromYear, toYear, region, season, view: true });
+    startViewWorker().postMessage({ id, fromYear, toYear, region, season, view: true });
   });
+  viewCache.set(key, made);
+  made.catch(() => viewCache.delete(key));
+  while (viewCache.size > VIEW_CACHE_PAIRS) viewCache.delete(viewCache.keys().next().value!);
+  return made;
+}
+
+/** Start the next pair's view morph before the scrub reaches it: a pair's view is the first thing drawn for it. */
+export function prefetchViewMorph(fromYear: number, toYear: number, region: Region, season: Season = 'off'): void {
+  loadViewMorph(fromYear, toYear, region, season)?.catch((error) =>
+    console.warn('[grid] view prefetch failed', fromYear, toYear, error),
+  );
+}
+
+// The view morphs' own worker: it only reads years and builds the cells in view, never a whole map.
+let viewWorker: Worker | null = null;
+function startViewWorker(): Worker {
+  if (!viewWorker) {
+    viewWorker = createGridWorker();
+    viewWorker.onmessage = ({ data }: MessageEvent<GridReply>) => {
+      if (!('id' in data)) return;
+      const view = views.get(data.id);
+      const grid = grids.get(data.id);
+      views.delete(data.id);
+      grids.delete(data.id);
+      if ('error' in data) (view ?? grid)?.reject(new Error(data.error));
+      else if ('view' in data) view?.resolve(data.view);
+      else if ('grid' in data) grid?.resolve(data.grid);
+    };
+    viewWorker.onerror = (event) => {
+      const error = new Error(event.message);
+      for (const request of [...views.values(), ...grids.values()]) request.reject(error);
+      views.clear();
+      grids.clear();
+      viewCache.clear();
+      viewWorker?.terminate();
+      viewWorker = null;
+    };
+  }
+  return viewWorker;
 }
 
 function startWorker(): Worker {
@@ -140,21 +212,10 @@ function startWorker(): Worker {
     worker = createGridWorker();
     worker.onmessage = ({ data }: MessageEvent<GridReply>) => {
       if ('id' in data) {
-        const grid = grids.get(data.id);
-        if (grid) {
-          grids.delete(data.id);
-          if ('error' in data) grid.reject(new Error(data.error));
-          else if ('grid' in data) grid.resolve(data.grid);
-          return;
-        }
         const morph = morphs.get(data.id);
-        const view = views.get(data.id);
         morphs.delete(data.id);
-        views.delete(data.id);
-        if ('error' in data) (morph ?? view)?.reject(new Error(data.error));
-        else if ('view' in data) view?.resolve(data.view);
-        else if ('grid' in data) return;
-        else morph?.resolve(data.morph);
+        if ('error' in data) morph?.reject(new Error(data.error));
+        else if ('morph' in data) morph?.resolve(data.morph);
         return;
       }
       if ('data' in data) {
@@ -183,10 +244,8 @@ function startWorker(): Worker {
       pending.clear();
       early.clear();
       dataWaiters.clear();
-      for (const request of [...morphs.values(), ...views.values(), ...grids.values()]) request.reject(error);
+      for (const request of morphs.values()) request.reject(error);
       morphs.clear();
-      views.clear();
-      grids.clear();
       worker?.terminate();
       worker = null;
     };

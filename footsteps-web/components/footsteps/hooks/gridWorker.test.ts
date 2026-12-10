@@ -1,5 +1,5 @@
 /** @jest-environment node */
-// A view's groups are answered before any whole year is built: a whole year takes many seconds that nothing can interrupt.
+// Views (the cells in view, built in a worker of their own) and whole years: each year is read once per worker while held.
 import type { GridData, YearInputs } from './gridData';
 import type { GridReply } from './gridWorker';
 import { WayOfLife } from '@/lib/waysOfLife';
@@ -42,19 +42,30 @@ beforeEach(() => {
   send({ settlements: false, sites: true, pastWater: false, spread: false }); // forgets every year
 });
 
-test('the view is answered before a whole year whose files came in first', async () => {
+test('views read each year once and build only the cells in view', async () => {
   send({ id: 'view-1', view: true, ...pair });
-  send({ year: -1000 });
+  send({ id: 'view-2', view: true, ...pair, fromYear: -1000, toYear: 0 });
   await settle();
-  arrive.get(-1000)!();
+  for (const year of [-2000, -1000, 0]) arrive.get(year)!();
   await settle();
-  expect(kinds()).toEqual(['data -1000']); // built whole now, it would hold the view up
-  arrive.get(-2000)!();
-  await settle();
-  expect(kinds()).toEqual(['data -1000', 'view', 'snapshot -1000']);
-  expect(mockRead).toHaveBeenCalledTimes(2); // one read a year, shared by the view and the whole
-  const view = replies[1] as Extract<GridReply, { view: unknown }>;
+  expect(kinds()).toEqual(['view', 'view']);
+  expect(mockRead).toHaveBeenCalledTimes(3); // -1000 read once for both pairs
+  const view = replies[0] as Extract<GridReply, { view: unknown }>;
   expect(view.view.data.length).toBeGreaterThan(0);
+});
+
+test('the view worker keeps the last few readings, not every year it was asked for', async () => {
+  const years = [-5000, -4000, -3000, -2000, -1000, 0];
+  for (const [i, year] of years.slice(1).entries())
+    send({ id: `view-${i}`, view: true, ...pair, fromYear: years[i], toYear: year });
+  await settle();
+  for (const year of years) arrive.get(year)!();
+  await settle();
+  expect(mockRead).toHaveBeenCalledTimes(years.length);
+  send({ id: 'view-again', view: true, ...pair, fromYear: -1000, toYear: 0 }); // recent: still held
+  send({ id: 'view-old', view: true, ...pair, fromYear: -5000, toYear: -4000 }); // let go: read again
+  await settle();
+  expect(mockRead).toHaveBeenCalledTimes(years.length + 2);
 });
 
 test('the view morph equals the morph made later from the whole years', async () => {

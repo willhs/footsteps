@@ -507,7 +507,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     ...presenceLayers,
     ...tagLayers,
     ...otherHumans.above,
-    ...(knewLayer && renderMode !== 'dots' ? [knewLayer] : []),
+    ...(knewLayer ? [knewLayer] : []),
   ] as LayersList;
   // First-load marks (lib/firstLoadMarks.ts): the frame after the Earth, then the year's people, are handed to deck.gl.
   const firstLoad = useRef({ globe: false, people: false, groups: false });

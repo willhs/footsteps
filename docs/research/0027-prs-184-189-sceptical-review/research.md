@@ -170,7 +170,8 @@ One reviewer claim was dropped. "The #188 ice preview link lacks `?ice=1`" is wr
 **Partly holds:**
 - **The window is ±500 years round each edge**, not "500 years after". Before the edge, the newer margin's outline shows through the older ice.
 - **Groups sit on ice drawn at full opacity**, not "faintly". Right after the edge, groups follow the newer epoch while the old ice is still at opacity 1 and fades over 500 years (preview, −14,200).
-- **The scrub feel** couldn't be confirmed in headless Chromium. Frame diffs showed no snaps in either build: the largest was 1.28 on the preview and 1.67 on prod, against a ~0.6 noise floor. So this neither confirms nor refutes the PR's real-GPU numbers. Will's own drag (What to judge #1) is the real test.
+- **The scrub feel** couldn't be confirmed in headless Chromium. Frame diffs showed no snaps in either build: the largest was 1.28 on the preview and 1.67 on prod, against a ~0.6 noise floor. So this neither confirms nor refutes the PR's real-GPU numbers.
+  A rerun on 11 Dec used headed Chromium on the Apple M5 Pro GPU (ANGLE Metal), dragging the timeline handle over the Nile from 1000 to 1650 CE, two runs per build. Frame pacing was the same in both builds. Prod had 6 and 6 frames over 33 ms and the preview 5 and 6, with p99 14–21 ms and no frame over 50 ms in either (verified; `evidence/pr188/scrub-gpu-headed.json`, script `scrub-gpu.cjs`). So #188 does not make scrubbing slower, but pacing cannot show whether the change *looks* smoother. That depends on how the crossfade looks, and only Will's own drag can judge it ([HUMAN], What to judge #1).
 
 **Defects (task 853d0310):**
 1. **Duplicate ice layer ids** (read from code, not reproduced). While the nearest epoch loads, `iceShown` falls back to `lastIce`. If `otherIce` is the same epoch, its masks are pushed twice under the same `ice-${id}`. Skip `otherIce` when it equals `iceShown`.

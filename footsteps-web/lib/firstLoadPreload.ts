@@ -46,7 +46,7 @@ export const PRELOAD_TABLES: PreloadTables = {
 /**
  * The people images (and HYDE land use) of the two data years either side of the opening year, and the two Earth images
  * either side of it: exactly what the firelight and the globe fetch first (usePresenceLayers, gridData, useTerrainLayers).
- * None in Dots, which does not use them. The adjusted spread and past water (on unless `?spread=0` / `?pastwater=0`) read
+ * The adjusted spread and past water (on unless `?spread=0` / `?pastwater=0`) read
  * other addresses for some years (gridData.ts `gridUrl`, useTerrainLayers.ts `terrainUrl`): the adjusted images are preloaded
  * instead, the past-water Earth images are left out.
  */
@@ -57,7 +57,6 @@ export function firstLoadUrls(
   readFlags: (search: string) => FlagSnapshot = flags,
 ): string[] {
   const q = readFlags(search);
-  if (q.value('mode') === 'dots') return [];
   const spread = q.enabled('spread');
   const pastWater = q.enabled('pastwater');
   const asked = Number(q.value('year') ?? NaN); // as app/page.tsx reads it

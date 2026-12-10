@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Code deploys itself: every green CI run on main builds the web and API images
 # (.github/workflows/deploy-budgie.yml) and Watchtower on budgie pulls them. This script
-# publishes what is not in git (data, PMTiles) and the compose file, then pulls the images now.
+# publishes what is not in git (data) and the compose file, then pulls the images now.
 #   scripts/deploy-budgie.sh            # compose + data + tiles, pull and restart
-#   SKIP_TILES=1 scripts/deploy-budgie.sh
 #   GRID_ONLY=1 scripts/deploy-budgie.sh # data only: grid (+ grid/adjusted), terrain, habitat, fauna, food, evidence
 #   API_ONLY=1 scripts/deploy-budgie.sh  # pull and restart the day + anthropology API only
 # Images are built from main, so push first: this never ships uncommitted code.
@@ -11,7 +10,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REMOTE="${REMOTE:-will@budgie}"
 DEST="${DEST:-projects/deep-footsteps/deploy/budgie}"
-TILES_DIR="${TILES_DIR:-$ROOT/data/tiles/humans}"
 
 # Data-only publishing preserves other years and the existing population grids.
 sync_grid() {
@@ -99,13 +97,10 @@ if [[ -n "${API_ONLY:-}" ]]; then
   exit 0
 fi
 
-ssh "$REMOTE" "mkdir -p $DEST/app/grid $DEST/app/terrain $DEST/app/habitat $DEST/app/fauna $DEST/app/evidence $DEST/app/food $DEST/pmtiles"
+ssh "$REMOTE" "mkdir -p $DEST/app/grid $DEST/app/terrain $DEST/app/habitat $DEST/app/fauna $DEST/app/evidence $DEST/app/food"
 rsync -az "$ROOT/deploy/budgie/docker-compose.yml" "$REMOTE:$DEST/"
 # Units/Grid: one ~1 MB WebP per year (footstep-generator/grid_image.py)
 sync_grid
-if [[ -z "${SKIP_TILES:-}" ]]; then
-  rsync -az --include='humans_*.pmtiles' --exclude='*' "$TILES_DIR/" "$REMOTE:$DEST/pmtiles/"
-fi
 ssh "$REMOTE" "cd $DEST && docker compose pull && docker compose up -d && for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:5090/healthz && exit 0; sleep 1; done; exit 1"
 echo
 echo "Deployed. Live commit: $(curl -fsS https://footsteps.willhs.me/version.txt)"

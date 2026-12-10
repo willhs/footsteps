@@ -17,7 +17,7 @@ The default Units view (since 2026-11-20; it was the opt-in `?settlements=1` exp
 It is on by default. Add `settlements=0` to the URL to get the old Units view (even groups of 30 / 60 / 300 at random spots in the cell),
 e.g. `/?mode=units&lat=41.9&lon=12.5&zoom=7&settlements=0`; `settlements=1` still works and changes nothing.
 The flag is read once per page load (the grid worker caches by year only), so reload to switch.
-Grid and Dots ignore it. With `settlements=0` the Units path is byte-for-byte the old one.
+Grid ignores it. With `settlements=0` the Units path is byte-for-byte the old one.
 
 ### Seasonal scenarios (removed 2026-11-28)
 

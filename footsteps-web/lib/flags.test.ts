@@ -77,7 +77,7 @@ describe('sweep variants', () => {
 
   it('turns every opt-in flag on together, with and without a forced mode', () => {
     const optIn = FLAGS.filter((f) => f.kind === 'opt-in');
-    for (const id of ['all-opt-in', 'all-opt-in+grid', 'all-opt-in+dots']) {
+    for (const id of ['all-opt-in', 'all-opt-in+grid']) {
       const q = all.find((v) => v.id === id)!.query as Record<string, string>;
       for (const f of optIn) expect(q[f.name]).toBe(f.on);
     }

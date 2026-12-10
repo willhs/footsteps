@@ -7,7 +7,7 @@ name: Deploy to budgie
 # `:latest` back at the pinned `:good` digest, so Watchtower puts the previous image back and does not
 # re-pull the bad one; medic is paged either way. `data` then runs the full smoke (data is not in git,
 # so a data gap pages medic but is not rolled back). Data (population, terrain, habitat, fauna, evidence,
-# PMTiles) is still published by hand: GRID_ONLY=1 scripts/deploy-budgie.sh. Runbook: README "Rolling back".
+# is still published by hand: GRID_ONLY=1 scripts/deploy-budgie.sh. Runbook: README "Rolling back".
 on:
   workflow_run:
     workflows: [CI]
@@ -172,7 +172,7 @@ jobs:
       - name: Confirm the restored site is healthy
         run: scripts/smoke.sh --quick https://footsteps.willhs.me
 
-  # Everything not in git (population, terrain, habitat PMTiles): a gap pages medic but is not an image problem.
+  # Everything not in git (population, terrain, habitat images): a gap pages medic but is not an image problem.
   data:
     needs: live
     if: needs.live.outputs.skip != '1'

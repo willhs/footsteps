@@ -32,7 +32,7 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'hints', kind: 'off-switch', on: '0', default: 'on', what: "A new visitor's one-line hints (scrub time, zoom in, click someone), each gone once done", doc: 'first-visit.md', reviewed: 'no' },
   { name: 'tags', kind: 'off-switch', on: '0', default: 'on', what: 'Name tags on people at street zoom', doc: '../../footsteps-web/AGENTS.md (no ops doc)', reviewed: 'n/a (default)' },
   // A value picks a look.
-  { name: 'mode', kind: 'choice', default: 'units (people view chosen by zoom)', what: '`units`, `grid` or `dots` forces one people look and shows the mode button', doc: 'grid-images.md', reviewed: 'n/a (debug)' },
+  { name: 'mode', kind: 'choice', default: 'units (people view chosen by zoom)', what: '`units` or `grid` forces one people look and shows the mode button', doc: 'grid-images.md', reviewed: 'n/a (debug)' },
   { name: 'bar', kind: 'choice', default: 'new time bar', what: '`old` shows the previous two-strip time navigator for comparison', doc: '../../footsteps-web/AGENTS.md (no ops doc)', reviewed: 'n/a (debug)' },
   { name: 'dwellings', kind: 'choice', default: 'dwellings as usual', what: 'Preview options for reading dwellings at village zoom, any mix: `big` (at least 12 px), `roofs` (paler), `yard` (pale trodden earth under each; imagined)', doc: 'settlements.md', reviewed: 'no' },
   // Debug.

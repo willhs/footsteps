@@ -26,9 +26,6 @@ describe('the note says what is drawn', () => {
     expect(spreadNote(-6000, 'grid', true)!.label).toBe('Adjusted spread (modelled on HYDE)');
     expect(spreadNote(-8000, 'units', true)!.title).toMatch(/world total is HYDE/);
   });
-  test('Dots: not applied', () => {
-    expect(spreadNote(-8000, 'dots', true)!.label).toBe('Adjusted spread: not applied to Dots');
-  });
   test('outside its years: no note (nothing changes there)', () => {
     expect(spreadNote(-3000, 'units', undefined)).toBeNull();
     expect(spreadNote(1900, 'grid', undefined)).toBeNull();

@@ -23,8 +23,7 @@ the URL by a script in the page head before anything reads it, so each feature k
 URL wins. Most features read their flag once at load, so a change waits for "Reload to apply" (the view and year are kept); other humans
 changes at once. A new opt-in flag goes in `MENU_FLAGS` too (`lib/flagChoices.test.ts` checks it matches the registry).
 
-Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`, `zoom` also reads `z`. The Dots-only data (PMTiles) ignores most
-opt-in looks and says so on screen.
+Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`, `zoom` also reads `z`.
 
 ## Opt-in (off until set)
 
@@ -69,7 +68,7 @@ opt-in looks and says so on screen.
 
 | Flag | Default | What it does | Ops doc | Reviewed |
 |---|---|---|---|---|
-| `?mode` | units (people view chosen by zoom) | `units`, `grid` or `dots` forces one people look and shows the mode button | [grid-images.md](grid-images.md) | n/a (debug) |
+| `?mode` | units (people view chosen by zoom) | `units` or `grid` forces one people look and shows the mode button | [grid-images.md](grid-images.md) | n/a (debug) |
 | `?dwellings` | dwellings as usual | Preview options for reading dwellings at village zoom, any mix, comma-separated: `big` (at least 12 px), `roofs` (paler), `yard` (pale trodden earth under each; imagined) | [settlements.md](settlements.md) | no |
 | `?bar` | new time bar | `old` shows the previous two-strip time navigator for comparison | [footsteps-web/AGENTS.md](../../footsteps-web/AGENTS.md) (no ops doc) | n/a (debug) |
 
@@ -99,7 +98,7 @@ opt-in looks and says so on screen.
 on the real GPU with real data (the GPU flags, static server, data lookup and elevation-tile cache of `pnpm visual`, `docs/ops/visual-regression.md`):
 
 - **Scenes** (`SCENES`): globe 1900; Rome 1000 BCE zoom 9; Nile 3000 BCE close-up 3D (zoom 9.5); UK 50,000 BCE zoom 7; Sahara 6000 BCE zoom 8; Croatia 50,000 BCE zoom 10.
-- **Variants** (`variants()`): no flags; each opt-in flag alone; each off switch alone; `mode=units|grid|dots`; every opt-in flag together (alone, and with `mode=grid` and `mode=dots`); every off switch together. 29 variants x 6 scenes = 174 loads, about 25 minutes with `--jobs 3`.
+- **Variants** (`variants()`): no flags; each opt-in flag alone; each off switch alone; `mode=units|grid`; every opt-in flag together (alone, and with `mode=grid`); every off switch together. 27 variants x 6 scenes = 162 loads, about 25 minutes with `--jobs 3`.
 - **Per load** it settles (nothing in flight for a second, `main[data-loading]` off, two frames), moves the mouse over the map (the hover card is its own code path), settles again, and **fails** on a console error, a page error, a failed request that is not known-optional data, a page with no canvas, a blank middle of the picture (one flat fill: under 3 colours at 16 levels per channel or a brightness range under 10; smooth terrain such as the Sahara at zoom 8 passes), or a page that never settles.
 - **Known-optional requests** (`KNOWN_OPTIONAL` in `flags-lib.mjs`, each with its reason) are listed in `flags-out/report.md` but do not fail: the day API (runs on budgie, not in the static server), the `?terrain_tiles=1` photo pyramid, the `?pastwater=1` Earth frames and the `?spread=1` adjusted grids (data not built on every machine; the app falls back to the ordinary image), the favicon and outside elevation tiles. So on a machine without that data the flag was exercised on its fallback path. `--strict` makes them failures: use it with `--base <prod url>`, or on a machine that has the data.
 - `--list` prints scenes and variants; `--scenes a,b --variants x,y` runs a slice; `--shots` keeps a picture of every load (a failure always keeps one); `--still` adds `?still=1`; `--out DIR` (default `flags-out/`, not in git).

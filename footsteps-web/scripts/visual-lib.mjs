@@ -36,8 +36,8 @@ export const WEBP = { quality: 80, effort: 6, smartSubsample: false };
  * `interact` = a named step in visual.mjs run after the first settle (hover a place, click a person, tap the map); `device` = a key of DEVICES.
  * Rome is the one place shown in every look, so the looks compare like for like.
  */
-/** The stats panel counts what is drawn: grid, Dots and Units draw their marks a moment after the data arrives, with no loading flag. */
-export const DRAWN = '(?:Dots drawn|whole map) [1-9]';
+/** The stats panel counts what is drawn: grid and Units draw their marks a moment after the data arrives, with no loading flag. */
+export const DRAWN = 'whole map [1-9]';
 
 /**
  * Default-on looks whose data is not built on the baseline machine, turned off in every scene, so a baseline does not hang on a
@@ -60,7 +60,6 @@ const PLACES = [
   { id: 'globe-1900', label: 'Globe, 1900', year: 1900, lat: 20, lon: 0, zoom: 1.5 },
   { id: 'rome-1000bce-units', label: 'Rome, 1000 BCE, Units', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' } },
   { id: 'rome-1000bce-grid', label: 'Rome, 1000 BCE, Grid', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'grid' } },
-  { id: 'rome-1000bce-dots', label: 'Rome, 1000 BCE, Dots', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'dots' } },
   { id: 'nile-3000bce-3d', label: 'Nile, 3000 BCE, close-up 3D', year: -3000, lat: 25.7, lon: 32.6, zoom: 9, closeLegend: true },
   { id: 'doggerland-10000bce-3d', label: 'Doggerland, 10,000 BCE, close-up 3D (sea level)', year: -10000, lat: 54.8, lon: 2.0, zoom: 9, closeLegend: true },
   { id: 'uk-50000bce-empty', label: 'UK, 50,000 BCE, empty-view note', year: -50000, lat: 54, lon: -2, zoom: 7, wait: '[data-testid="empty-view-note"]', closeLegend: true },
@@ -117,7 +116,6 @@ export function dataRoots(dataRoot) {
     { prefix: '/terrain', dir: path.join(tiles, 'terrain') },
     { prefix: '/habitat', dir: path.join(tiles, 'habitat') },
     { prefix: '/fauna', dir: path.join(tiles, 'fauna') },
-    { prefix: '/pmtiles', dir: path.join(tiles, 'humans') },
     { prefix: '/food', dir: path.join(pub, 'food') },
     { prefix: '/evidence', dir: path.join(pub, 'evidence') },
   ];

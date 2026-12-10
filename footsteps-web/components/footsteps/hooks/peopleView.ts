@@ -3,8 +3,8 @@ import { WORLD, type Region } from './unitRegion';
 
 /** How people are drawn. `auto` (the default) picks the look from zoom; the
  * others are debug overrides reached with `?mode=`. */
-export type PeopleMode = 'auto' | 'units' | 'grid' | 'dots';
-export const PEOPLE_MODES: PeopleMode[] = ['auto', 'units', 'grid', 'dots'];
+export type PeopleMode = 'auto' | 'units' | 'grid';
+export const PEOPLE_MODES: PeopleMode[] = ['auto', 'units', 'grid'];
 
 /** Everything zoom decides about the people layers; all continuous in zoom,
  * so zooming changes uniforms and opacities, never the uploaded marks. */

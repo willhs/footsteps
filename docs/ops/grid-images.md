@@ -73,7 +73,7 @@ generated images without deleting existing years; superseded `humans_*.png` are
 removed after sync. This allows a land-use-only checkout to publish safely.
 Caddy serves the files at `https://footsteps.willhs.me/grid/` with a one-day cache. Smoke checks file
 signatures (WebP/PNG) for all 30 population and land-use images, plus the
-existing PMTiles and app checks. The client loads each HYDE year's `landuse_{year}.png` beside its `humans_{year}.webp` and classes
+app checks. The client loads each HYDE year's `landuse_{year}.png` beside its `humans_{year}.webp` and classes
 every populated cell as foraging, farming, herding or urban (below).
 
 ## Way of life (how the client reads land use)

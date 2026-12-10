@@ -118,8 +118,7 @@ what took the ground: a cell that is all sea or today's lake anyway is not count
 groups were not drawn). The Units note names the scenarios **big enough on screen to see** (their mask covers at least `NOTE_MIN_SCREEN_SHARE`, 0.05 %
 of the screen, with nothing off screen counted: `hooks/useScenariosInView.ts`, `lib/inView.ts`; on the 3D globe the same test is made on the near side of the sphere; none there, no note) as "Past water: Basin of Mexico lakes, 4–0.3 ka BP", with no
 count. The hover text gives the whole-map number of people, not groups, in plain words ("about 3,400 people are not drawn: modelled water leaves no dry ground in their grid cell"), says
-they are still in the totals, and gives each scenario's summary and every scenario's window. Grid mode places nobody (it shows people per cell), so cells under the water keep their dots there and the note says so. **Dots is a static archive** (PMTiles): its positions do not
-follow the model, and with the flag on its note says "Past water: not applied to Dots". With `?settlements=0` or `?sites=0` there is no ranker and
+they are still in the totals, and gives each scenario's summary and every scenario's window. Grid mode places nobody (it shows people per cell), so cells under the water keep their dots there and the note says so. With `?settlements=0` or `?sites=0` there is no ranker and
 the note says groups are not being kept out of the modelled water.
 
 ## Measure

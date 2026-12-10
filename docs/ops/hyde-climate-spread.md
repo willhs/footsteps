@@ -125,7 +125,6 @@ to main).
   here"; with a missing file "unavailable: showing HYDE's". The legend's notes toggle and data note say it in Units; the hover card's
   people row reads "modelled · adjusted spread (modelled on HYDE)" (the way-of-life row still reads HYDE land use, so moved people on
   cells with no farmland are foragers); the grounding panel's confidence line and the empty-view note name it.
-- **Dots** is static PMTiles of HYDE's own spread; its note says "Adjusted spread: not applied to Dots".
 - **The -4,000 → -3,000 step is smoother with the flag, not jumpier.** HYDE's own Sahara box goes 242,000 → 627,000 people across
   that step; with the flag it goes 538,000 (adjusted) → 627,000 (HYDE). The existing cross-fade and morph carry it.
 - **Britain thins at 8,000 BCE.** Moves stay inside the Europe box, so the people put on Dogger Bank and the dry southern North Sea

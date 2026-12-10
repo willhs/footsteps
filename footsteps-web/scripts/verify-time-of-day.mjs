@@ -1,4 +1,4 @@
-// Browser check that the time-of-day dial darkens the map: for each look (Units, Grid, Dots, the globe, the close-up) it loads the
+// Browser check that the time-of-day dial darkens the map: for each look (Units, Grid, the globe, the close-up) it loads the
 // same view at ?hour=10.5 (daylight) and ?hour=22 (night) and compares the mean brightness of the centre of the screenshot.
 // Night must be clearly darker than day, day must keep its colours (not near-black, not grey), and no WebGL / shader error may
 // show in the console. Then it turns the dial by hand (keyboard) in Units and checks the map darkens again.
@@ -26,8 +26,6 @@ const LOOKS = [
   { id: 'globe', year: 1900, lat: 20, lon: 0, zoom: 1.5, query: {} },
   { id: 'units', year: 100, lat: 41.9, lon: 12.5, zoom: 6, query: { mode: 'units' } },
   { id: 'grid', year: 100, lat: 41.9, lon: 12.5, zoom: 6, query: { mode: 'grid' } },
-  // Dots draws its people as static blue marks that the dial does not touch; the map under them is what darkens, so measure open sea (the Tyrrhenian).
-  { id: 'dots', year: 100, lat: 41.9, lon: 12.5, zoom: 6, query: { mode: 'dots' }, crop: { left: 400, top: 440, width: 120, height: 120 }, dayMinLuma: 3 },
   { id: 'closeup', year: 100, lat: 40.72, lon: 14.22, zoom: 14, query: { mode: 'units' } },
 ];
 

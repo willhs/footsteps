@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Smoke-check a deployed Footsteps: the app loads and every year's PMTiles
-# archive really is PMTiles, and each grid (HYDE and modelled) and terrain image has the right file signature. Checks magic bytes, not status codes: a missing
+# Smoke-check a deployed Footsteps: the app loads, and each grid (HYDE and modelled) and terrain image has the right file signature. Checks magic bytes, not status codes: a missing
 # object once came back as HTTP 206 with an XML error body, which passed.
 #   scripts/smoke.sh [--quick] [base-url]
-# --quick checks one of each kind (app, day API, a PMTiles archive, a grid, terrain and habitat image) plus the small static datasets: a handful
+# --quick checks one of each kind (app, day API, a grid, terrain and habitat image) plus the small static datasets: a handful
 # of requests, a few seconds. The deploy workflow runs it before deciding whether to roll back the new image.
 set -euo pipefail
 QUICK=0
@@ -11,13 +10,12 @@ if [[ "${1:-}" == "--quick" ]]; then QUICK=1; shift; fi
 BASE="${1:-https://footsteps.willhs.me}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 years_of() { sed -n "/$1 = \\[/,/\\];/p" "$ROOT/footsteps-web/lib/constants.ts" | grep -v '//' | grep -oE -- '-?[0-9]+'; }
-DOT_YEARS=$(years_of DOT_TILE_YEARS)
 YEARS=$(years_of TARGET_YEARS)
 # Modelled pre-HYDE people: MODELLED_YEARS in constants.ts (every 1,000 years, 100,000 to 11,000 BCE).
 MODELLED_YEARS=$(seq -100000 1000 -11000)
 HABITAT_LAST_BP=102
 if [[ $QUICK == 1 ]]; then
-  DOT_YEARS=$(echo "$DOT_YEARS" | head -1); YEARS=$(echo "$YEARS" | head -1)
+  YEARS=$(echo "$YEARS" | head -1)
   MODELLED_YEARS=-100000; HABITAT_LAST_BP=0
 fi
 
@@ -31,10 +29,6 @@ curl -fsS --max-time 15 --retry 8 --retry-delay 15 --retry-all-errors "$BASE/api
 echo "ok   api"
 
 fail=0
-for y in $DOT_YEARS; do
-  magic=$(curl -sS --max-time 20 -r 0-6 -H 'Accept-Encoding: identity' "$BASE/pmtiles/humans_${y}.pmtiles" | head -c 7)
-  if [[ "$magic" == "PMTiles" ]]; then echo "ok   $y"; else echo "FAIL $y (got: ${magic:-nothing})"; fail=1; fi
-done
 # Ask with the app's ?v= (HYDE_GRID_VERSION in lib/constants.ts), as for the modelled years below.
 HYDE_V=$(sed -n 's/^export const HYDE_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/constants.ts")
 for y in $YEARS; do

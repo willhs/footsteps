@@ -14,8 +14,8 @@ Vision alignment: Footsteps: imagined names for people and villages, written in 
 ## Verdict
 
 **Yes, it can be done by method, not by list, and the prototype here does it end to end.** Given (lon, lat, year) and a
-person's or village's id it picks a script in use there then (from a 62-row sourced table) or none, takes sounds from the
-best language evidence for that place and year (four tiers, weakest last), builds a 1-4 syllable name, and spells it in
+person's or village's id it picks a script in use there then (from a 68-row sourced table) or none, takes sounds from the
+best language evidence for that place and year (four tiers, weakest last), builds a 1-5 syllable name, and spells it in
 the script with one of 31 rules. Same id, same name. Each script needs only **1-45 KB** of font for every glyph its rule
 can produce (271 KB for all 30 scripts together, fetched per script only when shown).
 
@@ -24,10 +24,10 @@ can produce (271 KB for all 30 scripts together, fetched per script only when sh
 | (a) Sound system | The language the script wrote here, through its nearest living relative in PHOIBLE (Ur 2100 BCE: Arabic for Akkadian). Without one: a cited family expansion, then the language documented nearby (1500+, or "standing in" before). Before 3050 BCE: the macroarea's common sounds, no language named |
 | (b) Script | A hand-drawn area x sourced date range per script. Several can overlap; each person draws one, so Persepolis 500 BCE mixes Old Persian, Elamite cuneiform and Aramaic |
 | No writing | Romanised only, with "no writing known here then". Never an invented script shown as real (options for Will below) |
-| What browsers draw | All 31 rules drew with no boxes in headless Chromium on macOS, both with system fonts and with Noto subsets. **Maya, Zapotec, Isthmian and Indus are not in Unicode 18.0** and cannot be drawn: romanised, saying so |
-| Font weight | Small scripts 9-17 KB per script subset, Cuneiform 300 KB, Egyptian 270 KB, Tibetan 159 KB, Chinese/Japanese/Korean 2-3 MB in ~110 slices; a subset of just the rule's glyphs is 1-45 KB |
+| What browsers draw | All 31 rules drew with no boxes in headless Chromium on macOS, and every glyph a rule can produce came from the Noto subset, not a system font. **Maya, Zapotec, Isthmian and Indus are not in Unicode 18.0** and cannot be drawn: romanised, saying so |
+| Font weight | Most scripts 10-75 KB per script subset, Cuneiform 300 KB, Egyptian 270 KB, Tibetan 159 KB, Chinese/Japanese/Korean 2-3 MB in ~110 slices; a subset of just the rule's glyphs is 1-45 KB |
 
-Confidence tags: `[Direct]` measured or read this session; `[Supported]` from a Wikipedia infobox read this session (revision id
+Confidence tags: `[Direct]` measured or read this session; `[Supported]` from a Wikipedia infobox or article read this session (revision id
 given; secondary, good for "roughly when"); `[Background]` my knowledge, not checked this session.
 
 ## Premise check
@@ -76,8 +76,10 @@ shape 2 two or three, shape 3 one to three with clusters; villages one more 60% 
 
 ### (b) Script: area x years, then a spelling rule
 
-`scripts.mjs` `TABLE`: 62 rows, 45 scripts (43 with an ISO 15924 code, plus Zapotec and Isthmian), each a hand-drawn box set and a date range read from the article's infobox
-(`[Supported]`, revision ids in the table; a few rows marked background). Overlaps are real (Persepolis, Kyoto, Timbuktu, Tyre)
+`scripts.mjs` `TABLE`: 68 rows, 45 scripts (43 with an ISO 15924 code, plus Zapotec and Isthmian), each a hand-drawn box set and a date range read from a Wikipedia infobox or article text
+(`[Supported]`, revision ids in the table; the colonial Latin rows take their year from the cited expansions table). Where a script
+arrived at different times, each area has its own row (Latin: Mexico 1520 to New Zealand 1840; Chinese characters: the Yellow
+River core from 1250 BCE, the rest of China from 221 BCE). Overlaps are real (Persepolis, Kyoto, Timbuktu, Tyre)
 and each person or village draws one row with its seed. Rows outside any box, or outside every date range, fall through to
 **no writing**.
 
@@ -129,7 +131,7 @@ before a town's, and Egyptian puts the seated man after a person's name and the 
 | Hoggar, 1700 CE | Gwibiiw ⴳⵡⴱⵡ | ⵡⵎ | Tifinagh | Tahaggart Tamahaq |
 
 Read with care: Min Dong for Luoyang is the seeded pick among the 4 nearest Sinitic inventories (Mandarin is nearer, 691
-against 1,174 km, so it wins most draws); the
+against 1,174 km, so it is the likeliest draw); the
 Thebes village shows a weakness (a /j/ next to /i/ spelled as three reeds); "Wagchapoo" and "Eronyapklef" are what complex
 syllable shapes give. Run twice: identical output `[Direct: diff of two runs]`.
 
@@ -140,7 +142,7 @@ Measured from Google Fonts' css2 API with a Chrome user agent, one weight (`font
 | Script group | Script's own subset (woff2) | Every glyph the rule can produce, subset |
 |---|---|---|
 | Runes, Ogham, Phoenician, Aramaic, Old South Arabian, Hebrew, Old Persian, Tifinagh, Tagalog | 9.7-11.5 KB | 0.9-3.5 KB |
-| Greek, Cyrillic, Coptic, Armenian, Georgian, Syriac, Brahmi, Tamil, Linear B, Cherokee, Cree | 10-27 KB (Noto Sans: 56 KB) | 1.5-11 KB |
+| Greek, Cyrillic, Coptic, Armenian, Georgian, Syriac, Brahmi, Tamil, Linear B, Cherokee, Cree | 10-27 KB (Noto Sans: 56 KB) | 2.9-11 KB |
 | Arabic (Naskh), Devanagari, Bengali, Ethiopic | 44-75 KB | 7.6-23.6 KB |
 | Tibetan (Serif) | 159 KB | 11.9 KB |
 | Egyptian hieroglyphs | 270 KB | 6.7 KB |
@@ -148,9 +150,12 @@ Measured from Google Fonts' css2 API with a Chrome user agent, one weight (`font
 | Chinese (TC), Japanese (JP), Korean (KR) | 2.3 / 2.9 / 1.9 MB in 108-124 slices of ~35-50 KB | 15.3 / 23.7 / 45.4 KB (Hangul: 756 composable syllables) |
 
 - **Every rule drew with no .notdef boxes** in headless Chromium on this Mac, with system fonts only and with Noto subsets
-  (`render-check.tsv`; the check compares each character's width with an unassigned code point's) `[Direct]`. macOS ships
-  Noto fonts for historic scripts; Windows and Android were not checked. Windows' Segoe UI Historic covers some historic
-  scripts `[Background]`. **So do not rely on the system:** ship a font for each script shown.
+  (the check compares each character's width with an unassigned code point's) `[Direct]`.
+- **The shipped font is enough on its own:** for all 30 non-Latin scripts, every glyph the rule can produce was drawn from
+  the Noto `text=` subset with none from the system (`coverage.tsv`, asked of Chromium over CDP; vowel signs set on a
+  consonant, as rules write them) `[Direct]`. So what a device has installed does not matter once the font loads. macOS ships
+  Noto fonts for historic scripts; Windows and Android system fonts, and Firefox or Safari shaping, were not checked.
+  **So do not rely on the system:** ship a font for each script shown.
 - **Recommendation:** at build time, subset each script's Noto font to exactly the glyphs its rule can produce (the
   "rule" column; `pyftsubset` or the same enumeration), self-host them under SIL OFL, and declare each with
   `@font-face { unicode-range }` so the browser fetches a script's file only when a tag in that script is on screen. No
@@ -194,7 +199,9 @@ Where the line sits:
 - **Proxy quality:** one PHOIBLE inventory per language (the lowest id); a few inventories are thin (Min Dong 7 consonants).
   A small table of reconstructed inventories for the big written languages (Akkadian, Classical Latin, Classical Greek,
   Old Chinese, Egyptian) would beat living relatives where they are well known.
-- **Boxes** are hand-drawn and rough, as in the expansions table; several row dates are background, marked in `source`.
+- **Boxes** are hand-drawn and rough, as in the expansions table. A box can claim writing for people inside it who had none
+  (Hokkaido in the Japanese rows, Sami country in the northern Latin row): check each box before building. Dates come from
+  Wikipedia, a secondary source.
 - **Licences:** PHOIBLE is **CC BY-SA 3.0**: a shipped asset made from it must stay CC BY-SA, separate from the CC BY-NC-SA
   atlas. WALS and Glottolog are CC BY 4.0; Noto fonts SIL OFL 1.1 `[Background for the licence reading]`.
 
@@ -202,7 +209,7 @@ Where the line sits:
 
 1. **Sound data asset:** 2,149 inventories with point and family plus WALS shapes: **82 KB gzipped** (269 KB JSON) `[Direct]`,
    fetched once at close-up zoom, or cut per 5° cell. Plus the ~30 Glottolog subgroup ids the script table names.
-2. **Script table** as JSON (62 rows, a few KB) with its sources, built and checked like `languages_expansions.yaml`.
+2. **Script table** as JSON (68 rows, a few KB) with its sources, built and checked like `languages_expansions.yaml`.
 3. **TypeScript port** of `phonology.mjs`, `generate.mjs` and `scripts.mjs` (the spelling tables become data resolved at build
    time, so the browser needs no UnicodeData).
 4. **Fonts:** build-time subsets per script, self-hosted, `unicode-range` lazy loading.
@@ -219,7 +226,7 @@ Raw files go in a directory outside the repo (`NAMES_RAW`), not committed: PHOIB
 ```bash
 NAMES_RAW=/path/raw node docs/research/0031-imagined-names-and-scripts/names.mjs         # samples.tsv, samples.json, rules.tsv (< 1 s)
 NAMES_RAW=/path/raw node docs/research/0031-imagined-names-and-scripts/fonts.mjs         # fonts.tsv (network: Google Fonts)
-NAMES_RAW=/path/raw node docs/research/0031-imagined-names-and-scripts/render-check.mjs <out>   # render-check.png/.tsv (Playwright Chromium)
+NAMES_RAW=/path/raw node docs/research/0031-imagined-names-and-scripts/render-check.mjs <out>   # render-check.png/.tsv, coverage.tsv (Playwright Chromium)
 ```
 
 Files: `raw.mjs` (readers), `phonology.mjs` (tiers, profiles), `generate.mjs` (names, romanisation), `scripts.mjs`

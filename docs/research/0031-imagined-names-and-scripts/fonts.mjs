@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FONT_FOR_SCRIPT, spellIn, TABLE } from './scripts.mjs';
+import { FONT_FOR_SCRIPT, ruleGlyphs } from './scripts.mjs';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const here = dirname(fileURLToPath(import.meta.url));
@@ -37,24 +37,7 @@ for (const line of readFileSync(join(here, 'rules.tsv'), 'utf8').trim().split('\
   add(iso, a + b);
 }
 
-// Every glyph a script's spelling rule can ever produce: each onset x vowel x coda over all base sounds, both kinds.
-// A build-time subset of exactly this set is what a self-hosted font would need to ship.
-const BASES = ['p', 'b', 't', 'd', 'k', 'g', 'q', 'ʔ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'x', 'ɣ', 'ħ', 'ʕ', 'h', 'm', 'n', 'ɲ', 'ŋ', 'l', 'r', 'ɬ', 'j', 'w', 'ts', 'dz', 'tʃ', 'dʒ', 'tɬ', 'kp', 'gb', 'ǃ'];
-const VOWELS = ['a', 'e', 'i', 'o', 'u', 'ə'];
-const seg = (b) => ({ ipa: b, base: b });
-const ruleGlyphs = {};
-for (const row of TABLE) {
-  if (!row.spell || row.spell === 'latin' || ruleGlyphs[row.iso]) continue;
-  const set = new Set();
-  for (const kind of ['person', 'village'])
-    for (const v of VOWELS)
-      for (const c of [null, ...BASES])
-        for (const k of [null, ...BASES]) {
-          const syl = { onset: c ? [seg(c)] : [], v: seg(v), coda: k ? [seg(k)] : [] };
-          for (const ch of spellIn(row, [syl, { onset: [seg('r')], v: seg(v), coda: [] }], kind) ?? '') set.add(ch);
-        }
-  ruleGlyphs[row.iso] = [...set].join('');
-}
+const reachable = ruleGlyphs();
 
 const rows = [['script', 'family', 'files', 'all_subsets_bytes', 'largest_file_bytes', 'text_subset_bytes', 'rule_glyphs', 'rule_subset_bytes', 'sample']];
 for (const [script, family] of Object.entries(FONT_FOR_SCRIPT)) {
@@ -70,7 +53,7 @@ for (const [script, family] of Object.entries(FONT_FOR_SCRIPT)) {
   }
   const all = await bytesOf(css);
   const sub = sample ? await bytesOf((await cssFor(family, sample)) ?? '') : { total: '' };
-  const glyphs = ruleGlyphs[script];
+  const glyphs = reachable[script];
   const whole = glyphs ? await bytesOf((await cssFor(family, glyphs)) ?? '') : { total: '' };
   rows.push([script, family, all.files, all.total, all.biggest, sub.total, glyphs ? [...glyphs].length : '', whole.total, sample ?? '']);
   console.log(script, family, all.files, all.total, sub.total);

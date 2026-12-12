@@ -40,7 +40,7 @@ function syllable(rand, p, first) {
     if (lg.length) onset.push(pick(rand, lg));
   }
   const v = pick(rand, p.vowels);
-  // A glide before its own vowel (ji, wu) reads as a stutter: drop it.
+  // In a cluster, a glide before its own vowel (bji, kwu) reads as a stutter: drop the glide.
   if (onset.length > 1 && ((onset.at(-1).base === 'j' && v.base === 'i') || (onset.at(-1).base === 'w' && v.base === 'u'))) onset.pop();
   const coda = [];
   if (p.shape >= 2 && rand() < (p.shape === 3 ? 0.35 : 0.25)) coda.push(pick(rand, p.consonants));

@@ -6,14 +6,14 @@
 // (the dates are sourced, the boxes are drawn by hand); a row with spell null still names the script (romanised only).
 import { ch, byPattern } from './raw.mjs';
 
-// Sources: Wikipedia infobox "time" fields, read 2026-12-12 (revision ids in wiki-infobox-time.tsv in the job evidence).
+// Sources: Wikipedia infobox "time" fields and article text, read 2026-12-12, cited by revision id.
 const W = (article, rev, time) => `Wikipedia "${article}" rev ${rev}: ${time}`;
 
 // prettier-ignore
 export const TABLE = [
   { id: 'cuneiform-mesopotamia', iso: 'Xsux', name: 'Cuneiform', boxes: [[29, 40, 37.5, 49]], from: -2900, to: 100, wrote: { language: 'Akkadian (and Sumerian, which has no living relatives)', groups: ['semi1276'] }, spell: 'cuneiform', source: W('Cuneiform', 1388905274, 'c. 2900 BC - 100 AD') },
-  { id: 'cuneiform-hittite', iso: 'Xsux', name: 'Cuneiform (Hittite)', boxes: [[36, 28, 42, 40]], from: -1650, to: -1180, spell: 'cuneiform', source: W('Hittite cuneiform', 1341776131, '"clay tablets dating to the 2nd millennium BC" (summary); years are the Hittite kingdom, background') },
-  { id: 'cuneiform-elam', iso: 'Xsux', name: 'Cuneiform (Elamite)', boxes: [[29, 47, 34, 55]], from: -2500, to: -330, spell: 'cuneiform', source: 'background: Elamite cuneiform from the later 3rd millennium BC to the Achaemenids; not read this session' },
+  { id: 'cuneiform-hittite', iso: 'Xsux', name: 'Cuneiform (Hittite)', boxes: [[36, 28, 42, 40]], from: -1650, to: -1180, spell: 'cuneiform', source: W('Hittites', 1390053551, 'states from before 1750 BC; splintered at the end of the 12th century BC') + '; ' + W('Hittite cuneiform', 1341776131, 'clay tablets of the 2nd millennium BC') },
+  { id: 'cuneiform-elam', iso: 'Xsux', name: 'Cuneiform (Elamite)', boxes: [[29, 47, 34, 55]], from: -2500, to: -330, spell: 'cuneiform', source: W('Elamite language', 1386977096, 'recorded 2600 BC to AD 330') + '; ' + W('Elam', 1389895810, 'written in a cuneiform adapted from Akkadian') },
   { id: 'old-persian', iso: 'Xpeo', name: 'Old Persian cuneiform', boxes: [[27, 44, 38, 62]], from: -525, to: -330, wrote: { language: 'Old Persian', groups: ['iran1269'] }, spell: 'oldPersian', source: W('Old Persian cuneiform', 1389951702, '525 BC - 330 BC') },
   { id: 'egyptian', iso: 'Egyp', name: 'Egyptian hieroglyphs', boxes: [[22, 29, 31.6, 34]], from: -3250, to: 400, wrote: { language: 'Egyptian', groups: ['egyp1245', 'afro1255'] }, spell: 'egyptian', source: W('Egyptian hieroglyphs', 1390405924, 'c. 3250 BC - 400 AD') },
   { id: 'coptic', iso: 'Copt', name: 'Coptic', boxes: [[22, 29, 31.6, 34]], from: 200, to: 1100, wrote: { language: 'Coptic (Egyptian)', groups: ['egyp1245', 'afro1255'] }, spell: 'coptic', source: W('Coptic alphabet', 1375768182, '2nd century AD to present (liturgy)') + '; 1100 as an end of everyday use is background' },
@@ -25,11 +25,16 @@ export const TABLE = [
   { id: 'hebrew', iso: 'Hebr', name: 'Hebrew', boxes: [[29.5, 34, 33.5, 36]], from: -150, to: 1900, wrote: { language: 'Hebrew and Aramaic', groups: ['semi1276'] }, spell: 'hebrew', source: W('Hebrew alphabet', 1386026809, '2nd-1st century BCE to present') },
   { id: 'syriac', iso: 'Syrc', name: 'Syriac', boxes: [[33, 36, 38, 45]], from: 1, to: 1900, wrote: { language: 'Syriac', groups: ['semi1276'] }, spell: 'syriac', source: W('Syriac alphabet', 1382951820, 'c. 1st century CE - present') },
   { id: 'greek-aegean', iso: 'Grek', name: 'Greek', boxes: [[35, 19, 42, 30]], from: -800, to: 1900, wrote: { language: 'Greek', groups: ['gree1276'] }, spell: 'greek', source: W('Greek alphabet', 1390320276, 'c. 800 BC - present') },
-  { id: 'greek-hellenistic', iso: 'Grek', name: 'Greek', boxes: [[29, 25, 42, 45]], from: -330, to: 640, spell: 'greek', source: 'background: Alexander (330s BC) to the Arab conquests (640s); dates of Greek writing itself from the Greek alphabet row' },
+  { id: 'greek-hellenistic', iso: 'Grek', name: 'Greek', boxes: [[29, 25, 42, 45]], from: -330, to: 640, spell: 'greek', source: W('Hellenistic period', 1388633137, '323 - 30 BC') + '; ' + W('Muslim conquest of Egypt', 1386924749, '639 - 642') },
   { id: 'latin-italy', iso: 'Latn', name: 'Latin', boxes: [[37, 7, 46.5, 19]], from: -700, to: 1900, wrote: { language: 'Latin', groups: ['roma1334'] }, spell: 'latin', source: W('Latin alphabet', 1390298088, 'c. 700 BC - present') },
-  { id: 'latin-west', iso: 'Latn', name: 'Latin', boxes: [[36, -10, 44, 4], [42, -5, 51, 8], [50, -6, 56, 2]], from: 1, to: 1900, spell: 'latin', source: 'background: Roman Iberia, Gaul and Britain by the 1st century CE; from the Latin alphabet row' },
-  { id: 'latin-central-north', iso: 'Latn', name: 'Latin', boxes: [[45, 6, 55, 25], [55, 5, 71, 31]], from: 1000, to: 1900, spell: 'latin', source: 'background: Latin writing with Christianisation (Poland 966, Hungary 1000, Scandinavia 11th c.)' },
-  { id: 'latin-colonial', iso: 'Latn', name: 'Latin', boxes: [[14, -106, 24, -86], [-20, -80, 0, -65], [-25, -50, -3, -34], [30, -85, 47, -65], [-40, 140, -25, 154], [-47, 166, -34, 179], [5, 117, 19, 127]], from: 1520, to: 1900, spell: 'latin', source: 'background: colonial arrival years from the cited expansions table (public/languages/expansions.json); the Philippines 1593 (Doctrina Christiana)' },
+  { id: 'latin-west', iso: 'Latn', name: 'Latin', boxes: [[36, -10, 44, 4], [42, -5, 51, 8], [50, -6, 56, 2]], from: 1, to: 1900, spell: 'latin', source: W('Roman Britain', 1390504275, '43 - c. 410 AD') + '; ' + W('Roman Gaul', 1387006929, '1st century BC to 5th century AD') + '; ' + W('Spread of the Latin script', 1383018831, 'spread with the Roman Empire to Iberia and western Europe') },
+  { id: 'latin-central-north', iso: 'Latn', name: 'Latin', boxes: [[45, 6, 55, 25], [55, 5, 71, 31]], from: 1000, to: 1900, spell: 'latin', source: W('Christianization of Poland', 1377515705, '966') + '; ' + W('History of Christianity in Hungary', 1374568990, 'King Stephen, 997-1038') + '; ' + W('Christianization of Scandinavia', 1388062189, '11th-12th century') },
+  { id: 'latin-mexico', iso: 'Latn', name: 'Latin', boxes: [[14, -106, 24, -86]], from: 1520, to: 1900, spell: 'latin', source: 'arrival year from the cited expansions table (public/languages/expansions.json)' },
+  { id: 'latin-andes-brazil', iso: 'Latn', name: 'Latin', boxes: [[-20, -80, 0, -65], [-25, -50, -3, -34]], from: 1532, to: 1900, spell: 'latin', source: 'arrival year from the cited expansions table (public/languages/expansions.json)' },
+  { id: 'latin-philippines', iso: 'Latn', name: 'Latin', boxes: [[5, 117, 19, 127]], from: 1593, to: 1900, spell: 'latin', source: W('Doctrina Christiana', 1384359043, 'printed in Manila, 1593') },
+  { id: 'latin-north-america', iso: 'Latn', name: 'Latin', boxes: [[30, -85, 47, -65]], from: 1607, to: 1900, spell: 'latin', source: 'arrival year from the cited expansions table (public/languages/expansions.json)' },
+  { id: 'latin-australia', iso: 'Latn', name: 'Latin', boxes: [[-40, 140, -25, 154]], from: 1788, to: 1900, spell: 'latin', source: 'arrival year from the cited expansions table (public/languages/expansions.json)' },
+  { id: 'latin-new-zealand', iso: 'Latn', name: 'Latin', boxes: [[-47, 166, -34, 179]], from: 1840, to: 1900, spell: 'latin', source: 'arrival year from the cited expansions table (public/languages/expansions.json)' },
   { id: 'runes', iso: 'Runr', name: 'Runes (Elder Futhark)', boxes: [[53.5, 5, 64, 20]], from: 150, to: 800, wrote: { language: 'early Germanic', groups: ['germ1287'] }, spell: 'runes', source: W('Elder Futhark', 1388892399, '2nd to 8th centuries') },
   { id: 'ogham', iso: 'Ogam', name: 'Ogham', boxes: [[51.3, -10.7, 55.5, -5.4]], from: 300, to: 1000, wrote: { language: 'Primitive Irish', groups: ['goid1240'] }, spell: 'ogham', source: W('Ogham', 1385130347, 'c. 4th-10th centuries') },
   { id: 'cyrillic', iso: 'Cyrl', name: 'Cyrillic', boxes: [[41, 22, 45, 29], [45, 25, 62, 60]], from: 893, to: 1900, spell: 'cyrillic', source: W('Early Cyrillic alphabet', 1388263059, 'from c. 893 in Bulgaria') },
@@ -42,7 +47,8 @@ export const TABLE = [
   { id: 'tamil', iso: 'Taml', name: 'Tamil', boxes: [[8, 76, 14, 81]], from: 650, to: 1900, wrote: { language: 'Tamil', groups: ['drav1251'] }, spell: 'tamil', source: W('Tamil script', 1391072201, 'c. 7th century CE - present') },
   { id: 'sinhala', iso: 'Sinh', name: 'Sinhala', boxes: [[5.5, 79.5, 10, 82]], from: 750, to: 1900, spell: null, why: 'no spelling rule written yet', source: W('Sinhala script', 1390972970, '8th century CE - present') },
   { id: 'tibetan', iso: 'Tibt', name: 'Tibetan', boxes: [[27, 78, 36, 100]], from: 640, to: 1900, wrote: { language: 'Tibetan', groups: ['sino1245'] }, spell: 'tibetan', source: W('Tibetan script', 1374011349, 'c. 640 - present') },
-  { id: 'han-china', iso: 'Hani', name: 'Chinese characters', boxes: [[20, 98, 42, 125]], from: -1250, to: 1900, wrote: { language: 'Chinese', groups: ['sini1245'] }, spell: 'han', source: W('Chinese characters', 1386170335, 'c. 13th century BCE - present') + '; ' + W('Oracle bone script', 1387651602, 'c. 1250 - 1050 BC') },
+  { id: 'han-core', iso: 'Hani', name: 'Chinese characters', boxes: [[32, 105, 40, 120]], from: -1250, to: -222, wrote: { language: 'Chinese', groups: ['sini1245'] }, spell: 'han', source: W('Chinese characters', 1386170335, 'c. 13th century BCE - present') + '; ' + W('Oracle bone script', 1387651602, 'c. 1250 - 1050 BC') },
+  { id: 'han-china', iso: 'Hani', name: 'Chinese characters', boxes: [[20, 98, 42, 125]], from: -221, to: 1900, wrote: { language: 'Chinese', groups: ['sini1245'] }, spell: 'han', source: W('Chinese characters', 1386170335, 'c. 13th century BCE - present') + '; ' + W('Oracle bone script', 1387651602, 'c. 1250 - 1050 BC') + '; ' + W('Qin dynasty', 1385759621, 'unification 221 BC') },
   { id: 'han-korea', iso: 'Hani', name: 'Chinese characters (Hanja)', boxes: [[33, 124, 43, 131]], from: -400, to: 1900, wrote: { language: 'Korean and Literary Chinese', groups: ['kore1284'] }, spell: 'han', source: W('Hanja', 1378452511, '400 BC - present') },
   { id: 'hangul', iso: 'Hang', name: 'Hangul', boxes: [[33, 124, 43, 131]], from: 1443, to: 1900, wrote: { language: 'Korean', groups: ['kore1284'] }, spell: 'hangul', source: W('Hangul', 1386945327, '1443 or 1444 to present') },
   { id: 'han-japan', iso: 'Hani', name: "Chinese characters (man'yogana)", boxes: [[30, 129, 46, 146]], from: 650, to: 1900, wrote: { language: 'Old Japanese', groups: ['japo1237'] }, spell: 'han', source: W("Man'yōgana", 1382797243, 'c. 650 CE to Meiji era') },
@@ -60,9 +66,9 @@ export const TABLE = [
   { id: 'libyco-berber', iso: 'Tfng', name: 'Libyco-Berber', boxes: [[27, -10, 37, 12], [27, -18.5, 29.5, -13]], from: -500, to: 600, wrote: { language: 'ancient Berber', groups: ['berb1260'] }, spell: 'tifinagh', source: W('Libyco-Berber alphabet', 1382352877, 'sometime during the first millennium BC to the 4th-7th century AD') + '; drawn with Tifinagh letters (Unicode has no separate Libyco-Berber)' },
   { id: 'tifinagh-sahara', iso: 'Tfng', name: 'Tifinagh', boxes: [[15, -5, 27, 12]], from: 600, to: 1900, wrote: { language: 'Tuareg (Berber)', groups: ['berb1260'] }, spell: 'tifinagh', source: W('Tifinagh', 1390203414, '6th century BCE (start)') + '; Tuareg use to the present (summary)' },
   { id: 'arabic-arabia', iso: 'Arab', name: 'Arabic', boxes: [[16, 39, 32, 60], [12, 42.5, 16, 60]], from: 300, to: 1900, wrote: { language: 'Arabic', groups: ['semi1276'] }, spell: 'arabic', source: W('Arabic alphabet', 1389903055, '3rd century CE - present') },
-  { id: 'arabic-conquests', iso: 'Arab', name: 'Arabic', boxes: [[22, 25, 38, 50], [25, 44, 40, 63]], from: 640, to: 1900, spell: 'arabic', source: 'background: the conquests of Egypt, Syria, Iraq and Persia, 630s-650s; Egypt 639 in the cited expansions table' },
+  { id: 'arabic-conquests', iso: 'Arab', name: 'Arabic', boxes: [[22, 25, 38, 50], [25, 44, 40, 63]], from: 640, to: 1900, spell: 'arabic', source: W('Early Muslim conquests', 1389392416, 'Syria 634-641, Mesopotamia and Persia 633-651') + '; ' + W('Muslim conquest of Egypt', 1386924749, '639 - 642') },
   { id: 'arabic-maghreb', iso: 'Arab', name: 'Arabic', boxes: [[27, -10, 37, 12]], from: 670, to: 1900, spell: 'arabic', source: 'Maghreb 670 from the cited expansions table (public/languages/expansions.json)' },
-  { id: 'arabic-al-andalus', iso: 'Arab', name: 'Arabic', boxes: [[36, -10, 42, 0]], from: 711, to: 1492, spell: 'arabic', source: 'background: 711 to the fall of Granada, 1492' },
+  { id: 'arabic-al-andalus', iso: 'Arab', name: 'Arabic', boxes: [[36, -10, 42, 0]], from: 711, to: 1492, spell: 'arabic', source: W('Al-Andalus', 1387918190, '711 to 1492') },
   { id: 'arabic-central-asia-anatolia', iso: 'Arab', name: 'Arabic script', boxes: [[35, 55, 45, 75], [36, 26, 42, 45]], from: 1071, to: 1900, spell: 'arabic', source: W('Ottoman Turkish alphabet', 1381657753, '1299-1928') + '; Anatolia 1071 and Central Asia from the cited expansions table (Turkic rows)' },
   { id: 'ajami-sahel', iso: 'Arab', name: 'Arabic script (Ajami)', boxes: [[10, -17, 18, 15]], from: 1000, to: 1900, spell: 'arabic', source: W('Ajami script', 1388999463, 'c. 10th c. to the present') },
   { id: 'jawi', iso: 'Arab', name: 'Arabic script (Jawi)', boxes: [[-8, 95, 7, 120]], from: 1300, to: 1900, spell: 'arabic', source: W('Jawi script', 1390449942, 'c. 9th century to the present') + '; 1300 from the Terengganu stone (1303), background' },
@@ -412,6 +418,28 @@ export function spellIn(row, name, kind) {
 export function checkAllRules() {
   for (const k of Object.keys(SPELL_BUILDERS)) if (!built.has(k)) built.set(k, SPELL_BUILDERS[k]());
   return built.size;
+}
+
+// ---------- reachable glyphs ----------
+const BASES = ['p', 'b', 't', 'd', 'k', 'g', 'q', 'ʔ', 'f', 'v', 'θ', 'ð', 's', 'z', 'ʃ', 'ʒ', 'x', 'ɣ', 'ħ', 'ʕ', 'h', 'm', 'n', 'ɲ', 'ŋ', 'l', 'r', 'ɬ', 'j', 'w', 'ts', 'dz', 'tʃ', 'dʒ', 'tɬ', 'kp', 'gb', 'ǃ'];
+/** Every glyph each script's rule can produce, by ISO code: each onset x vowel x coda over all base sounds, both kinds.
+ * A build-time font subset of exactly this set is what a self-hosted font would need to ship. */
+export function ruleGlyphs() {
+  const seg = (b) => ({ ipa: b, base: b });
+  const out = {};
+  for (const row of TABLE) {
+    if (!row.spell || row.spell === 'latin' || out[row.iso]) continue;
+    const set = new Set();
+    for (const kind of ['person', 'village'])
+      for (const v of ['a', 'e', 'i', 'o', 'u', 'ə'])
+        for (const c of [null, ...BASES])
+          for (const k of [null, ...BASES]) {
+            const syl = { onset: c ? [seg(c)] : [], v: seg(v), coda: k ? [seg(k)] : [] };
+            for (const g of spellIn(row, [syl, { onset: [seg('r')], v: seg(v), coda: [] }], kind) ?? '') set.add(g);
+          }
+    out[row.iso] = [...set].join('');
+  }
+  return out;
 }
 
 // ---------- fonts ----------

@@ -7,7 +7,7 @@ import { calendarLabel } from '@/lib/time';
 import { formatPlace } from '@/lib/hoverCard';
 
 /**
- * `?explain=1`: "How we estimate this", opened from the ? button under the map controls. It sits beside the hover card (which keeps
+ * "How we estimate this", opened from the one ? button under the map controls (it also links on to the About page). It sits beside the hover card (which keeps
  * showing what is here); this says where those numbers come from, for the place under the cursor (or the clicked spot, or the map
  * centre) at the slider's year. One icon, a few words and one trust word per line; click a line for the method (lib/estimate.ts).
  */
@@ -40,9 +40,22 @@ export default function EstimatePanel({
     >
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-[12px] font-medium text-[var(--ov-text)]">How we estimate this</p>
-        <button type="button" className="text-[var(--ov-text-3)] hover:text-[var(--ov-text)]" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
+        <span className="flex items-baseline gap-3">
+          {/* A new tab, so the place and year on the map are not lost. A plain link: nothing of /about loads with the map. */}
+          <a
+            href="/about"
+            target="_blank"
+            rel="noopener"
+            title="About Footsteps and its sources"
+            data-testid="about-link"
+            className="text-[11px] text-[var(--ov-text-3)] hover:text-[var(--ov-text)]"
+          >
+            About ↗
+          </a>
+          <button type="button" className="text-[var(--ov-text-3)] hover:text-[var(--ov-text)]" aria-label="Close" onClick={onClose}>
+            ×
+          </button>
+        </span>
       </div>
       <p className="ov-debug">
         {calendarLabel(year)} · {formatPlace(place.lon, place.lat)}

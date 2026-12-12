@@ -65,7 +65,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   year and way of life, with a score and a plain "the ethnographic present is not the past" caveat. The day API puts them in the "Imagine their day"
   prompt as "like the X (recorded 1930s)" (`grounding.py`), beside measured adult hours from `anthropology/time_use.yaml` (exported to `time_use.json` by
   `time_use.py`). The prompt's facts stay under `PROMPT_TOKEN_BUDGET`. See `docs/ops/ethnography.md`.
-  Behind `?theirgroup=1` (off until reviewed; `footsteps-web/lib/theirGroup.ts`, `public/groups.json`) the clicked person's card shows "their group":
+  On by default (`?theirgroup=0` turns it off; `footsteps-web/lib/theirGroup.ts`, `public/groups.json`) the clicked person's card shows "their group":
   what was recorded for the analog society their group was drawn from, labelled modelled.
 - `footstep-generator/anthropology/languages.py`: Glottolog 5.4 (pinned sha256, CC BY 4.0) → a `languages` block per 5° cell in the atlas (families with language counts, the 3 nearest languages;
   sign, pidgin, creole, artificial, post-1500 transplanted and ancient written languages dropped) and `fields.languages` in the record for eras 1500-1900 only: a recorded baseline for about 1500 CE, never earlier.

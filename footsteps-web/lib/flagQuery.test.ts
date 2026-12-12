@@ -16,8 +16,8 @@ test.each(BOOLEAN)('%s: flagQuery(on) is on and flagQuery(off) is off for the pa
 test('an off switch needs =0 to turn off, an opt-in needs its value to turn on', () => {
   expect(flagQuery('sky', false)).toEqual({ sky: '0' });
   expect(flagQuery('sky', true)).toEqual({});
-  expect(flagQuery('explain', true)).toEqual({ explain: '1' });
-  expect(flagQuery('explain', false)).toEqual({});
+  expect(flagQuery('sheet', true)).toEqual({ sheet: '1' });
+  expect(flagQuery('sheet', false)).toEqual({});
 });
 
 test('a name that is not a boolean flag is an error, not a silent no-op', () => {

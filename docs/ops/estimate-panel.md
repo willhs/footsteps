@@ -2,14 +2,15 @@
 id: estimate-panel
 datasets: [hyde, krapp, beyer, spratt, terrain-tiles]
 type: ops
-purpose: "The ?explain=1 'How we estimate this' panel: what it says, where its words come from, and how to add a line"
-updated: 2026-11-28
+purpose: "The 'How we estimate this' panel (the ? under the map controls): what it says, where its words come from, and how to add a line"
+updated: 2026-12-12
 ---
 
-# How we estimate this (`?explain=1`)
+# How we estimate this
 
-A prototype, off by default, for one way of answering "how sure is this?": instead of drawing uncertainty on the map, a
-small **?** button under the map controls (top right) opens a panel beside them. It does not replace the hover card: the card
+One way of answering "how sure is this?": instead of drawing uncertainty on the map, the one **?** button under the map
+controls (top right, "About") opens a panel beside them; its header links on to the About page. Kept by Will on 2026-12-12
+(it was `?explain=1` before, with a second ? of its own). It does not replace the hover card: the card
 says what is here; the panel says how we know, for the year on the slider and the place under the cursor (else the clicked
 spot, else the map centre). One line per part of the map, in the order it is built (people, where in the region, between data
 years, way of life, groups close in, coasts and land, climate): an icon, a short label, the source in a few words and one

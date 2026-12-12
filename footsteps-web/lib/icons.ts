@@ -67,8 +67,7 @@ export const ICON_GLYPHS = {
   residence: '🤝',
   authority: '👑',
 
-  // Trials (off until reviewed): who they knew (lib/whoTheyKnew.ts) and how they lived (lib/howTheyLived.ts)
-  gathering: '🫂',
+  // Trial (off until reviewed): how they lived (lib/howTheyLived.ts)
   belief: '✨',
   conflict: '⚔️',
   trade: '🔁',

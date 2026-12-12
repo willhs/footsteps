@@ -34,7 +34,6 @@ const MENU_LABELS: readonly Omit<MenuFlag, 'on' | 'defaultOn'>[] = [
   { name: 'routine', group: 'People', label: 'Daily routine', hint: 'People follow a day by the local sun time: asleep, hearth, play, trips' },
   { name: 'avatar', group: 'People', label: '3D person', hint: 'An animated 3D figure in the person card instead of the drawing' },
   { name: 'theirgroup', group: 'People', label: 'Their group', hint: 'On a clicked person’s card: household, and what was recorded for a society like their group (modelled)' },
-  { name: 'knew', group: 'People', label: 'Who they knew', hint: 'Click a forager band: faint rings for the ~165 they gathered with and the ~840 of their wider world (modelled)' },
   { name: 'lived', group: 'People', label: 'How they lived', hint: 'On a clicked person’s card: belief, conflict and trade, as recorded for a society like their group' },
   { name: 'ice', group: 'Data', label: 'Ice sheets', hint: 'Dated ice-sheet edges, 0-80,000 years ago (PaleoMIST)' },
   { name: 'pastwater', group: 'Data', label: 'Past lakes and coasts', hint: 'Dated past water: Lake Mega-Chad, European glacial lakes, the Mesopotamian coast' },
@@ -43,7 +42,6 @@ const MENU_LABELS: readonly Omit<MenuFlag, 'on' | 'defaultOn'>[] = [
   { name: 'sheet', group: 'Extras', label: 'Phone sheet layout', hint: 'On a phone: the cards in a sheet you drag (peek, half, full), or a side panel when the phone is on its side' },
   { name: 'food', group: 'Extras', label: 'Food in hover card', hint: 'Crops, animals and forager staples around the cursor (modelled)' },
   { name: 'langs', group: 'Extras', label: 'Spreading languages', hint: '“Languages spreading here” in the hover card (from 3050 BCE)' },
-  { name: 'explain', group: 'Extras', label: 'How we estimate this', hint: 'A quiet link under the counter: which sources and methods drive the map here and now, and how far to trust them' },
 ];
 
 export const MENU_FLAGS: readonly MenuFlag[] = MENU_LABELS.map((menu) => {

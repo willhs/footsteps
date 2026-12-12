@@ -26,7 +26,6 @@ const LEGACY: Record<string, [Legacy, string]> = {
   pastwater: ['not-0', 'lib/pastWater.ts:38, lib/firstLoadPreload.ts:53'],
   terrain_tiles: ['not-0', 'lib/terrainDetail.ts:31'],
   food: ['not-0', 'lib/food.ts:13'],
-  explain: ['is-1', 'lib/estimate.ts:310'],
   coast: ['is-1', 'components/footsteps/hooks/useTerrainLayers.ts:262'],
   spread: ['not-0', 'lib/adjustedSpread.ts:25, lib/firstLoadPreload.ts:52'],
   ice: ['not-0', 'lib/iceSheets.ts:22'],
@@ -52,8 +51,7 @@ const LEGACY: Record<string, [Legacy, string]> = {
   z: ['raw', 'lib/parseInitialViewState.ts:29'],
   hour: ['raw', 'lib/timeOfDay.ts:32'],
   // Added after 9bd8879 (no a4562ff parser):
-  theirgroup: ['is-1', 'added by 2f39f30 (opt-in)'],
-  knew: ['is-1', 'added for the how-they-lived trials (opt-in)'],
+  theirgroup: ['not-0', 'added by 2f39f30 (opt-in), on by default from 2026-12-12'],
   lived: ['is-1', 'added for the how-they-lived trials (opt-in)'],
   fps: ['is-1', 'added for Steady 9d8504a2 (debug)'],
   dpr: ['raw', 'added for Steady 9d8504a2 (debug)'],

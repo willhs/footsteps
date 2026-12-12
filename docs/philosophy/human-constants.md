@@ -19,7 +19,7 @@ Each one is a constant that takes different shapes across places and eras. The i
 | **Climate** | Cold, heat, drought, ice ages, seasons | Terrain per era, dated ice sheets and past water, local sun light | Krapp/Beyer climate, sea level ([research 0001](../research/0001-deep-prehistory-sources/research.md)) |
 | **Animals** | Prey, herds, predators, pets, pests | Partly: domestic animals in the food hover row ([food](../ops/food.md)); big game before 10,000 BCE in the atlas ([fauna](../ops/fauna.md)) | Biomes; HYDE grazing; D-PLACE livestock |
 | **Habitat** | Shelter, houses, settlement shape, terrain | Yes: biomes, trees and ground on the map; close-up shelters typed from analog house codes ([settlements](../ops/settlements.md)) | D-PLACE house and settlement fields; Seshat largest settlement |
-| **Groups** | Family, band, clan, village, tribe, city, state, nation; more levels in modern times | Partly: the settlement model's bands, villages and cities; a "Their group" card block (`?theirgroup=1`, opt-in) | Seshat settlement hierarchy; D-PLACE jurisdictional levels |
+| **Groups** | Family, band, clan, village, tribe, city, state, nation; more levels in modern times | Partly: the settlement model's bands, villages and cities; a "Their group" card block (on by default since 2026-12-12) | Seshat settlement hierarchy; D-PLACE jurisdictional levels |
 | **Religion and ritual** | Beliefs, gods, burial, festivals, rites of passage | No | D-PLACE (high gods), Seshat (ritual), Pulotu (Pacific), archaeology |
 | **Politics and philosophy** | Who decides, how power works, what the group values | Partly: polity names in the atlas | Seshat (polities, government), D-PLACE |
 | **Food** | What people eat, staples, feasts, famine | Partly: crops, animals and forager staples in the hover card | HYDE crops/grazing; D-PLACE staples; forager diets (Binford) |
@@ -59,7 +59,7 @@ Ten mockups, one per constant, with a feasibility verdict each and a shortlist o
 | **Climate** | A modelled 1900-1949 climate and a biome at each society | **Used for matching only**, not as climate data |
 | **Gender, Social activities, Archetypes** | Sex differences in tasks and games exist in the Atlas (EA044-054, EA035) | **Tasks by sex ingested (2026-11-29), shown nowhere;** games not ingested. Gender especially needs careful handling (see below) |
 
-Since 2026-11-29, Groups is on the person card as a "their group" block (`?theirgroup=1`, off until reviewed). Belief, trade and conflict
+Since 2026-11-29, Groups is on the person card as a "their group" block (on by default since 2026-12-12). Belief, trade and conflict
 were counted per world region and are not enough to show yet: [feasibility](../ops/ethnography.md#groups-belief-trade-conflict-is-there-enough-to-show).
 
 Verdict: a "nearest known analog" is feasible as a **details-panel fact** ("a society like this: the Kazakh, c. 1910") for Groups, Habitat, Food, Politics and, with caveats, War. It is not map data. See the three sanity checks and the limits in [ethnography](../ops/ethnography.md).

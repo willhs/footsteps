@@ -17,6 +17,19 @@ import {
   type Drag,
 } from '@/lib/timeScale';
 import TimeReadout from './TimeReadout';
+import { stillOn } from '@/lib/still';
+
+/** How long a click, key step or typed year takes to slide the time there, instead of jumping (Will, 2026-12-12: dragging
+ * felt smooth, clicking nearby points did not). Short enough to feel immediate. */
+export const GLIDE_MS = 450;
+
+/** The time `share` (0..1) of the way from `from` to `to`, moving evenly along the bar (its log scale), eased out. */
+export function glideAt(from: number, to: number, share: number): number {
+  const t = Math.min(1, Math.max(0, share));
+  const eased = 1 - (1 - t) ** 3;
+  if (eased >= 1) return to;
+  return timeAt(posAt(from) + (posAt(to) - posAt(from)) * eased);
+}
 
 /**
  * The time bar: one fixed track, 100,000 BCE to 1900, log of years ago (the deep
@@ -212,6 +225,31 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
   timeRef.current = time;
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
+  // A click, key step or typed year slides the time there over GLIDE_MS; a drag or the wheel stops the slide and takes over.
+  const glide = useRef(0);
+  const glideTarget = useRef(time);
+  const stopGlide = () => {
+    cancelAnimationFrame(glide.current);
+    glide.current = 0;
+  };
+  const glideTo = (target: number) => {
+    stopGlide();
+    glideTarget.current = target;
+    const from = timeRef.current;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (from === target || stillOn() || reduced) {
+      changeRef.current(target);
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const share = (now - t0) / GLIDE_MS;
+      changeRef.current(glideAt(from, target, share));
+      glide.current = share < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glide.current = requestAnimationFrame(step);
+  };
+  useEffect(() => stopGlide, []);
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -226,6 +264,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       e.preventDefault();
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const t = timeRef.current;
+      stopGlide();
       changeRef.current(clampTime(t + (d * WHEEL_GAIN * yearsPerPos(t)) / (el.clientWidth || 800)));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -265,7 +304,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     else if (!onNeedle) start = timeAt(px / width);
     setPinnedMoment(m);
     setHover(null);
-    if (start !== time) onChange(start);
+    if (start !== time) glideTo(start);
     drag.current = dragStart(start, e.clientX);
   };
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -279,7 +318,10 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     drag.current = next;
     const label = scrubLevel(offBar).label;
     if (label !== scrub?.label) setScrub({ label });
-    if (next.pos !== d.pos) onChange(timeAt(next.pos));
+    if (next.pos !== d.pos) {
+      stopGlide();
+      onChange(timeAt(next.pos));
+    }
   };
   const endDrag = () => {
     drag.current = null;
@@ -289,7 +331,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
   const commitEdit = (text: string, keepOpen: boolean) => {
     const y = parseYear(text);
     if (y !== null) {
-      onChange(y);
+      glideTo(y);
       setEditing(null);
       sliderRef.current?.focus({ preventScroll: true });
     } else if (!keepOpen) setEditing(null);
@@ -297,6 +339,8 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     const big = e.shiftKey;
+    // Held keys step on from where the slide is heading, not from where it has got to.
+    const time = glide.current ? glideTarget.current : timeRef.current;
     let next: number | null = null;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = stepTime(time, -1, big);
     else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = stepTime(time, 1, big);
@@ -307,7 +351,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     else if (e.key === 'Enter') setEditing('');
     else return;
     e.preventDefault();
-    if (next !== null) onChange(next);
+    if (next !== null) glideTo(next);
   };
 
   const invalid = editing !== null && editing.trim() !== '' && parseYear(editing) === null;

@@ -2,7 +2,8 @@
 
 import { flags } from '@/lib/flags';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { linearOpacity } from '@/lib/linearOpacity';
 import { lazy, useLazy } from '@/lib/lazyModule';
 import { COORDINATE_SYSTEM, type Layer } from '@deck.gl/core';
 import { PathLayer } from '@deck.gl/layers';
@@ -13,7 +14,7 @@ import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
 
 import { pastWaterTerrainYear } from '@/lib/pastWater';
-import { iceBounds, iceEpochAt, iceOverlayPixels, loadIceAt, type IceMask } from '@/lib/iceSheets';
+import { ICE, iceBounds, iceHandoverAt, iceOverlayPixels, loadIceAt, type IceEpoch, type IceMask } from '@/lib/iceSheets';
 import {
   DETAIL_MIN_ZOOM,
   DETAIL_REF_URL,
@@ -42,6 +43,18 @@ function iceBitmap(m: IceMask): Promise<ImageBitmap> {
     iceBitmaps.set(m.id, p);
   }
   return p;
+}
+
+/** An epoch's ice, ready to draw: its masks (also the close-up's ice) and their overlay pictures. */
+type LoadedIce = { bp: number; masks: IceMask[]; bitmaps: ImageBitmap[] };
+const loadedIce = new Map<number, LoadedIce>();
+function loadIceEpoch(epoch: IceEpoch): Promise<LoadedIce> {
+  const year = Math.round((epoch.from_year + epoch.to_year) / 2);
+  return loadIceAt(year).then((masks) => Promise.all(masks.map(iceBitmap)).then((bitmaps) => {
+    const ice = { bp: epoch.bp, masks, bitmaps };
+    loadedIce.set(epoch.bp, ice);
+    return ice;
+  }));
 }
 // The past-water Earth images may not be published on this server. The first one asked for answers for all of them, and the
 // rest wait on it: one 404 a session at most, not one a year (several years load at once). A missing one falls back to the
@@ -167,21 +180,30 @@ export type TerrainEra = {
  * `close3d`: the 3D ground is on screen (useCloseUp.ts), so this is only the backdrop under it: no relief, ice or coastline. */
 export default function useTerrainLayers(time: number, close3d = false, zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
   const { y0, y1 } = terrainBracket(time);
-  // The ice of the epoch the year shows: masks and overlay pictures, loaded when the epoch changes.
-  const iceBp = iceEpochAt(clampTime(time))?.bp ?? null;
-  const [ice, setIce] = useState<{ bp: number; masks: IceMask[]; bitmaps: ImageBitmap[] } | null>(null);
+  // The ice the year shows: the nearest epoch, and near a window edge the next one handing over (iceHandoverAt). Each epoch's
+  // masks and overlay pictures load once; until a wanted epoch is in, the ice last drawn stays (never a blank frame).
+  const handover = iceOn() ? iceHandoverAt(clampTime(time)) : null;
+  const iceBp = handover?.epoch.bp ?? null;
+  const otherBp = handover?.other?.bp ?? null;
+  const [, iceArrived] = useState(0);
+  const lastIce = useRef<LoadedIce | null>(null);
   useEffect(() => {
-    if (!iceOn() || iceBp === null) return;
     let live = true;
-    loadIceAt(clampTime(time))
-      .then((masks) => Promise.all(masks.map(iceBitmap)).then((bitmaps) => live && setIce({ bp: iceBp, masks, bitmaps })))
-      .catch((error) => console.warn('[terrain] no ice', error));
+    for (const bp of [iceBp, otherBp]) {
+      if (bp === null || loadedIce.has(bp)) continue;
+      const epoch = ICE.epochs.find((e) => e.bp === bp)!;
+      loadIceEpoch(epoch)
+        .then(() => live && iceArrived((n) => n + 1))
+        .catch((error) => console.warn('[terrain] no ice', error));
+    }
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the ice depends on the epoch, not on every tick of `time`
-  }, [iceBp]);
-  const iceShown = ice && ice.bp === iceBp ? ice : null;
+  }, [iceBp, otherBp]);
+  const nearIce = iceBp === null ? null : loadedIce.get(iceBp) ?? lastIce.current;
+  if (iceBp !== null && loadedIce.has(iceBp)) lastIce.current = loadedIce.get(iceBp)!;
+  const iceShown = iceBp === null ? null : nearIce;
+  const otherIce = otherBp === null ? null : loadedIce.get(otherBp) ?? null;
   // The pair on screen: the wanted one once both images are decoded, until then
   // the last complete pair (never a blank frame while scrubbing).
   const [shown, setShown] = useState<Pair | null>(null);
@@ -256,7 +278,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
         ...common,
         id: `terrain-${shown.y1}`,
         image: upper,
-        opacity: f,
+        opacity: linearOpacity(f), // an even dissolve across the step, not most of it in the first tenth
         parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
       }),
     );
@@ -279,18 +301,26 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
     );
   }
   layers.push(new TerrainReliefLayer({ id: 'terrain-relief', lower, upper, progress: f, seaLevel: seaLevelAt(clampTime(time)) }));
-  // Over the relief, under people: white ice with a blue-grey edge, one picture per patch.
-  iceShown?.masks.forEach((m, i) => {
-    layers.push(new ViewBitmapLayer({
-      id: `ice-${m.id}`,
-      image: iceShown.bitmaps[i],
-      bounds: iceBounds(m),
-      _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
-      pickable: false,
-      textureParameters: { minFilter: 'linear', magFilter: 'nearest' },
-      parameters: { depthWriteEnabled: false, depthCompare: 'always' },
-    }));
-  });
+  // Over the relief, under people: white ice with a blue-grey edge, one picture per patch. Near a window edge both epochs
+  // are drawn, the older below: the one handing over rises to full by the edge while the other stays full, then the roles
+  // swap, so ice in both is never dimmed and the margin moves as a dissolve, not a jump.
+  const share = handover && otherIce ? handover.share : 0;
+  const drawn: [LoadedIce, number][] = iceShown ? [[iceShown, Math.min(1, 2 * (1 - share))]] : [];
+  if (otherIce && share > 0) drawn.push([otherIce, Math.min(1, 2 * share)]);
+  drawn.sort(([a], [b]) => b.bp - a.bp);
+  for (const [ice, opacity] of drawn)
+    ice.masks.forEach((m, i) => {
+      layers.push(new ViewBitmapLayer({
+        id: `ice-${m.id}`,
+        image: ice.bitmaps[i],
+        bounds: iceBounds(m),
+        opacity: linearOpacity(opacity),
+        _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
+        pickable: false,
+        textureParameters: { minFilter: 'linear', magFilter: 'nearest' },
+        parameters: { depthWriteEnabled: false, depthCompare: 'always' },
+      }));
+    });
   if (coast.length) {
     layers.push(
       new PathLayer<[number, number][]>({

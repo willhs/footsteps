@@ -10,6 +10,7 @@ All 33 language expansion rows are now checked. Pama-Nyungan's 4,455-6,966 BP wa
 time_use.yaml: the forager-horticulturalist row is `read` (Kraft 2021 Science, author copy): 4.1 vs 4.5 h a day of all subsistence work, 2,162 vs 729 kcal/h; food_getting stays null because the paper's "subsistence" is broader.
 wardrobe.ts: seven unread books or articles replaced by read papers (Sunghir beads, Natufian shells and dates, Hallstatt twills, Roman women's dress, Mawangdui robes, Inuit caribou skins, barkcloth). Two corrections: the Roman woman wears a long tunic and palla, not a stola (Radicke 2022: the stola was festive and rare day to day), and the Han robe label drops "wide sleeves". The Natufian row's years are now checked.
 Still unverified: Gilligan 2010, Henshilwood 2004's date, Vogelsang-Eastwood, Rudenko, Anawalt, and most rows' end years.
+
 ## [2026-12-12] fix | Person cards read crowded places as farming, as the map does
 
 The atlas behind the person cards took way of life from HYDE land use alone, so the islands HYDE leaves out (Tahiti, the

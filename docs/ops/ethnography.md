@@ -151,10 +151,12 @@ Browser check, three example people: `pnpm --dir footsteps-web build && node foo
 Two small trials of showing more about how people lived without cluttering the map. Both off until Will reviews them.
 
 - **Who they knew** (`?knew=1`, `lib/whoTheyKnew.ts`, `layers/knewRings.ts`): click a forager band, or one of its people, and two faint,
-  neutral rings appear round it: the nearest ~165 people (a seasonal gathering of several groups) and the nearest ~840 (their wider world).
+  neutral rings appear round it: the nearest ~165 foragers (a gathering of several groups, usually a year or more apart) and the nearest
+  ~840 (their wider world). Only forager cells are counted (Hamilton's levels are forager levels). The search reaches as far east-west as
+  north-south at any latitude. One ring where both sizes are reached at the same distance.
   The sizes are Hamilton et al. 2007, Table 1 (doi:10.1098/rspb.2007.0564): geometric means over 339 recorded hunter-gatherer societies.
   Hill et al. 2014 (doi:10.1371/journal.pone.0102806) is behind the ⓘ: adults of different bands met often, so the wider world was people
-  they could meet. Membership is a modelling choice (nearest people in the year's grid, outward from the click), so a ring is a distance,
+  they could meet. Membership is a modelling choice (nearest foragers in the year's grid, outward from the click), so a ring is a distance,
   not a border. Rings past 600 km are left out. Foragers only. Nothing on the map until you click; the card names each ring.
   The hover card's "Part of a regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
 - **How they lived** (`?lived=1`, `lib/howTheyLived.ts`): belief, conflict and trade as one short row each (✨ ⚔️ 🔁), inside the person
@@ -163,11 +165,12 @@ Two small trials of showing more about how people lived without cluttering the m
   society's own codes; a row with nothing recorded is left out, never borrowed. `groups.json` columns 11-18:
   - Belief: EA034 high gods (after Swanson 1960, doi:10.3998/mpub.6484) and EA112 trance and spirit possession (Bourguignon 1973;
     the book is not in OpenAlex, only a review of it, so unverified here). Never worded as "their belief".
+    EA034 code 1 ("absent or not reported") counts as nothing recorded: no words, no row.
   - Conflict: SCCS893 attacked by outsiders, SCCS892 attacking others, SCCS891 fighting within; continual, frequent, infrequent, said as
     "constantly", "often", "rarely" (Ember & Ember 1992, doi:10.1177/0022002792036002002).
   - Trade: SCCS1 food from trade (Murdock & Morrow 1970, doi:10.2307/3773028), SCCS1733 and SCCS1734 markets at home and beyond
     (D-PLACE codebook; source paper not checked).
-  - Rows among the 425 drawn societies: belief 341 (EA112 added 31 to the high-god 310), conflict 97, trade 99. Conflict and trade
+  - Rows among the 425 drawn societies: belief 305 (high god 176 without code 1, trance 239), conflict 97, trade 99. Conflict and trade
     stay rare: three cards in four have neither.
   - EA112 was added with `ethnography.py refresh EA`, which re-reads one dataset's variables into the committed export (only that zip
     needed; it refuses a zip from another commit than the export pins), then `settlements.py --dwellings`.

@@ -1,8 +1,8 @@
 // "How they lived" (`?lived=1`, a trial, off until reviewed): belief, conflict and trade as one short row each, inside the
 // person card's "Their group" block, under its one "Recorded for the X" line. Only what was RECORDED for the analog society
 // the settlement model drew their group from (`Person.society`), never a neighbour's: a row with nothing recorded is left out.
-// Coverage among the 425 drawn societies (docs/ops/ethnography.md "Groups, belief, trade, conflict"): belief 341
-// (high god 310, trance 239), conflict 97, trade 99. The ethnographic present is not the past.
+// Coverage among the 425 drawn societies (docs/ops/ethnography.md "Trials"): belief row 305
+// (high god 176, not counting code 1; trance 239), conflict 97, trade 99. The ethnographic present is not the past.
 //
 // Codes (D-PLACE codebooks; the words below follow them):
 //   EA034  high gods (Murdock, after Swanson 1960, doi:10.3998/mpub.6484)
@@ -15,9 +15,11 @@
 import type { CardFact } from '@/components/footsteps/layers/people';
 import type { GroupSociety } from './theirGroup';
 
-/** EA034. Says "high god", never "belief": one code about one kind of god is not what people believed. */
+/**
+ * EA034. Says "high god", never "belief": one code about one kind of god is not what people believed. Code 1 is left out:
+ * the codebook reads "absent or not reported", so it cannot say there was none.
+ */
 export const HIGH_GOD_WORDS: Record<number, string> = {
-  1: 'No high god',
   2: 'A high god, distant from daily life',
   3: 'An active high god, not tied to morals',
   4: 'A high god who upheld morals',
@@ -102,6 +104,6 @@ export function livedRows(s: GroupSociety): CardFact[] {
 
 export const LIVED_NOTES = [
   'Belief, conflict and trade: recorded for that one society, mostly 1850-1950, never for these people. A missing row means nothing was recorded.',
-  'Belief is two codes, not what people believed: whether a high god was known and cared about morals (Ethnographic Atlas EA034, after Swanson 1960), and trance and spirit possession (EA112, Bourguignon 1973).',
+  'Belief is two codes, not what people believed: whether a high god was known and cared about morals (Ethnographic Atlas EA034, after Swanson 1960), and trance and spirit possession (EA112, Bourguignon 1973). The Atlas code "high god absent or not reported" is treated as nothing recorded.',
   'Conflict and trade come from the Standard Cross-Cultural Sample, about 186 well-described societies, so most groups have neither: warfare after Ember & Ember 1992 (SCCS891-893), food by trade after Murdock & Morrow 1970 (SCCS1), markets SCCS1733-1734.',
 ];

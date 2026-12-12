@@ -54,8 +54,14 @@ describe('how they lived', () => {
     expect(personCard(someone(0), undefined, none, { group: false, lived: true }).theirGroup).toBeUndefined();
   });
 
+  it('treats EA034 code 1, "absent or not reported", as nothing recorded', () => {
+    expect(beliefText({ ...blank, highGods: 1 })).toBeUndefined();
+    expect(livedRows({ ...blank, highGods: 1 })).toEqual([]);
+    expect(beliefText({ ...blank, highGods: 1, trance: 8 })).toBe('No trance or spirit possession');
+  });
+
   it('says one of high god or trance when only one is recorded', () => {
-    expect(beliefText({ ...blank, highGods: 1 })).toBe(HIGH_GOD_WORDS[1]);
+    expect(beliefText({ ...blank, highGods: 4 })).toBe(HIGH_GOD_WORDS[4]);
     expect(beliefText({ ...blank, trance: 8 })).toBe('No trance or spirit possession');
   });
 
@@ -80,7 +86,7 @@ describe('how they lived', () => {
   it('has a row for most drawn societies: belief often, conflict and trade rarely', () => {
     const drawn = groups.societies.filter((s): s is GroupSociety => !!s);
     const share = (label: string) => drawn.filter((s) => livedRows(s).some((r) => r.label === label)).length / drawn.length;
-    expect(share('Belief')).toBeGreaterThan(0.75);
+    expect(share('Belief')).toBeGreaterThan(0.7); // 305 of 425
     expect(share('Conflict')).toBeLessThan(0.3);
     expect(share('Trade')).toBeLessThan(0.3);
   });

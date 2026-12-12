@@ -2,7 +2,7 @@
 // people is selected, as thin, faint lines, so the map is unchanged until you ask. A ring is a distance, not a border:
 // no fill, no label on the map; the card names each ring.
 import { ScatterplotLayer } from '@deck.gl/layers';
-import type { WhoTheyKnew } from '@/lib/whoTheyKnew';
+import { ringsToDraw, type WhoTheyKnew } from '@/lib/whoTheyKnew';
 
 /** Neutral, not warm: people are the only warm colour (vision.md). Alpha out of 255. */
 const RING_RGB = [226, 232, 240] as const;
@@ -15,7 +15,7 @@ export function knewRingsLayer(knew: WhoTheyKnew | null) {
   if (!knew) return null;
   return new ScatterplotLayer({
     id: 'who-they-knew',
-    data: knew.rings,
+    data: ringsToDraw(knew),
     getPosition: () => [knew.lon, knew.lat],
     getRadius: (ring: WhoTheyKnew['rings'][number]) => ring.km * METRES_PER_KM,
     radiusUnits: 'meters',

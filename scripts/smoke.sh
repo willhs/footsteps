@@ -104,7 +104,7 @@ for f in water/water_distance.webp sites/site_terrain.webp ice/ice_0_eurasia.web
   magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
 done
-for f in prehistory_totals.json other_humans/bands.json languages/expansions.json ground/index.json; do
+for f in prehistory_totals.json other_humans/bands.json languages/expansions.json names/sounds.json ground/index.json; do
   magic=$(curl -fsS --max-time 20 -r 0-0 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "$magic" == 7b ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
 done

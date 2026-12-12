@@ -106,6 +106,14 @@ export const DATASETS: readonly Dataset[] = [
     licence: CC_BY_4, url: 'https://glottolog.org/',
   },
   {
+    id: 'phoible', name: 'PHOIBLE 2.0', by: 'Moran & McCloy (eds.)', use: 'The sounds imagined names are built from',
+    licence: { name: 'CC BY-SA 3.0', url: 'https://creativecommons.org/licenses/by-sa/3.0/' }, url: 'https://phoible.org/',
+  },
+  {
+    id: 'wals', name: 'WALS Online: syllable structure (12A)', by: 'Maddieson; Dryer & Haspelmath (eds.)', use: 'The syllables of imagined names',
+    licence: CC_BY_4, url: 'https://wals.info/chapter/12',
+  },
+  {
     id: 'phylacine', name: 'PHYLACINE 1.2.1', by: 'Faurby et al. 2018', use: 'Where large animals ranged',
     licence: CC0, url: 'https://github.com/MegaPast2Future/PHYLACINE_1.2',
   },

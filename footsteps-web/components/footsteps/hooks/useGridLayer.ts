@@ -287,7 +287,8 @@ export default function useGridLayer({
       ? (time ?? year)
       : Math.min(morphScene.y1, Math.max(morphScene.y0, time ?? year))
     : (time ?? year);
-  const morphTime = useCatchUp(morphTarget, morphScene ? morphScene.y1 - morphScene.y0 : 1);
+  // With no morph on screen nothing draws the glide, so the time passes straight through (no re-render every frame).
+  const morphTime = useCatchUp(morphTarget, morphScene ? morphScene.y1 - morphScene.y0 : Infinity);
   const morphProgress = morphScene && morphScene.y1 > morphScene.y0
     ? Math.min(1, Math.max(0, (morphTime - morphScene.y0) / (morphScene.y1 - morphScene.y0)))
     : 0;

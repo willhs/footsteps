@@ -219,6 +219,20 @@ test('prefetches neighbours, retains data while loading, ignores stale requests 
   ).toBe((await loadGrid(900)).units.length);
 });
 
+test('with no morph on screen a jump in time is taken at once, without animation frames', async () => {
+  const frames = jest.spyOn(window, 'requestAnimationFrame');
+  const setFeatureCount = jest.fn();
+  const { rerender } = renderHook(({ time }) => useGridLayer({ year: 0, time, mode: 'grid', setFeatureCount }), {
+    initialProps: { time: 0 },
+  });
+  await flush();
+  frames.mockClear();
+  rerender({ time: 20 });
+  await flush();
+  expect(frames).not.toHaveBeenCalled();
+  frames.mockRestore();
+});
+
 describe('stickyBox', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { stickyBox } = require('./useGridLayer');

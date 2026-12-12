@@ -95,6 +95,18 @@ describe('iceNote and pastWaterNote blame only their own layer', () => {
   });
 });
 
+describe('iceDraws: which ice pictures are on screen', () => {
+  const { iceDraws } = jest.requireActual('./iceSheets') as typeof import('./iceSheets');
+  const older = { bp: 22500 };
+  const newer = { bp: 20000 };
+  test('at a window edge both epochs are full, the older below', () => {
+    expect(iceDraws(newer, older, 0.5)).toEqual([[older, 1], [newer, 1]]);
+  });
+  test('the last drawn epoch standing in for a loading one is drawn once, in full', () => {
+    expect(iceDraws(older, older, 0.25)).toEqual([[older, 1]]);
+  });
+});
+
 describe('iceHandoverAt: the drawn ice dissolves across a window edge', () => {
   const { iceHandoverAt, ICE_HANDOVER_YEARS } = jest.requireActual('./iceSheets') as typeof import('./iceSheets');
   const later = ICE.epochs.findIndex((e) => e.bp === 20000);

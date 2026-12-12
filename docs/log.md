@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] update | Follow-ups to PR #188: ice layer ids, idle glide, ice docs
+
+The ice overlay draws an epoch once when the last drawn one stands in for a loading one (`iceDraws`), so layer ids do not repeat.
+`useCatchUp` no longer glides when there is no morph pair to draw. `docs/ops/ice-sheets.md` now says the dissolve is ±500 years,
+with the older ice at full opacity at the edge.
+
 ## [2026-12-12] research | Sceptical review of 11-12 Dec (research 0030)
 
 Reviewed 15 commits with probes on real data. The atlas ways of life (e5ef28e) and the gap-fill key (82f5590) hold: replaying all 27,300 cell-eras, 295 flipped to farming and exactly those 295 gap-fill keys changed. #196's drag fix holds at every tilt; #198's exports regenerate byte-identical. Two bugs had reached main through #194 ("No high god" for "absent or not reported"; rings too narrow east-west at high latitude); ab34830 fixed both while the review ran. #188's two small defects (duplicate ice layer ids, re-renders with no morph scene) reproduce on main and stay with task 853d0310. AGENTS.md and routine.md no longer describe the retired Dots view. Filed: fires rekindle at a fixed hour rather than at wake time (4713d2d3), farmer-settled islands read foragers at low density (3aab0082), no herd animals on the eastern Kola Peninsula (97da9acb). Note: `docs/research/0030-sceptical-review-11-12-dec/research.md`.

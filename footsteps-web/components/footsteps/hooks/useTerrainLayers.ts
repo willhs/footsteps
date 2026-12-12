@@ -14,7 +14,7 @@ import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
 
 import { pastWaterTerrainYear } from '@/lib/pastWater';
-import { ICE, iceBounds, iceHandoverAt, iceOverlayPixels, loadIceAt, type IceEpoch, type IceMask } from '@/lib/iceSheets';
+import { ICE, iceBounds, iceDraws, iceHandoverAt, iceOverlayPixels, loadIceAt, type IceEpoch, type IceMask } from '@/lib/iceSheets';
 import {
   DETAIL_MIN_ZOOM,
   DETAIL_REF_URL,
@@ -304,11 +304,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
   // Over the relief, under people: white ice with a blue-grey edge, one picture per patch. Near a window edge both epochs
   // are drawn, the older below: the one handing over rises to full by the edge while the other stays full, then the roles
   // swap, so ice in both is never dimmed and the margin moves as a dissolve, not a jump.
-  const share = handover && otherIce ? handover.share : 0;
-  const drawn: [LoadedIce, number][] = iceShown ? [[iceShown, Math.min(1, 2 * (1 - share))]] : [];
-  if (otherIce && share > 0) drawn.push([otherIce, Math.min(1, 2 * share)]);
-  drawn.sort(([a], [b]) => b.bp - a.bp);
-  for (const [ice, opacity] of drawn)
+  for (const [ice, opacity] of iceDraws(iceShown, otherIce, handover?.share ?? 0))
     ice.masks.forEach((m, i) => {
       layers.push(new ViewBitmapLayer({
         id: `ice-${m.id}`,

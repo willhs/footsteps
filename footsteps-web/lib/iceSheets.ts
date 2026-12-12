@@ -41,6 +41,15 @@ export function iceHandoverAt(year: number): { epoch: IceEpoch; other: IceEpoch 
   return { epoch, other, share: 0.5 * (1 - gap / ICE_HANDOVER_YEARS) };
 }
 
+/** The ice pictures to draw, older first, each with its opacity. `other` is the epoch `shown` is handing over to (`share`,
+ * from iceHandoverAt). Both can be the same epoch while the nearest one loads and the last drawn stands in: it is drawn once. */
+export function iceDraws<T extends { bp: number }>(shown: T | null, other: T | null, share: number): [T, number][] {
+  if (!shown) return [];
+  if (!other || other === shown || share <= 0) return [[shown, 1]];
+  const draws: [T, number][] = [[shown, Math.min(1, 2 * (1 - share))], [other, Math.min(1, 2 * share)]];
+  return draws.sort(([a], [b]) => b.bp - a.bp);
+}
+
 /** The patch ids in force at a year: what the site ranker takes with the past-water epochs. */
 export function iceIds(year: number): number[] {
   return iceEpochAt(year)?.patches.map((p) => p.id) ?? [];

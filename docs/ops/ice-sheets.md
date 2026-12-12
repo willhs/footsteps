@@ -78,7 +78,7 @@ years 1950 − E − 1249 … 1950 − E + 1250. The windows tile with no gaps; 
 (21,950 BP) shows 22.5 ka, 15,000 BCE shows 17.5 ka, 25,000 BCE 27.5 ka, 10,000 BCE 12.5 ka. Before 81,249 BP (app year −79299) there is
 no reconstruction: the layer draws nothing and the note says "unknown, not ice-free".
 
-**Drawn hand-over (2026-12-06).** Only the picture eases: within `ICE_HANDOVER_YEARS` (500) of a window edge the overlay draws both
+**Drawn hand-over (2026-12-06).** Only the picture eases: within `ICE_HANDOVER_YEARS` (500) either side of a window edge the overlay draws both
 epochs (`iceHandoverAt` in `lib/iceSheets.ts`, `hooks/useTerrainLayers.ts`), the older below. The one handing over rises to full by the edge
 while the other stays full, then the roles swap, so ice in both epochs never dims and a margin moves as a dissolve over 1,000 years instead of a
 jump. No in-between margin is invented, and everything that counts (groups kept off the ice, the hover row, the note, the close-up's ice) still
@@ -171,7 +171,8 @@ edge in north-west Ohio (15,000 BCE, where Krapp's biome is tundra), each flag o
 ## Known limits
 
 - A reconstruction every 2.5 ka, not an observation. The drawn margins dissolve across a window edge, but the groups kept off the ice still switch
-  epoch at the edge, so for up to 500 years a group can sit where the fading older ice is still faintly drawn.
+  epoch at the edge, where both epochs are drawn at full opacity. So the dissolve runs ±500 years round the edge and a group can sit under drawn
+  ice it is not kept off: the newer ice fading in before the edge, the older ice fading out (from full) after it.
 - Eurasia's in-between epochs and North America's whole history are Gowan's compilations; DATED-1 min/max and the a1 scenario are not drawn.
 - The Earth image under the overlay still carries Krapp's 0.5° ice biome, which does not match the margins exactly; the overlay is on top.
 - Antarctica is left out (no people; the ice biome covers it; an 8640-pixel-wide patch).

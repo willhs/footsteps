@@ -128,7 +128,8 @@ export default function usePresenceLayers({
   const fresh = !!pair && pair.a.year === y0 && pair.b.year === y1;
   // The drawn time glides from the held end to `time` once the pair lands (useCatchUp), so the fires never jump across the wait.
   const firesTarget = pair && !fresh ? Math.min(pair.b.year, Math.max(pair.a.year, time)) : time;
-  const firesTime = useCatchUp(firesTarget, pair ? pair.b.year - pair.a.year : 1);
+  // No pair yet, nothing to glide: the time passes straight through.
+  const firesTime = useCatchUp(firesTarget, pair ? pair.b.year - pair.a.year : Infinity);
   const fade = pair && pair.b.year > pair.a.year ? Math.min(1, Math.max(0, (firesTime - pair.a.year) / (pair.b.year - pair.a.year))) : fresh ? f : 0;
   // Held from another time while this one builds: dimmed, so it reads as waiting rather than as the answer. The dim eases
   // in and out (a short wait barely shows), where it used to switch at once and blink on every crossing of a data year.

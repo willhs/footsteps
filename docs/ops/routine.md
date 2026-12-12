@@ -82,7 +82,7 @@ mothers staying with infants.
   night side; the dial reads the local hour at the new centre), so the routine updates live as it turns: sleepers lie by the
   hearths at night, adults walk out to fields, pastures and foraging grounds by day. Because the date is fixed, turning the dial
   through a day shows one day of the same people. `?hour=22` opens at 10 pm; turning the dial overrides `?utc=` and `?warp=`.
-- **Check it in a browser:** `pnpm build && node footsteps-web/scripts/verify-time-of-day.mjs [--looks globe,units,grid,dots,closeup] [--out DIR]` (real data) loads each look at `?hour=10.5` and `?hour=22`, requires night's centre brightness under 0.85 of day's, day to keep its colour, no WebGL/shader console errors, and a hand-turned dial (keyboard) to darken Units. Dots is measured over open sea: its dots are static and stay lit. Run it after touching the sun clock, night shading, a layer's shader or the dial.
+- **Check it in a browser:** `pnpm build && node footsteps-web/scripts/verify-time-of-day.mjs [--looks globe,units,grid,closeup] [--out DIR]` (real data) loads each look at `?hour=10.5` and `?hour=22`, requires night's centre brightness under 0.85 of day's, day to keep its colour, no WebGL/shader console errors, and a hand-turned dial (keyboard) to darken Units. Run it after touching the sun clock, night shading, a layer's shader or the dial.
 - Click a person: the card adds "Now: gathering, about 2 km from camp. Imagined: the pattern is modelled from time-use
   studies of small-scale societies, this person's day is not known."
 

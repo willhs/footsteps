@@ -16,7 +16,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   city glow) for the cells around the viewport closer in. Each populated cell has a way of life
   (forager / farmer / herder / urban) read from HYDE land use, gated by whether a crop or herd animal had arrived (`lib/domesticatesGate.ts`, from `food/gate.py`) (`footsteps-web/lib/waysOfLife.ts`,
   `docs/ops/grid-images.md`); it sets the kind of group and the colour. Units use the settlement model by default (group sizes and layouts from
-  ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid|dots`
+  ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
 - **Defaults (2026-11-28):** Will reviewed the flags. The 15 he kept are on by default and read as off switches (`?name=0`): sky, trees, fields,
   shelters, smoke, ground, weather, other humans, routine, avatar (3D person), ice, pastwater, spread, terrain_tiles, food, langs. Removed (their
@@ -33,7 +33,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   Fields, gardens, terraces, corrals, grazed grass and worn paths round each group (`?fields=1`, off until reviewed; `layers/fields.ts` generates,
   `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE cropland, water distance and the food table): extent modelled, layout imagined.
   See `docs/ops/close-up-scene.md`.
-  Dots uses static PMTiles archives and snaps to the nearest built year.
+  Dots (static PMTiles) was retired on 2026-12-11 (#197); an old `?mode=dots` link falls back to the zoom-chosen view.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.
 - One corrected world: `footstep-generator/world_corrections.py` applies the map's corrections (first settlement, missing islands, region totals, continental shares, domesticates gate) from the app's own tables to the anthropology atlas behind the person cards (`build.py people --base https://footsteps.willhs.me` refreshes its counts). `lib/worldCorrections.json` is exported from the TS tables by `lib/worldCorrections.test.ts`; `tests/test_world_corrections.py` checks the port and that the atlas was built with the current tables.
 - `footstep-generator/grid_image.py`: HYDE density → people per cell → one ~1 MB
@@ -86,7 +86,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   `site_check.py` counts groups in the sea against Natural Earth's polygons. See `docs/ops/site-terrain.md`.
 - `footstep-generator/past_water.py`: a dated, basin-connected Lake Mega-Chad highstand (329 m, calendar BP 11.5–5 ka = app years -9550…-3050; Terrarium DEM flood-filled from Lake Chad, ~359,000 km²) → a 646 B lake mask,
   an 8 KB freshwater-distance patch and a manifest in `footsteps-web/public/pastwater/`; **one** geometry and epoch read by `terrain_image.py --pastwater`, the ranker's wet exclusion and distances (`siteRanking.ts`, epoch-keyed cache; groups
-  with no dry spot are counted `unresolved`, never forced in or dropped), and the close-up lake plane (`lib/close3d.ts` `lakeVertices`). Behind `?pastwater=1` (off until reviewed; Dots is static and says so; outside the window the
+  with no dry spot are counted `unresolved`, never forced in or dropped), and the close-up lake plane (`lib/close3d.ts` `lakeVertices`). Behind `?pastwater=1` (off until reviewed; outside the window the
   scenario is inactive: geography unknown, not dry). `past_water_check.py` is the independent placement check. See `docs/ops/past-water.md`.
 - `footstep-generator/ice_sheets.py`: PaleoMIST 1.0 ice margins (Gowan et al. 2021, PANGAEA doi:10.1594/PANGAEA.905800, CC BY 4.0; read by HTTP range from the 3.7 GB zip, sha256 pinned in
   `ice_sheets_sources.json`) for Eurasia (DATED-1 most-credible slices), North America and Patagonia → one lossless 2.5′ mask patch per (2.5 ka epoch, region), 0-80 ka, 99 patches, 353 KB,
@@ -99,7 +99,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   fading to HYDE's by 3000 BCE (West Asia keeps HYDE's). Cell pattern inside a continent and the world total are unchanged. Modelled. See research 0016.
 - `footstep-generator/hyde_climate_spread.py`: HYDE people moved within continent-scale regions by climate-then vs today (Green Sahara,
   exposed shelves), regional totals kept → `data/tiles/grid_adjusted/` for 10,000–4,000 BCE, served at `/grid/adjusted/`. Read by the grid pipeline
-  only with `?spread=1` (`lib/adjustedSpread.ts`, off until reviewed), labelled "Adjusted spread (modelled on HYDE)"; Dots says it is not applied.
+  only with `?spread=1` (`lib/adjustedSpread.ts`, off until reviewed), labelled "Adjusted spread (modelled on HYDE)".
   See `docs/ops/hyde-climate-spread.md`.
 - `footsteps-web/lib/dwellings.ts` + `layers/shelters.ts` + `public/dwellings.json`: close-up shelters, behind `?shelters=1` (off until reviewed). One dwelling per household of a group in view
   (and dense roof clusters for towns and cities), drawn by `Close3DLayer` as six low-poly instanced shapes standing on the Terrarium ground height, never on water. The TYPE is modelled from the house codes
@@ -117,8 +117,8 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   (`data/evidence/aadr_samples.json.gz`). See its README and research 0010.
   `model_vs_evidence.py` compares the modelled pre-HYDE people with the p3k14c sites per region (research 0009: box-order bugs in `arrivals.yaml`, west Europe glacial-maximum shape, proposals).
   `regions.py` loads the same `arrivals.yaml` boxes for p3k14c and AADR (one source of truth); `arrival_check.py` tabulates modelled arrival against the earliest p3k14c and direct AADR dates per region (research 0010).
-- `footsteps-web/lib/constants.ts`: authoritative `TARGET_YEARS`, `TERRAIN_YEARS` and `DOT_TILE_YEARS`.
-- `deploy/budgie/`: Caddy + Docker Compose, static app/grid and range-served PMTiles,
+- `footsteps-web/lib/constants.ts`: authoritative `TARGET_YEARS` and `TERRAIN_YEARS`.
+- `deploy/budgie/`: Caddy + Docker Compose, static app and data images,
   bound to `127.0.0.1:5090` on budgie behind the Cloudflare Tunnel.
 - Deploy: green CI on `main` builds the web and API images (`.github/workflows/deploy-budgie.yml`, GHCR);
   Watchtower on budgie pulls them, the workflow quick-smokes prod (`scripts/smoke.sh --quick`) and rolls `:latest` back to the
@@ -128,7 +128,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   record per 5° cell × era, 100,000 BCE–1900, built by `footstep-generator/anthropology/` (see its README). Before
   10,000 BCE (`deep.py`) it is a modelled record: foragers only, arrival table, Neanderthals and Denisovans, a cited
   technocomplex table (`deep_past.yaml`), Beyer/Krapp climate, fauna ranges. "Imagine their day" works there, labelled more strongly.
-  `scripts/smoke.sh [--quick] [base-url]`: app and API, then the file signature of every served dataset (PMTiles, grid, terrain and detail, habitat, pastwater, water, sites, ice, other humans, languages, ground, prehistory totals).
+  `scripts/smoke.sh [--quick] [base-url]`: app and API, then the file signature of every served dataset (grid, terrain and detail, habitat, pastwater, water, sites, ice, other humans, languages, ground, prehistory totals).
   `scripts/check_data_drift.py` (daily, `.github/workflows/data-drift.yml`) keeps a `data-drift` issue open while a dataset on prod is older than
   its generator on `main`; add a dataset there when `deploy-budgie.sh` publishes a new one.
 
@@ -155,9 +155,7 @@ cp data/tiles/grid/humans_*.webp footsteps-web/public/grid/
 pnpm --dir footsteps-web dev
 ```
 
-Development runs on port 4444. Generate all `TARGET_YEARS` for full coverage.
-For local Dots mode, provide `footsteps-web/public/pmtiles/humans_{year}.pmtiles`.
-Poetry is dependency-only; invoke Python scripts by path. Do not commit raw data,
+Development runs on port 4444. Generate all `TARGET_YEARS` for full coverage.Poetry is dependency-only; invoke Python scripts by path. Do not commit raw data,
 generated population files, or static build output.
 
 ## Verification
@@ -172,7 +170,7 @@ Run checks appropriate to changed files before committing:
 - Deployment/data changes: `scripts/smoke.sh [base-url]` against the intended server.
   Server health alone does not prove population data is present or the globe renders.
 
-For visual changes, use browser checks with real data across Units, Grid, and Dots.
+For visual changes, use browser checks with real data across Units and Grid.
 PRs touching `footsteps-web/` get a preview at `https://pr-<number>.footsteps.pages.dev` (`docs/ops/previews.md`). A PR with design or UX
 choices for Will to judge puts that link (with a starting view) and a short "What to judge" note in its description (`.github/pull_request_template.md`).
 Keep WebP encoding/decoding constants (`LEVELS`, `MAX_PEOPLE`) in sync. Units positions within cells are

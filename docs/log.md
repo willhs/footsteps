@@ -4,6 +4,20 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] fix | Islands first settled by farmers no longer read as foragers
+
+Samoa (0-1200 CE), Tahiti and the Marquesas (1200), Rapa Nui (1200-1400) and, after their collapse, the Marquesas and Rapa
+Nui (1900) read foraging on the map and the person cards: HYDE records no cropland there and the people were under 600 a cell.
+**Decision:** way of life is how food was got, not density, and these settlers carried their crops (Prebble et al. 2019;
+Horrocks & Bedford 2005; Horrocks & Wozniak 2008). Island rows flagged `settled_by_farmers` now count crops as arrived and are
+never foragers, one rule for map (`classifyCell`) and atlas (`settled_people`). Rapa Nui also needed the crop gate: no
+Polynesian claim in the food table reaches it, so dropping the density threshold alone would have changed nothing before 1500.
+
+Atlas rebuilt: 119 cell-eras went foraging → farming, nothing else changed way. The hover card's ground picture now follows
+the map's class too (it could show foragers above "Farming"). Left as foraging on purpose: New Zealand, the Antilles,
+Madagascar, and the Bahamas (their box holds northern Cuba, and empties it before 700 CE: a separate bug).
+Rule and the full island list: [ops/grid-images.md](ops/grid-images.md).
+
 ## [2026-12-12] update | Follow-ups to PR #188: ice layer ids, idle glide, ice docs
 
 The ice overlay draws an epoch once when the last drawn one stands in for a loading one (`iceDraws`), so layer ids do not repeat.

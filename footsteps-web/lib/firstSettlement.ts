@@ -20,6 +20,8 @@ export type FirstSettlement = {
   box: readonly [number, number, number, number];
   /** First calendar year with people; HYDE's cells in the box are emptied before it. */
   year: number;
+  /** The first settlers brought farming, so nobody here is read as a forager (lib/farmerIslands.ts). */
+  settled_by_farmers?: boolean;
   source: string;
 };
 
@@ -73,6 +75,12 @@ export function unsettledCells(year: number, width: number, height: number): Uin
   if (!boxes.length) return null;
 
   const cells = new Uint8Array(width * height);
+  markBoxes(cells, boxes, width, height);
+  return cells;
+}
+
+/** Set to 1 the cells of a whole-world image (row 0 north, column 0 at 180° W) whose centre is in any box, edges included. */
+export function markBoxes(cells: Uint8Array, boxes: readonly FirstSettlement['box'][], width: number, height: number): void {
   const deg = 360 / width;
   for (const [west, east, south, north] of boxes) {
     const rowEnd = Math.min(height, Math.ceil((90 - south) / deg));
@@ -86,5 +94,4 @@ export function unsettledCells(year: number, width: number, height: number): Uin
       }
     }
   }
-  return cells;
 }

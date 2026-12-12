@@ -126,7 +126,11 @@ export function settledUse(i: Pick<HoverCardInput, 'people' | 'landUse'>): LandU
 
 export function settledLife(i: Pick<HoverCardInput, 'people' | 'landUse'>): LifeKind | null {
   const use = settledUse(i);
-  return use && lifeKind(use);
+  if (!use) return null;
+  const kind = lifeKind(use);
+  // The map also counts farmers where land use alone reads foraging (crowded cells, islands first settled by farmers):
+  // the ground picture follows the map, or a card that says Farming would show foragers.
+  return i.people?.way === WayOfLife.Farmer && (kind === 'foraging' || kind === 'mostly-foraging') ? 'farming' : kind;
 }
 
 export function hoverCardRows(i: HoverCardInput): CardRow[] {

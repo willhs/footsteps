@@ -135,6 +135,23 @@ def test_only_crowded_cells_where_crops_had_arrived_count_as_settled():
     assert out[paris] == full and out.sum() == full  # the emptier neighbour and pre-1788 Australia do not count
 
 
+@pytest.mark.parametrize("case", CASES["farmer_settled_cells"], ids=lambda c: str(c["width"]))
+def test_farmer_settled_cells_match(case):
+    width = case["width"]
+    assert int(wc.farmer_settled_mask(width // 2, width).sum()) == case["count"]
+
+
+def test_everyone_on_an_island_first_settled_by_farmers_is_settled_however_thin():
+    """Rapa Nui's crop gate opens only in 1500 and its cells hold a few hundred: its settlers brought the crops themselves."""
+    people = np.zeros((HEIGHT, WIDTH))
+    rapa_nui, south_island = cell(-109.35, -27.12), cell(170.5, -44.0)
+    people[rapa_nui], people[south_island] = 80, 80
+    out = wc.settled_people(people, 1200)
+    assert out[rapa_nui] == 80 and out.sum() == 80  # Māori in the South Island foraged: not flagged
+    landuse = np.full((HEIGHT, WIDTH, 3), 0.5, dtype=np.float32)
+    assert wc.gated_landuse(landuse, 1200)[rapa_nui][wc.CROPLAND] == 0.5
+
+
 def test_no_crops_before_they_arrived():
     landuse = np.full((180, 360, 3), 0.5)  # a coarse grid is fine: the gate is per 1 degree cell
     paris_row, paris_col = int(90 - 48.85), int(2.35 + 180)

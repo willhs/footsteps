@@ -52,8 +52,9 @@ The task notes called D-PLACE CC-BY; the current D-PLACE datasets are CC BY-NC.
 - **Way of life** (HYDE): farming when the cell has ≥ 0.1 ha of cropland per person; herding
   when ≥ 5% of its land is grazed and grazing is ≥ 20× cropland; both → mixed. With neither, the map's rule for crowded
   cells: **farming** when at least half the cell's people live in 5′ cells holding ≥ `SETTLED_MIN_CELL` (600) people where a
-  crop had arrived (`classifyCell`; the record's note says so), else foraging. That is how the islands HYDE leaves out, which
-  have no land use at all, read farming; it also covers places where HYDE records only a little cropland for many people
+  crop had arrived (`classifyCell`; the record's note says so), else foraging. On islands first settled by farmers
+  everyone counts, however thin the population (`docs/ops/grid-images.md`): that is how Polynesia, with no HYDE land use,
+  reads farming. The density rule also covers places where HYDE records only a little cropland for many people
   (Japan, the Nile). Eras ≥ 1800 with a D-PLACE fishing society within 500 km turn foraging into fishing.
 - **Settlement** (HYDE): from way of life and the *lived* density (people-weighted: the people
   per km² the average person lives among, so empty desert does not dilute it). Eras ≥ 1800 with a

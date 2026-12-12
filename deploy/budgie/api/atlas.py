@@ -105,7 +105,8 @@ def cell_of(lat: float, lon: float) -> str:
 # --- rules: one atlas cell x era -> fields -------------------------------------------------
 
 def way_of_life(people: float, land_km2: float, crop: float, graze: float, settled: float) -> str:
-    """`settled`: the share of the people the map draws as farmers on their numbers alone (build.py)."""
+    """`settled`: the share of the people the map draws as farmers whatever their land use: in crowded cells, or on an
+    island first settled by farmers (build.py)."""
     if people <= 0:
         return "uninhabited"
     farm, herd = crop * land_km2 / people >= CROP_KM2_PER_PERSON, graze >= GRAZE_MIN
@@ -403,8 +404,8 @@ class Atlas:
         people, land_km2, crop, graze, irri, lived, settled = cell["hyde"][ERAS.index(era)]
         density = people / land_km2
         way = way_of_life(people, land_km2, crop, graze, settled)
-        # Farming by numbers, not by land use: the record says so, or the shares of 0 would read as a contradiction.
-        by_numbers = way == "farming" and way_of_life(people, land_km2, crop, graze, 0) == "foraging"
+        # Farming by the map's rules, not by land use: the record says so, or the shares of 0 would read as a contradiction.
+        beyond_land_use = way == "farming" and way_of_life(people, land_km2, crop, graze, 0) == "foraging"
         fields = {name: unknown() for name in FIELDS}
 
         analogue = None
@@ -422,8 +423,9 @@ class Atlas:
             {"way": way, "cropland_share": crop, "grazing_share": graze, "irrigated_share": irri},
             way_source,
             "Shares of the cell's land in cropland, grazing land and irrigation (HYDE 3.5)." + (
-                f" Read as farming from how crowded people were, as the map draws them: {'no' if not crop else 'little'} "
-                "cropland is recorded, but crops had arrived and most lived too close together to forage." if by_numbers else ""),
+                f" Read as farming, as the map draws them: {'no' if not crop else 'little'} cropland is recorded, but "
+                "crops had arrived, and most lived too close together to forage or on islands whose first settlers "
+                "were farmers." if beyond_land_use else ""),
         )
 
         settlement, s_source, s_note = typical_settlement(way, lived), HYDE, (

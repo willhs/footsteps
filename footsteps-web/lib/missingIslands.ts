@@ -12,6 +12,8 @@ export type MissingIsland = {
   radiusDeg: number;
   /** [calendar year, people], ascending; linear between, 0 before the first, held after the last. */
   people: readonly (readonly [number, number])[];
+  /** The first settlers brought farming, so nobody here is read as a forager (lib/farmerIslands.ts). */
+  settledByFarmers?: boolean;
   source: string;
 };
 
@@ -21,6 +23,7 @@ export const MISSING_ISLANDS: readonly MissingIsland[] = [
     centres: [[-149.43, -17.68], [-151.45, -16.83]],
     radiusDeg: 0.12,
     people: [[1050, 0], [1200, 2000], [1400, 20000], [1600, 35000], [1767, 35000], [1800, 16000], [1850, 9000], [1900, 10000]],
+    settledByFarmers: true,
     source: 'Settled ~1025-1120 CE (Wilmshurst et al. 2011, PNAS 108:1815); ~35,000 at contact (Oliver 1974, Ancient Tahitian Society), ~16,000 counted by the 1797 missionaries, ~10,000 by 1900.',
   },
   {
@@ -28,6 +31,7 @@ export const MISSING_ISLANDS: readonly MissingIsland[] = [
     centres: [[-140.1, -8.86], [-139.03, -9.78]],
     radiusDeg: 0.1,
     people: [[1050, 0], [1200, 2000], [1500, 30000], [1700, 45000], [1800, 35000], [1850, 20000], [1900, 4300]],
+    settledByFarmers: true,
     source: 'Settled ~1025-1120 CE (Wilmshurst et al. 2011); tens of thousands at contact (estimates 35,000-100,000), ~4,000 by 1900 after epidemics.',
   },
   {
@@ -35,6 +39,7 @@ export const MISSING_ISLANDS: readonly MissingIsland[] = [
     centres: [[-109.35, -27.12]],
     radiusDeg: 0.07,
     people: [[1150, 0], [1250, 500], [1400, 2500], [1600, 4000], [1722, 3000], [1860, 2000], [1877, 111], [1900, 200]],
+    settledByFarmers: true,
     source: 'Settled ~1200 CE (Hunt & Lipo 2006, Science 311:1603); ~3,000 at Roggeveen\'s visit in 1722; 111 after the 1862 slave raids and epidemics (1877).',
   },
   {
@@ -42,6 +47,7 @@ export const MISSING_ISLANDS: readonly MissingIsland[] = [
     centres: [[-25.7, 37.78], [-25.45, 37.78], [-25.25, 37.8], [-27.2, 38.72], [-28.3, 38.47], [-28.7, 38.58]],
     radiusDeg: 0.06,
     people: [[1430, 0], [1500, 10000], [1600, 60000], [1700, 100000], [1800, 150000], [1900, 256000]],
+    settledByFarmers: true,
     source: 'Uninhabited until Portuguese settlement from 1439; 256,291 in the 1900 census; earlier figures rough.',
   },
 ];

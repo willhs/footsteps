@@ -290,8 +290,24 @@ def domesticates_bits(lon: float, lat: float, year: int) -> int:
     return (1 if _gate_grid("crop")[row, col] <= era else 0) | (2 if _gate_grid("herd")[row, col] <= era else 0)
 
 
+@lru_cache(maxsize=None)
+def farmer_settled_mask(height: int, width: int) -> np.ndarray:
+    """True on the islands whose first settlers brought farming (`farmerSettledCells`, lib/farmerIslands.ts)."""
+    mask = np.zeros((height, width), dtype=bool)
+    if width >= MIN_WORLD_WIDTH:
+        for s in first_settlements():
+            if s.get("settled_by_farmers"):
+                mask |= _inside_closed(height, width, *s["box"])
+        for island in corrections()["missing_islands"]:
+            if island["settled_by_farmers"]:
+                mask.reshape(-1)[island_cells(island, width)] = True
+    mask.setflags(write=False)  # cached
+    return mask
+
+
 def gate_masks(year: int, height: int, width: int) -> tuple[np.ndarray, np.ndarray]:
-    """(crops had arrived, herd animals had arrived) per cell of a whole-world grid, from the 1 degree cell holding its centre."""
+    """(crops had arrived, herd animals had arrived) per cell of a whole-world grid, from the 1 degree cell holding its centre.
+    Crops have also arrived wherever farmers were the first settlers."""
     era = gate_era(year)
     if era < 0:
         none = np.zeros((height, width), dtype=bool)
@@ -299,16 +315,18 @@ def gate_masks(year: int, height: int, width: int) -> tuple[np.ndarray, np.ndarr
     lat, lon = cell_centres(height, width)
     rows = np.clip(np.floor(90 - lat).astype(int), 0, GATE_ROWS - 1)
     cols = np.clip(np.floor(lon + 180).astype(int), 0, GATE_COLS - 1)
-    crops = _gate_grid("crop")[np.ix_(rows, cols)] <= era
+    crops = (_gate_grid("crop")[np.ix_(rows, cols)] <= era) | farmer_settled_mask(height, width)
     herds = _gate_grid("herd")[np.ix_(rows, cols)] <= era
     return crops, herds
 
 
 def settled_people(people: np.ndarray, year: int) -> np.ndarray:
-    """Of a corrected whole-world image, the people the map draws as farmers or townspeople on their numbers alone, land
-    use or not: those in cells of at least `settled_min_cell` where a crop had arrived (`classifyCell`, waysOfLife.ts)."""
+    """Of a corrected whole-world image, the people the map draws as farmers or townspeople whatever their land use: those
+    in cells of at least `settled_min_cell` where a crop had arrived, and everyone on an island first settled by farmers
+    (`classifyCell`, waysOfLife.ts)."""
     crops, _ = gate_masks(year, *people.shape)
-    return np.where(crops & (people >= corrections()["settled_min_cell"]), people, 0)
+    settled = (people >= corrections()["settled_min_cell"]) | farmer_settled_mask(*people.shape)
+    return np.where(crops & settled, people, 0)
 
 
 def gated_landuse(landuse: np.ndarray, year: int) -> np.ndarray:

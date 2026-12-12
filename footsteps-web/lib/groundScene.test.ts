@@ -2,6 +2,7 @@ import meta from '../public/habitat_meta.json';
 import { GLACIAL_END, SCENE_IDS, eraFor, groundImageUrl, groundView, landscapeOf, sceneFor } from './groundScene';
 import { lifeKind, wayOfLife, type HabitatCell } from './habitat';
 import { settledLife } from './hoverCard';
+import { WayOfLife } from './waysOfLife';
 
 const land = (biome: string, tempC: number | null = 5): HabitatCell => ({ surface: 'land', biome, tempC, precipMm: 500 });
 const sea: HabitatCell = { surface: 'sea', biome: null, tempC: null, precipMm: null };
@@ -79,4 +80,8 @@ test('settledLife is HYDE land use only where people are counted', () => {
   expect(settledLife({ people: { count: 0, evidence: 'measured', cellDeg: 0.08 }, landUse: use })).toBeNull();
   expect(settledLife({ people: { count: 10, evidence: 'modelled', cellDeg: 0.5 }, landUse: use })).toBeNull();
   expect(settledLife({ people: null, landUse: use })).toBeNull();
+  // The map's class wins over bare land use: farmers on an island HYDE records no cropland for.
+  const bare = { crop: 0, grazing: 0 };
+  expect(settledLife({ people: { count: 100, evidence: 'measured', cellDeg: 0.08, way: WayOfLife.Farmer }, landUse: bare })).toBe('farming');
+  expect(settledLife({ people: { count: 100, evidence: 'measured', cellDeg: 0.08, way: WayOfLife.Forager }, landUse: bare })).toBe('foraging');
 });

@@ -48,19 +48,23 @@ export const LIGHT_CROP_SHARE = 0.005;
  * Grazing is herding only where people are as sparse as pastoralists; a crowded
  * grazing cell where crops are known is mixed farming (medieval Germany's pastures
  * read as herder camps before). A little land use is still farming or herding:
- * foragers are drawn only where HYDE records none worth the name. */
-export function classifyCell(people: number, crop: number, grazing: number, canFarm = true, canHerd = true, canCity = true): WayOfLifeValue {
+ * foragers are drawn only where HYDE records none worth the name.
+ *
+ * `farmerSettled`: an island whose first settlers brought farming (lib/farmerIslands.ts): crops count as arrived, and
+ * whoever would be a forager is a farmer. */
+export function classifyCell(people: number, crop: number, grazing: number, canFarm = true, canHerd = true, canCity = true, farmerSettled = false): WayOfLifeValue {
+  const crops = canFarm || farmerSettled;
   // A town needs farmed food: HYDE crowds 40,000 into a cell on the Levant coast at 10,000 BCE, before any crop. And towns had
   // to have begun in the region (lib/firstCities.ts): before that a crowded cell is a dense farming village.
-  if (people >= URBAN_MIN_CELL && canFarm && canCity) return WayOfLife.Urban;
-  const c = canFarm ? crop : 0;
+  if (people >= URBAN_MIN_CELL && crops && canCity) return WayOfLife.Urban;
+  const c = crops ? crop : 0;
   const g = canHerd ? grazing : 0;
-  const herdOrMixed = canFarm && people >= PASTORAL_MAX_CELL ? WayOfLife.Farmer : WayOfLife.Herder;
+  const herdOrMixed = crops && people >= PASTORAL_MAX_CELL ? WayOfLife.Farmer : WayOfLife.Herder;
   if (c >= FARMER_CROP_SHARE) return WayOfLife.Farmer;
   if (g >= HERDER_GRAZING_SHARE) return herdOrMixed;
-  if (people >= SETTLED_MIN_CELL) return canFarm ? WayOfLife.Farmer : g > 0 ? WayOfLife.Herder : WayOfLife.Forager;
+  if (people >= SETTLED_MIN_CELL) return crops ? WayOfLife.Farmer : g > 0 ? WayOfLife.Herder : WayOfLife.Forager;
   if (g >= LIGHT_GRAZING_SHARE) return herdOrMixed;
-  if (c >= LIGHT_CROP_SHARE) return WayOfLife.Farmer;
+  if (farmerSettled || c >= LIGHT_CROP_SHARE) return WayOfLife.Farmer;
   return WayOfLife.Forager;
 }
 

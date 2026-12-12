@@ -112,9 +112,31 @@ into or out of them: [hyde-climate-spread.md](hyde-climate-spread.md)); `gridDat
 `docs/research/0015-world-model-audit/research.md`. The grid has no cells on the Azores or East Polynesia (Tahiti) even in
 1900: `lib/missingIslands.ts` spreads a rough, cited head count over a few 5′ cells of the Society Islands, the Marquesas, Rapa
 Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). HYDE has no
-land use there either, so their way of life comes from how crowded the cells are (farmers, once crops had arrived: with the
-Portuguese on the Azores), on the map and in the person cards' atlas alike. Not fixed:
+land use there either; their way of life comes from the next rule. Not fixed:
 Greenland is empty in 800 CE though Dorset people lived there.
+
+**Islands first settled by farmers are never foragers** (2026-12-12). Way of life is how food was got, not how many people
+there were. Density alone read Samoa (0-1200 CE), Tahiti and the Marquesas (1200), Rapa Nui (1200-1400) and, after their
+collapse, the Marquesas and Rapa Nui (1900) as foraging, although the settlers carried their crops with them: only tropical
+taro cultivars "reached tropical Polynesia at 1000 BCE-1200 CE, where taro became the staple crop of most islands"
+(Prebble et al. 2019, PNAS 116:8824, doi:10.1073/pnas.1821732116), introduced aroids turn up at a ~2,700 BP Lapita site in
+Vanuatu (Horrocks & Bedford 2005, Archaeol Oceania 40:67), and yam, sweet potato, taro and gourd were gardened at Te Niu on
+Rapa Nui (Horrocks & Wozniak 2008, J Archaeol Sci 35:126). Early settlers also leaned hard on birds and fish, and direct
+evidence for the first gardens is thin on some islands (Samoa most of all); neither makes people who brought tubers, pigs or
+hens into foragers.
+
+Rows flagged `settled_by_farmers` (`firstSettlement.json`) or `settledByFarmers` (`missingIslands.ts`): Iceland, the Faroes,
+Hawaii, the Canaries, Vanuatu, New Caledonia, Fiji, Tonga, Samoa, Madeira, Cape Verde, Bermuda, St Helena, Seychelles, the
+Society Islands, the Marquesas, Rapa Nui and the Azores. On their cells `classifyCell` (the map) and
+`world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
+farmer; HYDE grazing still reads as herding. The flag stands in for the crop gate too, because the food table's boxes miss
+some of these islands (no Polynesian crop claim reaches Rapa Nui, so its gate opened only in 1500; Cape Verde's never does).
+`lib/farmerIslands.ts` builds the cells; the hover card's ground picture follows the map's class.
+
+Not flagged: New Zealand (kūmara failed in much of the South Island, where Māori foraged; the North Island still reads
+foraging where HYDE has no cropland), the Antilles (foragers first), Madagascar (first settlers debated), the Marianas (early
+crops unproven), and the Bahamas: Lucayans farmed, but that box also holds northern Cuba, which it also empties before 700 CE
+although Cuba was settled thousands of years earlier. Splitting the box would fix both.
 
 ## After 1900 (modern years)
 

@@ -125,7 +125,7 @@ def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
     people: (H, W) people per pixel; landuse: (H, W, 3) shares of pixel area; land: (H, W) bool;
     pixel_km2: (H, 1) area per row. Shares are of the cell's land area. `lived` is the
     people-weighted mean pixel density: the people per km2 the average person lives among.
-    `settled` comes in as people per pixel the map draws as farmers on numbers alone
+    `settled` comes in as people per pixel the map draws as farmers whatever their land use
     (world_corrections.settled_people) and goes out as their share of the cell's people.
     Returns (H/cell_px, W/cell_px, 7), row 0 = northernmost cell.
     """

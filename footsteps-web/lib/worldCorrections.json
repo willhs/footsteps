@@ -72,7 +72,8 @@
      1900,
      10000
     ]
-   ]
+   ],
+   "settled_by_farmers": true
   },
   {
    "name": "Marquesas",
@@ -116,7 +117,8 @@
      1900,
      4300
     ]
-   ]
+   ],
+   "settled_by_farmers": true
   },
   {
    "name": "Rapa Nui",
@@ -160,7 +162,8 @@
      1900,
      200
     ]
-   ]
+   ],
+   "settled_by_farmers": true
   },
   {
    "name": "Azores",
@@ -216,7 +219,8 @@
      1900,
      256000
     ]
-   ]
+   ],
+   "settled_by_farmers": true
   }
  ],
  "region_totals": [
@@ -901,6 +905,16 @@
     "width": 720,
     "year": -4000,
     "sum": 269886.051804
+   }
+  ],
+  "farmer_settled_cells": [
+   {
+    "width": 720,
+    "count": 951
+   },
+   {
+    "width": 4320,
+    "count": 34249
    }
   ],
   "island_cells": [

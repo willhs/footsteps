@@ -5,6 +5,7 @@ import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
 import { CROPS, HERDS, domesticatesBits, gateEra } from '@/lib/domesticatesGate';
 import { unsettledCells } from '@/lib/firstSettlement';
+import { farmerSettledCells } from '@/lib/farmerIslands';
 import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
@@ -319,6 +320,8 @@ export function gridDataFrom(year: number, { width: sw, height: sh, data: px }: 
   const cellDeg = 360 / w;
   // Farming and herding only where a crop / herd animal had arrived (lib/domesticatesGate.ts); none in the modelled deep past.
   const era = gateEra(year);
+  // Islands first settled by farmers are never foragers (lib/farmerIslands.ts); real images only, as for `unsettled`.
+  const farmerSettled = w >= 720 ? farmerSettledCells(w) : null;
   let index = 0;
   let total = 0;
   let totalBeforeFactors = 0; // the image's own world total
@@ -354,9 +357,10 @@ export function gridDataFrom(year: number, { width: sw, height: sh, data: px }: 
       const canHerd = (can & HERDS) !== 0;
       // A city glow only where towns had begun (lib/firstCities.ts); checked only for cells full enough to be one.
       const canCity = population < URBAN_MIN_CELL || citiesBy(positions[index * 2], positions[index * 2 + 1], year);
+      const farmers = farmerSettled?.[row * w + col] === 1;
       ways[index] = land
-        ? classifyCell(population, land.data[px4] / 255, land.data[px4 + 1] / 255, canFarm, canHerd, canCity)
-        : classifyCell(population, 0, 0, canFarm, canHerd, canCity);
+        ? classifyCell(population, land.data[px4] / 255, land.data[px4 + 1] / 255, canFarm, canHerd, canCity, farmers)
+        : classifyCell(population, 0, 0, canFarm, canHerd, canCity, farmers);
       total += population;
       index++;
     }

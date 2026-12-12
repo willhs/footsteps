@@ -115,8 +115,9 @@ poetry run pytest footstep-generator/tests/test_anthropology.py -q
 API_ONLY=1 scripts/deploy-budgie.sh
 ```
 
-Changing the record's meaning for existing cells? Bump `VERSION` in `build.py`: the gap-fill
-cache key includes it, so old model answers are not reused.
+No version bump is needed to retire old gap-fills. The cache key (`gapfill_key` in `day_api.py`) hashes what the
+model is asked, so a changed fact or prompt asks again. Head counts and land shares are not hashed: a people
+refresh keeps a gap-fill unless the way of life or settlement type changes.
 
 Not in the atlas: D-PLACE's Binford hunter-gatherer and SCCS datasets. They are in a separate export with a
 similarity-scored "nearest known analog" (`ethnography.py` builds `deploy/budgie/api/ethnography.json.gz`; `analogs.py` ranks it). The day API reads it, and

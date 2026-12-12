@@ -470,10 +470,17 @@ def reserve_generation(con: sqlite3.Connection, ip: str, kind: Literal["day", "g
 
 
 def gapfill_key(record: dict) -> str:
-    # The way of life is in the key: a corrections-table change that flips a cell's way (farming -> foraging) must not
-    # serve the diet and tools a model wrote for the old one. Unchanged cells keep their way, so they keep the same key.
-    way = (record["fields"]["subsistence"]["value"] or {}).get("way", "unknown")
-    return f"v{record['atlas_version']}:{record['cell']['key']}:{record['era']['start']}:{way}"
+    """A hash of what the model is asked (system prompt, schema, user prompt), so a corrected fact or an edited prompt
+    stops serving gap-fills written from the old one, with no version to bump by hand. The head counts and land shares
+    are left out of the hash (not out of the prompt): they move on every atlas people refresh, and the way of life and
+    settlement type derived from them are what an answer depends on. The model is left out too."""
+    fields = dict(record["fields"])
+    for name, category in (("subsistence", "way"), ("settlement", "type")):
+        if value := fields[name]["value"]:
+            fields[name] = {**fields[name], "value": value[category]}
+    asked = [atlas.GAPFILL_SYSTEM, atlas.GAPFILL_SCHEMA, atlas.gapfill_prompt({**record, "fields": fields})]
+    digest = hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()[:32]
+    return f"{record['cell']['key']}:{record['era']['start']}:{digest}"
 
 
 def cached_record(con: sqlite3.Connection, lat: float, lon: float, year: int) -> dict | None:

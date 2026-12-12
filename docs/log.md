@@ -4,6 +4,21 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] fix | Gap-fill cache key covers the facts and the prompt
+
+`gapfill_key` (day API) was `v{atlas_version}:{cell}:{era}:{way}`, and `VERSION` has stayed 1 through every atlas
+rebuild, so a corrected fact could keep serving a diet or toolkit written for the old one (research 0029). The key is
+now `{cell}:{era}:{hash}` of what the model is asked: system prompt, schema and user prompt, without the raw head counts
+and land shares. No version needs bumping by hand. A model change does not retire gap-fills, as it does not retire day
+cards. Replayed over 8 past atlas rebuilds, hashing the full prompt would have retired 0 to 29,638 cell-eras' keys each;
+the new key retires 0 to 11,700, usually a fifth or less of the full-prompt figure.
+
+Cost: every cached gap-fill is orphaned once and refills on demand within the existing cap of 50 a day.
+
+## [2026-12-10] research | Sceptical review of PRs #184-189 (research 0027)
+
+Checked the three merged PRs (#184 data drift, #185 Samoa, #186 one corrected world) and the three open ones (#187 who they knew / how they lived, #188 smoother year change, #189 human-constants docs) against code, prod and the previews. #185 and #189 hold. Defects: #186 kept stale model gap-fills and its missing-island and deep-zero corrections never reach the cards; #187 shows 🙏 for "high god absent or not reported" and its rings are too narrow east-west at high latitude; #184 reads a crash as "behind"; #188 can push duplicate ice layer ids and re-renders every frame with no morph scene. Seven Steady tasks filed. Note: `docs/research/0027-prs-184-189-sceptical-review/research.md`.
+
 ## [2026-12-10] research | Sceptical review of 9-10 Dec (research 0029): Samoa note and day cache key fixed
 
 Reviewed the seven Footsteps commits from 10 Dec, plus screenquote c6de821 and Steady 06e7ea68 (not landed), against their intent.

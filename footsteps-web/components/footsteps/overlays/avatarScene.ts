@@ -41,6 +41,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { AvatarSpec } from '@/lib/avatarSpec';
 import { LOOPS, workPose, workWeight } from '@/lib/avatarWork';
 import type { Material } from '@/lib/wardrobe';
+import { rng } from '@/lib/rng';
 import { STILL_SECONDS } from '@/lib/still';
 import { potOnGround, REF_BONES, toolProps, wornProps, type Placed } from './avatarProps';
 
@@ -215,24 +216,12 @@ function blobShadow(): Mesh {
   return mesh;
 }
 
-/** A seeded generator for the head's glances (the same mulberry32 as lib/avatar.ts). */
-function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * Now and then the head looks somewhere else and comes back: a glance every 4-10 s, held 1.5-3 s, at most ~30° aside.
  * Returns yaw and pitch (radians) for a time in seconds; pure, so `?still=1` can ask for one fixed instant.
  */
 export function glanceAt(seed: number, t: number): { yaw: number; pitch: number } {
-  const r = seeded(seed);
+  const r = rng(seed);
   let start = 2 + r() * 4;
   while (start < t + 20) {
     const hold = 1.5 + r() * 1.5;

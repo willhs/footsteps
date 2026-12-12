@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import { CONFIDENCE_LABEL, CONFIDENCE_MEANING, LINE_ICON, estimateLines, placeNotes, type PlaceCaveat } from '@/lib/estimate';
+import { CONFIDENCE_LABEL, CONFIDENCE_MEANING, LINE_ICON, estimateLines, placeNotes } from '@/lib/estimate';
 import { calendarLabel } from '@/lib/time';
 import { formatPlace } from '@/lib/hoverCard';
 
@@ -15,22 +15,17 @@ export default function EstimatePanel({
   time,
   adjusted = false,
   place,
-  corrections,
   onClose,
 }: {
   time: number;
   /** The people on screen are the adjusted spread (grid.adjusted). */
   adjusted?: boolean;
   place: { lon: number; lat: number };
-  corrections?: PlaceCaveat[];
   onClose: () => void;
 }) {
   const year = Math.round(time);
   const lines = useMemo(() => estimateLines({ time: year, adjusted }), [year, adjusted]);
-  const notes = useMemo(
-    () => placeNotes({ time: year, lon: place.lon, lat: place.lat, corrections }),
-    [year, place.lon, place.lat, corrections],
-  );
+  const notes = useMemo(() => placeNotes({ time: year, lon: place.lon, lat: place.lat }), [year, place.lon, place.lat]);
   return (
     <section
       className="ov-panel pointer-events-auto w-[300px] max-w-[calc(100vw-2*var(--ov-right))] overflow-y-auto !px-3 !py-2.5"

@@ -16,7 +16,7 @@ import type { IconName } from './icons';
 export type Confidence = 'fair' | 'rough' | 'very rough' | 'imagined';
 
 export type EstimateLine = {
-  id: 'people' | 'continents' | 'between' | 'spread' | 'life' | 'groups' | 'land' | 'climate' | 'corrections';
+  id: 'people' | 'continents' | 'between' | 'spread' | 'life' | 'groups' | 'land' | 'climate';
   /** What on the map this line explains. */
   shapes: string;
   /** The source in a few words, shown before the line is opened. */
@@ -38,8 +38,6 @@ export type EstimateInput = {
   /** The place the panel is about: the selected spot, else the last hovered one, else the view centre. */
   lon: number;
   lat: number;
-  /** Corrections that apply at this place and year (PR 155's tables), worded by their owner; empty when none or not wired. */
-  corrections?: PlaceCaveat[];
 };
 
 type Spread = { year: number; low: number; high: number };
@@ -335,8 +333,8 @@ export function estimateLines({ time, adjusted = false }: Pick<EstimateInput, 't
 }
 
 /** Notes about this place at this year: corrections Footsteps makes, then known problems with the data. */
-export function placeNotes({ time, lon, lat, corrections = correctionsAt(lon, lat, time) }: EstimateInput): PlaceCaveat[] {
-  return [...corrections, ...caveatsAt(lon, lat, time)];
+export function placeNotes({ time, lon, lat }: EstimateInput): PlaceCaveat[] {
+  return [...correctionsAt(lon, lat, time), ...caveatsAt(lon, lat, time)];
 }
 
 /** One icon per line, so the panel reads at a glance. */
@@ -349,7 +347,6 @@ export const LINE_ICON: Record<EstimateLine['id'], IconName> = {
   groups: 'groups',
   land: 'land',
   climate: 'climate',
-  corrections: 'corrections',
 };
 
 /** What each trust word means, for its tooltip. */

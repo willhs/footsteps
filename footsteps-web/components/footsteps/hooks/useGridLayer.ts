@@ -10,7 +10,7 @@ import { sheltersForGroups, sheltersForTown, type Shelter, type ShelterGroup, ty
 import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
-import { hash2 } from '@/lib/close3d';
+import { hash2 } from '@/lib/rng';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
 import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph, prefetchUnitMorph, prefetchViewMorph } from './gridLoader';
 import type { MorphPoints } from './unitMorph';

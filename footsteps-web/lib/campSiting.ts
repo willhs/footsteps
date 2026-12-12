@@ -7,7 +7,7 @@
 // Constructing Frames of Reference, ch. 7; Kelly 2013, The Lifeways of Hunter-Gatherers, ch. 4), and on the drier ground just above it
 // rather than at the water's edge. Modelled rule, imagined spot. Only rivers Natural Earth maps are known: streams too small for a
 // 1:10 million map are not, so most camps keep the ranked spot.
-import { RIVER_WIDTH_M, type Rivers } from './rivers';
+import { binKey, riverWidthM, type Rivers } from './rivers';
 
 /** A camp this far or nearer from a mapped river moves to its bank, metres. */
 export const RIVER_REACH_M = 1500;
@@ -16,7 +16,6 @@ export const BANK_STANDOFF_M = 70;
 
 const M_PER_DEG_LAT = 110_540;
 const mPerDegLon = (lat: number) => 111_320 * Math.max(0.05, Math.cos((lat * Math.PI) / 180));
-const binKey = (lon: number, lat: number) => (Math.floor(lat) + 90) * 360 + (Math.floor(lon) + 180);
 
 /** The nearest point on any mapped river within `reach` metres: where it is, how far, the river's half width, and the unit vector (metres
  * east, north) from it towards the place. Null when no river is that near. */
@@ -39,7 +38,7 @@ export function nearestRiver(rivers: Rivers, lon: number, lat: number, reach = R
       const t = len2 > 0 ? Math.min(1, Math.max(0, -(ax * ex + ay * ey) / len2)) : 0;
       const [px, py] = [ax + ex * t, ay + ey * t];
       const d = Math.hypot(px, py);
-      if (d <= reach && (!best || d < best.d)) best = { x: px, y: py, d, halfWidth: RIVER_WIDTH_M[Math.min(RIVER_WIDTH_M.length - 1, Math.max(0, line.rank))] / 2 };
+      if (d <= reach && (!best || d < best.d)) best = { x: px, y: py, d, halfWidth: riverWidthM(line.rank) / 2 };
     }
   }
   if (!best) return null;

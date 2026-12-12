@@ -4,6 +4,7 @@
 // camps, and the densest cells stay one glowing cell (towns and cities). Head
 // count only sets how many. Positions inside a cell are invented but stable:
 // they are seeded by the cell alone, so a band stays put as you scrub through time.
+import { rng } from '@/lib/rng';
 import { WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 
 export const BAND_SIZE = 30; // people in a band
@@ -57,18 +58,6 @@ export type Units = {
    * drawn and not counted in `length`, but their people are still in the year's totals (`GridData.total`); never silently dropped. */
   unresolved?: { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 };
-
-// Small deterministic PRNG (mulberry32) so placement is stable per cell.
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function groupSize(kind: UnitKindValue) {
   return kind === UnitKind.Village ? VILLAGE_SIZE : kind === UnitKind.Camp ? CAMP_SIZE : BAND_SIZE;

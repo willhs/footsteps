@@ -3,7 +3,6 @@
 // Baked by footstep-generator/hyde_climate_spread.py into data/tiles/grid_adjusted/, served at /grid/adjusted/ in the same
 // encoding as /grid/. This file owns the flag, its years and its words. See docs/ops/hyde-climate-spread.md.
 import { HYDE_TOTALS } from './time';
-import type { PeopleMode } from './pastWater';
 
 /** Years with an adjusted image: the generator's default YEARS (hyde_climate_spread.py). Every other year reads HYDE's image. */
 export const ADJUSTED_SPREAD_YEARS: readonly number[] = [-10000, -9000, -8000, -7000, -6000, -5000, -4000];
@@ -41,9 +40,9 @@ export function spreadTotalOk(total: number, year: number): boolean {
 /**
  * The note under the counter with the flag on. `year` is the data year on screen; `adjusted` is whether the grid on screen came from the
  * adjusted image (GridData.adjusted), undefined while it loads. The words follow what is drawn, never just the flag.
+ * Null outside 10,000–4,000 BCE, where nothing changes (it is on by default, so it says nothing when idle).
  */
-/** The status line, or null outside 10,000–4,000 BCE, where nothing changes (it is on by default, so it says nothing when idle). */
-export function spreadNote(year: number, mode: PeopleMode, adjusted: boolean | undefined): { label: string; title: string } | null {
+export function spreadNote(year: number, adjusted: boolean | undefined): { label: string; title: string } | null {
   if (!adjustedSpreadYear(year)) return null;
   if (adjusted === undefined) return { label: `${ADJUSTED_SPREAD_LABEL}: loading`, title: METHOD };
   if (!adjusted) {

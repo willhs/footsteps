@@ -69,7 +69,7 @@ function SupportingText({
   useEffect(() => setSkyOn(flags().enabled('sky')), []);
   useEffect(() => setFieldsOn(flags().enabled('fields')), []);
 
-  const note = close3dNote(false, groundOn, weatherOn, treesOn, skyOn, fieldsOn);
+  const note = close3dNote(groundOn, weatherOn, treesOn, skyOn, fieldsOn);
 
   // Keep showing the last committed value until the new one is ready.
   const [displayPopulation, setDisplayPopulation] = useState<number>(

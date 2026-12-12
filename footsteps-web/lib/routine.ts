@@ -33,6 +33,7 @@
 // sun hour as a uniform. KEEP IN SYNC: change one, change the other; lib/routine.test.ts and
 // lib/gait.test.ts pin values.
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { rng } from './rng';
 import { dayLengthHours, sunPosition } from './sunTime';
 
 /** Walking pace on a trip, metres a second (assumed; the shader has the same number). */
@@ -181,17 +182,6 @@ function oddsFor(way: WayKind, role: string, female: boolean, age: number): Odds
 
 const hashSeed = (h: number, a: number, b: number) =>
   (Math.imul(Math.floor(h * 16_777_216) + 1, 2_654_435_761) ^ Math.imul(a + 7, 40_503) ^ Math.imul(b + 1, 69_069)) >>> 0;
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));

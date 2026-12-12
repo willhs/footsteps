@@ -1,4 +1,5 @@
 import { WebMercatorViewport } from '@deck.gl/core';
+import { smoothstep } from '@/lib/math';
 import { WORLD, type Region } from './unitRegion';
 
 /** How people are drawn. `auto` (the default) picks the look from zoom; the
@@ -31,11 +32,6 @@ export const ZOOM = {
   peopleIn: 11.5, // individual people start to appear (~60 m per pixel)
   peopleFull: 12.5, // people fully drawn, group marks gone
 } as const;
-
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** Piecewise-linear through [zoom, value] stops, clamped at both ends. */
 function ramp(stops: [number, number][], zoom: number) {

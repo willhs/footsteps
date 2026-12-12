@@ -11,6 +11,8 @@
 // `recolour` is the rule both the flat map's shader (layers/TerrainDetailLayer.ts, `RECOLOUR_GLSL`) and the
 // close-up 3D ground (lib/close3d.ts via useCloseUpGround.ts) apply: change one, change the other.
 
+import { smoothstep } from './math';
+
 export const DETAIL_MIN_ZOOM = 3;
 export const DETAIL_MAX_ZOOM = 8;
 /** Bump when the pyramid is regenerated: Cloudflare caches /terrain for a day. */
@@ -68,11 +70,6 @@ export function mercatorY(lat: number): number {
 }
 
 type Rgb = [number, number, number];
-const smoothstep = (e0: number, e1: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-
 /** 1 for land colours, 0 for blue water (the relief shader's `landAt`), on 0..1 colours. */
 export function landOf(c: Rgb): number {
   const m = Math.max(c[0], c[1]);

@@ -60,20 +60,21 @@ export type WaterPatch = Patch & { code: Uint8Array };
 export type EpochLayers = { id: number; lake: LakeMask; water: WaterPatch | null; level: WaterLevel };
 export type PastWaterLayers = { epochs: EpochLayers[] };
 
-const PIXELS_ACROSS = 8640;
-const PIXELS_DOWN = 4320;
+/** The 2.5′ world grid the past-water and ice patches are cut from. */
+export const PIXELS_ACROSS = 8640;
+export const PIXELS_DOWN = 4320;
 const LEVEL_OFFSET = 32768; // a 'pixel' level mask: metres = green * 256 + blue - LEVEL_OFFSET
 
-/** The pixels of a small image, exactly as stored (no colour management, no premultiplication): RGBA. */
-async function readImage(url: string): Promise<{ width: number; height: number; data: Uint8ClampedArray }> {
+/** The pixels of a small image, exactly as stored (no colour management, no premultiplication): RGBA. `what` names it in errors. */
+export async function readImage(url: string, what: string): Promise<{ width: number; height: number; data: Uint8ClampedArray }> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Past water ${url}: HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`${what} ${url}: HTTP ${response.status}`);
   const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const { width, height } = bmp;
   const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
   if (!ctx) {
     bmp.close();
-    throw new Error('Past water needs a 2D canvas');
+    throw new Error(`${what} needs a 2D canvas`);
   }
   ctx.drawImage(bmp, 0, 0);
   bmp.close();
@@ -119,10 +120,11 @@ let layers: Promise<PastWaterLayers> | undefined;
 export function loadPastWater(): Promise<PastWaterLayers> {
   if (!layers) {
     layers = Promise.all(EPOCHS.map(async ({ epoch }) => {
+      const read = (file: string) => readImage(`/pastwater/${file}`, 'Past water');
       const [mask, distance, shore] = await Promise.all([
-        readImage(`/pastwater/${epoch.mask.file}`),
-        epoch.distance ? readImage(`/pastwater/${epoch.distance.file}`) : null,
-        epoch.shore ? readImage(`/pastwater/${epoch.shore.file}`) : null,
+        read(epoch.mask.file),
+        epoch.distance ? read(epoch.distance.file) : null,
+        epoch.shore ? read(epoch.shore.file) : null,
       ]);
       return epochLayersFrom(epoch, mask, distance, shore);
     }))

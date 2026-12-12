@@ -5,7 +5,7 @@
 // Courses are today's: a river that moved (the Yellow River, the Nile's delta branches) is drawn where it runs now, and the 1:10
 // million source is good to a few hundred metres to a km, so a river can sit on a valley side rather than its floor. Rivers are not
 // drawn under the ice sheet, in the sea or in past water.
-import { EXAGGERATION, MESH_STEP, type Bbox, type Ground } from './close3d';
+import { EXAGGERATION, MESH_STEP, meshTop, type Bbox, type Ground } from './close3d';
 import type { LakePlane } from './pastWater';
 
 type RiversFile = { version: 1; scale: number; rivers: number[][] };
@@ -15,6 +15,8 @@ export type Rivers = { lines: RiverLine[]; bins: Map<number, number[]> };
 
 /** Drawn width in metres by scalerank: the Nile and the Amazon (0-1) several hundred metres, the smallest mapped streams tens. */
 export const RIVER_WIDTH_M = [800, 600, 400, 300, 200, 150, 100, 70, 50, 35, 25];
+/** `RIVER_WIDTH_M` for a scalerank off either end of the table too. */
+export const riverWidthM = (rank: number) => RIVER_WIDTH_M[Math.min(RIVER_WIDTH_M.length - 1, Math.max(0, rank))];
 /** Never thinner than this on screen, so a stream stays a line from afar. */
 export const RIVER_MIN_PX = 1.2;
 /** River water as it looks from above: a dark, slightly green blue (the Nile at Luxor, the Danube), not the teal of shallow sea, which read
@@ -23,7 +25,8 @@ export const RIVER_RGB: [number, number, number] = [52, 86, 92];
 /** Drawn metres a river stands above the ground under it, so the relief does not cut it. */
 const LIFT_M = 2;
 
-const binKey = (lon: number, lat: number) => (Math.floor(lat) + 90) * 360 + (Math.floor(lon) + 180);
+/** The key in `Rivers.bins` of the 1° cell holding a point. */
+export const binKey = (lon: number, lat: number) => (Math.floor(lat) + 90) * 360 + (Math.floor(lon) + 180);
 
 /** Chaikin corner cutting, `rounds` times, keeping both ends: the simplified source's corners read as kinks up close. */
 export function smooth(coords: Float64Array, rounds = 2): Float64Array {
@@ -115,17 +118,14 @@ export function riversForTile(rivers: Rivers, heights: Float32Array, bbox: Bbox,
     const fy = ((north - lat) / (north - south)) * size;
     const h = at(Math.floor(fx), Math.floor(fy));
     if (h <= sea || (lake && lake.levelAt(lon, lat, h) !== null) || ground.biomeAt(lon, lat) === 28) return null;
-    const x0 = Math.floor(fx / MESH_STEP) * MESH_STEP, y0 = Math.floor(fy / MESH_STEP) * MESH_STEP;
-    let top = h;
-    for (const yy of [y0, y0 + MESH_STEP]) for (const xx of [x0, x0 + MESH_STEP]) top = Math.max(top, at(xx, yy));
-    return top;
+    return Math.max(h, meshTop(heights, fx, fy));
   };
   const inside = (lon: number, lat: number) => lon >= west && lon <= east && lat >= south && lat <= north;
   const out: RiverPath[] = [];
   for (const id of ids) {
     const line = rivers.lines[id];
     if (line.east < west || line.west > east || line.north < south || line.south > north) continue;
-    const width = RIVER_WIDTH_M[Math.min(RIVER_WIDTH_M.length - 1, Math.max(0, line.rank))];
+    const width = riverWidthM(line.rank);
     let run: [number, number, number][] = [];
     const flush = () => {
       if (run.length >= 2) out.push({ path: run, width });

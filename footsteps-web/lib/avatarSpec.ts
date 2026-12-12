@@ -6,7 +6,8 @@ import type { Person } from '@/components/footsteps/layers/people';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import type { State } from './routine';
 import { OTHER_HUMANS } from './otherHumans';
-import { hairStylesFrom, personSeed, pick, rng, saysNone, type HairStyle, type Looks } from './avatar';
+import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
+import { rng } from './rng';
 import { pieceFiles, regionOf, rowIsFirm, wardrobeFor, type HairDo, type Material, type Ornament, type Outfit, type Way } from './wardrobe';
 import { LOOPS, routineWork, workFor, type Loop, type Tool } from './avatarWork';
 

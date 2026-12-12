@@ -2,10 +2,7 @@
 // and the hearths' smoke and firelight (`?smoke=1`, lib/hearths.ts) are drawn above all the tiles (a tile's ground is drawn after the tiles before
 // it, so a layer inside one tile would be painted over by the next), but still keep off water. Close3DLayer calls `rememberGround` for each Terrarium
 // tile it loads; `wetAt` reads them back. Where no tile is loaded yet a place is not called wet.
-import { EXAGGERATION, MESH_STEP, type Bbox } from './close3d';
-
-/** How many cells the ground mesh has across a 256-pixel tile (MESH_STEP pixels apart). */
-const MESH_CELLS = 256 / MESH_STEP;
+import { EXAGGERATION, meshTop, type Bbox } from './close3d';
 
 /** The ground height under a point of a tile, metres (unexaggerated), or null outside the tile. The ground mesh has a vertex every MESH_STEP
  * pixels and slopes between them, so a pixel sample can sit under it on a hill: this is the highest of the four vertices round the point
@@ -14,14 +11,7 @@ export function groundAt(heights: Float32Array, bbox: Bbox, lon: number, lat: nu
   const u = (lon - bbox.west) / (bbox.east - bbox.west);
   const w = (bbox.north - lat) / (bbox.north - bbox.south);
   if (u < 0 || u >= 1 || w < 0 || w >= 1) return null;
-  const fx = u * MESH_CELLS;
-  const fy = w * MESH_CELLS;
-  const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
-  let h = -Infinity;
-  for (const gy of [y0, Math.min(MESH_CELLS, y0 + 1)])
-    for (const gx of [x0, Math.min(MESH_CELLS, x0 + 1)])
-      h = Math.max(h, heights[Math.min(255, gy * MESH_STEP) * 256 + Math.min(255, gx * MESH_STEP)]);
-  return h;
+  return meshTop(heights, u * 256, w * 256);
 }
 
 /** The close-up keeps about this many tiles (Close3DLayer `maxCacheSize`); so does this, newest last. */

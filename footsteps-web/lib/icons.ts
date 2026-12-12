@@ -35,7 +35,6 @@ export const ICON_GLYPHS = {
   groups: '🏕️',
   land: '🌊',
   climate: '🌡️',
-  corrections: '🛠️',
   place: '📍',
 
   // A person on the card: role, kind of human, what they do now (components/footsteps/layers/people.ts)

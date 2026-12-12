@@ -12,6 +12,8 @@
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { HOUSEHOLD_SPACING_M } from '@/components/footsteps/layers/households';
 import { snowHousesAt } from './dwellings';
+import { smoothstep } from './math';
+import { hash2, hash32 } from './rng';
 import { sheltersForGroups, sheltersForTown, type ShelterGroup, type TownInView } from '@/components/footsteps/layers/shelters';
 
 /** `lamp`: a household of the treeless Inuit Arctic, which burned seal or whale oil in a soapstone lamp (the qulliq) for heat, light and
@@ -65,15 +67,6 @@ export function smokeCloseFade(zoom: number): number {
   const t = Math.min(1, Math.max(0, (zoom - SMOKE_CLOSE_ZOOM.from) / (SMOKE_CLOSE_ZOOM.full - SMOKE_CLOSE_ZOOM.from)));
   return 1 - (1 - SMOKE_CLOSE_SHARE) * t * t * (3 - 2 * t);
 }
-
-/** Hash of integers to uint32. */
-function hash32(a: number, b: number): number {
-  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return h >>> 0;
-}
-const unit = (a: number, b: number) => hash32(a, b) / 4294967296;
 
 /** The seed of a place: its position to about a metre. */
 export function hearthSeed(lon: number, lat: number): number {
@@ -138,14 +131,10 @@ export const EMBER_REACH_SHARE = 0.5;
 /** 1 for a fire in flame, 0 for coals, at a local sun hour (0-24). `FIRE_GLSL` is the same function for the shader: change both. */
 export function emberShareAt(hour: number): number {
   const h = ((hour % 24) + 24) % 24;
-  const smooth = (a: number, b: number, x: number) => {
-    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
   // Hours after noon, so the night is one stretch: 22 h is 10, 5.5 h is 17.5.
   const n = (h - 12 + 24) % 24;
   const { embersFrom, coalsBy, rekindleFrom, fullBy } = FIRE_HOURS;
-  return smooth(embersFrom - 12, coalsBy - 12, n) * (1 - smooth(rekindleFrom + 12, fullBy + 12, n));
+  return smoothstep(embersFrom - 12, coalsBy - 12, n) * (1 - smoothstep(rekindleFrom + 12, fullBy + 12, n));
 }
 
 /** GLSL twin of `emberShareAt` (smoothstep is the same curve). */
@@ -167,7 +156,7 @@ export function poolRadiusOf(h: Pick<Hearth, 'kind'>): number {
 export function windAt(lon: number, lat: number): { angle: number; phase: number } {
   const x = Math.floor(lon / WIND_CELL_DEG);
   const y = Math.floor(lat / WIND_CELL_DEG);
-  return { angle: unit(x, y) * Math.PI * 2, phase: unit(y + 7919, x - 104729) * Math.PI * 2 };
+  return { angle: hash2(x, y) * Math.PI * 2, phase: hash2(y + 7919, x - 104729) * Math.PI * 2 };
 }
 
 /** One puff of a plume, as the shader reads it. */
@@ -188,16 +177,16 @@ export type Puff = {
  * neighbouring hearths do not breathe together. A function of the hearth's seed and index alone. */
 export function puffsOf(h: StandingHearth): Puff[] {
   if (h.kind === 'lamp') return [];
-  const offset = unit(h.seed, 1);
+  const offset = hash2(h.seed, 1);
   const wind = windAt(h.lon, h.lat);
   const strength = strengthOf(h);
   const puffs: Puff[] = [];
   for (let k = 0; k < PUFFS_PER_HEARTH; k++) {
     puffs.push({
       position: [h.lon, h.lat, h.z],
-      phase: (offset + (k + 0.3 * (unit(h.seed, 10 + k) - 0.5)) / PUFFS_PER_HEARTH) % 1,
-      wobble: unit(h.seed, 20 + k) * Math.PI * 2,
-      size: 0.8 + 0.4 * unit(h.seed, 30 + k),
+      phase: (offset + (k + 0.3 * (hash2(h.seed, 10 + k) - 0.5)) / PUFFS_PER_HEARTH) % 1,
+      wobble: hash2(h.seed, 20 + k) * Math.PI * 2,
+      size: 0.8 + 0.4 * hash2(h.seed, 30 + k),
       strength,
       wind: [wind.angle, wind.phase],
     });
@@ -209,5 +198,5 @@ export function puffsOf(h: StandingHearth): Puff[] {
 export type Pool = { position: [number, number, number]; radius: number; seed: number };
 
 export function poolOf(h: StandingHearth): Pool {
-  return { position: [h.lon, h.lat, h.z], radius: poolRadiusOf(h), seed: unit(h.seed, 2) };
+  return { position: [h.lon, h.lat, h.z], radius: poolRadiusOf(h), seed: hash2(h.seed, 2) };
 }

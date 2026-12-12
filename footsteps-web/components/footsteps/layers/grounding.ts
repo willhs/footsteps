@@ -1,6 +1,7 @@
 import type { GridData } from '../hooks/useGridLayer';
 import { SETTLED_MIN_CELL, URBAN_MIN_CELL, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { evidenceAt, type Evidence } from '@/lib/time';
+import { gridCellOf, lowerBound } from '@/lib/geo';
 import { countSourceAt } from '@/lib/countSource';
 import { ADJUSTED_SPREAD_LABEL } from '@/lib/adjustedSpread';
 
@@ -37,20 +38,11 @@ export function groundingFacts(grid: GridData, year: number, lon: number, lat: n
   const span = evidence === 'modelled' ? Math.round(MODELLED_CELL_DEG / grid.cellDeg) : 1;
   const cellDeg = grid.cellDeg * span;
   const gridWidth = Math.round(360 / grid.cellDeg);
-  const width = Math.round(360 / cellDeg);
-  const height = Math.round(180 / cellDeg);
-  const col = Math.floor((((lon + 180) % 360 + 360) % 360) / cellDeg);
-  const row = Math.min(height - 1, Math.floor((90 - lat) / cellDeg));
+  const { width, height, col, row } = gridCellOf(cellDeg, lon, lat);
   const cellId = row * width + col;
   const indexOf = (id: number) => {
-    let lo = 0;
-    let hi = grid.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (grid.cellIds[mid] < id) lo = mid + 1;
-      else hi = mid;
-    }
-    return grid.cellIds[lo] === id ? lo : -1;
+    const at = lowerBound(grid.cellIds, id, grid.length);
+    return grid.cellIds[at] === id ? at : -1;
   };
   const lookup = (id: number) => {
     const at = indexOf(id);

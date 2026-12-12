@@ -9,6 +9,7 @@
 import demography from './demography.json';
 import farmingOnset from './farmingOnset.json';
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { fiveDegreeKey } from './geo';
 
 export type ProfileId = 'forager' | 'early_farmer' | 'agrarian' | 'urban';
 /** `generic`: no researched profile for this kind of group (herding camps), so the old rough pre-modern structure. */
@@ -32,9 +33,7 @@ export const AGE_STRUCTURE_NAME: Record<AgeStructureId, string> = {
 
 /** Year crops first reach the 5-degree cell holding this point in the food model; undefined if they never do by 1900. */
 export function farmingOnsetYear(lon: number, lat: number): number | undefined {
-  const west = Math.floor(((((lon + 180) % 360) + 360) % 360 - 180) / 5) * 5;
-  const south = Math.min(85, Math.floor(lat / 5) * 5);
-  return ONSET[`${south},${west}`];
+  return ONSET[fiveDegreeKey(lon, lat)];
 }
 
 /** Which age structure a group's people are drawn from. Foragers use the forager profile; farming villages use

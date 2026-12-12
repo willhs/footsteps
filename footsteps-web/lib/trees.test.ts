@@ -1,6 +1,11 @@
 import { flags } from '@/lib/flags';
-import { treesForTile, outsideClearings, clearedMask, clearingsKey, treeLodShare, TREE_HEIGHT } from './trees';
+import { treesForTile, clearedMask, clearingsKey, treeLodShare, TREE_HEIGHT, type TreeClearing, type TreeInstance } from './trees';
 import { withIce, type Ground } from './close3d';
+
+const outsideClearings = (trees: TreeInstance[], clearings: TreeClearing[]) => {
+  const mask = clearedMask(trees, clearings);
+  return trees.filter((_, i) => !mask[i]);
+};
 
 const bbox = { west: 10, east: 10.02, south: 45, north: 45.02 };
 const heights = new Float32Array(256 * 256).fill(100);
@@ -48,15 +53,13 @@ test('distance LOD draws every tree near the camera, a thinner share further out
   for (let px = 0; px < 6; px += 0.25) expect(treeLodShare(px + 0.25)).toBeGreaterThanOrEqual(treeLodShare(px));
 });
 
-test('clearedMask marks the same trees outsideClearings drops', () => {
+test('clearedMask marks some trees beside a home and none without one', () => {
   const forest = Array.from({ length: 400 }, (_, i) => ({
     position: [12.6 + (i % 20) * 0.0002, 41.85 + Math.floor(i / 20) * 0.0002, 0] as [number, number, number],
     kind: 'broadleaf' as const, variant: 0, height: 20, tint: [255, 255, 255, 255] as [number, number, number, number],
   }));
   const clearings = [{ position: [12.602, 41.852] as const, radius: 60 }];
-  const mask = clearedMask(forest, clearings);
-  expect(mask.some(Boolean)).toBe(true);
-  expect(forest.filter((_, i) => !mask[i])).toEqual(outsideClearings(forest, clearings));
+  expect(clearedMask(forest, clearings).some(Boolean)).toBe(true);
   expect(clearedMask(forest, []).every((m) => m === 0)).toBe(true);
 });
 

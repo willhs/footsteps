@@ -221,24 +221,22 @@ test('low flat ground by the sea is wet, higher ground and a desert above 3 m ar
 });
 
 test('the note says the surface is imagined only when ?ground=1 is on', () => {
-  expect(close3dNote(false, false).label).toBe('3D: ground measured');
-  expect(close3dNote(false, true).label).toBe('3D: ground measured, surface imagined');
-  expect(close3dNote(true, false).label).toBe('3D: ground measured, plants imagined');
-  expect(close3dNote(true, true).label).toBe('3D: ground measured, surface and plants imagined');
-  expect(close3dNote(false, true).title).toMatch(/modelled/);
-  expect(close3dNote(false, true).title).toMatch(/imagined/);
-  expect(close3dNote(false, false).title).not.toMatch(/imagined/);
-  expect(close3dNote(false, false, false, false, false, true).label).toBe('3D: ground measured, fields and paths imagined');
-  expect(close3dNote(false, true, false, false, false, true).label).toBe('3D: ground measured, surface and fields and paths imagined');
-  expect(close3dNote(false, false, false, false, false, true).title).toMatch(/HYDE's cropland in the cell/);
+  expect(close3dNote(false).label).toBe('3D: ground measured');
+  expect(close3dNote(true).label).toBe('3D: ground measured, surface imagined');
+  expect(close3dNote(true).title).toMatch(/modelled/);
+  expect(close3dNote(true).title).toMatch(/imagined/);
+  expect(close3dNote(false).title).not.toMatch(/imagined/);
+  expect(close3dNote(false, false, false, false, true).label).toBe('3D: ground measured, fields and paths imagined');
+  expect(close3dNote(true, false, false, false, true).label).toBe('3D: ground measured, surface and fields and paths imagined');
+  expect(close3dNote(false, false, false, false, true).title).toMatch(/HYDE's cropland in the cell/);
 });
 
 test('the note says the weather is imagined only when ?weather=1 is on', () => {
-  expect(close3dNote(false, false, false).label).toBe('3D: ground measured');
-  expect(close3dNote(false, false, true).label).toBe('3D: ground measured, weather imagined');
-  expect(close3dNote(false, true, true).label).toBe('3D: ground measured, surface and weather imagined');
-  expect(close3dNote(false, false, true).title).toMatch(/Cloud shadows and wind are imagined/);
-  expect(close3dNote(false, false, true).title).toMatch(/rainfall/);
+  expect(close3dNote(false, false).label).toBe('3D: ground measured');
+  expect(close3dNote(false, true).label).toBe('3D: ground measured, weather imagined');
+  expect(close3dNote(true, true).label).toBe('3D: ground measured, surface and weather imagined');
+  expect(close3dNote(false, true).title).toMatch(/Cloud shadows and wind are imagined/);
+  expect(close3dNote(false, true).title).toMatch(/rainfall/);
 });
 
 test('with the weather on and the ground off the mesh carries its cover and keeps the per-vertex mottling', () => {

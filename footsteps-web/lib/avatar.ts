@@ -14,21 +14,11 @@
 
 import type { Person } from '@/components/footsteps/layers/people';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
+import { rng } from './rng';
 
 // Matches UnitKind.Band in components/footsteps/layers/units.ts (not imported: that module pulls in the layer code).
 const BAND = 0;
 
-/** A small, fast, seeded generator (mulberry32): the same seed gives the same numbers in every browser. */
-export function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 export const pick = <T,>(r: () => number, xs: T[]) => xs[Math.floor(r() * xs.length)];
 const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 

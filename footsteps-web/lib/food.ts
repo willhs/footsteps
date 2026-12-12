@@ -1,3 +1,4 @@
+import { fiveDegreeKey } from './geo';
 import type { HabitatCell } from './habitat';
 import { HYDE_MIN } from './time';
 
@@ -19,9 +20,7 @@ const HERD_ANIMALS = new Set(['sheep', 'goat', 'cattle', 'zebu', 'horse', 'donke
 
 function cellAt(data: FoodData, lon: number, lat: number, time: number) {
   if (time < HYDE_MIN || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return null;
-  const west = Math.floor(((((lon + 180) % 360) + 360) % 360 - 180) / 5) * 5;
-  const south = Math.min(85, Math.floor(lat / 5) * 5);
-  const cell = data.cells[`${south},${west}`];
+  const cell = data.cells[fiveDegreeKey(lon, lat)];
   if (!cell) return null;
   let era = 0;
   while (era + 1 < data.eras.length && data.eras[era + 1] <= time) era++;
@@ -37,10 +36,9 @@ export function cropsAround(data: FoodData, lon: number, lat: number, time: numb
   if (!at) return [];
   const { cell, era } = at;
   return data.taxa
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }) => t.kind === 'crop' && cell[t.id] && cell[t.id][0] <= era)
-    .sort((a, b) => Number(SIDE_CROPS.has(a.t.id)) - Number(SIDE_CROPS.has(b.t.id)) || cell[a.t.id][0] - cell[b.t.id][0] || a.i - b.i)
-    .map(({ t }) => t.id);
+    .filter((t) => t.kind === 'crop' && cell[t.id] && cell[t.id][0] <= era)
+    .sort((a, b) => Number(SIDE_CROPS.has(a.id)) - Number(SIDE_CROPS.has(b.id)) || cell[a.id][0] - cell[b.id][0])
+    .map((t) => t.id);
 }
 
 /** Whether any grazing or draught animal had reached a place (its 5° cell) by a HYDE-era time. */
@@ -57,16 +55,12 @@ export function foodHere(
   data: FoodData, lon: number, lat: number, time: number, habitat: HabitatCell | null, game?: string[] | null, foraging = false,
 ): FoodItem[] {
   if (habitat?.surface !== 'land' || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return [];
-  const west = Math.floor(((((lon + 180) % 360) + 360) % 360 - 180) / 5) * 5;
-  const south = Math.min(85, Math.floor(lat / 5) * 5);
-  const cell = data.cells[`${south},${west}`];
-  if (time >= HYDE_MIN && cell && !foraging) {
-    let era = 0;
-    while (era + 1 < data.eras.length && data.eras[era + 1] <= time) era++;
-    const order = new Map(data.taxa.map((t, i) => [t.id, i]));
+  const at = time >= HYDE_MIN && !foraging ? cellAt(data, lon, lat, time) : null;
+  if (at) {
+    const { cell, era } = at;
     const available = data.taxa
       .filter((t) => cell[t.id] && cell[t.id][0] <= era)
-      .sort((a, b) => cell[a.id][0] - cell[b.id][0] || order.get(a.id)! - order.get(b.id)!);
+      .sort((a, b) => cell[a.id][0] - cell[b.id][0]);
     const crops = available.filter((t) => t.kind === 'crop');
     const animals = available.filter((t) => t.kind === 'animal');
     const selected = [...crops.slice(0, 2), ...animals.slice(0, 2), ...crops.slice(2), ...animals.slice(2)].slice(0, 4);

@@ -4,6 +4,7 @@
 // roofs on a jittered sunflower round the town's spot. Everything is a pure function of the groups, so the same
 // place always draws the same roofs.
 import { MATERIALS, NO_SOCIETY, shelterSpec, townMix, type DwellingTable, type ShapeId, type ShelterSpec } from '@/lib/dwellings';
+import { hash2 as hash } from '@/lib/rng';
 import { HOUSEHOLD_SPACING_M, facingOf, hearthOf, householdsOf, offsetByMetres } from './households';
 import { groupSeed, nominalPeople, peopleDrawn } from './people';
 
@@ -42,14 +43,6 @@ export const SHAPE_SIZE: Record<ShapeId, [number, number, number]> = {
   gable: [7, 5, 4],
   block: [7.5, 6.5, 3],
 };
-
-/** Hash of integers to [0, 1). */
-function hash(a: number, b: number): number {
-  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
 
 function shelter(
   position: [number, number],

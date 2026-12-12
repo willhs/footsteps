@@ -4,7 +4,9 @@
 // The RULE: a year shows the nearest native epoch (2.5 ka apart), never an interpolation; before 80 ka there is no reconstruction.
 // See docs/ops/ice-sheets.md.
 import manifestJson from '../public/ice/ice_sheets.json';
-import { peopleNotDrawn, type LakeMask, type Patch, type PeopleMode, type Unresolved } from './pastWater';
+import {
+  PIXELS_ACROSS, PIXELS_DOWN, lakeShareAt, peopleNotDrawn, readImage, type LakeMask, type Patch, type PeopleMode, type Unresolved,
+} from './pastWater';
 
 export type IceRegion = 'Eurasia' | 'North_America' | 'Patagonia';
 /** One (epoch, region) mask patch. `id` is unique across ice patches and past-water epochs (past water < 100), so one id names one exclusion. */
@@ -68,21 +70,6 @@ export function iceMaskFrom(p: IcePatch, img: { width: number; height: number; d
   return { id: p.id, region: p.region, x0: p.x0, y0: p.y0, width: p.width, height: p.height, wet };
 }
 
-async function readImage(url: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Ice ${url}: HTTP ${response.status}`);
-  const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const { width, height } = bmp;
-  const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-  if (!ctx) {
-    bmp.close();
-    throw new Error('Ice needs a 2D canvas');
-  }
-  ctx.drawImage(bmp, 0, 0);
-  bmp.close();
-  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
-}
-
 /** One store per page and thread: patches load an epoch at a time, when a year first needs it. */
 export const iceLayers: IceLayers = { patches: ICE.epochs.flatMap((e) => e.patches), masks: new Map() };
 const pending = new Map<number, Promise<IceMask[]>>();
@@ -95,7 +82,7 @@ export function loadIceAt(year: number, store: IceLayers = iceLayers): Promise<I
     p = Promise.all(epoch.patches.map(async (patch) => {
       const have = store.masks.get(patch.id);
       if (have) return have;
-      const mask = iceMaskFrom(patch, await readImage(`/ice/${patch.file}`));
+      const mask = iceMaskFrom(patch, await readImage(`/ice/${patch.file}`, 'Ice'));
       store.masks.set(patch.id, mask);
       return mask;
     })).catch((error) => { pending.delete(epoch.bp); throw error; });
@@ -104,25 +91,11 @@ export function loadIceAt(year: number, store: IceLayers = iceLayers): Promise<I
   return p;
 }
 
-const PIXELS_ACROSS = 8640;
-const PIXELS_DOWN = 4320;
-/** Ice share (0..1) around a point: the bilinear mix of the four 2.5′ pixel centres, the highest over the masks given. */
+/** Ice share (0..1) around a point: `lakeShareAt`'s bilinear mix, the highest over the masks given. */
 export function iceShareAt(masks: readonly IceMask[], lon: number, lat: number): number {
-  const px = ((lon + 180) / 360) * PIXELS_ACROSS - 0.5;
-  const py = ((90 - lat) / 180) * PIXELS_DOWN - 0.5;
-  const fx0 = Math.floor(px);
-  const fy0 = Math.floor(py);
-  const fx = px - fx0;
-  const fy = py - fy0;
   let best = 0;
   for (const m of masks) {
-    if (fx0 + 1 < m.x0 || fy0 + 1 < m.y0 || fx0 >= m.x0 + m.width || fy0 >= m.y0 + m.height) continue;
-    const at = (x: number, y: number) => {
-      const c = x - m.x0;
-      const r = y - m.y0;
-      return c >= 0 && r >= 0 && c < m.width && r < m.height ? m.wet[r * m.width + c] : 0;
-    };
-    const s = at(fx0, fy0) * (1 - fx) * (1 - fy) + at(fx0 + 1, fy0) * fx * (1 - fy) + at(fx0, fy0 + 1) * (1 - fx) * fy + at(fx0 + 1, fy0 + 1) * fx * fy;
+    const s = lakeShareAt(m, lon, lat);
     if (s > best) best = s;
   }
   return best;
@@ -142,25 +115,15 @@ const EDGE_PX = 2;
 /** RGBA pixels of a patch's overlay (transparent off the ice). The edge is drawn inside the ice, so the white never spills past the margin. */
 export function iceOverlayPixels(m: IceMask): Uint8ClampedArray<ArrayBuffer> {
   const { width: w, height: h, wet } = m;
-  // distance (in pixels, chessboard) from each ice pixel to the nearest non-ice one, capped at EDGE_PX + 1
-  const near = new Uint8Array(w * h).fill(EDGE_PX + 1);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      if (wet[y * w + x]) continue;
-      for (let dy = -EDGE_PX; dy <= EDGE_PX; dy++)
-        for (let dx = -EDGE_PX; dx <= EDGE_PX; dx++) {
-          const xx = x + dx;
-          const yy = y + dy;
-          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-          const d = Math.max(Math.abs(dx), Math.abs(dy));
-          if (d < near[yy * w + xx]) near[yy * w + xx] = d;
-        }
-    }
+  // Open ground within EDGE_PX (a square) of a pixel; past the patch's own border is not open ground.
+  const atEdge = (x: number, y: number) => {
+    for (let yy = Math.max(0, y - EDGE_PX); yy <= Math.min(h - 1, y + EDGE_PX); yy++)
+      for (let xx = Math.max(0, x - EDGE_PX); xx <= Math.min(w - 1, x + EDGE_PX); xx++) if (!wet[yy * w + xx]) return true;
+    return false;
+  };
   const out = new Uint8ClampedArray(w * h * 4);
-  for (let i = 0; i < w * h; i++) {
-    if (!wet[i]) continue;
-    out.set(near[i] <= EDGE_PX ? ICE_EDGE : ICE_FILL, i * 4);
-  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) if (wet[y * w + x]) out.set(atEdge(x, y) ? ICE_EDGE : ICE_FILL, (y * w + x) * 4);
   return out;
 }
 

@@ -13,6 +13,7 @@
 // drawn as a faint line only while the band is selected. Foragers only, both for who gets rings and for who is counted: it is
 // the only way of life Hamilton's levels describe (a farming cell of thousands next door is not a band's gathering).
 import type { GridData } from '@/components/footsteps/hooks/gridData';
+import { EARTH_RADIUS_KM, distanceKm, gridCellOf, lowerBound } from './geo';
 import { WayOfLife } from './waysOfLife';
 
 /** Hamilton et al. 2007, Table 1: periodic aggregation, geometric mean (95% CI 152-181). */
@@ -26,7 +27,6 @@ export const WIDER_WORLD_PEOPLE = 839;
 export const MAX_SEARCH_CELLS = 64;
 /** A ring that reaches past this would say "they knew people 600 km away": leave it out instead. */
 export const MAX_RING_KM = 600;
-const EARTH_RADIUS_KM = 6371;
 
 export type KnewRing = {
   /** Which Hamilton level: the periodic gathering or the regional population. */
@@ -41,33 +41,11 @@ export type KnewRing = {
 
 export type WhoTheyKnew = { lon: number; lat: number; rings: KnewRing[] };
 
-function km(lon1: number, lat1: number, lon2: number, lat2: number) {
-  const rad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * rad;
-  const dLon = (lon2 - lon1) * rad;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
-}
-
-function lowerBound(ids: Uint32Array, length: number, value: number) {
-  let lo = 0;
-  let hi = length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (ids[mid] < value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
 /** The rings for a forager band clicked at (lon, lat), or null where the cell holds no one or is not foragers. */
 export function whoTheyKnew(grid: GridData, lon: number, lat: number): WhoTheyKnew | null {
   if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return null;
-  const width = Math.round(360 / grid.cellDeg);
-  const height = Math.round(180 / grid.cellDeg);
-  const col = Math.floor((((lon + 180) % 360 + 360) % 360) / grid.cellDeg);
-  const row = Math.min(height - 1, Math.floor((90 - lat) / grid.cellDeg));
-  const here = lowerBound(grid.cellIds, grid.length, row * width + col);
+  const { width, height, col, row } = gridCellOf(grid.cellDeg, lon, lat);
+  const here = lowerBound(grid.cellIds, row * width + col, grid.length);
   if (here >= grid.length || grid.cellIds[here] !== row * width + col || grid.people[here] <= 0) return null;
   if (grid.ways[here] !== WayOfLife.Forager) return null;
 
@@ -83,11 +61,11 @@ export function whoTheyKnew(grid: GridData, lon: number, lat: number): WhoTheyKn
       // Walk one run of columns that does not cross the antimeridian.
       const c0 = ((col + dc) % width + width) % width;
       const run = Math.min(last - dc + 1, width - c0);
-      const first = lowerBound(grid.cellIds, grid.length, r * width + c0);
+      const first = lowerBound(grid.cellIds, r * width + c0, grid.length);
       for (let i = first; i < grid.length && grid.cellIds[i] < r * width + c0 + run; i++) {
         if (grid.people[i] <= 0 || grid.ways[i] !== WayOfLife.Forager) continue;
         const cLon = ((grid.cellIds[i] % width) + 0.5) * grid.cellDeg - 180;
-        found.push([km(lon, lat, cLon, cLat), grid.people[i]]);
+        found.push([distanceKm(lon, lat, cLon, cLat), grid.people[i]]);
       }
       dc += run;
     }

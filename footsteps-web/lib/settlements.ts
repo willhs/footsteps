@@ -1,4 +1,5 @@
 import type { GridData } from '@/components/footsteps/hooks/gridData';
+import { distanceKm } from './geo';
 import { readHabitat } from './habitat';
 import { WayOfLife } from './waysOfLife';
 
@@ -83,13 +84,6 @@ export function cityPopulation(city: HistoricalCity, year: number): number {
     }
   }
   return 0;
-}
-
-function distanceKm(lon: number, lat: number, x: number, y: number) {
-  const rad = Math.PI / 180;
-  const a = Math.sin((y - lat) * rad / 2) ** 2
-    + Math.cos(lat * rad) * Math.cos(y * rad) * Math.sin((x - lon) * rad / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
 /** Names the catalog (Reba et al. 2016) files under a later city: Cahokia's 1000 CE figure sits under "St. Louis", Tenochtitlan's

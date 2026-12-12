@@ -14,6 +14,7 @@
 // named city (Reba et al. 2016: a modelled estimate) and at least the largest HYDE town cell in the block (drawn as one glow),
 // so the card never calls a place smaller than the one under the cursor.
 import type { GridData } from '@/components/footsteps/hooks/gridData';
+import { distanceKm, gridCellOf } from './geo';
 import { WayOfLife } from './waysOfLife';
 import { blockOf, forEachCellInBlock } from './regionalGroup';
 import { cityNameAt, cityPopulation, layoutOfPattern, profileAt, type Layout, type SettlementCatalog, type SettlementProfile } from './settlements';
@@ -69,22 +70,13 @@ export const NEARBY_CITY_KM = 1500;
  * (Jericho, Catalhoyuk, early Mediterranean towns) held a few thousand. */
 export const TOWN_CEILING = 5000;
 
-const kmBetween = (lon: number, lat: number, x: number, y: number) => {
-  const rad = Math.PI / 180;
-  const a = Math.sin((y - lat) * rad / 2) ** 2 + Math.cos(lat * rad) * Math.cos(y * rad) * Math.sin((x - lon) * rad / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
-};
-
 /** The biggest settlement in the block around (lon, lat), or null where the model has nothing to say: no one in the cell, a year
  * before farming is mapped, or fewer farming people around than one village of the region's analogs. */
 export function largestSettlementAt(
   grid: GridData, catalog: SettlementCatalog, lon: number, lat: number, year: number,
 ): LargestSettlement | null {
   if (year < -10000 || !Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
-  const width = Math.round(360 / grid.cellDeg);
-  const height = Math.round(180 / grid.cellDeg);
-  const col = Math.floor((((lon + 180) % 360 + 360) % 360) / grid.cellDeg);
-  const row = Math.min(height - 1, Math.floor((90 - lat) / grid.cellDeg));
+  const { width, col, row } = gridCellOf(grid.cellDeg, lon, lat);
   const block = blockOf(row, col, SETTLEMENT_BLOCK_LEVEL, grid.cellDeg);
   let settled = 0;
   let town = 0;
@@ -109,7 +101,7 @@ export function largestSettlementAt(
   for (const c of catalog.cities) {
     if (Math.abs(c.lat - clat) > NEARBY_CITY_KM / KM_PER_DEG) continue;
     const people = cityPopulation(c, year);
-    if (people > (near?.people ?? 0) && kmBetween(clon, clat, c.lon, c.lat) <= NEARBY_CITY_KM) near = { name: cityNameAt(c.name, year), people };
+    if (people > (near?.people ?? 0) && distanceKm(clon, clat, c.lon, c.lat) <= NEARBY_CITY_KM) near = { name: cityNameAt(c.name, year), people };
   }
   if (near && near.people <= TOWN_CEILING) near = null; // a town the size of the ceiling or smaller adds nothing to it
   const cap = near ? near.people : TOWN_CEILING;

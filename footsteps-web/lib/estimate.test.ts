@@ -66,9 +66,10 @@ describe('estimate panel words', () => {
   });
 
   test('corrections come before caveats', () => {
-    const notes = placeNotes({ time: 1500, lon: 134, lat: -25, corrections: [{ text: 'A fix', source: 'PR 155' }] });
-    expect(notes.map((n) => n.text)[0]).toBe('A fix');
-    expect(notes).toHaveLength(2);
+    const [time, lon, lat] = [600, -19, 65]; // Iceland before its settlers, inside the rough Greenland caveat box
+    const corrections = correctionsAt(lon, lat, time);
+    expect(corrections.length).toBeGreaterThan(0);
+    expect(placeNotes({ time, lon, lat })).toEqual([...corrections, ...caveatsAt(lon, lat, time)]);
   });
 
   test('the Holocene continent line shows 13,000-3000 BCE only', () => {

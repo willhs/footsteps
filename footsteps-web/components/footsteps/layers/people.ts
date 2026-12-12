@@ -10,6 +10,7 @@ import { LOOKS } from '@/lib/waysOfLife';
 import { AGE_LABEL, AGE_STRUCTURE_NAME, ageDraws, ageStructureFor, sampleLivingAge, type AgeStructureId } from '@/lib/demography';
 import { FOOTWEAR, footwearFor } from '@/lib/footwear';
 import { animClock, gaitSeed } from '@/lib/gait';
+import { rng } from '@/lib/rng';
 import { ROUTINE_NOTE, WALK_MS, planAttributes, planOf, routineLine, routineNow } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
 import { sunShadowNow } from '@/lib/sunShadow';
@@ -62,17 +63,6 @@ export type GroupInView = {
 export const MAX_PER_GROUP = 160;
 /** Total cap across the view, to keep the draw cheap. */
 export const MAX_PEOPLE = 40_000;
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const BAND_ROLES = [
   'forager',

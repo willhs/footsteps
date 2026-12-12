@@ -2,6 +2,7 @@
 // The sun clock (lib/sunTime.ts, lib/solarClock.ts: `?utc=`, `?warp=`) says where the sun is over the view; this turns that into the
 // light the close-up ground is drawn with (layers/skyLight.ts) and the sky behind it. All of it is imagined presentation: the relief
 // and the sea level are measured or modelled, the colour of the light and the haze are not data.
+import { metersPerPixel } from './close3d';
 import { solarAltitude, sunPosition, type SunPosition } from './sunTime';
 
 export type Rgb01 = [number, number, number];
@@ -131,7 +132,7 @@ export function skyBackdrop(light: SceneLight, pitch: number): string {
 
 /** Metres the camera stands from the view centre (deck.gl: 1.5 viewport heights in pixels at the centre's scale). */
 export function cameraDistanceM(zoom: number, lat: number, heightPx: number): number {
-  return 1.5 * heightPx * ((40_075_016 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom));
+  return 1.5 * heightPx * metersPerPixel(zoom, lat);
 }
 
 /** Drawn metres to lift the whole camera (deck.gl viewState `position[2]`) with `?sky=1`, so the view centre sits on the ground and the

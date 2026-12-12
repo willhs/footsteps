@@ -22,7 +22,7 @@ const SKIRT_SHARE = 0.01;
 const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level.";
 
 /** The close-up's evidence note (its label and hover text), by which imagined layers are drawn. */
-export function close3dNote(plants: boolean, ground: boolean, weather = false, trees = false, sky = false, fields = false): { label: string; title: string } {
+export function close3dNote(ground: boolean, weather = false, trees = false, sky = false, fields = false): { label: string; title: string } {
   const imagined: string[] = [];
   const how: string[] = [];
   if (trees) {
@@ -47,10 +47,6 @@ export function close3dNote(plants: boolean, ground: boolean, weather = false, t
       "Cloud shadows and wind are imagined: how cloudy a place is follows its modelled rainfall (Beyer climate) and the wind direction its latitude, but the clouds, their speed (sped up to be seen) and the gusts in the grass are drawn by a formula, not recorded for that year.",
     );
   }
-  if (plants) {
-    imagined.push('plants');
-    how.push("Each plant mark stands for many plants of the year's biome, placed and sized by hand.");
-  }
   if (fields) {
     imagined.push('fields and paths');
     how.push(
@@ -69,7 +65,6 @@ export const SKY_PITCH = 74;
 /** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame. */
 export const SKY_MAX_PITCH = 80;
 
-/** Metres per screen pixel at a zoom and latitude (deck.gl's 512 px world). */
 /** deck.gl's default field of view (altitude 1.5) and far-plane multiplier for a MapView. */
 const FOVY_DEG = 36.87;
 const DECK_FAR_MULTIPLIER = 1.01;
@@ -91,49 +86,53 @@ export function farMultiplier(pitch: number, distances = SKY_FAR_DISTANCES): num
   return Math.min(DECK_FAR_MULTIPLIER, distances / furthest);
 }
 
+/** Metres per screen pixel at a zoom and latitude (deck.gl's 512 px world). */
 export function metersPerPixel(zoom: number, lat: number): number {
   return (40_075_016 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
 }
 
 export type TreeKind = 'broadleaf' | 'conifer' | 'acacia' | 'shrub';
-type Veg = { kind: TreeKind | 'mixed'; density: number; rgb: [number, number, number] };
+type Veg = { kind: TreeKind | 'mixed'; density: number };
 
-/** Plant cover per Krapp biome code (lib/habitat.ts BIOMES): what kind of plant, how many of the
- * candidate spots get one (0..1), and its colour. A drawing table, not data. */
+/** Plant cover per Krapp biome code (lib/habitat.ts BIOMES): what kind of plant, and how many of the
+ * candidate spots get one (0..1). A drawing table, not data. */
 export const VEGETATION: Record<number, Veg> = {
-  1: { kind: 'broadleaf', density: 0.95, rgb: [30, 78, 34] }, // tropical evergreen forest
-  2: { kind: 'broadleaf', density: 0.85, rgb: [46, 88, 38] },
-  3: { kind: 'broadleaf', density: 0.55, rgb: [86, 100, 44] },
-  4: { kind: 'broadleaf', density: 0.85, rgb: [58, 102, 44] }, // temperate deciduous forest
-  5: { kind: 'conifer', density: 0.85, rgb: [32, 68, 44] },
-  6: { kind: 'mixed', density: 0.8, rgb: [48, 92, 44] },
-  7: { kind: 'mixed', density: 0.8, rgb: [44, 84, 46] },
-  8: { kind: 'conifer', density: 0.8, rgb: [30, 64, 44] },
-  9: { kind: 'mixed', density: 0.7, rgb: [44, 78, 48] },
-  10: { kind: 'conifer', density: 0.7, rgb: [28, 58, 44] }, // evergreen taiga
-  11: { kind: 'conifer', density: 0.6, rgb: [72, 90, 50] }, // larch taiga
-  12: { kind: 'acacia', density: 0.16, rgb: [92, 108, 48] }, // tropical savanna
-  13: { kind: 'shrub', density: 0.3, rgb: [118, 112, 68] },
-  14: { kind: 'shrub', density: 0.3, rgb: [108, 108, 74] },
-  15: { kind: 'broadleaf', density: 0.4, rgb: [78, 94, 54] }, // sclerophyll woodland
-  16: { kind: 'broadleaf', density: 0.2, rgb: [84, 104, 50] },
-  17: { kind: 'conifer', density: 0.3, rgb: [52, 76, 50] },
-  18: { kind: 'conifer', density: 0.25, rgb: [56, 80, 52] }, // boreal parkland
-  19: { kind: 'acacia', density: 0.04, rgb: [100, 110, 52] },
-  20: { kind: 'broadleaf', density: 0.03, rgb: [80, 100, 52] },
-  21: { kind: 'shrub', density: 0.015, rgb: [130, 118, 82] }, // desert
-  22: { kind: 'shrub', density: 0.05, rgb: [118, 118, 84] }, // steppe tundra
-  23: { kind: 'shrub', density: 0.15, rgb: [96, 104, 74] },
-  24: { kind: 'shrub', density: 0.08, rgb: [104, 104, 80] },
-  25: { kind: 'shrub', density: 0.04, rgb: [110, 106, 84] },
+  1: { kind: 'broadleaf', density: 0.95 }, // tropical evergreen forest
+  2: { kind: 'broadleaf', density: 0.85 },
+  3: { kind: 'broadleaf', density: 0.55 },
+  4: { kind: 'broadleaf', density: 0.85 }, // temperate deciduous forest
+  5: { kind: 'conifer', density: 0.85 },
+  6: { kind: 'mixed', density: 0.8 },
+  7: { kind: 'mixed', density: 0.8 },
+  8: { kind: 'conifer', density: 0.8 },
+  9: { kind: 'mixed', density: 0.7 },
+  10: { kind: 'conifer', density: 0.7 }, // evergreen taiga
+  11: { kind: 'conifer', density: 0.6 }, // larch taiga
+  12: { kind: 'acacia', density: 0.16 }, // tropical savanna
+  13: { kind: 'shrub', density: 0.3 },
+  14: { kind: 'shrub', density: 0.3 },
+  15: { kind: 'broadleaf', density: 0.4 }, // sclerophyll woodland
+  16: { kind: 'broadleaf', density: 0.2 },
+  17: { kind: 'conifer', density: 0.3 },
+  18: { kind: 'conifer', density: 0.25 }, // boreal parkland
+  19: { kind: 'acacia', density: 0.04 },
+  20: { kind: 'broadleaf', density: 0.03 },
+  21: { kind: 'shrub', density: 0.015 }, // desert
+  22: { kind: 'shrub', density: 0.05 }, // steppe tundra
+  23: { kind: 'shrub', density: 0.15 },
+  24: { kind: 'shrub', density: 0.08 },
+  25: { kind: 'shrub', density: 0.04 },
 };
 
-/** Stable 0..1 hash of two integers. */
-export function hash2(a: number, b: number): number {
-  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
+/** The highest of the four ground-mesh vertices round a pixel of a 256 × 256 height tile. The drawn surface slopes between vertices
+ * MESH_STEP pixels apart and is never above this, so what stands on the ground stands at this height. */
+export function meshTop(heights: Float32Array, px: number, py: number): number {
+  const clamp = (p: number) => Math.min(255, Math.max(0, p));
+  const x0 = Math.floor(px / MESH_STEP) * MESH_STEP;
+  const y0 = Math.floor(py / MESH_STEP) * MESH_STEP;
+  let top = -Infinity;
+  for (const y of [y0, y0 + MESH_STEP]) for (const x of [x0, x0 + MESH_STEP]) top = Math.max(top, heights[clamp(y) * 256 + clamp(x)]);
+  return top;
 }
 
 /** AWS Terrarium elevation tiles. The bucket answers on two hostnames with the same bytes; both serve HTTP/1.1 only, so the
@@ -154,6 +153,7 @@ export function terrariumHeights(rgba: Uint8ClampedArray): Float32Array {
 }
 
 import type { LakePlane } from './pastWater';
+import { hash2 } from './rng';
 import type { DetailPixels } from './terrainDetail';
 
 export type Bbox = { west: number; south: number; east: number; north: number };
@@ -259,7 +259,7 @@ const LIT_LAND: Cover = { dryCold: 1, layer: 0 };
 export const COVER_WET = -0.5;
 
 /** The cover of land, from its Krapp biome (lib/habitat.ts BIOMES; 0 unknown) and the ground it stands on.
- * Forest, woodland and savanna get their tree share from VEGETATION (the same table the ?plants=1 marks used),
+ * Forest, woodland and savanna get their tree share from VEGETATION (the same table the trees are placed by),
  * ice sheets and ground above the snow line are ice, desert and barren are sand, the rest is grass.
  * `snow` is 0..1 (snowMix), `wet`: low, flat ground by water (see buildTerrainMesh). Nothing grows on ice,
  * snow or sand; wet ground keeps no trees. */
@@ -561,7 +561,7 @@ export function buildTerrainMesh(
   return { positions: allPositions, normals: grow(normals, 3), colors: grow(colors, 3), indices, texCoords: texCoords && grow(texCoords, 2) };
 }
 
-export type Plant = { position: [number, number, number]; kind: TreeKind; rgb: Rgb; scale: number };
+export type Plant = { position: [number, number, number]; kind: TreeKind; scale: number };
 
 /** Plants for one tile: `candidates` jittered spots, kept by their biome's density, never in
  * water, on ice or on very steep or snowy ground. Stable per tile index. */
@@ -594,13 +594,7 @@ export function plantsForTile(
     if (!veg || keep > veg.density) continue;
     if (h > snowLineOf(lon, lat, ground, base) - 300) continue;
     const kind: TreeKind = veg.kind === 'mixed' ? (hash2(seed, i + 7919) < 0.5 ? 'conifer' : 'broadleaf') : veg.kind;
-    const shade = 0.85 + 0.3 * hash2(i, seed);
-    out.push({
-      position: [lon, lat, h * EXAGGERATION],
-      kind,
-      rgb: [veg.rgb[0] * shade, veg.rgb[1] * shade, veg.rgb[2] * shade],
-      scale: 0.7 + 0.6 * hash2(seed + 1, i),
-    });
+    out.push({ position: [lon, lat, h * EXAGGERATION], kind, scale: 0.7 + 0.6 * hash2(seed + 1, i) });
   }
   return out;
 }

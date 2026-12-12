@@ -13,6 +13,7 @@
 // Labels (docs/philosophy/vision.md): the people counted are modelled; the block edge is imagined, so it is
 // only ever drawn as a soft tint, for the one group under the cursor.
 import type { GridData } from '@/components/footsteps/hooks/gridData';
+import { gridCellOf, lowerBound } from './geo';
 
 /** Hamilton et al. 2007, Table 1: geometric mean regional population. */
 export const REGION_TARGET_PEOPLE = 840;
@@ -61,14 +62,7 @@ export function forEachCellInBlock(grid: GridData, b: ReturnType<typeof blockOf>
   for (let r = r0; r < Math.min(height, r0 + span); r++) {
     const first = r * width + c0;
     const last = Math.min(r * width + width - 1, first + span - 1);
-    let lo = 0;
-    let hi = grid.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (grid.cellIds[mid] < first) lo = mid + 1;
-      else hi = mid;
-    }
-    for (let at = lo; at < grid.length && grid.cellIds[at] <= last; at++) visit(at);
+    for (let at = lowerBound(grid.cellIds, first, grid.length); at < grid.length && grid.cellIds[at] <= last; at++) visit(at);
   }
 }
 
@@ -82,9 +76,7 @@ function peopleInBlock(grid: GridData, b: ReturnType<typeof blockOf>) {
  * group exists (see the top of the file). */
 export function regionalGroupAt(grid: GridData, lon: number, lat: number): RegionalGroup | null {
   if (!Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
-  const height = Math.round(180 / grid.cellDeg);
-  const col = Math.floor((((lon + 180) % 360 + 360) % 360) / grid.cellDeg);
-  const row = Math.min(height - 1, Math.floor((90 - lat) / grid.cellDeg));
+  const { col, row } = gridCellOf(grid.cellDeg, lon, lat);
   let previous: RegionalGroup | null = null;
   for (let level = 0; level <= REGION_MAX_LEVEL; level++) {
     const b = blockOf(row, col, level, grid.cellDeg);
@@ -99,9 +91,4 @@ export function regionalGroupAt(grid: GridData, lon: number, lat: number): Regio
     previous = here;
   }
   return previous && previous.people >= REGION_MIN_PEOPLE ? previous : null;
-}
-
-/** "about 840": two figures, so the number reads as the estimate it is. */
-export function aboutPeople(n: number): string {
-  return Number(n.toPrecision(2)).toLocaleString('en-US');
 }

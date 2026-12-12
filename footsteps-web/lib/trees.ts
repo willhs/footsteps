@@ -1,5 +1,6 @@
-import { EXAGGERATION, MESH_STEP, hash2, plantsForTile, type Bbox, type Ground } from './close3d';
+import { EXAGGERATION, meshTop, plantsForTile, type Bbox, type Ground } from './close3d';
 import type { LakePlane } from './pastWater';
+import { hash2 } from './rng';
 
 export const TREE_KINDS = ['conifer', 'broadleaf', 'palm', 'acacia', 'shrub', 'dead'] as const;
 export type TreeKind = typeof TREE_KINDS[number];
@@ -25,9 +26,7 @@ export function treesForTile(heights: Float32Array, bbox: Bbox, tile: [number, n
     const biome = ground.biomeAt(lon, lat);
     const kind: TreeKind = seed < 0.025 && p.kind !== 'shrub' ? 'dead' : biome <= 2 && seed > 0.91 ? 'palm' : p.kind;
     // Match the rendered ground's mesh vertices, not an unmeshed DEM pixel on a slope.
-    const x0 = Math.floor(px / MESH_STEP) * MESH_STEP, y0 = Math.floor(py / MESH_STEP) * MESH_STEP;
-    let floor = h;
-    for (const y of [y0, Math.min(255, y0 + MESH_STEP)]) for (const x of [x0, Math.min(255, x0 + MESH_STEP)]) floor = Math.max(floor, heights[y * 256 + x]);
+    const floor = Math.max(h, meshTop(heights, px, py));
     // Per-tree brightness plus a small warm/cool shift, so neighbouring crowns of one variant still differ.
     const light = 200 + hash2(Math.round(lat * 1e6), Math.round(lon * 1e6)) * 55;
     const warm = hash2(Math.round(lon * 1e6) + 17, Math.round(lat * 1e6)) - 0.5;
@@ -72,12 +71,6 @@ export function clearedMask(trees: readonly TreeInstance[], clearings: readonly 
     })) mask[i] = 1;
   });
   return mask;
-}
-
-export function outsideClearings(trees: readonly TreeInstance[], clearings: readonly TreeClearing[]): TreeInstance[] {
-  if (!clearings.length) return trees as TreeInstance[];
-  const mask = clearedMask(trees, clearings);
-  return trees.filter((_, i) => !mask[i]);
 }
 
 /** Content key for a clearings list: the scene hands over a fresh array on most renders, but the homes in it change far less often. */

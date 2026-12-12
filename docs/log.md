@@ -4,6 +4,22 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] update | Simplify footsteps-web/lib: one home for shared helpers, dead code out
+
+`/simplify` over `footsteps-web/lib`, same behaviour. The seeded generator and hash now live in `lib/rng.ts`; distance, grid
+cell, 5° key and sorted search in `lib/geo.ts`; `smoothstep` in `lib/math.ts`; the drawn-ground-mesh height rule in
+`close3d.meshTop`. Removed parameters, fields and exports nothing in the app used. The ice overlay checks only the neighbourhood
+of drawn ice pixels. `names.ts`, `scripts.ts` and `waysOfLife.ts` were left to other jobs.
+
+The equivalence check compares archived HEAD with the refactor: seeded placements, ground meshes and heights, river paths,
+food ordering, routines, notes, grid lookups and all 99 shipped ice patches. All ten `pnpm visual` scenes are pixel-identical
+between a build of the old code and one of the new. The stored baselines already differ on the old build, so a refactor like
+this is judged on fresh before/after captures, not on them.
+
+Found by reading the code, not fixed (it changes what is drawn): `lib/avatarSpec.ts` maps `UnitKind` to ways of life in the
+wrong order, so the 3D figure on the person card (on by default) dresses people of herding camps as foragers and people of
+towns as herders.
+
 ## [2026-12-12] build | Names written in their era's script (library only)
 
 `footsteps-web/lib/scripts.ts` writes a name from `names.ts` in the script of its row (`ImaginedName.rowId`), so sounds and

@@ -567,7 +567,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         close3d={close3d}
         pastWater={pastWaterOn ? pastWaterNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved, scenariosInView.water) : null}
         ice={iceOn && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
-        spread={spreadOn ? spreadNote(year, renderMode === 'grid' ? 'grid' : 'units', grid ? grid.adjusted === true : undefined) : null}
+        spread={spreadOn ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null}
         year={Math.round(time)}
         now={now}
       />

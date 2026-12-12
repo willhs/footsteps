@@ -7,6 +7,7 @@
 // Everything here is a pure function of the group's seed, and the household sequence never looks at the
 // group's size, so person i of a group keeps their household and place when the group grows or shrinks
 // (people.ts relies on this for the year morph's steady/leaving/entering split).
+import { rng } from '@/lib/rng';
 
 /** Household size and the share of households of that size. Mean 4.51, inside Hamilton's CI. */
 export const HOUSEHOLD_SIZES: readonly (readonly [number, number])[] = [
@@ -29,17 +30,6 @@ export const HOUSEHOLD_SPACING_M = { camp: 12, village: 60 } as const;
 export const HOUSEHOLD_RADIUS_M = 4;
 
 const GOLDEN_ANGLE = 2.399963229728653;
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export function householdSizeFor(u: number): number {
   let rest = u;

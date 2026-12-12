@@ -770,7 +770,7 @@ export function wardrobeFor(q: WardrobeQuery, rec: AtlasRecord | null = null): D
 }
 
 /** Garment pieces the build makes, by slot value: the file stem is `piece_<name>_<body>`. */
-export const PIECE_FILES: Record<string, string | null> = {
+export const PIECE_FILES: Record<`top:${Top}` | `bottom:${Bottom}` | `over:${Over}` | `head:${Head}`, string | null> = {
   'top:none': null,
   'top:vest': 'vest',
   'top:short': 'shortsleeve',
@@ -794,7 +794,8 @@ export const PIECE_FILES: Record<string, string | null> = {
 
 /** The piece files an outfit needs (no body suffix). A long-sleeved top over trousers is a coat or parka: it gets tails. */
 export function pieceFiles(o: Outfit): string[] {
-  const files = [`top:${o.top}`, `bottom:${o.bottom}`, `over:${o.over}`, `head:${o.head}`].map((k) => PIECE_FILES[k]).filter((x): x is string => !!x);
+  const slots = [`top:${o.top}`, `bottom:${o.bottom}`, `over:${o.over}`, `head:${o.head}`] as const;
+  const files = slots.map((k) => PIECE_FILES[k]).filter((x): x is string => !!x);
   if (o.top === 'long' && o.bottom === 'trousers') files.push('skirt_short');
   return files;
 }

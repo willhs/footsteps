@@ -106,17 +106,11 @@ function peopleRow(p: NonNullable<HoverCardInput['people']>): CardRow {
   const km = p.cellDeg <= 0.1 ? 10 : 55;
   const cell = `in this ~${km} km ${p.evidence === 'modelled' ? 'block' : 'cell'}`;
   // `?spread=1`: the count is the adjusted spread, a model on HYDE's (lib/adjustedSpread.ts), so the row says so and is not "measured".
-  if (p.adjusted) {
-    const where = `${cell} · adjusted spread (modelled on HYDE)`;
-    if (p.count <= 0) return { id: 'people', text: 'No one in the adjusted spread', detail: where, evidence: 'modelled' };
-    return { id: 'people', text: p.count < 1 ? 'Under 1 person' : `≈ ${p.count < 10 ? Math.round(p.count) : twoFigures(p.count)} people`, detail: where, evidence: 'modelled' };
-  }
-  const where = cell;
-  if (p.count <= 0) {
-    return { id: 'people', text: p.evidence === 'modelled' ? 'No one modelled' : 'No one counted', detail: where, evidence: p.evidence };
-  }
-  const text = p.count < 1 ? 'Under 1 person' : `≈ ${p.count < 10 ? Math.round(p.count) : twoFigures(p.count)} people`;
-  return { id: 'people', text, detail: where, evidence: p.evidence };
+  const detail = p.adjusted ? `${cell} · adjusted spread (modelled on HYDE)` : cell;
+  const evidence = p.adjusted ? 'modelled' : p.evidence;
+  const noOne = p.adjusted ? 'No one in the adjusted spread' : p.evidence === 'modelled' ? 'No one modelled' : 'No one counted';
+  const count = p.count < 1 ? 'Under 1 person' : `≈ ${p.count < 10 ? Math.round(p.count) : twoFigures(p.count)} people`;
+  return { id: 'people', text: p.count <= 0 ? noOne : count, detail, evidence };
 }
 
 /** HYDE's way of life, only where it counted people living here. Null before HYDE and where no one lives. */

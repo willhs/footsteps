@@ -11,6 +11,7 @@
 import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import type { GridData } from '../hooks/gridData';
+import { rng } from '@/lib/rng';
 import { animSeconds } from '@/lib/still';
 import { LOOKS, type WayOfLifeValue } from '@/lib/waysOfLife';
 
@@ -39,17 +40,6 @@ const MAX_PER_CELL = 12;
 const LOG_MAX = Math.log1p(5_000_000);
 /** Fire colour per WayOfLife value. */
 const FIRE_RGBA = ([0, 1, 2, 3] as WayOfLifeValue[]).map((way) => Uint8ClampedArray.of(...LOOKS[way].rgb, 255));
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Where a cell's marks go when its own square is under past water: the nearest dry point, searched in rings of a cell's width out to
  * SHORE_RINGS cells; null keeps them in place (never seen: a lake is ~100 cells across at most). */

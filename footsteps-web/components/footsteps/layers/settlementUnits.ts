@@ -1,6 +1,7 @@
 import type { GridData } from '../hooks/gridData';
 import { UnitKind, KIND_OF_WAY, type Units, type UnitKindValue } from './units';
 import { WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { rng } from '@/lib/rng';
 import { foragerUsesClimate, layoutOfPattern, profileAt, type Layout, type SettlementCatalog } from '@/lib/settlements';
 import { seaLevelAt } from '@/lib/climate';
 import { CAUSE_ICE, CAUSE_WATER, type SiteRanker } from './siteRanking';
@@ -11,17 +12,6 @@ import { NO_EPOCHS, type Epochs } from '@/lib/pastWater';
 const slots = [0, 20, 24, 25];
 const laidInto = { x: new Float64Array(20), y: new Float64Array(20) }; // layGroups' scratch: at most 20 groups a cell
 const limits = [20, 4, 1, 4];
-
-function random(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Bounded, deterministic long-tail allocations. Shares represent people assigned
  * to a group, not a census of a real settlement. Even sub-person cells conserve mass.
@@ -102,9 +92,9 @@ export function buildSettlementUnits(
     const mobility: number[] = [];
     const layouts: Layout[] = [];
     const societies: number[] = [];
-    const rand = random(data.cellIds[i] * 2246822519 + 7);
+    const rand = rng(data.cellIds[i] * 2246822519 + 7);
     const centres = [rand() - 0.5, rand() - 0.5, rand() - 0.5, rand() - 0.5];
-    const choice = random(data.cellIds[i] * 2654435761);
+    const choice = rng(data.cellIds[i] * 2654435761);
     for (let c = 0; c < count; c++) {
       let target = choice() * weight;
       const component = components.find((item) => (target -= item.weight) <= 0);

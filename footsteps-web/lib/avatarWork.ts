@@ -5,6 +5,7 @@
 // The pack's clips have no knapping, grinding or spinning, so each work loop is a pack clip (the base) plus keyframed bone
 // turns (`workPose`), applied after the clip as the stoop and glances are. Plain data and pure functions: testable
 // without WebGL.
+import { rng } from './rng';
 import type { State, TripKind } from './routine';
 import type { Region } from './wardrobe';
 
@@ -247,18 +248,6 @@ export function workPose(loop: Loop, t: number): Turn[] {
   }
 }
 
-/** A seeded generator (mulberry32), as lib/avatar.ts. */
-function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let x = a;
-    x = Math.imul(x ^ (x >>> 15), x | 1);
-    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const RAMP = 0.5;
 /**
  * How much of the work loop shows at time t (0 resting, 1 working): work 6-12 s, rest 3-6 s, half-second ramps, per
@@ -266,7 +255,7 @@ const RAMP = 0.5;
  */
 export function workWeight(loop: Loop, seed: number, t: number): number {
   if (!LOOPS[loop].rests) return 1;
-  const r = seeded(seed);
+  const r = rng(seed);
   let start = -r() * 4; // somewhere into the first spell of work
   while (start < t + 30) {
     const work = 6 + r() * 6;

@@ -35,14 +35,17 @@ export const MAMMOTH_STEPPE_NOTE: BiomeNote = {
   detail: 'cold, dry grassland with mammoth, horse, bison and reindeer across the north at the glacial maximum, trees only in sheltered valleys; the biome model puts forest here (Guthrie 1990; Zimov et al. 2012)',
 };
 
+const onPrairie = (lon: number, lat: number, time: number) =>
+  time >= PRAIRIE.from && time < PRAIRIE.to && lon >= PRAIRIE.west && lon <= PRAIRIE.east && lat >= PRAIRIE.south && lat <= PRAIRIE.north;
+const onSteppe = (lon: number, lat: number, time: number) =>
+  time >= STEPPE_FROM && time < STEPPE_TO && STEPPE_BOXES.some((b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north);
+
 /** What the card should add under the model's biome at a point and year, or null where no known bias applies. */
 export function biomeNoteAt(lon: number, lat: number, time: number, biome: string | null): BiomeNote | null {
   if (inGreenSahara(lon, lat, time)) return GREEN_SAHARA_NOTE;
   if (!biome || !FOREST.test(biome)) return null;
-  const p = PRAIRIE;
-  if (time >= p.from && time < p.to && lon >= p.west && lon <= p.east && lat >= p.south && lat <= p.north) return PRAIRIE_NOTE;
-  if (time >= STEPPE_FROM && time < STEPPE_TO && STEPPE_BOXES.some((b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north))
-    return MAMMOTH_STEPPE_NOTE;
+  if (onPrairie(lon, lat, time)) return PRAIRIE_NOTE;
+  if (onSteppe(lon, lat, time)) return MAMMOTH_STEPPE_NOTE;
   return null;
 }
 
@@ -65,10 +68,8 @@ export function correctedBiome(lon: number, lat: number, time: number, biome: nu
     return biome;
   }
   if (!FOREST_CODES.has(biome)) return biome;
-  const p = PRAIRIE;
-  if (time >= p.from && time < p.to && lon >= p.west && lon <= p.east && lat >= p.south && lat <= p.north) return B.temperateGrassland;
-  if (time >= STEPPE_FROM && time < STEPPE_TO && STEPPE_BOXES.some((b) => lon >= b.west && lon <= b.east && lat >= b.south && lat <= b.north))
-    return B.steppeTundra;
+  if (onPrairie(lon, lat, time)) return B.temperateGrassland;
+  if (onSteppe(lon, lat, time)) return B.steppeTundra;
   return biome;
 }
 

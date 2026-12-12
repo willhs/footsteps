@@ -7,6 +7,7 @@
 //
 // This is what lets a name tag follow a walker: the tag asks for the newest print's place.
 
+import { smoothstep } from './math';
 import { animSeconds } from './still';
 import { WALK_MS, stateAt, styleOf, type DayPlan, type State } from './routine';
 
@@ -15,10 +16,6 @@ export const animClock = () => animSeconds(100_000);
 
 const fract = (x: number) => x - Math.floor(x);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** A stable number in [0, 1) for a place (the shader's old `fract(sin(dot(...)))` hash), rounded to
  * float32 so the GPU reads exactly what this code used. */

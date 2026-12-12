@@ -48,10 +48,11 @@ def _herd_fillins(what: str) -> tuple:
     return (
         claim(3.5, R.ATLANTIC_SAHARA, F, f"{what}: Mauritanian Adrar and Western Sahara ~3.5 ka, a little after the sheep-goat and cattle herders of Dhar Tichitt (~4-2.3 ka BP; {HOLL09}, abstract); the Adrar date itself recalled"),
         claim(3.0, R.HORN_SOMALIA, F, f"{what}: Somalia ~3 ka, with the herders of the Ethiopian highlands and Turkana to the west; recalled, low confidence"),
-        claim(8.0, R.CAUCASUS, F, f"{what}: South Caucasus (Shulaveri-Shomu culture) ~8 ka, as for its crops; recalled"),
-        claim(4.5, R.RUSSIA_VOLGA_URALS, F, f"{what}: the Volga-Oka forest zone ~4.5 ka with the Fatyanovo-Balanovo culture (c. 2900-2050 BC), which 'introduced animal husbandry' to the Upper and Middle Volga ({NORDQVIST20}, abstract; the animals are named in secondary summaries only)"),
+        claim(8.0, R.SOUTH_CAUCASUS, F, f"{what}: South Caucasus (Shulaveri-Shomu culture) ~8 ka, as for its crops; recalled"),
+        claim(6.5, R.CAUCASUS, F, f"{what}: north of the Caucasus and round the north Caspian ~6.5 ka, later than to the south; recalled, low confidence"),
+        claim(4.5, R.FATYANOVO_VOLGA, F, f"{what}: the Volga-Oka forest zone ~4.5 ka with the Fatyanovo-Balanovo culture (c. 2900-2050 BC), which 'introduced animal husbandry' to the Upper and Middle Volga ({NORDQVIST20}, abstract; the animals are named in secondary summaries only)"),
         claim(4.8, R.NW_RUSSIA_BALTIC, F, f"{what}: the Baltic states, Pskov and Novgorod ~4.8 ka with Corded Ware, whose roots lie in the southern Baltic, Belarus and northern Ukraine and which carried 'animal husbandry' east ({NORDQVIST20}, abstract); recalled for the date"),
-        claim(0.8, R.RUSSIA_NORTH, F, f"{what}: Vologda, the Northern Dvina and the Komi lands ~800 CE onward, with Novgorod's settlers; recalled, low confidence"),
+        claim(0.8, R.RUSSIA_NORTH, F, f"{what}: Vologda, the Northern Dvina and the Komi lands ~1150 CE onward, with Novgorod's settlers; recalled, low confidence"),
         claim(4.5, R.WEST_NORWAY, D, f"{what}: western Norway, the earliest domestic animal bones (cattle, sheep and goats in rock-shelters) in the Middle Neolithic B, 2600-2200 cal BC ({HJELLE06}, abstract: 'bones of cattle, sheep and goats in three rock-shelters'); the abstract does not name the sites, so the Bergen coast is inferred", checked=True),
         claim(6.0, R.LOW_COUNTRIES, F, f"{what}: the Dutch and Flemish coast ~6-5.5 ka (Swifterbant and the Funnel Beaker edge); recalled"),
     )

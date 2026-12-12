@@ -90,7 +90,9 @@ had no crop there, so the map and the person cards called 100,000 settlers in 17
 `food/gate.py` reads this table for its herd grid, so a place with no herd animal in it loses HYDE's grazing on the map and the person
 cards. Fronts for sheep, goats and cattle (`_herd_fillins` in `animals.py`, boxes at the end of `regions.py`) now cover the Atlantic
 Sahara, Somalia, the Caucasus, the Baltic and Volga-Oka forest zone, the Russian north, western Norway and the Low Countries;
-dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-1803) and New Zealand (1814). Only western Norway
+dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-1803) and New Zealand (1814). The Caucasus has two dates,
+~8 ka south of 42°N and ~6.5 ka north of it; the Fatyanovo forest-zone claim stops at 60°N and the Russian north (~1150 CE)
+runs from there to 66°N, short of the Tersky coast (research 0029; herding boxes only, crops unchanged). Only western Norway
 (Hjelle et al. 2006), Hawaii (NPS) and the Dhar Tichitt neighbour date are read; the rest are low-confidence fronts. Still without a
 herd animal where herding was real (1900 HYDE people with grazing, measured by reading the live images): Yunnan, Sichuan, Tibet
 (no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, the Kola coast.

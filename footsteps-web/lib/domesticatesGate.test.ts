@@ -34,6 +34,21 @@ describe('domesticatesGate', () => {
     expect(at(37.6, 55.75, -4000).herds).toBe(false); // Fatyanovo is c. 2900 BCE
   });
 
+  // Research 0029: the South Caucasus date (~8 ka) must not reach the steppe north of the mountains.
+  it('has herds south of the Caucasus by 6000 BCE, and north of it only from 4000 BCE', () => {
+    expect(at(44.8, 41.4, -6000).herds).toBe(true);
+    expect(at(45, 44, -5000).herds).toBe(false);
+    expect(at(45, 44, -4000).herds).toBe(true);
+    expect(at(46, 42.5, -4000).herds).toBe(true); // the strip between the South Caucasus and the steppe claims
+  });
+
+  it('keeps the early Volga herds south of 60N, and none on the Tersky coast before 1700', () => {
+    expect(at(40, 57, -2000).herds).toBe(true);
+    expect(at(45, 61, 1100).herds).toBe(false); // north of Fatyanovo-Balanovo
+    expect(at(45, 61, 1200).herds).toBe(true);
+    expect(at(38, 66.5, 1600).herds).toBe(false);
+  });
+
   it('has herds in the Mauritanian Adrar and Puntland from the first millennia BCE, not before', () => {
     expect(at(-12.5, 22.5, 1500).herds).toBe(true);
     expect(at(-12.5, 22.5, -5000).herds).toBe(false);

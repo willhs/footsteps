@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] fix | Herding north of the Caucasus starts ~4000 BCE; Russia herd boxes tightened
+
+The South Caucasus date (~8 ka) used the wide `CAUCASUS` box, so the gate allowed herding on the Kuban, Kalmyk and north
+Caspian steppe from 6000 BCE (research 0029). It now stops at 42°N, and north of it has its own ~6.5 ka claim (4000 BCE on
+the gate's years); without that, a strip at 42-43°N would have had no herd animal at all. The Fatyanovo forest-zone claim
+stops at 60°N (was 63°N), and the Russian north (~1150 CE, the text said ~800) runs 60-66°N, no longer taking in the Tersky
+coast and tundra. The Volga-Urals east edge stays at 65°E: an Abashevo date (~4 ka) falls in the same gate era as
+Fatyanovo's. Crop claims are unchanged. Gate and atlas rebuilt; `worldCorrections.json` came out identical.
+
 ## [2026-12-12] update | Sourcing debt: last language rows, Kraft time use, wardrobe sources read
 
 All 33 language expansion rows are now checked. Pama-Nyungan's 4,455-6,966 BP was read in the full text; Uralic moved from ~5,300 BP (no date in Honkola 2013's abstract) to 4,000-4,200 BP with a southwestern Siberia box (Nichols 2021, Grünthal 2022, Zeng 2025).

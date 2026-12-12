@@ -9,8 +9,8 @@ related: ["research/0029-sceptical-review-10-dec/research.md", "research/0027-pr
 
 # Sceptical review of 11-12 Dec 2026
 
-Scope: `git log origin/main --since="2026-12-11 00:00 +1300"`, including four commits that landed during the review (#198, 8112268,
-ab34830, 5b89f41), and the two close-up PRs merged late on 10 Dec (#191, #196), which neither 0027 nor 0029 covered. #192 (second grid worker) was merged at 23:52 on 10 Dec
+Scope: `git log origin/main --since="2026-12-11 00:00 +1300"`, including five commits that landed during the review (#198, 8112268,
+ab34830, 5b89f41 and #188; the window closes at e937e1b), and the two close-up PRs merged late on 10 Dec (#191, #196), which neither 0027 nor 0029 covered. #192 (second grid worker) was merged at 23:52 on 10 Dec
 and is not covered here either.
 For each commit the review states its claim, then tries to break it with a probe on real data: the committed atlas against the one
 before it, the prod API, the committed tables, or the shipped code with real inputs. The probe scripts are in `/tmp/rv6452/` on the
@@ -34,14 +34,15 @@ Kinds: **real bug** means proven wrong by a failing test or probe. **Gap** means
 | 8112268 herd gate (landed during this review) | North-Caucasus herding starts 4000 BCE, not 6000; the Russia herd boxes are tighter; gate and atlas regenerated. | `food/gate.py` rebuilds `domesticatesGate.json` byte-identical. Replaying every HYDE cell-era through the atlas before and after: only **2** change, cells 65,35 and 65,40 from herding to foraging in 1900. `gate_masks(1900)` has **no herd animal** at Lovozero (68.0N 35.0E) or on the Tersky coast (66.4N 36.6E): reindeer claims stop at 35°E and the Nenets claim starts at 43°E. Sami herded reindeer there. | **Holds**, with a **gap**: the eastern Kola Peninsula has no herd animals. Part predates the commit (68°N and up); moving the Russia box from 68°N to 66°N widened it. | Task 97da9acb (S, headless) |
 | ab34830 who they knew / how they lived fixes (landed during this review) | EA034 code 1 is no record; rings count foragers only and reach as far east-west as north-south; wording nits. | This review's own probe (400 km east against 550 km north at 66°N) passes against its code. Its tests pass, including the pole case (each cell counted once). 305 of 425 societies keep a belief row, matching a count from `groups.json`. A local build with production data shows the new ring wording on the person card, no page errors. | **Holds.** | None |
 | 5b89f41 flag description (landed during this review) | The `?knew=1` description matches the card. | `flags.md` and `flagRegistry.js` say foragers, a year or more apart, as the card does; the flag contract tests pass. | **Holds.** | None |
+| e937e1b smoother year change (#188, landed during this review) | Scrubbing between data years glides, builds ahead and dissolves the ice. | 0027 reviewed it as an open PR; this checks its defects on the merged code with a throwaway jest test. Scrubbing from -29150 to -29750 with the new epoch unloaded draws the last epoch and the other epoch, which are the same one (duplicate `ice-<id>` layer ids). One 20-year step with no morph scene (`useCatchUp(t, 1)`) gives 39 re-renders. `ice-sheets.md` still says older ice is "faintly" drawn past an edge. | **Real bug ×2 (small), 1 nit**, all already in task 853d0310 | Not fixed here: job c21104ad holds that task. Evidence added to it. |
 | 63ae46e sourcing debt (#198, landed during this review) | The last language rows are checked (Uralic 4,000-4,200 BP with a SW Siberia box), Kraft 2021 was read for time use, wardrobe sources were read. | Regenerating `expansions.json` (`languages_expansions.py`) and `time_use.json` (`time_use.py`) from the committed YAML gives **byte-identical** files. My suspicion was that the edited YAML had not been re-exported, and that is a **false alarm**. The Uralic boxes are `[south, west, north, east]` (`languages_expansions.py:42`): Volga-Urals 50-65N 45-65E, SW Siberia 50-60N 65-85E. They agree with the cited abstracts. | **Holds.** | None |
 
 ## Counts
 
-- Commits reviewed: 14. They are e5ef28e, 82f5590, 1d71de8, 92f09ab, 89d8f63, 68b5aa0, e6475ee, 013145b, 63ae46e, 8112268, ab34830 and 5b89f41, plus #191 019f03b and #196 bb4c4f4.
-- **Real bugs: 2** (EA034 wording, ring reach), both fixed on main by ab34830.
+- Commits reviewed: 15. They are e5ef28e, 82f5590, 1d71de8, 92f09ab, 89d8f63, 68b5aa0, e6475ee, 013145b, 63ae46e, 8112268, ab34830 and 5b89f41 and e937e1b, plus #191 019f03b and #196 bb4c4f4.
+- **Real bugs: 4.** EA034 wording and ring reach, both fixed on main by ab34830. Duplicate ice ids and the glide with no morph scene (#188), open in 853d0310.
 - **Gaps: 5.** Agent rules after Dots (fixed here), the stale ff0e7ce9 (closed), fire hours (4713d2d3), farmer-settled islands (3aab0082), Kola herding (97da9acb).
-- **Nits: 2.** human-constants rows (fixed here) and the renormalisation order (noted only).
+- **Nits: 3.** human-constants rows (fixed here), the renormalisation order (noted only), "faintly" in ice-sheets.md (in 853d0310).
 - **False alarms: 2.** The settlement note in the gap-fill key, and #198's exports.
 
 ## Fixes made in this job

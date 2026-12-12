@@ -1,0 +1,51 @@
+---
+id: research-0030-sceptical-review-11-12-dec
+type: research
+purpose: "Sceptical review of what landed on deep-footsteps main 11-12 Dec 2026 (atlas ways of life, gap-fill cache key, How they lived, Dots retired, close-up fires and drags, docs): one verdict per commit, each tested with a probe on real data"
+date: 2026-12-12
+tags: [research, review, atlas, day-api, close-up, ethnography]
+related: ["research/0029-sceptical-review-10-dec/research.md", "research/0027-prs-184-189-sceptical-review/research.md", "ops/food.md", "ops/ethnography.md"]
+---
+
+# Sceptical review of 11-12 Dec 2026
+
+Scope: `git log origin/main --since="2026-12-11 00:00 +1300"`, plus #198, which landed during the review, and the two close-up PRs
+merged late on 10 Dec (#191, #196), which neither 0027 nor 0029 covered. #192 (second grid worker) was merged at 23:52 on 10 Dec
+and is not covered here either.
+For each commit the review states its claim, then tries to break it with a probe on real data: the committed atlas against the one
+before it, the prod API, the committed tables, or the shipped code with real inputs. The probe scripts are in `/tmp/rv6452/` on the
+review machine. The ones that matter are described inline, so each can be rerun from the repo.
+
+Kinds: **real bug** means proven wrong by a failing test or probe. **Gap** means the claim holds narrowly but something next to it is missing.
+**Nit** means small. **False alarm** means a suspicion the probe cleared.
+
+## Verdicts
+
+| Commit | Claim | Probe | Verdict | Action |
+|---|---|---|---|---|
+| e5ef28e atlas ways of life | The atlas reads crowded cells as farming, as the map's `classifyCell` does. Tahiti, the Marquesas, Rapa Nui and the Azores stop reading as foragers. Crops and herds reach the Azores. | I replayed every HYDE cell-era (27,300) in the atlas before and after, each with its own `atlas.py`. **295 changed way of life, all of them to farming**: 292 from foraging and 3 from fishing. Among them are the claimed islands, the Nile valley (25,30, from -3000; it read *foraging* before), Japan from 500 CE, Kerala, and Madeira and the Azores from 1500. Prod serves the new atlas: `/api/anthropology?lat=-17.5&lon=-149.5&year=1700&fill=0` gives farming, and so do the Azores and Marquesas URLs. The port matches `gridData.ts:352-359` (crop gate, `SETTLED_MIN_CELL`=600; `PASTORAL_MAX_CELL`=150 < 600, so a crowded cell with crops is always farmers). | **Holds.** **Gap (shared with the map):** islands whose people are spread below 600 a cell still read foraging on both map and card, e.g. Samoa 0-1200 CE (3,440 people), Rapa Nui 1200-1400, the Marquesas and Tahiti at 1200, and the Marquesas and Rapa Nui in 1900 after their collapse. Polynesian settlers carried crops. **Nit:** Python thresholds people *after* the continental-share renormalisation (`world_corrections.py:245-252`); the map classifies before it (`gridData.ts:366-370`). This can only matter 10,000-4,000 BCE, near the 600 line. | Task 3aab0082 (M, headless; decision: a farming-from-settlement rule for farmer-settled islands) |
+| 82f5590 gap-fill cache key | The key hashes what the model is asked (system prompt, schema, user prompt), without head counts or land shares, so a corrected fact retires old gap-fills with no version bump, and a people refresh does not. | Same replay through `gapfill_key`'s logic: **295 keys changed, exactly the cell-eras whose way of life changed**. The fields that differ are subsistence, settlement, and diet and dwelling, which follow from the way. No key changed from counts alone. My first suspicion was that the settlement *note* carries density ("185.23 people per km2"). The note is not in the prompt (`known_facts` keeps only `value` and `source`), so that is a **false alarm**. The deep-era key lost its `.d{version}` part, but deep facts reach the hash through the prompt. | **Holds.** | None |
+| 013145b How they lived (#194) | Belief, conflict and trade rows under Their group, only what was recorded, "no record, no row". It also carried PR #187's who-they-knew rings onto main (#187 is now *closed*). | `public/groups.json`: **134 of 425** drawn societies have EA034 = 1, which the codebook defines as "absent or not reported". The card said **"No high god"** (Copper Inuit: "No high god; trance, some of it as spirit possession"), and 46 of those cards have nothing else on the row. The rings search ±64 columns, which is about 240 km east-west at 66°N against 590 km north-south. A test with 700 people 400 km east and 700 people 550 km north gave a 551 km ring; it should be under 450 km. | **Real bug ×2** (both found in 0027 against the open PR; they landed through #194, and task ff0e7ce9 still waited on #187) | **Fixed here** with tests; ff0e7ce9 re-pointed at main for the remaining items |
+| e6475ee retire Dots (#197) | Dots, PMTiles, the tile pipeline and iac are gone; Units and Grid are unchanged. | `git grep` finds no code reference. An old `?mode=dots` link falls back to the zoom-chosen view (`FootstepsViz.tsx:87`). `scripts/smoke.sh --quick https://footsteps.willhs.me` passes every dataset. **But** the agent rules (`AGENTS.md` → `.gent/rules.md`) still described Dots in 8 places: `?mode=units\|grid\|dots`, "Dots uses static PMTiles", `DOT_TILE_YEARS`, "range-served PMTiles", "For local Dots mode, provide ...pmtiles", "browser checks across Units, Grid, and Dots". `docs/ops/routine.md` also still passed `--looks ...,dots`. | **Gap** (stale instructions agents read first) | **Fixed here** |
+| 019f03b fires to coals (#191) | Family fires follow the local sun hour: full in the evening, coals from about bedtime, flames "when people wake (about half an hour before sunrise, lib/routine.ts)". | The shader's hour (`12 + (lon − sun lon)/15`) matches `emberShareAt`. But `routine.ts` wakes people at sunrise − 0.5 h with day length clamped to 8-16 h, so wake time moves from 3.5 h to 7.5 h, while rekindling is fixed at 5.5-6.5 h. At 52°N in June people are up at ~3.5 h with coals until ~5.5 h. In December the fire is full from 6.5 h, an hour before anyone wakes at ~7.5 h. | **Gap** (holds only near the equator or the equinox) | Task 4713d2d3 (S, headless) |
+| bb4c4f4 drags under the cursor (#196) | On the lifted close-up, grab, drag and zoom-at-cursor use the plane the camera looks at, so the ground stays under the cursor. | The commit's tests use pitch 0 only, but the sky close-up tilts to 74°. Probe: `GroundMapController` state at pitch 0/45/60/74 × zoom 11/16/20, 800 m lift, bearing 20. Worst error is 0.032 px for pan and 0.019 px for zoom-at-cursor. | **Holds.** | None |
+| 1d71de8 human-constants "Shown today" (#189) | The column matches the app (Dec 2026). | It merged on 12 Dec, a day after #194, yet it said "No" for Religion and for War and gave trade only the atlas markets flag. It did list the equally opt-in `?theirgroup=1`. | **Nit** | **Fixed here**: the three rows name the `?lived=1` rows |
+| 68b5aa0, 89d8f63, 92f09ab research 0027 | Review of #184-189 and the real-GPU scrub rerun. | All seven tasks it filed are in Steady. Five are done. 853d0310 (#188 still open) is open, as it should be. **ff0e7ce9's premise is stale**: it waited for #187 to merge, but #187 was closed and its code reached main through #194. | **Gap** (task tracking) | ff0e7ce9 updated: items 1-2 done here, unblocked for 3-4 |
+| 63ae46e sourcing debt (#198, landed during this review) | The last language rows are checked (Uralic 4,000-4,200 BP with a SW Siberia box), Kraft 2021 was read for time use, wardrobe sources were read. | Regenerating `expansions.json` (`languages_expansions.py`) and `time_use.json` (`time_use.py`) from the committed YAML gives **byte-identical** files. My suspicion was that the edited YAML had not been re-exported, and that is a **false alarm**. The Uralic boxes are `[south, west, north, east]` (`languages_expansions.py:42`): Volga-Urals 50-65N 45-65E, SW Siberia 50-60N 65-85E. They agree with the cited abstracts. | **Holds.** | None |
+
+## Counts
+
+- Commits reviewed: 11. Those are e5ef28e, 82f5590, 1d71de8, 92f09ab, 89d8f63, 68b5aa0, e6475ee, 013145b and 63ae46e, plus #191 019f03b and #196 bb4c4f4.
+- Real bugs: 2, both fixed (EA034 wording, ring reach). Gaps: 4. Two were fixed (agent rules after Dots, the stale ff0e7ce9) and two were filed (fire hours, farmer-settled islands). Nits: 2. One was fixed (human-constants), and the renormalisation order was noted only. False alarms: 2 (settlement note in the key, #198 exports).
+
+## Fixes made in this job
+
+- `footsteps-web/lib/howTheyLived.ts`: EA034 code 1 reads "No high god reported". `howTheyLived.test.ts` pins this.
+- `footsteps-web/lib/whoTheyKnew.ts`: the column reach is `ceil(64 / cos lat)`, capped at half the world. A new test at 66°N failed before the fix (551 km) and passes after it.
+- `.gent/rules.md` (AGENTS.md), `docs/ops/routine.md`: Dots removed. `docs/philosophy/human-constants.md`: the `?lived=1` rows are listed.
+
+## Not checked
+
+- A browser pass on prod for the fires and drags. The shader and controller maths was checked with the shipped code; nothing was rendered.
+- Whether Hoggar (20,5) farming in 1900 and Bismarck (-5,150) farming from 5000 BCE are right. Both follow the existing crop gate, on the map and in the atlas alike. They predate these commits.
+- #192 (second grid worker, 10 Dec 23:52), which is outside the window.

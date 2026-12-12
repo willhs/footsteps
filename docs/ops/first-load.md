@@ -82,8 +82,9 @@ Raw runs, the request lists and the bundle reports are in the job's evidence fol
    the old time bar (`?bar=old`).
 4. **The opening year's images start with the HTML.** An inline head script (`lib/firstLoadPreload.ts`, the app's own
    `bracketIn` inlined as source) adds `<link rel=preload as=fetch>` for the two Earth images (high priority) and the two
-   people images and land-use maps around the opening year (`?year=` or 1000 BCE); with the adjusted spread and past water
-   on (the default), the years they cover are preloaded from `/grid/adjusted/` and `/terrain/pastwater/`. The worker's fetches then come from the HTTP cache (~200 B
+   people images and land-use maps around the opening year (`?year=` or 1000 BCE). With the adjusted spread on (the default),
+   the years it covers are preloaded from `/grid/adjusted/`; with past water on (the default), the Earth images of the years
+   it repaints are not preloaded. The worker's fetches then come from the HTTP cache (~200 B
    revalidations, no second download). `app/page.tsx` starts the worker on those years when the script runs, before React mounts.
 
 Nothing drawn changed: `pnpm visual` gives the same per-scene pixel counts as on main (the non-zero ones are the sun-clock

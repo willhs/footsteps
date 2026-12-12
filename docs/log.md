@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] build | Names written in their era's script (library only)
+
+`footsteps-web/lib/scripts.ts` writes a name from `names.ts` in the script of its row (`ImaginedName.rowId`), so sounds and
+script come from one draw; `scriptFonts.ts` fetches that script's Noto subset only when asked and falls back to the romanised name if the
+browser draws boxes. 30 subsets, 343 KB in all, self-hosted. Sign tables come from `footstep-generator/script_glyphs.py`.
+Checked in Chromium, Firefox and WebKit on macOS with `scripts/script-sheet.mjs`; not on the map yet. Found on the way:
+Firefox sizes and labels its missing-glyph box per code point, so a plain width test passes tofu above U+FFFF, and Google
+Fonts ignores `text=` past about 800 characters. See [name scripts](ops/name-scripts.md).
+
 ## [2026-12-12] build | Imagined-name library (people and villages)
 
 `footsteps-web/lib/names.ts` builds a person's or village's imagined name from place, year and id, using research 0031's

@@ -13,6 +13,8 @@ Vision alignment: Footsteps: imagined names for people and villages, written in 
 
 ## Verdict
 
+> Script writing and fonts (build steps 2 and 4 below) are built: [name scripts](../../ops/name-scripts.md), which lists what differs.
+
 **Yes, it can be done by method, not by list, and the prototype here does it end to end.** Given (lon, lat, year) and a
 person's or village's id it picks a script in use there then (from a 68-row sourced table) or none, takes sounds from the
 best language evidence for that place and year (four tiers, weakest last), builds a 1-5 syllable name, and spells it in

@@ -8,7 +8,7 @@ purpose: "The imagined-name library (footsteps-web/lib/names.ts): how a place, y
 # Imagined names
 
 `footsteps-web/lib/names.ts` gives a person or village an **imagined** name from a place, a year and a stable id. It is a
-pure library: nothing on the map shows names yet, and writing a name in its script is separate work. Method and evidence:
+pure library: nothing on the map shows names yet. Writing a name in its script is [name scripts](name-scripts.md). Method and evidence:
 [research 0031](../research/0031-imagined-names-and-scripts/research.md).
 
 ```ts

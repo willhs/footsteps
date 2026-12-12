@@ -51,6 +51,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/mobile.md`](ops/mobile.md) — the site on a phone: what was fixed, what still breaks, touch gestures, timings, how to re-check
 - [`ops/first-visit.md`](ops/first-visit.md) — what a stranger opening the link gets: share card, About page and dataset table, opening view and hints
 - [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
+- [`ops/name-scripts.md`](ops/name-scripts.md) — writing an imagined name in its era's script: the library, its sign tables and lazy Noto subsets, the browser check and limits
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 

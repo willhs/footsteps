@@ -270,20 +270,36 @@ def test_gapfill_prompt_for_a_modelled_era_forbids_farming_and_marks_the_facts_m
     assert "hunter-gatherer" not in atlas.gapfill_prompt(at(32.5, 44.4, -2500))
 
 
-def test_deep_gapfill_cache_key_is_separate_from_hyde_and_versioned():
-    assert day_api.gapfill_key(at(47.5, 2.5, -30000)) == f"v{REAL.version}.d{DEEP['version']}:45,0:-30000:foraging"
-    farm = at(32.5, 44.4, -2500)
-    assert day_api.gapfill_key(farm) == f"v{REAL.version}:30,40:-3000:{farm['fields']['subsistence']['value']['way']}"
+def with_value(record: dict, name: str, value) -> dict:
+    return {**record, "fields": {**record["fields"], name: atlas.field(value, "test")}}
 
 
-def test_gapfill_key_changes_when_a_cells_way_of_life_changes():
+@pytest.mark.parametrize("name, part, new", [
+    ("subsistence", "way", "urban"), ("settlement", "type", "city"),
+    ("climate", None, "Deserts"), ("polity", None, {"name": "Elsewhere"}),
+])
+def test_gapfill_key_changes_when_a_fact_the_answer_depends_on_changes(name, part, new):
     record = at(32.5, 44.4, -2500)
-    before = day_api.gapfill_key(record)
-    other = "foraging" if record["fields"]["subsistence"]["value"]["way"] != "foraging" else "farming"
-    changed = {**record, "fields": {**record["fields"], "subsistence": {
-        **record["fields"]["subsistence"], "value": {**record["fields"]["subsistence"]["value"], "way": other}}}}
-    assert day_api.gapfill_key(changed) != before
-    assert day_api.gapfill_key(record) == before
+    old = record["fields"][name]["value"]
+    changed = with_value(record, name, {**old, part: new} if part else new)
+    assert day_api.gapfill_key(changed) != day_api.gapfill_key(record)
+
+
+def test_gapfill_key_survives_a_refresh_of_the_counts_and_land_shares():
+    record = at(32.5, 44.4, -2500)
+    fields = record["fields"]
+    refreshed = with_value(record, "subsistence", {**fields["subsistence"]["value"], "cropland_share": 0.9})
+    refreshed["fields"]["subsistence"]["source"] = fields["subsistence"]["source"]
+    refreshed["fields"]["settlement"] = {**fields["settlement"], "value": {
+        **fields["settlement"]["value"], "people_in_cell": 7, "people_per_km2": 7, "lived_density_per_km2": 7}}
+    assert day_api.gapfill_key(refreshed) == day_api.gapfill_key(record)
+
+
+def test_gapfill_key_changes_when_the_prompt_changes(monkeypatch):
+    records = [at(32.5, 44.4, -2500), at(47.5, 2.5, -30000)]
+    before = [day_api.gapfill_key(r) for r in records]
+    monkeypatch.setattr(atlas, "GAPFILL_SYSTEM", atlas.GAPFILL_SYSTEM + " Be brief.")
+    assert all(day_api.gapfill_key(r) != key for r, key in zip(records, before))
 
 
 @pytest.fixture

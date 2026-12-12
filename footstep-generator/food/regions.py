@@ -115,6 +115,7 @@ NORTH_MEXICO: Box = (-120, -85, 20, 30)
 LOWLAND_SOUTH_AMERICA: Box = (-68, -45, -31, 10)  # south edge short of the Pampas, which were never farmed before Europeans
 CHAD_BASIN: Box = (10, 25, 8, 18)
 ICELAND: Box = (-25, -12, 60, 68)
+AZORES: Box = (-32, -24, 36, 40)  # uninhabited until the Portuguese
 STEPPE_BELT_E: Box = (60, 120, 44, 55)  # Kazakh and Mongolian steppe farming edge
 SW_CHINA: Box = (95, 108, 22, 32)  # Yunnan, Sichuan basin
 UPPER_MIDWEST: Box = (-100, -85, 43, 49)  # Minnesota, Wisconsin, Michigan

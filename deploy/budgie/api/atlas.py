@@ -64,6 +64,9 @@ NEAR_KM = 500  # a society this close counts as describing the place itself
 # and mountain). Herding: at least 5% of the cell's land grazed.
 CROP_KM2_PER_PERSON, GRAZE_MIN = 0.001, 0.05
 HERD_OVER_CROP = 20  # grazing land this many times the cropland: herders who also farm a little
+# The map draws each 5' cell on its own: a crowded one is farmers even where HYDE records little or no land use (the islands
+# HYDE leaves out have none). A 5-degree cell is farming when at least this share of its people live in such cells.
+SETTLED_MAJORITY = 0.5
 
 
 def field(value, source: str, note: str | None = None) -> dict:
@@ -101,13 +104,16 @@ def cell_of(lat: float, lon: float) -> str:
 
 # --- rules: one atlas cell x era -> fields -------------------------------------------------
 
-def way_of_life(people: float, land_km2: float, crop: float, graze: float) -> str:
+def way_of_life(people: float, land_km2: float, crop: float, graze: float, settled: float) -> str:
+    """`settled`: the share of the people the map draws as farmers on their numbers alone (build.py)."""
     if people <= 0:
         return "uninhabited"
     farm, herd = crop * land_km2 / people >= CROP_KM2_PER_PERSON, graze >= GRAZE_MIN
     if herd and (not farm or graze >= HERD_OVER_CROP * crop):
         return "herding"
-    return "mixed" if farm and herd else "farming" if farm else "foraging"
+    if farm:
+        return "mixed" if herd else "farming"
+    return "farming" if settled >= SETTLED_MAJORITY else "foraging"
 
 
 def typical_settlement(way: str, lived_density: float) -> str:
@@ -394,9 +400,11 @@ class Atlas:
         cell = self.cells.get(key)
         if cell is None:
             return None
-        people, land_km2, crop, graze, irri, lived = cell["hyde"][ERAS.index(era)]
+        people, land_km2, crop, graze, irri, lived, settled = cell["hyde"][ERAS.index(era)]
         density = people / land_km2
-        way = way_of_life(people, land_km2, crop, graze)
+        way = way_of_life(people, land_km2, crop, graze, settled)
+        # Farming by numbers, not by land use: the record says so, or the shares of 0 would read as a contradiction.
+        by_numbers = way == "farming" and way_of_life(people, land_km2, crop, graze, 0) == "foraging"
         fields = {name: unknown() for name in FIELDS}
 
         analogue = None
@@ -413,7 +421,9 @@ class Atlas:
         fields["subsistence"] = field(
             {"way": way, "cropland_share": crop, "grazing_share": graze, "irrigated_share": irri},
             way_source,
-            "Shares of the cell's land in cropland, grazing land and irrigation (HYDE 3.5).",
+            "Shares of the cell's land in cropland, grazing land and irrigation (HYDE 3.5)." + (
+                f" Read as farming from how crowded people were, as the map draws them: {'no' if not crop else 'little'} "
+                "cropland is recorded, but crops had arrived and most lived too close together to forage." if by_numbers else ""),
         )
 
         settlement, s_source, s_note = typical_settlement(way, lived), HYDE, (

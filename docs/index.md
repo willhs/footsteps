@@ -83,6 +83,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0026-timeline-audit-gaps/research.md`](research/0026-timeline-audit-gaps/research.md) — the audit's last open gaps: Samoa raised to a genomic floor 0-1300 CE (Harris 2020); Greenland 800, Siberia 1800 and Australia 1000-1500 checked, no change
 - [`research/0028-siberia-greenland-australia-sourced/research.md`](research/0028-siberia-greenland-australia-sourced/research.md) — 0026's unread sources read: Siberia lowered ~3x to the Russian counts 1600-1900, Norse Greenland raised to Lynnerup's ~2,000 peak, Greenland 800 and Australia unchanged
 - [`research/0029-sceptical-review-10-dec/research.md`](research/0029-sceptical-review-10-dec/research.md) — sceptical review of 9-10 Dec landings: Samoa note gap and stale day-card cache fixed; island way of life, Caucasus herding box, gap-fill key and screenquote shared flag filed
+- [`research/0027-prs-184-189-sceptical-review/research.md`](research/0027-prs-184-189-sceptical-review/research.md) — PRs #184-189 checked: #185 and #189 hold; stale gap-fills and dropped corrections on the cards (#186), 🙏 for "absent or not reported" (#187), crash reads as behind (#184), small #188 bugs; 7 tasks filed
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

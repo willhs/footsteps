@@ -31,7 +31,7 @@ grazing), made by [habitat_lookup.py](habitat-lookup.md). The cited table needs 
 
 A **domesticate** (`food.model.Taxon`) is a list of dated **claims**: "by *ka* thousand years BP (calibrated), this
 domesticate was present in these boxes". Claims are either an `origin` (an independent domestication centre) or a
-`spread` (arrival by diffusion). 35 domesticates (19 crops, 16 animals), 582 claims (46 origins).
+`spread` (arrival by diffusion). 35 domesticates (19 crops, 16 animals), 586 claims (46 origins).
 
 | Rule | Detail |
 |---|---|
@@ -79,6 +79,11 @@ Polynesia → Hawaii); no New World crop reaches the Old World before the Columb
 before 1493 CE; the modern horse at the Don-Volga 4.2 ka; chickens no older than the 2022 redating; the pooling
 helpers on synthetic arrays; and the whole pipeline over a synthetic world in `tmp_path`. With real habitat tiles
 present it also checks sample places and that fewer than 10% of HYDE-cropland cells at year 0 have no crop claimed.
+
+## The Azores (research 0029)
+
+Wheat, sheep, goats and cattle reach the Azores with the Portuguese settlement (from 1439; `AZORES` box). Before, the gate
+had no crop there, so the map and the person cards called 100,000 settlers in 1700 foragers. Recalled, not checked.
 
 ## Herd-gate fill-ins (research 0027)
 

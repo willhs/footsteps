@@ -124,6 +124,17 @@ def test_continental_shares_move_people_between_continents_but_keep_the_world_to
         assert out[spot] == pytest.approx(people[spot] * factors[spot] * constant)
 
 
+def test_only_crowded_cells_where_crops_had_arrived_count_as_settled():
+    """classifyCell's rule for numbers alone: a full enough 5' cell is farmers once a crop is there, foragers before."""
+    full = wc.corrections()["settled_min_cell"]
+    people = np.zeros((HEIGHT, WIDTH))
+    paris, outback = cell(2.35, 48.85), cell(133.9, -23.7)
+    people[paris], people[outback] = full, full * 10
+    people[cell(2.5, 48.85)] = full - 1
+    out = wc.settled_people(people, 1700)
+    assert out[paris] == full and out.sum() == full  # the emptier neighbour and pre-1788 Australia do not count
+
+
 def test_no_crops_before_they_arrived():
     landuse = np.full((180, 360, 3), 0.5)  # a coarse grid is fine: the gate is per 1 degree cell
     paris_row, paris_col = int(90 - 48.85), int(2.35 + 180)

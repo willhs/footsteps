@@ -53,6 +53,7 @@ CROPS: tuple[Taxon, ...] = (
         claim(3.0, R.RUSSIA_VOLGA_URALS, F, "wheat and barley: Volga-Urals forest-steppe, Bronze Age ~3 ka; recalled, low confidence"),
         claim(0.35, R.SIBERIA_BELT, H, "wheat: Siberia with Russian colonisation from the 1580s CE (farming along the Trans-Siberian belt mostly 1700s-1800s); recalled"),
         claim(1.08, R.ICELAND, H, "barley and little wheat in Iceland from the Norse settlement, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "wheat to the Azores with the Portuguese settlement, from 1439 CE (an early export crop); recalled"),
         *_neolithic_europe("wheat"),
         claim(7.0, R.EGYPT_NILE, F, "wheat: Fayum and Nile valley ~7.2-7.0 ka; recalled"),
         claim(8.5, R.IRAN_TURKMEN, F, "wheat: Iranian plateau and Jeitun (Turkmenistan) ~8.5-8 ka; recalled"),

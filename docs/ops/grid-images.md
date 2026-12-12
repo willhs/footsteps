@@ -111,7 +111,9 @@ with a cited first-settlement year (read by `lib/firstSettlement.ts` and by the 
 into or out of them: [hyde-climate-spread.md](hyde-climate-spread.md)); `gridDataFrom` leaves their cells empty before it. Counts per island and year are in
 `docs/research/0015-world-model-audit/research.md`. The grid has no cells on the Azores or East Polynesia (Tahiti) even in
 1900: `lib/missingIslands.ts` spreads a rough, cited head count over a few 5′ cells of the Society Islands, the Marquesas, Rapa
-Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). Not fixed:
+Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). HYDE has no
+land use there either, so their way of life comes from how crowded the cells are (farmers, once crops had arrived: with the
+Portuguese on the Azores), on the map and in the person cards' atlas alike. Not fixed:
 Greenland is empty in 800 CE though Dorset people lived there.
 
 ## After 1900 (modern years)

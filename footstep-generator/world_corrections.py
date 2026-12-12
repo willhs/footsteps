@@ -304,6 +304,13 @@ def gate_masks(year: int, height: int, width: int) -> tuple[np.ndarray, np.ndarr
     return crops, herds
 
 
+def settled_people(people: np.ndarray, year: int) -> np.ndarray:
+    """Of a corrected whole-world image, the people the map draws as farmers or townspeople on their numbers alone, land
+    use or not: those in cells of at least `settled_min_cell` where a crop had arrived (`classifyCell`, waysOfLife.ts)."""
+    crops, _ = gate_masks(year, *people.shape)
+    return np.where(crops & (people >= corrections()["settled_min_cell"]), people, 0)
+
+
 def gated_landuse(landuse: np.ndarray, year: int) -> np.ndarray:
     """HYDE's land-use shares (H, W, 3) with cropland and irrigation cleared where no crop had arrived, and grazing where
     no herd animal had: HYDE allocates land use from population, so it has grazing in Australia before 1788 and cropland

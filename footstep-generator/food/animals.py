@@ -89,6 +89,7 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(6.0, R.ARABIA, F, "sheep and goats: Arabia ~6-5.5 ka; recalled"),
         claim(4.5, R.CENTRAL_ASIA_OASES, F, "sheep and goats: Central Asian oases and steppe ~5-4.5 ka; recalled"),
         claim(1.08, R.ICELAND, H, "sheep, goats, cattle, pigs, horses to Iceland with the Norse settlement, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "sheep to the Azores with the Portuguese settlement, from 1439 CE; recalled"),
         *_caprine_europe("sheep"),
         *_herd_fillins("sheep"),
         claim(7.5, R.EGYPT_NILE, F, "sheep: Egypt/Nile and the Sahara ~7.5-7 ka; recalled"),
@@ -110,6 +111,7 @@ ANIMALS: tuple[Taxon, ...] = (
     Taxon("goat", "Goat", "animal", "livestock", "Zagros mountains (Capra aegagrus)", (
         claim(10.2, R.NEAR_EAST, D, "Zeder & Hesse 2000 Science 287:2254 doi:10.1126/science.287.5461.2254 (abstract): initial goat domestication in the Zagros highlands of western Iran at 10,000 cal BP; " + ZEDER08 + " (text): sheep and goats domesticated ca. 11,000-10,500 BP between the northern Zagros and SE Anatolia. 10.2 ka sits between them", origin=True, checked=True),
         claim(1.08, R.ICELAND, H, "goats to Iceland, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "goats to the Azores with the Portuguese settlement, from 1439 CE; recalled"),
         *_caprine_europe("goat"),
         *_herd_fillins("goat"),
         claim(7.5, R.EGYPT_NILE, F, "goat: Nile ~7.5-7 ka; recalled"),
@@ -137,6 +139,7 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(5.5, R.ARABIA, F, "cattle: Arabia ~6-5.5 ka; recalled, low confidence"),
         claim(4.5, R.CENTRAL_ASIA_OASES, F, "cattle: Central Asia ~5-4.5 ka; recalled"),
         claim(1.08, R.ICELAND, H, "cattle to Iceland, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "cattle to the Azores with the Portuguese settlement, from 1439 CE; recalled"),
         *_caprine_europe("cattle"),
         *_herd_fillins("cattle"),
         claim(8.0, R.SAHARA, D, "cattle: Nabta Playa and the eastern Sahara ~8-7.5 ka (Wendorf & Schild); contested, perhaps wild Bos in the early dates; Sahara pastoralism ~7 ka is better supported. Recalled, low confidence", origin=True,

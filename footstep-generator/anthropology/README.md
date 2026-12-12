@@ -50,8 +50,11 @@ The task notes called D-PLACE CC-BY; the current D-PLACE datasets are CC BY-NC.
   `poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
 
 - **Way of life** (HYDE): farming when the cell has ≥ 0.1 ha of cropland per person; herding
-  when ≥ 5% of its land is grazed and grazing is ≥ 20× cropland; both → mixed; neither →
-  foraging. Eras ≥ 1800 with a D-PLACE fishing society within 500 km turn foraging into fishing.
+  when ≥ 5% of its land is grazed and grazing is ≥ 20× cropland; both → mixed. With neither, the map's rule for crowded
+  cells: **farming** when at least half the cell's people live in 5′ cells holding ≥ `SETTLED_MIN_CELL` (600) people where a
+  crop had arrived (`classifyCell`; the record's note says so), else foraging. That is how the islands HYDE leaves out, which
+  have no land use at all, read farming; it also covers places where HYDE records only a little cropland for many people
+  (Japan, the Nile). Eras ≥ 1800 with a D-PLACE fishing society within 500 km turn foraging into fishing.
 - **Settlement** (HYDE): from way of life and the *lived* density (people-weighted: the people
   per km² the average person lives among, so empty desert does not dilute it). Eras ≥ 1800 with a
   same-way-of-life D-PLACE society within 500 km use its recorded settlement pattern instead.
@@ -115,8 +118,9 @@ poetry run pytest footstep-generator/tests/test_anthropology.py -q
 API_ONLY=1 scripts/deploy-budgie.sh
 ```
 
-Changing the record's meaning for existing cells? Bump `VERSION` in `build.py`: the gap-fill
-cache key includes it, so old model answers are not reused.
+No version bump is needed to retire old gap-fills. The cache key (`gapfill_key` in `day_api.py`) hashes what the
+model is asked, so a changed fact or prompt asks again. Head counts and land shares are not hashed: a people
+refresh keeps a gap-fill unless the way of life or settlement type changes.
 
 Not in the atlas: D-PLACE's Binford hunter-gatherer and SCCS datasets. They are in a separate export with a
 similarity-scored "nearest known analog" (`ethnography.py` builds `deploy/budgie/api/ethnography.json.gz`; `analogs.py` ranks it). The day API reads it, and

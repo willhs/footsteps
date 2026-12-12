@@ -138,8 +138,16 @@ export function cameraDistanceM(zoom: number, lat: number, heightPx: number): nu
  * camera never ends up inside a mountain. deck.gl measures the camera from sea level: at the sky tilt and zoom 13 it is ~2.4 km above
  * sea level, under the Alps' drawn summits. `hCentre`, `hCamera`: ground heights (m, measured) at the view centre and under the camera;
  * `exaggeration`: how much taller relief is drawn (lib/close3d.ts EXAGGERATION). Never below 0: lowland views are not lowered. */
+/** The camera keeps at least this much air above the ground under it (metres, drawn), for the coarse heights it is judged from... */
+export const CAMERA_CLEARANCE_M = 80;
+/** ...but close in never more than this share of its own height above the view centre. At zoom 20 the camera is only ~100 m up, so a fixed
+ * 80 m lifted it far above the ground it looks at, which shrank the whole view (and every pixel-sized mark, like the name tags) to about half. */
+export const MAX_CLEARANCE_SHARE = 0.5;
+/** Far out, the clearance grows with the camera's height. */
+export const CLEARANCE_SHARE = 0.25;
+
 export function cameraLift(hCentre: number, hCamera: number, distM: number, pitch: number, exaggeration: number): number {
   const above = distM * Math.cos((pitch * Math.PI) / 180); // camera height above the centre
-  const clearance = Math.max(80, 0.25 * above);
+  const clearance = Math.max(CLEARANCE_SHARE * above, Math.min(CAMERA_CLEARANCE_M, MAX_CLEARANCE_SHARE * above));
   return Math.max(0, hCentre * exaggeration, hCamera * exaggeration + clearance - above);
 }

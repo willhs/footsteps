@@ -1,4 +1,4 @@
-import { atlasPieces, climateOf, pieceFiles, regionOf, rowFor, WARDROBE, wardrobeFor, type WardrobeQuery } from './wardrobe';
+import { atlasPieces, climateOf, FIGURES, PAINT, pieceFiles, regionOf, rowFor, SRC, WARDROBE, wardrobeFor, type Figure, type Source, type WardrobeQuery } from './wardrobe';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 const q = (over: Partial<WardrobeQuery>): WardrobeQuery => ({ year: 0, lat: 0, lon: 0, way: 'farmer', female: false, age: 30, otherHuman: false, roll: 0.3, ...over });
@@ -19,6 +19,36 @@ describe('the table', () => {
       }
       expect(row.outfits.length).toBeGreaterThan(0);
     }
+  });
+
+  it('says what each row\'s years rest on, and calls them checked only when a checked source backs them', () => {
+    for (const row of WARDROBE) {
+      expect(row.era.basis.length).toBeGreaterThan(20);
+      if (row.era.status === 'checked') expect(row.sources.some((s) => s.status === 'checked')).toBe(true);
+    }
+  });
+
+  it('gives every source in SRC a verdict, and a note when it is unverified', () => {
+    for (const [key, s] of Object.entries(SRC) as [string, Source][]) {
+      if (key !== 'general' && s.status === 'unverified') expect(s.note).toBeTruthy();
+    }
+  });
+
+  it('names every number it rests on, with its source or the plain statement that it is chosen', () => {
+    const figures: Figure[] = [...Object.values(FIGURES), ...Object.values(PAINT)];
+    for (const f of figures) {
+      expect(f.basis.length).toBeGreaterThan(20);
+      expect(f.unit).toBeTruthy();
+      if (f.status === 'checked') expect(f.sources.some((s) => s.status === 'checked')).toBe(true);
+    }
+    // The years the rows use are the named ones (no second copy to drift).
+    const named = new Set([...Object.values(FIGURES).map((f) => f.value), 1900, 1600, 500, 400, -30, -300, -330, -800, -1200, -1500, -2000, -2200, -3800, -4000, -5000, -9500, -13_000]);
+    for (const row of WARDROBE) {
+      expect(named.has(row.from)).toBe(true);
+      expect(named.has(row.to)).toBe(true);
+    }
+    const paints = new Set(Object.values(PAINT).map((f) => f.value));
+    for (const row of WARDROBE) if (row.paint !== undefined) expect(paints.has(row.paint)).toBe(true);
   });
 
   it('has a row for anyone, anywhere, any year', () => {

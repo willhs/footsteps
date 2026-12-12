@@ -75,6 +75,16 @@ test('the camera is lifted above the ground it looks at, never into a mountain, 
   expect(cameraLift(500, 3000, dist, SKY_PITCH, 1.6) + above).toBeGreaterThan(3000 * 1.6 + 80);
 });
 
+test('at the closest zoom the camera is not lifted far above the ground it looks at (it shrank the view to half)', () => {
+  const ZOOM_MAX = 20;
+  const dist = cameraDistanceM(ZOOM_MAX, -24, 900);
+  const ground = 1000;
+  // Top-down, the same ground under the camera and at the centre: the camera stays at its own height above it, not 80 m more.
+  expect(cameraLift(0, ground, dist, 0, 1.6)).toBeLessThanOrEqual(ground * 1.6);
+  // It still keeps clear of ground under it.
+  expect(cameraLift(0, ground, dist, 0, 1.6) + dist).toBeGreaterThan(ground * 1.6 + 0.4 * dist);
+});
+
 test('things on the ground keep their daylight colour by day and dim and cool at night, like the ground under them', () => {
   const noon = sceneLight(LON, LAT, at(12));
   const night = sceneLight(LON, LAT, at(0));

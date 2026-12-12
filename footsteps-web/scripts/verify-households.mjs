@@ -19,7 +19,7 @@ const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 // Data that is not in git stays on production; forward those routes only.
-await page.route(/\/(grid|habitat|fauna|food|pmtiles|terrain|evidence|prehistory)\//, async (route) => {
+await page.route(/\/(grid|habitat|fauna|food|terrain|evidence|prehistory)\//, async (route) => {
   const url = new URL(route.request().url());
   await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) });
 });

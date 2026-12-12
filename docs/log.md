@@ -4,6 +4,37 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] update | Sourcing debt: last language rows, Kraft time use, wardrobe sources read
+
+All 33 language expansion rows are now checked. Pama-Nyungan's 4,455-6,966 BP was read in the full text; Uralic moved from ~5,300 BP (no date in Honkola 2013's abstract) to 4,000-4,200 BP with a southwestern Siberia box (Nichols 2021, Grünthal 2022, Zeng 2025).
+time_use.yaml: the forager-horticulturalist row is `read` (Kraft 2021 Science, author copy): 4.1 vs 4.5 h a day of all subsistence work, 2,162 vs 729 kcal/h; food_getting stays null because the paper's "subsistence" is broader.
+wardrobe.ts: seven unread books or articles replaced by read papers (Sunghir beads, Natufian shells and dates, Hallstatt twills, Roman women's dress, Mawangdui robes, Inuit caribou skins, barkcloth). Two corrections: the Roman woman wears a long tunic and palla, not a stola (Radicke 2022: the stola was festive and rare day to day), and the Han robe label drops "wide sleeves". The Natufian row's years are now checked.
+Still unverified: Gilligan 2010, Henshilwood 2004's date, Vogelsang-Eastwood, Rudenko, Anawalt, and most rows' end years.
+
+## [2026-12-12] fix | Person cards read crowded places as farming, as the map does
+
+The atlas behind the person cards took way of life from HYDE land use alone, so the islands HYDE leaves out (Tahiti, the
+Marquesas, Rapa Nui, the Azores) read foraging while the map drew farmers. It now applies the map's rule: where at least half
+of a 5° cell's people live in 5′ cells of 600 or more and crops had arrived, it reads farming (`settled` column in the atlas).
+- The same rule changes places where HYDE records a little cropland for many people, such as Japan 1900 and the Nile: 295
+  cell-eras in 57 cells went from foraging to farming, 101 of them with no cropland at all.
+- The Azores now have crops and herd animals from the Portuguese settlement, on the map too.
+- The rebuilt deep-past head counts match the served images; the ones committed since 8473791 did not (about 0.1% of the total).
+
+Correction to the 10 Dec entry for 8473791 ("Azores ×2"): the added cells were Marquesas ×2 and Azores ×1. The Azores cell
+has no biome because no D-PLACE society lies within 1,000 km, which is the intended rule.
+
+## [2026-12-12] fix | Gap-fill cache key covers the facts and the prompt
+
+`gapfill_key` (day API) was `v{atlas_version}:{cell}:{era}:{way}`, and `VERSION` has stayed 1 through every atlas
+rebuild, so a corrected fact could keep serving a diet or toolkit written for the old one (research 0029). The key is
+now `{cell}:{era}:{hash}` of what the model is asked: system prompt, schema and user prompt, without the raw head counts
+and land shares. No version needs bumping by hand. A model change does not retire gap-fills, as it does not retire day
+cards. Replayed over 8 past atlas rebuilds, hashing the full prompt would have retired 0 to 29,638 cell-eras' keys each;
+the new key retires 0 to 11,700, usually a fifth or less of the full-prompt figure.
+
+Cost: every cached gap-fill is orphaned once and refills on demand within the existing cap of 50 a day.
+
 ## [2026-12-09] perf | Scrubbing no longer waits on whole-year builds
 
 After #188 a scrub still showed the loading state about half the time. Tracing worker messages on Will's Mac showed the wait was mostly
@@ -22,6 +53,96 @@ direction of the scrub (`prefetchUnitMorph`, a 4-pair cache in `gridLoader.ts`),
 draws `opacity` as `opacity ** (1/2.2)`, so the additive fires were 46 % brighter mid-way between years and fading layers vanished from a quarter
 strength: time cross-fades now go through `lib/linearOpacity.ts`. Ice margins dissolve across each 2.5 ka window edge (drawn only;
 `docs/ops/ice-sheets.md`). Research 0018 had left this out as "cross-fade good enough".
+## [2026-12-10] research | Sceptical review of PRs #184-189 (research 0027)
+
+Checked the three merged PRs (#184 data drift, #185 Samoa, #186 one corrected world) and the three open ones (#187 who they knew / how they lived, #188 smoother year change, #189 human-constants docs) against code, prod and the previews. #185 and #189 hold. Defects: #186 kept stale model gap-fills and its missing-island and deep-zero corrections never reach the cards; #187 shows 🙏 for "high god absent or not reported" and its rings are too narrow east-west at high latitude; #184 reads a crash as "behind"; #188 can push duplicate ice layer ids and re-renders every frame with no morph scene. Seven Steady tasks filed. Note: `docs/research/0027-prs-184-189-sceptical-review/research.md`.
+
+## [2026-12-10] research | Sceptical review of 9-10 Dec (research 0029): Samoa note and day cache key fixed
+
+Reviewed the seven Footsteps commits from 10 Dec, plus screenquote c6de821 and Steady 06e7ea68 (not landed), against their intent.
+Two defects were fixed here:
+- `correctionsAt` now shows a region note when the image the map draws carries it. Samoa's "Raised" note was missing from -500 to -1 while the raised 0 CE image was on screen.
+- The day-card cache key now includes the atlas facts the prompt is written from. Before, a corrected cell kept serving day cards written from its old record.
+
+Filed tasks:
+- Atlas way of life on the missing islands (Polynesia reads foraging; the map draws farmers).
+- The herding gate's Caucasus box allows herding north of the mountains about 1.5 ka too early.
+- The gap-fill key leaves out the facts it was written from.
+- screenquote: mark the prod shared invites as shared.
+
+Data-drift (3295b00, a747f99): cleared.
+
+## [2026-12-10] verify | Corrected atlas no longer serves stale farming gap-fill
+
+Confirmed on production with `GET /api/anthropology?lat=5&lon=15&year=-3000&fill=0`: cell `5,15` is foraging, returns `gapfill: skipped`, and its diet is empty (`value: null`, `source: none`). Before rollout the same request returned cached cereal grains and sheep/goat meat. No model generation or production database edits were used.
+
+The fix already landed in `133502d06f385c4125e4c0953bacdba2e4b66ff0`: gap-fill keys include the corrected way of life, shared by anthropology lookups and day prompt grounding. Its initial CI was cancelled and deployment skipped; the subsequent [deployment of a747f999](https://github.com/willhs/footsteps/actions/runs/48298505926) completed successfully, including live and data checks. This follow-up confirms the original task’s production acceptance criterion; no further code change is needed.
+
+## [2026-12-10] update | Domesticates gate: herd animals added where herding is attested (research 0027)
+
+The gate had no herd animal at Moscow and Bergen (through 1900), the Mauritanian Adrar, Somalia east of 45 E, New Zealand and Hawaii (1900), so the map and the person cards cleared HYDE's grazing there and called herding or mixed places farmers or foragers. `food/animals.py` now has cited fronts (new boxes in `food/regions.py`): sheep, goats and cattle in the Atlantic Sahara (3.5 ka), Somalia (3 ka), the Caucasus (8 ka), the Volga-Oka forest zone and the Baltic (4.5-4.8 ka, Fatyanovo and Corded Ware), the Russian north (from 800 CE), western Norway (4.5 ka, read: Hjelle et al. 2006 abstract, bones of cattle, sheep and goats 2600-2200 cal BC) and the Low Countries; dromedaries in the Atlantic Sahara and Somalia; and dated arrivals in Hawaii (goats 1778, cattle 1793, horses 1803, read on the NPS paniolo page) and New Zealand (cattle and horses 1814, Te Ara, not read: its pages refused our fetch). `domesticatesGate.json` regenerated, `worldCorrections.json` re-exported with nine new probes, and the atlas refreshed (`build.py people --base`): 46 cells and 619 era-rows changed, all at those places. Measured against the live images: 1-degree cells with people and grazing but no herd animal in 1900 fell from 474 (63 M people) to 160 (23 M). Still open: Yunnan, Sichuan and Tibet (yak is not in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, Kola. `food.json` (the `?food=1` hover) was not rebuilt or published.
+
+## [2026-12-10] fix | Missing islands and deep-past abandonments now reach the person cards
+
+Research 0027 found two corrections the map applies that the anthropology atlas dropped. Checked against the committed atlas first: Tahiti, the Marquesas, Rapa Nui and the Azores returned no record in 1700, and Britain at 20,000 BCE read "foraging, mobile camp, 0 people".
+- **Missing islands.** `build.py` `hyde_cells` picked its land cells from the uncorrected images, so an island HYDE leaves empty had no cell. The land mask now counts the people the map draws (`corrected_people`), and `refresh_people` adds cells the images newly reach (analogues, ecoregion, Seshat, languages; no deep-past entry) instead of refusing the changed set; a cell that has gone is still refused. `cell_entries` is split out of `build` for it. Ran `build.py people --base https://footsteps.willhs.me`: 904 → 910 cells (Society Islands ×2, Marquesas, Rapa Nui, Azores ×2). Tahiti 1700 now gives 17,500 in its cell (35,000 across the Society Islands, as the map draws). The islands' way of life reads "foraging" because HYDE's land use is empty there, as on the map.
+- **Deep abandonments.** `atlas.record_deep`: a cell with 0 corrected people reads uninhabited (it said foraging whenever the arrival table said humans had reached the region); the hominins note says so.
+- **World total.** `corrected_people` now scales the continental shares back to the world total before them, as `gridDataFrom` does (deep cells were 4.2% low at 13,000 BCE; the 10,000-4,000 BCE HYDE counts also change).
+- `refresh_people` sets `built` to today. Tests: end-to-end that the island cells and their people appear in the committed atlas, `hyde_cells` and `refresh_people` on a stub world, deep cells read uninhabited, shares keep the world total.
+
+## [2026-12-10] update | Samoa correction starts at 0 CE, note wording fixed
+
+The Samoa weight ramped from 1000 BCE, so the "Raised" note showed from -999 while the drawn correction was near zero until about 500 BCE. The first weight point is now -1 (weight 0), so the correction and its note start at 0 CE, the first image with people. The note now says "HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~3,440" (the genomes give an effective population, an inference, not a census). `worldCorrections.json` re-exported; the atlas people counts refreshed with `build.py people --base https://footsteps.willhs.me`. `regionTotals.test.ts` pins the weight at -1000, -500 and -1 as 0.
+
+## [2026-12-10] fix | Data-drift check: crashes exit 2, inputs include imports, evidence dataset added
+
+`scripts/check_data_drift.py`: a git error is reported per dataset as unreadable and any unexpected exception makes `main()` return 2 (never 1, which the workflow reads as "behind"). Unreadable rows now win over behind. Inputs gained the generators' imports (terrain_image, climate_series, grid_image, prehistory_population, habitat_lookup) and a new "Dated sites" dataset (`evidence/p3k14c_sites.json.gz`) that will read BEHIND until the sites are republished (prod copy 13 Nov, 380b469 newer).
+
+## [2026-12-10] fix | Gap-fill cache key includes the cell way of life
+
+day_api.gapfill_key appends the way (foraging/farming/...), so a corrections change that flips a cell invalidates its cached model fill. Existing fills are orphaned once (key shape changed); they regenerate on demand.
+
+## [2026-12-10] update | Sourced the figures in wardrobe.ts and time_use.yaml
+
+Re-checked every figure against papers found with OpenAlex, reading the open ones (research 0005, "Sourcing pass"). time_use.yaml: the Agta hours were shares of daylight, so the yaml now names `daylight_hours` and each Agta figure carries its share and where in the paper it sits; leisure, chores and farming ranges corrected, awake hours read from Yetish 2015, the Kraft 2021 DOI (a different paper) marked unverified. `time_use.json` re-exported; `routine.ts` takes `AWAKE_HOURS` and the new farming range. wardrobe.ts: years, latitude cutoffs, child age, paint chances and rank weights are named `FIGURES`, `PAINT`, `SCORE`; each row says what its years rest on (`era`); Egtved, Beck, Hoffmann, Ötzi cites corrected; Gilligan and Henshilwood downgraded to unverified. New tests fail on a figure with no status or place.
+
+## [2026-12-10] research | Siberia lowered to the Russian counts, Norse Greenland raised to its churchyard peak
+
+Research 0028 reads the sources research 0026 left unread. Siberia is not near-empty in HYDE but about three times the counts at
+every one (Dmochowski 2019 p. 225, after Kabuzan and Dolgikh: 236,000 in the 17th century, 241,000 male souls in 1719-22,
+1,188,200 in 1795, 5,758,800 in 1897); a `siberia` row in `lib/regionTotals.ts` moves the 1795 empire's Asian part to those
+counts from 1600 to 1900 (3.79 million → 1.19 million at 1800). To carry several counts a row now has dated `targets`
+(`[year, people][]`) in place of `targetPeople`; the old rows are one anchor each and draw as before. A `norse_greenland` row
+raises the Eastern and Western Settlements to Lynnerup 1998's ~2,000 peak at 1200-1300 (HYDE ~1,200). Greenland in 800 is
+left out: HYDE has nobody there (0026's 45 people were on Baffin Island), Late Dorset were in the north-west from ~500 CE
+(Holly & Friesen 2025) but no source gives a number. Australia 1000-1500 unchanged (research 0017). The person cards' atlas
+was rebuilt with the new tables. See [research 0028](../research/0028-siberia-greenland-australia-sourced/research.md).
+
+## [2026-12-10] update | Language expansions: 19 of the 21 unchecked rows checked against literature
+
+`languages_expansions.yaml` went from 12 rows `checked` / 21 `unverified` to 31 / 2. Each source was found with OpenAlex and its abstract (or, for Cochrane et al. 2021, the open-access full text) read this session; no citation is from memory. All 13 historical rows (Spanish, Portuguese, English, Arabic, Turkic) now cite a scholarly source, not Wikipedia. Deep rows checked: island Southeast Asia, West Polynesia, Madagascar, Quechua (Wari, Inca) and Aymara. Three corrections: La Isabela 1493 → 1494 (founded early January 1494), West Polynesia 2,900-3,200 → 2,700-3,000 BP (nothing supports 3,200), island Southeast Asia 3,500-4,000 → 3,300-4,000 BP. Still `unverified`, with the reason updated: Pama-Nyungan and Uralic (no figure in the open abstract, full text paywalled or refused). `expansions.json` rebuilt (6,499 bytes); only West Polynesia's `from_year` moved. `docs/ops/languages.md` carries the new counts and caveats.
+
+## [2026-12-10] chore | AGENTS.md checked against the repo; smoke.sh covers every dataset
+
+`AGENTS.md` had become a diverged copy of `.gent/rules.md` instead of a symlink; it is a symlink again and the source carries the merged, corrected text (removed `?evidence`/`?plants` flags and missing files, wrong paths, ethnography variable count 45, jest command). `scripts/smoke.sh` gained one signature check each for water, sites, ice, ground, prehistory totals, other humans, languages. Full run against prod: 354 ok, 0 fail.
+
+## [2026-12-06] ops | Flag prod data that is older than main
+
+The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's
+Last-Modified on prod with the last commit touching its generator on `main`; `.github/workflows/data-drift.yml` runs it daily and keeps one
+`data-drift` issue open while anything is behind. Its first run (before the republish above) found modelled people before 10,000 BCE (#178) and food (#180) behind, matching
+the hand check; four older look-alikes (generated before their commit landed) are recorded as `known_current` with the reason.
+
+## [2026-12-06] fix | Desert sand stripes fade out sooner (zoom 9 Nile)
+
+At zoom 9 the 1800 m megadune and 320 m dune stripes in `groundDetail.ts` covered the whole desert as regular kilometre-wide waves. They now use their own fade (`smoothstep(0.02, 0.06, mpp/1800)` and `smoothstep(0.05, 0.15, mpp/320)`): gone by ~110 and ~48 m per pixel. Zoom 11 and 13 look the same; zoom 9 is much calmer, with a faint fine texture left. Before/after shots at zoom 8, 9, 11, 13 on the Nile view are in the job's evidence directory. Will judges the look.
+
+## [2026-12-06] fix | HYDE grid and land-use URLs carry ?v=HYDE_GRID_VERSION
+
+Cloudflare held a cached 404 for `humans_1950.webp` and the old 2000/2025 maps. The app, first-load preload and `smoke.sh` now ask for `/grid/humans_{year}.webp` and `/grid/landuse_{year}.png` with `?v=HYDE_GRID_VERSION` (2), beside `MODELLED_GRID_VERSION`. Bump it when regenerating. The one-off Cloudflare purge stays with Will.
+
+## [2026-12-06] update | Republished the modelled people images and food.json from main, under new ?v= URLs
+Prod's `/grid/humans_{-100000..-11000}.webp` (48 of 90 differed) and `/food/food.json` (31 of 1,370 cells) predated the Philippines row (`91eb9cf`) and the cited farming fronts (`13dad3a`). Rebuilt from main (the atlas, `holoceneShares.json`, `prehistory_totals.json` and research 0009's results were already current), rsynced to budgie, and versioned the URLs the way terrain's `DETAIL_VERSION` is: `MODELLED_GRID_VERSION = 2` (`lib/constants.ts`, used by `gridUrl`, the first-load preload, `smoke.sh` and `verify-prehistory-arrivals.mjs`; HYDE years stay bare) and `useFood.ts` `?v=2`. Public bytes under `?v=2` equal the build for all 90 images and every food cell; the Philippines box at 40,000 BCE went from 1,339 people (14 cells) to 26,514 (139). `scripts/smoke.sh` against prod: 346 ok. The bare grid URLs expire from the edge by themselves in a day (purge: Steady 70d2801a). See `docs/ops/prehistory-population.md`, `docs/ops/food.md`.
 
 ## [2026-12-06] fix | Their group: EA012 code 4 names the mother's brother
 

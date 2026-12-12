@@ -9,7 +9,7 @@ const PIN_KEY = 'footsteps.settlementNote.pinned';
  * The settlement model's explainer (on by default; `?settlements=0` hides it with the model): one line until tapped. Tapping opens it for now;
  * "Pin" keeps it open on later visits (remembered per viewer), "Close" folds it away.
  */
-export function SettlementNote({ season, shelters = false, smoke = false }: { season: 'off' | 'june' | 'december'; shelters?: boolean; smoke?: boolean }) {
+export function SettlementNote({ shelters = false, smoke = false }: { shelters?: boolean; smoke?: boolean }) {
   const [open, setOpen] = useState(false);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
@@ -92,9 +92,6 @@ export function SettlementNote({ season, shelters = false, smoke = false }: { se
             Smoke and firelight (close in): one hearth per household, where its dwelling would stand; the smoke, the wind and the glow of the fire at night
             (by the local sun) are all imagined.
           </li>
-        )}
-        {season !== 'off' && (
-          <li>Seasonal rounds ({season === 'june' ? 'June' : 'December'}): foragers gather and herders shift; head counts stay the same (illustrative).</li>
         )}
       </ul>
     </div>

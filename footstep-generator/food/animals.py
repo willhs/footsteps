@@ -34,6 +34,28 @@ def _caprine_europe(what: str) -> tuple:
         claim(4.0, R.N_FENNOSCANDIA, F, f"{what}: northern Fennoscandia, low confidence; recalled"),
     )
 
+HOLL09 = "Holl 2009 C R Geoscience 341:703 doi:10.1016/j.crte.2009.04.005"
+HJELLE06 = "Hjelle, Hufthammer & Bergsvik 2006 Environ Archaeol 11:147 doi:10.1179/174963106x123188"
+NORDQVIST20 = "Nordqvist & Heyd 2020 Proc Prehist Soc 86:65 doi:10.1017/ppr.2020.9"
+NPS_PANIOLO = "US National Park Service, The Paniolo, https://www.nps.gov/havo/learn/historyculture/paniolo.htm"
+TE_ARA = "Te Ara, The first cattle (https://www.teara.govt.nz/en/node/812) and First horses (https://teara.govt.nz/en/horses/page-1)"
+TE_ARA_UNREAD = "Te Ara's pages refused our fetch (403); the 1814 date is from the text of its search results"
+
+
+def _herd_fillins(what: str) -> tuple:
+    """Sheep, goats and cattle where the table had no herd animal although herding is attested (research 0027): the Atlantic
+    Sahara, the Somali Horn, the Caucasus, the Volga forest zone and the Russian north, western Norway, the Low Countries."""
+    return (
+        claim(3.5, R.ATLANTIC_SAHARA, F, f"{what}: Mauritanian Adrar and Western Sahara ~3.5 ka, a little after the sheep-goat and cattle herders of Dhar Tichitt (~4-2.3 ka BP; {HOLL09}, abstract); the Adrar date itself recalled"),
+        claim(3.0, R.HORN_SOMALIA, F, f"{what}: Somalia ~3 ka, with the herders of the Ethiopian highlands and Turkana to the west; recalled, low confidence"),
+        claim(8.0, R.CAUCASUS, F, f"{what}: South Caucasus (Shulaveri-Shomu culture) ~8 ka, as for its crops; recalled"),
+        claim(4.5, R.RUSSIA_VOLGA_URALS, F, f"{what}: the Volga-Oka forest zone ~4.5 ka with the Fatyanovo-Balanovo culture (c. 2900-2050 BC), which 'introduced animal husbandry' to the Upper and Middle Volga ({NORDQVIST20}, abstract; the animals are named in secondary summaries only)"),
+        claim(4.8, R.NW_RUSSIA_BALTIC, F, f"{what}: the Baltic states, Pskov and Novgorod ~4.8 ka with Corded Ware, whose roots lie in the southern Baltic, Belarus and northern Ukraine and which carried 'animal husbandry' east ({NORDQVIST20}, abstract); recalled for the date"),
+        claim(0.8, R.RUSSIA_NORTH, F, f"{what}: Vologda, the Northern Dvina and the Komi lands ~800 CE onward, with Novgorod's settlers; recalled, low confidence"),
+        claim(4.5, R.WEST_NORWAY, D, f"{what}: western Norway, the earliest domestic animal bones (cattle, sheep and goats in rock-shelters) in the Middle Neolithic B, 2600-2200 cal BC ({HJELLE06}, abstract: 'bones of cattle, sheep and goats in three rock-shelters'); the abstract does not name the sites, so the Bergen coast is inferred", checked=True),
+        claim(6.0, R.LOW_COUNTRIES, F, f"{what}: the Dutch and Flemish coast ~6-5.5 ka (Swifterbant and the Funnel Beaker edge); recalled"),
+    )
+
 
 ANIMALS: tuple[Taxon, ...] = (
     Taxon("dog", "Dog", "animal", "companion", "Eurasia (uncertain; one or two centres)", (
@@ -67,7 +89,9 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(6.0, R.ARABIA, F, "sheep and goats: Arabia ~6-5.5 ka; recalled"),
         claim(4.5, R.CENTRAL_ASIA_OASES, F, "sheep and goats: Central Asian oases and steppe ~5-4.5 ka; recalled"),
         claim(1.08, R.ICELAND, H, "sheep, goats, cattle, pigs, horses to Iceland with the Norse settlement, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "sheep to the Azores with the Portuguese settlement, from 1439 CE; recalled"),
         *_caprine_europe("sheep"),
+        *_herd_fillins("sheep"),
         claim(7.5, R.EGYPT_NILE, F, "sheep: Egypt/Nile and the Sahara ~7.5-7 ka; recalled"),
         claim(7.0, R.SAHARA, F, "sheep and goats: green Sahara pastoralism ~7 ka; recalled"),
         claim(8.0, R.IRAN_TURKMEN, F, "sheep: Iranian plateau ~9-8 ka; recalled"),
@@ -87,7 +111,9 @@ ANIMALS: tuple[Taxon, ...] = (
     Taxon("goat", "Goat", "animal", "livestock", "Zagros mountains (Capra aegagrus)", (
         claim(10.2, R.NEAR_EAST, D, "Zeder & Hesse 2000 Science 287:2254 doi:10.1126/science.287.5461.2254 (abstract): initial goat domestication in the Zagros highlands of western Iran at 10,000 cal BP; " + ZEDER08 + " (text): sheep and goats domesticated ca. 11,000-10,500 BP between the northern Zagros and SE Anatolia. 10.2 ka sits between them", origin=True, checked=True),
         claim(1.08, R.ICELAND, H, "goats to Iceland, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "goats to the Azores with the Portuguese settlement, from 1439 CE; recalled"),
         *_caprine_europe("goat"),
+        *_herd_fillins("goat"),
         claim(7.5, R.EGYPT_NILE, F, "goat: Nile ~7.5-7 ka; recalled"),
         claim(7.0, R.SAHARA, F, "goat: green Sahara ~7 ka; recalled"),
         claim(8.0, R.IRAN_TURKMEN, F, "goat: Iranian plateau; recalled"),
@@ -103,6 +129,7 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(3.5, R.W_AFRICA_FOREST, F, "goat: West African dwarf goats at Kintampo ~3.6 ka (Stahl 1993); recalled"),
         claim(2.0, R.CONGO_BASIN, F, "goat: the Congo basin with Bantu farmers ~2 ka; recalled, low confidence"),
         claim(1.7, R.SOUTH_AFRICA, F, "goat: South Africa with Bantu farmers ~1.7 ka; recalled"),
+        claim(0.172, R.HAWAII, H, f"goats to Hawaii: 'In 1778 Captain James Cook brought both goats and pigs with him to Hawai'i to use as food and gifts' ({NPS_PANIOLO})", checked=True),
         *old_world_to_americas(what="goat", australia=0.16),
     ), ""),
 
@@ -112,7 +139,9 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(5.5, R.ARABIA, F, "cattle: Arabia ~6-5.5 ka; recalled, low confidence"),
         claim(4.5, R.CENTRAL_ASIA_OASES, F, "cattle: Central Asia ~5-4.5 ka; recalled"),
         claim(1.08, R.ICELAND, H, "cattle to Iceland, 874 CE; recalled"),
+        claim(0.51, R.AZORES, H, "cattle to the Azores with the Portuguese settlement, from 1439 CE; recalled"),
         *_caprine_europe("cattle"),
+        *_herd_fillins("cattle"),
         claim(8.0, R.SAHARA, D, "cattle: Nabta Playa and the eastern Sahara ~8-7.5 ka (Wendorf & Schild); contested, perhaps wild Bos in the early dates; Sahara pastoralism ~7 ka is better supported. Recalled, low confidence", origin=True,
               unverified="Wendorf & Schild's Nabta dates are in books; Pitt et al. 2019 Evol Appl 12:123 doi:10.1111/eva.12674 only says an Egyptian Western Desert taurine domestication 'has also been proposed'"),
         claim(7.0, R.EGYPT_NILE, F, "cattle: Egypt/Nile ~7 ka; recalled"),
@@ -130,6 +159,8 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(3.5, R.W_AFRICA_FOREST, F, "cattle: Kintampo, Ghana ~3.6 ka, small taurines of the forest-savanna edge (Stahl 1993); recalled"),
         claim(1.65, R.SOUTH_AFRICA, F, "cattle: South Africa ~1.7-1.65 ka with Bantu-speaking farmers (Early Iron Age); recalled"),
         claim(1.5, R.MADAGASCAR, F, "zebu cattle: Madagascar ~1.5-1 ka; recalled"),
+        claim(0.157, R.HAWAII, H, f"cattle to Hawaii: 'Cattle first arrived in the islands in 1793 when Captain James Vancouver presented King Kamehameha I with six cows and a bull' ({NPS_PANIOLO})", checked=True),
+        claim(0.136, R.NEW_ZEALAND, H, f"cattle to New Zealand: Samuel Marsden landed the first cattle at his Bay of Islands mission in 1814 ({TE_ARA})", unverified=TE_ARA_UNREAD),
         *old_world_to_americas(what="cattle", australia=0.16),
     ), "African cattle may include a local aurochs domestication (Pitt et al. 2019 Evol Appl 12:123 doi:10.1111/eva.12674); the early Sahara dates are the weakest."),
 
@@ -204,6 +235,8 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(0.35, R.SW_US, H, "horse: New Mexico 1598 CE (Onate); Plains peoples adopted horses ~1680-1750 CE after the Pueblo revolt, which dispersed Spanish stock; recalled"),
         claim(0.34, R.NA_EAST, H, "horse to eastern North America (De Soto 1539 CE; English colonies 1607); recalled"),
         claim(0.25, R.NA_WEST, H, "horse: Great Plains and Great Basin ~1700 CE; recalled"),
+        claim(0.147, R.HAWAII, H, f"horse to Hawaii: first horses 1803, 'an American merchant ship brought four of them from California as gifts for Kamehameha I' ({NPS_PANIOLO})", checked=True),
+        claim(0.136, R.NEW_ZEALAND, H, f"horse to New Zealand: a stallion and two mares from Australia, landed by Samuel Marsden at Rangihoua on 22 December 1814 ({TE_ARA})", unverified=TE_ARA_UNREAD),
         claim(0.16, R.AUSTRALIA, H, "horse to Australia, 1788 CE"),
         claim(0.4, R.SOUTH_CONE, H, "horse: Pampas and Patagonia, feral horses from Buenos Aires 1536/1580 CE; recalled"),
         claim(0.16, R.SOUTH_AFRICA, H, "horse to the Cape, 1653 CE; recalled"),
@@ -238,6 +271,8 @@ ANIMALS: tuple[Taxon, ...] = (
         claim(2.5, R.ETHIOPIA, F, "dromedary: Horn of Africa; recalled, low confidence"),
         claim(1.2, R.SAHEL_W, F, "dromedary: West African Sahel ~1.3-1 ka; recalled"),
         claim(1.5, R.TURKANA, F, "dromedary: Kenya and the Horn pastoralists ~1.5 ka; recalled, low confidence"),
+        claim(1.5, R.ATLANTIC_SAHARA, F, "dromedary: Mauritania and Western Sahara ~1.5 ka (the Sahrawi's camel pastoralism is some 1,500 years old, from a search summary of a pastoralism study); recalled, low confidence"),
+        claim(2.5, R.HORN_SOMALIA, F, "dromedary: Somalia ~2.5 ka, as for the Ethiopian box; recalled, low confidence"),
         claim(0.17, R.AUSTRALIA, H, "dromedary to Australia, 1840 CE (imported for the outback); recalled"),
     ), "Camel losses (the Levant and the Sahara dry out) are not modelled."),
 

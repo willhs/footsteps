@@ -30,7 +30,7 @@ const optIn = () => FLAGS.filter((f) => f.kind === 'opt-in');
 
 /**
  * What the sweep loads in each scene: no flags, each opt-in flag alone, each off switch alone, each mode, every opt-in together,
- * every off switch together, and every opt-in together under Grid and Dots (the looks that skip Units' own code).
+ * every off switch together, and every opt-in together under Grid (the look that skips Units' own code).
  */
 export function variants() {
   const all = Object.fromEntries(optIn().map((f) => [f.name, f.on]));
@@ -39,11 +39,10 @@ export function variants() {
     { id: 'none', label: 'no flags', query: {} },
     ...optIn().map((f) => ({ id: f.name, label: `?${f.name}=${f.on}`, query: { [f.name]: f.on } })),
     ...FLAGS.filter((f) => f.kind === 'off-switch').map((f) => ({ id: `${f.name}=0`, label: `?${f.name}=${f.on}`, query: { [f.name]: f.on } })),
-    ...['units', 'grid', 'dots'].map((m) => ({ id: `mode=${m}`, label: `?mode=${m}`, query: { mode: m } })),
+    ...['units', 'grid'].map((m) => ({ id: `mode=${m}`, label: `?mode=${m}`, query: { mode: m } })),
     { id: 'all-opt-in', label: 'every opt-in flag together', query: all },
     { id: 'all-off', label: 'every off switch together', query: off },
     { id: 'all-opt-in+grid', label: 'every opt-in flag, mode=grid', query: { ...all, mode: 'grid' } },
-    { id: 'all-opt-in+dots', label: 'every opt-in flag, mode=dots', query: { ...all, mode: 'dots' } },
   ];
 }
 

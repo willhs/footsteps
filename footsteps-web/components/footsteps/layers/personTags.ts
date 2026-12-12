@@ -63,6 +63,30 @@ export function groundProjector(
   };
 }
 
+/** deck.gl draws a pixel size smaller (or larger) wherever the drawn ground is farther from the camera (or nearer) than the camera's
+ * focal distance. With the close-up camera lifted above raised ground the whole view can stand back from it, and at zoom 20 a tag was
+ * drawn at under half size (Will, 2026-12-09). Tags are labels, not things in the world: divide their pixel sizes by this to keep them
+ * `TAG_FONT_PX` on screen. Kept inside `TAG_SIZE_FIX_RANGE` so a broken projection cannot blow a tag up. */
+export const TAG_SIZE_FIX_RANGE = { min: 0.25, max: 4 } as const;
+export function tagSizeFix(
+  viewport: { project: (xyz: number[]) => number[] },
+  flat: { project: (xyz: number[]) => number[] },
+  centre: [number, number],
+  zCentre: number,
+): number {
+  const D = 1e-5;
+  const stepPx = (v: { project: (xyz: number[]) => number[] }, z: number) => {
+    const [x, y] = v.project([centre[0], centre[1], z]);
+    const [x1, y1] = v.project([centre[0] + D, centre[1], z]);
+    const [x2, y2] = v.project([centre[0], centre[1] + D, z]);
+    return Math.max(Math.hypot(x1 - x, y1 - y), Math.hypot(x2 - x, y2 - y));
+  };
+  const nominal = stepPx(flat, 0);
+  const drawn = stepPx(viewport, zCentre);
+  if (!(nominal > 0) || !(drawn > 0)) return 1;
+  return Math.min(TAG_SIZE_FIX_RANGE.max, Math.max(TAG_SIZE_FIX_RANGE.min, drawn / nominal));
+}
+
 export type Tag = {
   person: Person;
   text: string;

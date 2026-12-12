@@ -15,32 +15,14 @@ The default Units view (since 2026-11-20; it was the opt-in `?settlements=1` exp
 ## Turn it off
 
 It is on by default. Add `settlements=0` to the URL to get the old Units view (even groups of 30 / 60 / 300 at random spots in the cell),
-e.g. `/?mode=units&lat=41.9&lon=12.5&zoom=7&settlements=0`; `settlements=1` still works and changes nothing. `?seasons=1` keeps the model on.
+e.g. `/?mode=units&lat=41.9&lon=12.5&zoom=7&settlements=0`; `settlements=1` still works and changes nothing.
 The flag is read once per page load (the grid worker caches by year only), so reload to switch.
-Grid and Dots ignore it. With `settlements=0` the Units path is byte-for-byte the old one.
+Grid ignores it. With `settlements=0` the Units path is byte-for-byte the old one.
 
-### Seasonal scenarios (2026-11-15)
+### Seasonal scenarios (removed 2026-11-28)
 
-`?seasons=1` also enables the settlement model and adds Off / Jun / Dec controls to
-the people view. Off is the annual settlement scenario. June and December reverse
-summer/winter between hemispheres; contrast fades towards the equator. Mobile
-forager bands pool into two gathering groups per cell in winter and move towards
-shared gathering sites in illustrative 0.5° territories, weighted by the existing
-analog mobility score. This also gathers the single fractional bands typical of
-sparse prehistoric cells. The territory size is a scenario choice, not measured
-Binford travel distance. Source-cell allocations retain their IDs and people.
-Herders shift to illustrative summer/winter
-pastures within their cell. Settled groups, farmers and cities stay fixed.
-Every cell keeps its population budget; zero-population marks disappear and
-individual people use the same seasonal groups. Changes run on viewport slices
-in the worker; annual caches are immutable.
-Seasonal slices include whole gathering territories so zooming into a winter camp
-does not drop the neighbouring allocations that gathered there.
-
-The on-screen label says **modelled**. These are explicit scenarios: the catalog
-does not reconstruct seasonal calendars or pasture routes. They do not alter HYDE,
-snow, sea ice, farmer activities, or the historical year. Seasonal snow and sea ice
-need additional data before they can be represented honestly.
+`?seasons=1` (June / December gathering and pasture scenarios) was removed in the 2026-11-28 flag review and its code deleted;
+the parameter is no longer read. Groups stay where the year-round model puts them.
 
 The separate **Day / night** control is available without flags and starts off.
 It shades the background using today's UTC instant, refreshed every 20 seconds,

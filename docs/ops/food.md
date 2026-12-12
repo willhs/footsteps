@@ -31,7 +31,7 @@ grazing), made by [habitat_lookup.py](habitat-lookup.md). The cited table needs 
 
 A **domesticate** (`food.model.Taxon`) is a list of dated **claims**: "by *ka* thousand years BP (calibrated), this
 domesticate was present in these boxes". Claims are either an `origin` (an independent domestication centre) or a
-`spread` (arrival by diffusion). 34 domesticates (19 crops, 15 animals), 531 claims (45 origins).
+`spread` (arrival by diffusion). 35 domesticates (19 crops, 16 animals), 586 claims (46 origins).
 
 | Rule | Detail |
 |---|---|
@@ -80,6 +80,23 @@ before 1493 CE; the modern horse at the Don-Volga 4.2 ka; chickens no older than
 helpers on synthetic arrays; and the whole pipeline over a synthetic world in `tmp_path`. With real habitat tiles
 present it also checks sample places and that fewer than 10% of HYDE-cropland cells at year 0 have no crop claimed.
 
+## The Azores (research 0029)
+
+Wheat, sheep, goats and cattle reach the Azores with the Portuguese settlement (from 1439; `AZORES` box). Before, the gate
+had no crop there, so the map and the person cards called 100,000 settlers in 1700 foragers. Recalled, not checked.
+
+## Herd-gate fill-ins (research 0027)
+
+`food/gate.py` reads this table for its herd grid, so a place with no herd animal in it loses HYDE's grazing on the map and the person
+cards. Fronts for sheep, goats and cattle (`_herd_fillins` in `animals.py`, boxes at the end of `regions.py`) now cover the Atlantic
+Sahara, Somalia, the Caucasus, the Baltic and Volga-Oka forest zone, the Russian north, western Norway and the Low Countries;
+dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-1803) and New Zealand (1814). Only western Norway
+(Hjelle et al. 2006), Hawaii (NPS) and the Dhar Tichitt neighbour date are read; the rest are low-confidence fronts. Still without a
+herd animal where herding was real (1900 HYDE people with grazing, measured by reading the live images): Yunnan, Sichuan, Tibet
+(no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, the Kola coast.
+After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDATE_WORLD_CORRECTIONS=1 pnpm --dir footsteps-web exec jest lib/worldCorrections.test.ts`,
+`poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
+
 ## Limits (read before using it)
 
 - **The origins are now mostly read; the fronts are not.** 37 of the 45 origin claims have their figure checked against an
@@ -106,7 +123,7 @@ present it also checks sample places and that fewer than 10% of HYDE-cropland ce
 
 ## Opt-in hover row
 
-`?food=1` fetches `/food/food.json?v=1` on first hover. Up to four possible foods,
+`?food=1` fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump the number when the export is republished). Up to four possible foods,
 with two crops and two food animals preferred, carry individual confidence and
 “checked” or “not verified” labels; the whole row is modelled. Availability
 comes from the arrival table, not HYDE's farming gate: early Levantine farming
@@ -164,3 +181,8 @@ Cape, Near East horse, Hyksos and Anyang dates. The forager table is generalisat
 
 Published data: the built `food.json.gz` and the web export are git-ignored. After this lands, publish with
 `GRID_ONLY=1 scripts/deploy-budgie.sh` from the home network (see above).
+
+**Published 2026-12-06 (Steady d357b4fd).** Prod's `food.json` was the 28 Nov 21:48 export, older than `13dad3a`: 31 of 1,370 cells differed
+(the 5° cells at 35-55°N, 10°W-25°E; `confidence`/`checked` on wheat, barley and pulses). `food/build.py` + `food/export_web.py` from main,
+`rsync` of `footsteps-web/public/food/food.json` to budgie, `useFood.ts` `?v=1` → `?v=2`. The public file (`?v=2`) is now equal to the build
+(0 cells differ, same non-cell keys). Cloudflare did not cache `/food/food.json` (`cf-cache-status: DYNAMIC`).

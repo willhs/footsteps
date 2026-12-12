@@ -44,7 +44,7 @@ Beringia 476 → 336 because its blocks are partly sea).
 Where it shows "modelled": counter and its note (top left), the timeline header chip and the pale people bars with a
 "modelled | HYDE, measured" boundary, the legend (with a link to research 0002), and the grounding panel (read per 0.5° block).
 "Imagine their day" and the portrait work for these years too: the anthropology atlas has a modelled record per 5° cell × 1,000-year era
-(`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people". Dots mode draws nothing for these years.
+(`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people".
 A band is drawn only where a block holds about 540+ people (15 per HYDE cell), so before ~12,000 BCE clickable people are rare (e.g. around Lake Victoria and Sri Lanka at 20,000 BCE).
 
 ## Run
@@ -67,14 +67,26 @@ documented alternatives (`alt`) are not wired to a switch.
 When regeneration runs in a worktree, copy its entire `data/tiles/prehistory/` directory
 into the main checkout before deploying from main. Compare SHA-256 hashes against the
 regeneration manifest; merging code does not copy these gitignored images.
-`GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`)
-and does not resend PMTiles. If image URLs are reused, purge those exact URLs in Cloudflare
-(Caching → Configuration → Custom Purge → URL, at most 30 per request), then compare
-the public response bytes with the regenerated files. The one-day image cache can otherwise
-serve the old population even after the origin files are replaced. Visitors with images
-already in their browser cache may also need to reload with the cache disabled.
+`GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`). The one-day image cache would otherwise serve the old population even after the origin
+files are replaced, so the app asks for these images as `/grid/humans_{year}.webp?v=N` (`MODELLED_GRID_VERSION` in
+`lib/constants.ts`, the way `TERRAIN_VERSION` and `DETAIL_VERSION` work; years from 10,000 BCE keep bare URLs). **After
+regenerating and publishing, bump `MODELLED_GRID_VERSION`**, then compare the public response bytes of the versioned URLs
+with the regenerated files (`curl .../grid/humans_-40000.webp?v=N | cmp - data/tiles/prehistory/humans_-40000.webp`).
+The bare URLs stay cached at the edge until they expire (a day) or are purged in Cloudflare
+(Caching → Configuration → Custom Purge → URL, at most 30 per request); only an old tab or a script still asks for them.
+`scripts/smoke.sh` asks with the same version.
 Run `scripts/smoke.sh https://footsteps.willhs.me` and the browser arrival check
 (`node footsteps-web/scripts/verify-prehistory-arrivals.mjs <base-url> <evidence-dir>`).
+
+**Published 2026-12-06 (Steady d357b4fd).** Prod's images dated from 28 Nov 21:47 NZDT, before the Philippines row (`91eb9cf`,
+23:44): 48 of 90 years differed from a build of main (every step 58,000-11,000 BCE). Rebuilt from main (`prehistory_population.py --verify`,
+~11 min; `holocene_shares.py --check`, `anthropology/deep.py` and `evidence/model_vs_evidence.py` re-run: `holoceneShares.json`, the atlas,
+`prehistory_totals.json` and research 0009's results were already current, no diff), then the 90 images were copied with the `rsync` line of
+`deploy-budgie.sh`'s `sync_grid` (the script itself also resends the HYDE grid, which this job did not rebuild), and `MODELLED_GRID_VERSION`
+went 1 → 2. Public bytes under `?v=2`: all 90 identical to the build; Philippines box (116.9-127 E, 7.5-21 N, cell centres) at
+40,000 BCE 1,339 people in 14 cells → 26,514 in 139. The bare `/grid/humans_{-58000..-11000}.webp` URLs were still cached at the edge
+(`cf-cache-status: HIT`, age ~1 h of a 1-day max-age) and will expire by themselves; purge is Steady 70d2801a. `scripts/smoke.sh`
+against prod: 346 ok, no warnings or failures.
 
 The arrival corrections from commit `66b5c2d` were published on 2026-11-14: all 90
 regenerated images were copied into main, deployed to budgie, and their Cloudflare URLs

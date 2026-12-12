@@ -2,6 +2,8 @@
 // the Azores in any year, 1900 included (research 0015): HYDE's land mask or country table misses them. Here each gets a
 // rough head count over a few 5′ cells round its centres, only where the image has none there. The counts are approximate
 // literature figures, labelled modelled in docs/ops/grid-images.md; the timing of settlement is the better-known part.
+// The anthropology atlas behind the person cards applies the same table (footstep-generator/world_corrections.py); after a change,
+// see lib/worldCorrections.test.ts.
 
 export type MissingIsland = {
   name: string;

@@ -66,7 +66,7 @@ test('the hover line names the source, the epoch and the region\'s basis', () =>
   expect(iceHoverRow(iceEpochAt(-15000)!, 'North_America').text).toBe('Ice sheet (PaleoMIST 1.0, 17.5 ka)');
 });
 
-test('the note names the epoch, its title says what the groups did, and is honest about Dots and Grid; none before 80 ka', () => {
+test('the note names the epoch, its title says what the groups did, and is honest about Grid; none before 80 ka', () => {
   expect(iceNote(-20000, 'units', { groups: 0, people: 0 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka');
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.label).toBe('Ice sheets: PaleoMIST 1.0, 22.5 ka'); // no world-wide count beside a view
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('Across the whole map (not only this view), about 40 people are not drawn');
@@ -77,7 +77,6 @@ test('the note names the epoch, its title says what the groups did, and is hones
   expect(iceNote(-20000, 'units', { groups: 2, people: 0.03 })!.title).toContain('fewer than 1 person is not drawn');
   expect(iceNote(-20000, 'units', { groups: 1, people: 1.2 })!.title).toContain('about 1 person is not drawn');
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('still counted in the totals');
-  expect(iceNote(-20000, 'dots', undefined)!.label).toContain('not applied to Dots');
   expect(iceNote(-20000, 'grid', undefined)!.title).toContain('places nobody');
   expect(iceNote(-20000, 'units', undefined)!.title).toContain('not being kept off the ice yet');
   expect(iceNote(-90000, 'units', undefined)).toBeNull(); // no reconstruction before 80 ka: no note

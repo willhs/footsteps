@@ -178,5 +178,4 @@ is written up as research 0012 follow-up 5 and not built.
   and the ranking there reduces to flat × coast.
 - The coast is known to a 2.5′ pixel (about 4.6 km). A spot named "dry" can be on a beach or a spit a few hundred metres inside the sea.
 - Slope is regional (2.4 km pixels, median-filtered); flat means "a plain", not "a terrace".
-- Seasonal scenarios (`?seasons=1`) move mobile bands to illustrative gathering sites that are **not** checked against the sea.
 - Candidate spots are a 4 × 4 jittered grid over the whole cell, so two groups of different cells can stand close across a cell edge (as close as the jitter allows); a cell with more groups than usable spots stacks them (rare: it takes 20 bands, 600 foragers in a cell).

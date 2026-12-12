@@ -5,6 +5,7 @@ import sys
 import threading
 import urllib.error
 import urllib.request
+from datetime import date
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
@@ -15,9 +16,11 @@ ROOT = Path(__file__).resolve().parents[2]
 API = ROOT / "deploy" / "budgie" / "api"
 sys.path.insert(0, str(API))
 sys.path.insert(0, str(ROOT / "footstep-generator" / "anthropology"))
+sys.path.insert(0, str(ROOT / "footstep-generator"))
 import atlas  # noqa: E402
 import build  # noqa: E402
 import day_api  # noqa: E402
+import world_corrections  # noqa: E402
 
 REAL = atlas.Atlas.load(API / "anthropology.json.gz")
 DATASETS = {atlas.HYDE, atlas.EA, atlas.TEOW, atlas.SESHAT, atlas.PREHISTORY, atlas.CULTURES, atlas.BIOME_PREY,
@@ -71,17 +74,20 @@ def test_cells_are_5_degree_south_west_corners(lat, lon, key):
 
 # --- rules ----------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("people, land, crop, graze, way", [
-    (0, 1000, 0, 0, "uninhabited"),
-    (100, 1000, 0, 0, "foraging"),
-    (100_000, 100_000, 0.02, 0.01, "farming"),   # 2 ha cropland per person
-    (100_000, 100_000, 0.0005, 0.01, "foraging"),  # 0.05 ha: a garden, not farming
-    (100_000, 100_000, 0.2, 0.1, "mixed"),
-    (100_000, 100_000, 0.005, 0.5, "herding"),   # grazing 100x cropland
-    (100, 100_000, 0, 0.3, "herding"),
+@pytest.mark.parametrize("people, land, crop, graze, settled, way", [
+    (0, 1000, 0, 0, 0, "uninhabited"),
+    (100, 1000, 0, 0, 0, "foraging"),
+    (100_000, 100_000, 0.02, 0.01, 0, "farming"),   # 2 ha cropland per person
+    (100_000, 100_000, 0.0005, 0.01, 0, "foraging"),  # 0.05 ha: a garden, not farming
+    (100_000, 100_000, 0.2, 0.1, 0, "mixed"),
+    (100_000, 100_000, 0.005, 0.5, 0, "herding"),   # grazing 100x cropland
+    (100, 100_000, 0, 0.3, 0, "herding"),
+    (17_500, 500, 0, 0, 1, "farming"),              # no land use, but the map draws them settled
+    (17_500, 500, 0, 0, 0.4, "foraging"),           # most of them are not
+    (100, 100_000, 0, 0.3, 1, "herding"),           # recorded grazing still says herding
 ])
-def test_way_of_life_from_hyde_land_use(people, land, crop, graze, way):
-    assert atlas.way_of_life(people, land, crop, graze) == way
+def test_way_of_life_from_hyde_land_use(people, land, crop, graze, settled, way):
+    assert atlas.way_of_life(people, land, crop, graze, settled) == way
 
 
 # --- the real atlas -------------------------------------------------------------------------
@@ -149,12 +155,103 @@ def test_aggregate_cells_sums_people_and_weights_shares_by_land():
     landuse = np.zeros((2, 4, 3))
     landuse[0, 0, 0] = 1.0  # one fully cropped pixel
     land = np.array([[True, True, False, False], [True, True, False, False]])
-    out = build.aggregate_cells(people, landuse, land, np.full((2, 1), 2.0), cell_px=2)
-    assert out.shape == (1, 2, 6)
+    settled = np.where(people >= 30, people, 0)
+    out = build.aggregate_cells(people, landuse, land, np.full((2, 1), 2.0), cell_px=2, settled=settled)
+    assert out.shape == (1, 2, 7)
+    assert out[0, 0, 6] == pytest.approx(30 / 40) and out[0, 1, 6] == 0  # share of the people, 0 where nobody is
     assert out[0, 0, 0] == 40 and out[0, 0, 1] == 8  # 4 land pixels of 2 km2
     assert out[0, 0, 2] == pytest.approx(0.25)  # 2 of 8 km2 cropped
     assert out[0, 0, 5] == pytest.approx((10 * 5 + 30 * 15) / 40)  # people-weighted density
     assert out[0, 1, 1] == 0  # no land: the builder drops this cell
+
+
+PARIS = (48.85, 2.35)
+
+
+class WorldWithOnlyParis:
+    """The published images of a world where HYDE has people in Paris and nowhere else, Tahiti and the other islands included."""
+
+    def __init__(self):
+        self.row, self.col = int((90 - PARIS[0]) * 12), int((PARIS[1] + 180) * 12)  # 5' cells
+
+    def people(self, year):
+        people = np.zeros((2160, 4320))
+        people[self.row, self.col] = 5_000
+        return people
+
+    def landuse(self, year):
+        landuse = np.zeros((2160, 4320, 3), dtype=np.float32)
+        landuse[self.row, self.col, 0] = 0.5
+        return landuse
+
+
+def tahiti_and_paris_keys():
+    tahiti = next(i for i in world_corrections.corrections()["missing_islands"] if i["name"].startswith("Society"))
+    islands = {atlas.cell_of(lat, lon) for lon, lat in tahiti["centres"]}
+    return tahiti, islands, atlas.cell_of(*PARIS)
+
+
+def test_islands_the_map_fills_get_an_atlas_cell_though_hyde_leaves_them_empty(monkeypatch):
+    monkeypatch.setattr(atlas, "ERAS", [1500, 1700])
+    tahiti, island_keys, paris_key = tahiti_and_paris_keys()
+    cells = build.hyde_cells(WorldWithOnlyParis())
+    assert paris_key in cells and island_keys <= set(cells)
+    people_1700 = sum(cells[key][1][0] for key in island_keys)
+    assert people_1700 == pytest.approx(world_corrections.island_people_at(tahiti, 1700), abs=len(island_keys))
+    assert all(cells[key][0][0] > 0 for key in island_keys)  # 1500: people, as the map draws them
+    assert not any(key in cells for key in (atlas.cell_of(0, -160), atlas.cell_of(60, -150)))  # open ocean stays out
+
+
+def stub_cell_entries(cells):
+    return {key: {"hyde": rows, "analogues": {}} for key, rows in cells.items()}, {"soc": {"name": "new society"}}
+
+
+def test_refresh_people_adds_the_new_cells_and_updates_the_old_ones(monkeypatch):
+    import languages  # noqa: PLC0415
+    monkeypatch.setattr(atlas, "ERAS", [1500, 1700])
+    monkeypatch.setattr(build, "cell_entries", stub_cell_entries)
+    monkeypatch.setattr(languages, "add_to", lambda atlas_, raw: atlas_)
+    _, island_keys, paris_key = tahiti_and_paris_keys()
+    stale = {"hyde": [[1, 1, 0, 0, 0, 0, 0]] * 2,"analogues": {"foraging": ["kept", 1]}}
+    before = {"cells": {paris_key: stale}, "societies": {}, "built": "2000-01-01", "corrections": "old"}
+    after = build.refresh_people(before, WorldWithOnlyParis())
+    assert island_keys <= set(after["cells"]) and list(after["cells"]) == sorted(after["cells"])
+    assert after["cells"][paris_key]["hyde"][0][0] == 5_000 and after["cells"][paris_key]["analogues"] == stale["analogues"]
+    assert after["societies"] == {"soc": {"name": "new society"}}
+    assert after["built"] == date.today().isoformat() and after["corrections"] == world_corrections.tables_digest()
+
+
+def test_refresh_people_refuses_a_cell_that_has_gone_from_the_images(monkeypatch):
+    monkeypatch.setattr(atlas, "ERAS", [1500, 1700])
+    gone = {"cells": {"-60,0": {"hyde": []}}, "societies": {}}
+    with pytest.raises(SystemExit):
+        build.refresh_people(gone, WorldWithOnlyParis())
+
+
+def test_corrected_people_reach_the_committed_atlas():
+    """End to end: the islands the map draws have person cards, with the people the map draws."""
+    tahiti, island_keys, _ = tahiti_and_paris_keys()
+    for key in island_keys:
+        assert key in REAL.cells
+    people = sum(REAL.cells[key]["hyde"][atlas.ERAS.index(1700)][0] for key in island_keys)
+    assert people == pytest.approx(world_corrections.island_people_at(tahiti, 1700), rel=0.01)
+    for name, lat, lon in [("Tahiti", -17.6, -149.5), ("Marquesas", -9.4, -139.5), ("Rapa Nui", -27.1, -109.4), ("Azores", 38.7, -27.2)]:
+        record = REAL.record(lat, lon, 1700)
+        assert record is not None, f"{name}: no atlas cell"
+        assert record["fields"]["settlement"]["value"]["people_in_cell"] > 0, name
+    assert REAL.record(-17.6, -149.5, 1000)["fields"]["settlement"]["value"]["people_in_cell"] == 0  # before its first settlers
+
+
+@pytest.mark.parametrize("name, lat, lon, year", [
+    # HYDE records no land use on these islands, so only the number of people says how they lived
+    ("Tahiti", -17.6, -149.5, 1700), ("Raiatea", -16.8, -151.4, 1700), ("Marquesas", -9.4, -139.5, 1700),
+    ("Rapa Nui", -27.1, -109.4, 1700), ("Azores", 38.7, -27.2, 1700), ("Azores", 38.7, -27.2, 1500),
+])
+def test_crowded_islands_without_land_use_read_farming_as_the_map_draws_them(name, lat, lon, year):
+    fields = REAL.record(lat, lon, year)["fields"]
+    assert fields["subsistence"]["value"]["way"] == "farming", name
+    assert "no cropland" in fields["subsistence"]["note"]
+    assert fields["settlement"]["value"]["type"] == "village"
 
 
 def test_ethnographic_codes_decode_to_phrases():

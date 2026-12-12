@@ -45,9 +45,6 @@ export function spreadTotalOk(total: number, year: number): boolean {
 /** The status line, or null outside 10,000–4,000 BCE, where nothing changes (it is on by default, so it says nothing when idle). */
 export function spreadNote(year: number, mode: PeopleMode, adjusted: boolean | undefined): { label: string; title: string } | null {
   if (!adjustedSpreadYear(year)) return null;
-  if (mode === 'dots') {
-    return { label: 'Adjusted spread: not applied to Dots', title: `Dots is a static archive of HYDE's own spread; switch to Units or Grid to see the adjusted one. ${METHOD}` };
-  }
   if (adjusted === undefined) return { label: `${ADJUSTED_SPREAD_LABEL}: loading`, title: METHOD };
   if (!adjusted) {
     return {

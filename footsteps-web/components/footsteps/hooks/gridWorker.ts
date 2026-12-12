@@ -10,7 +10,6 @@ import { buildUnitMorph, type MorphPoints } from './unitMorph';
 import type { Units } from '../layers/units';
 import type { AllocatedCity } from '@/lib/settlements';
 import { sliceUnits, type Region } from './unitRegion';
-import { seasonalRegion, seasonalUnits, type Season } from '@/lib/seasons';
 
 declare const self: DedicatedWorkerGlobalScope;
 /** The groups of one view ahead of the whole map's: the morph and each year's cities. */
@@ -25,7 +24,7 @@ export type GridReply =
   /** A grid-only request's grid: the cells alone, nothing built or kept in the worker. */
   | { id: string; grid: GridData }
   | { id: string; error: string };
-type Pair = { id: string; fromYear: number; toYear: number; region: Region; season: Season };
+type Pair = { id: string; fromYear: number; toYear: number; region: Region };
 type Request =
   | { settlements: boolean; sites: boolean; pastWater: boolean; spread: boolean; ice?: boolean }
   | { year: number }
@@ -100,12 +99,10 @@ function buffers(arrays: ArrayBufferView[]) {
     (buffer): buffer is ArrayBuffer => buffer instanceof ArrayBuffer,
   );
 }
-const boxOf = ({ region, season }: Pair) => (season === 'off' ? region : seasonalRegion(region));
 function morphOf(from: Endpoint, to: Endpoint, pair: Pair) {
-  const box = boxOf(pair);
   return buildUnitMorph(
-    seasonalUnits(sliceUnits(from.units, from.width, box), from.width, pair.season),
-    seasonalUnits(sliceUnits(to.units, to.width, box), to.width, pair.season),
+    sliceUnits(from.units, from.width, pair.region),
+    sliceUnits(to.units, to.width, pair.region),
     settlements,
   );
 }
@@ -144,7 +141,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
   if ('id' in data) {
     const fail = (error: unknown) => self.postMessage({ id: data.id, error: message(error) } satisfies GridReply);
     if (data.view) {
-      void Promise.all([viewEndpoint(data.fromYear, boxOf(data)), viewEndpoint(data.toYear, boxOf(data))])
+      void Promise.all([viewEndpoint(data.fromYear, data.region), viewEndpoint(data.toYear, data.region)])
         .then(([from, to]) => {
           const morph = morphOf(from, to, data);
           const view = { data: morph, citiesFrom: from.cities, citiesTo: to.cities };

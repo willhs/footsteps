@@ -167,6 +167,25 @@ def test_people_the_model_draws_are_foragers_wherever_the_arrival_table_says_abs
     assert azores["fields"]["subsistence"]["value"]["way"] == "foraging" and "artefact" in azores["fields"]["hominins"]["note"]
 
 
+def test_a_cell_the_map_empties_reads_uninhabited_even_where_humans_had_arrived():
+    """The way of life follows the corrected head count, not the arrival table alone."""
+    emptied = 0
+    for key, cell in DEEP["cells"].items():
+        south, west = (int(v) for v in key.split(","))
+        for era in atlas.DEEP_ERAS[::5]:
+            if cell["people"][atlas.DEEP_ERAS.index(era)] > 0:
+                continue
+            fields = at(south + 2.5, west + 2.5, era)["fields"]
+            assert fields["subsistence"]["value"]["way"] == "uninhabited", (key, era)
+            assert fields["settlement"]["value"]["type"] == "uninhabited", (key, era)
+            emptied += fields["hominins"]["value"]["sapiens"]["status"] != "absent"
+    assert emptied > 0  # some of them are places the arrival table says people had reached
+    britain = at(52.5, -2.5, -20000)["fields"]  # an ice-age abandonment: people had arrived, the map draws nobody
+    assert britain["hominins"]["value"]["sapiens"]["status"] != "absent"
+    assert britain["subsistence"]["value"]["way"] == "uninhabited" and britain["settlement"]["value"]["people_in_cell"] == 0
+    assert "reads as uninhabited" in britain["hominins"]["note"]
+
+
 def test_europe_before_and_after_sapiens_arrive():
     before = at(47.5, 2.5, -60000)["fields"]
     assert before["hominins"]["value"]["sapiens"]["status"] == "absent"
@@ -251,9 +270,36 @@ def test_gapfill_prompt_for_a_modelled_era_forbids_farming_and_marks_the_facts_m
     assert "hunter-gatherer" not in atlas.gapfill_prompt(at(32.5, 44.4, -2500))
 
 
-def test_deep_gapfill_cache_key_is_separate_from_hyde_and_versioned():
-    assert day_api.gapfill_key(at(47.5, 2.5, -30000)) == f"v{REAL.version}.d{DEEP['version']}:45,0:-30000"
-    assert day_api.gapfill_key(at(32.5, 44.4, -2500)) == f"v{REAL.version}:30,40:-3000"
+def with_value(record: dict, name: str, value) -> dict:
+    return {**record, "fields": {**record["fields"], name: atlas.field(value, "test")}}
+
+
+@pytest.mark.parametrize("name, part, new", [
+    ("subsistence", "way", "urban"), ("settlement", "type", "city"),
+    ("climate", None, "Deserts"), ("polity", None, {"name": "Elsewhere"}),
+])
+def test_gapfill_key_changes_when_a_fact_the_answer_depends_on_changes(name, part, new):
+    record = at(32.5, 44.4, -2500)
+    old = record["fields"][name]["value"]
+    changed = with_value(record, name, {**old, part: new} if part else new)
+    assert day_api.gapfill_key(changed) != day_api.gapfill_key(record)
+
+
+def test_gapfill_key_survives_a_refresh_of_the_counts_and_land_shares():
+    record = at(32.5, 44.4, -2500)
+    fields = record["fields"]
+    refreshed = with_value(record, "subsistence", {**fields["subsistence"]["value"], "cropland_share": 0.9})
+    refreshed["fields"]["subsistence"]["source"] = fields["subsistence"]["source"]
+    refreshed["fields"]["settlement"] = {**fields["settlement"], "value": {
+        **fields["settlement"]["value"], "people_in_cell": 7, "people_per_km2": 7, "lived_density_per_km2": 7}}
+    assert day_api.gapfill_key(refreshed) == day_api.gapfill_key(record)
+
+
+def test_gapfill_key_changes_when_the_prompt_changes(monkeypatch):
+    records = [at(32.5, 44.4, -2500), at(47.5, 2.5, -30000)]
+    before = [day_api.gapfill_key(r) for r in records]
+    monkeypatch.setattr(atlas, "GAPFILL_SYSTEM", atlas.GAPFILL_SYSTEM + " Be brief.")
+    assert all(day_api.gapfill_key(r) != key for r, key in zip(records, before))
 
 
 @pytest.fixture
@@ -337,6 +383,17 @@ def test_day_in_hyde_years_keeps_its_prompt_and_cache_key(server):
 
 def key_for(year: int) -> str:
     return day_api.cache_key(day_api.parse_day(request_for(year)))
+
+
+def test_day_cache_key_changes_when_the_atlas_facts_behind_the_prompt_change():
+    day = day_api.parse_day(request_for(-2500, lat=32.5, lon=44.4))
+    record = at(32.5, 44.4, -2500)
+    before = day_api.cache_key(day, record)
+    sub = record["fields"]["subsistence"]
+    regrazed = {**record, "fields": {**record["fields"], "subsistence": {**sub, "value": {**sub["value"], "grazing_share": 0.5}}}}
+    assert regrazed["fields"]["subsistence"]["value"]["way"] == sub["value"]["way"]
+    assert day_api.cache_key(day, regrazed) != before  # a corrected fact with the same way of life must not serve the old day
+    assert day_api.cache_key(day, at(32.5, 44.4, -2500)) == before  # an unchanged cell keeps its cached day
 
 
 def test_day_cache_keys_for_deep_years_carry_their_own_prompt_version(monkeypatch):

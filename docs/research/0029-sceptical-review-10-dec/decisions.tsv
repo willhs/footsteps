@@ -1,0 +1,10 @@
+what	why	evidence	result
+Fanned the review out to 4 read-only subagents (atlas+Samoa, herding, cache+drift, screenquote+steady)	The changes are independent and the reading crosses many files	agent reports, evidence/ subdirectories	7 Footsteps commits, 1 screenquote commit and 1 steady branch reviewed
+Treated steady 06e7ea68 as not landed and reviewed only the diff	The task says "if it has landed"; it is only on the job branch	git branch -a --contains 06e7ea68; ls-remote origin main = a045adec	No task filed; low risks noted
+Fixed the Samoa note gap here, not as a task	Small, additive and testable: the note can only appear in more places	estimate.test.ts new test; jest estimate passes 13/13	Fixed
+Fixed the day cache key here, not as a task	Confirmed defect; the docstring promised it; cost stays inside the existing daily cap	test_anthropology_deep.py new test; 130 passed	Fixed
+Did not extend gapfill_key to hash all facts	Every atlas people refresh would invalidate every gap-fill; that cost trade-off is a design decision	day_api.py gapfill_key; build.py VERSION = 1	Filed as a deep-footsteps task
+Filed the Caucasus box over-reach instead of fixing it	A data change that needs the gate, corrections and atlas regenerated, plus a historical judgement	evidence/herding/changed_cells.txt	Filed as an S task
+Filed the island way-of-life mismatch	Needs the map's classifyCell rule ported into the atlas, then a regeneration	evidence/atlas/map_way_islands.txt	Filed as an M task
+Filed the screenquote shared-flag task as attended	A prod data operation on real users' access, and the scope forbids editing screenquote	invites.py:288-292 default 0; /api/version c6de821	Filed as a screenquote task
+Took a prod mobile screenshot only of Footsteps	Neither fix changes a UI file; the screenquote shelf needs a login	evidence/prod-mobile.png	The prod mobile layout renders

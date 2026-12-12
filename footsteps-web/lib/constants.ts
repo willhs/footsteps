@@ -12,6 +12,15 @@ export const TARGET_YEARS = [
 // These are a MODEL, not data: every screen that shows them says "modelled".
 export const MODELLED_YEARS: readonly number[] = Array.from({ length: 90 }, (_, i) => -100000 + i * 1000);
 
+/** The modelled people images' cache buster (`/grid/humans_{year}.webp?v=`, years before HYDE). Bump when they are regenerated:
+ * Cloudflare caches /grid for a day. The HYDE years keep bare URLs: they have not been republished since.
+ * v2: the Philippines row (Tabon, 47 ka; 91eb9cf) reached the published images (2026-12-06). */
+export const MODELLED_GRID_VERSION = 2;
+
+/** The HYDE years' cache buster, for `/grid/humans_{year}.webp?v=` and `/grid/landuse_{year}.png?v=`. Bump when any is regenerated.
+ * v2: the 1950-2025 maps were republished (GHS blend) while Cloudflare still held the old ones and a cached 404 for 1950. */
+export const HYDE_GRID_VERSION = 2;
+
 // Method, sources and limits of the modelled years (docs/research/0002).
 export const MODEL_NOTES_URL =
   'https://github.com/willhs/footsteps/blob/main/docs/research/0002-pre-hyde-population-model/research.md';
@@ -25,18 +34,6 @@ export const GHS_POP_FROM = 1980;
 
 // Every year that has a population image: modelled, measured (HYDE), then the rough modern years.
 export const PEOPLE_YEARS: readonly number[] = [...MODELLED_YEARS, ...TARGET_YEARS, ...MODERN_YEARS];
-
-// Years with pre-built dot tiles (Dots mode; ~10-40 min and ~0.7 GB each).
-// Dots mode shows the nearest of these for any slider year.
-export const DOT_TILE_YEARS = [
-  -10000, -5000, -1000, 0, 500, 1000, 1500, 1800, 1900,
-];
-
-export function nearestDotTileYear(year: number): number {
-  return DOT_TILE_YEARS.reduce((best, y) =>
-    Math.abs(y - year) < Math.abs(best - year) ? y : best,
-  );
-}
 
 // Terrain images (footstep-generator/terrain_image.py): every 1,000 years from
 // 100,000 BCE, then every HYDE year from 0 CE so each carries its farmland.

@@ -11,6 +11,7 @@ import {
   MAX_HEARTHS, MAX_STRENGTH, PUFFS_PER_HEARTH, SMOKE_ZOOM, capHearths, hearthsForView, hearthSeed, poolOf, poolRadiusOf, puffsOf, smokeOpacity,
   strengthOf, windAt, type Hearth,
 } from './hearths';
+import { emberShareAt } from './hearths';
 
 const band = { lon: 20.5, lat: -20.2, kind: UnitKind.Band, people: 30, society: 0 };
 const village = { lon: -3.7, lat: 40.4, kind: UnitKind.Village, people: 180, society: -1 };
@@ -153,4 +154,18 @@ describe('smoke close in', () => {
     expect(smokeCloseFade((SMOKE_CLOSE_ZOOM.from + SMOKE_CLOSE_ZOOM.full) / 2)).toBeLessThan(1);
     expect(smokeCloseFade((SMOKE_CLOSE_ZOOM.from + SMOKE_CLOSE_ZOOM.full) / 2)).toBeGreaterThan(SMOKE_CLOSE_SHARE);
   });
+});
+
+test('family fires blaze in the evening, burn to coals through the night and flare again at waking (Wiessner 2014)', () => {
+  expect(emberShareAt(19)).toBe(0); // the evening meal and talk
+  expect(emberShareAt(21.5)).toBe(0);
+  expect(emberShareAt(0)).toBe(1); // coals
+  expect(emberShareAt(3)).toBe(1);
+  expect(emberShareAt(5.17)).toBe(1); // Will's dawn view, 5:10 am
+  expect(emberShareAt(7)).toBe(0); // morning fire
+  expect(emberShareAt(12)).toBe(0);
+  const turning = emberShareAt(22.75);
+  expect(turning).toBeGreaterThan(0);
+  expect(turning).toBeLessThan(1);
+  expect(emberShareAt(24 + 3)).toBe(emberShareAt(3));
 });

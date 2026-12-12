@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 const [base, out, data = 'https://footsteps.willhs.me'] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-const FORWARD = /^\/(grid|habitat|terrain|ground|water|sites|pastwater|pmtiles|api)\//;
+const FORWARD = /^\/(grid|habitat|terrain|ground|water|sites|pastwater|api)\//;
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 const tableFetches = [];

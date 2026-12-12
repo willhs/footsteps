@@ -13,7 +13,6 @@ What it's for and what it isn't: [docs/philosophy/vision.md](docs/philosophy/vis
   Positions within each HYDE cell are invented, deterministically placed marks,
   not archaeological settlement locations.
 - **Grid**: one mark per populated HYDE cell, sized by population.
-- **Dots**: prebuilt PMTiles; snaps to the nearest of nine available tile years.
 
 Units and Grid share one lossless WebP per year (about 1 MB; the first view of Units costs roughly 1.5 MB, down from 3.4 MB). HYDE 3.5 density grids
 are the active source; the app does not currently use the Reba city dataset.
@@ -40,9 +39,7 @@ pnpm --dir footsteps-web dev
 
 Open http://localhost:4444. This example generates three years only; generate all
 30 values in `footsteps-web/lib/constants.ts` (`TARGET_YEARS`) for the full slider.
-For local Dots mode, copy existing `humans_*.pmtiles` archives from
-`data/tiles/humans/` into `footsteps-web/public/pmtiles/`. Required Dots years are
-listed separately in `DOT_TILE_YEARS`. Generated files are not committed.
+Generated files are not committed.
 
 ### Cross-fade between years
 
@@ -56,7 +53,6 @@ arrive as transferable binary buffers. Hidden chunks of 32,768 points upload
 four at a time across frames before a year becomes visible, so large uploads do not stall the
 fade. The previous year stays visible during this preparation; rapid requests
 replace an unfinished upload with the latest decoded year.
-Dots keeps its existing tile behavior.
 
 Units uses stable cell/kind/ordinal IDs to merge the two years into one cloud.
 The shader interpolates each mark's colour and radius; persistent bands are drawn
@@ -115,8 +111,7 @@ is fetched as same-origin static files; no application server is needed.
 
 Production is a Next static export served by Caddy on **budgie**, behind a
 Cloudflare Tunnel, at https://footsteps.willhs.me. Caddy listens through Docker on
-`127.0.0.1:5090`, serves the app and `/grid/` images, and serves `/pmtiles/` archives
-with HTTP Range support. `/healthz` is a simple server health response.
+`127.0.0.1:5090`, serves the app and `/grid/` images. `/healthz` is a simple server health response.
 
 **Code deploys itself.** Every green CI run on `main` triggers
 `.github/workflows/deploy-budgie.yml`, which builds two images and pushes them to GHCR:
@@ -125,7 +120,7 @@ with HTTP Range support. `/healthz` is a simple server health response.
 
 Watchtower on budgie pulls both within about 5 minutes. The workflow then waits until
 https://footsteps.willhs.me/version.txt shows the commit and runs `scripts/smoke.sh --quick` (app, day API, one
-PMTiles archive, one image of each kind; ~15 s). If that passes, the images are tagged `:good`; if not, the workflow
+image of each kind; ~15 s). If that passes, the images are tagged `:good`; if not, the workflow
 rolls back (below). A full `scripts/smoke.sh` then checks every year's data, and any red job pages Medic.
 So: push to `main`, and prod follows. Nothing needs this Mac or the home network.
 
@@ -137,7 +132,7 @@ passed the quick smoke; the current `:latest` on a first run). Watchtower sees `
 recreates both containers on the old images. The bad build stays in GHCR as `:<sha>` only, so Watchtower never
 re-pulls it. The job then waits for `/version.txt` to show a different commit and re-runs the quick smoke, and Medic is
 paged whatever happens (the run is red). The fix is a new push to `main`: it deploys as usual and becomes `:good`
-once it passes. Missing data (population, terrain, PMTiles) fails only the full smoke, so it pages Medic but does not roll back.
+once it passes. Missing data (population, terrain) fails only the full smoke, so it pages Medic but does not roll back.
 
 **By hand** (CI is down, or a bad deploy slipped past the smoke). Needs `docker login ghcr.io` with a token that can push packages:
 
@@ -153,24 +148,29 @@ gives the digest. `DRY_RUN=1` on `rollback` only checks the digests exist and pr
 **Rehearse it** (no prod, no network beyond pulling `registry:2` once): `scripts/rollback-drill.sh` runs the same
 script against a throwaway local registry with a good and a bad image and checks `:latest` ends on the good one.
 
-**Data is published by hand.** Population, terrain, habitat, fauna and evidence images and PMTiles are not in git.
-They live on budgie under `deploy/budgie/app/<folder>` and `pmtiles/`, mounted over the image (`docker-compose.yml`):
+**Data is published by hand.** Population, terrain, habitat, fauna and evidence images are not in git.
+They live on budgie under `deploy/budgie/app/<folder>`, mounted over the image (`docker-compose.yml`):
 
 ```bash
 GRID_ONLY=1 scripts/deploy-budgie.sh       # data images only
-scripts/deploy-budgie.sh                   # compose file + data + PMTiles, then pull images now
-SKIP_TILES=1 scripts/deploy-budgie.sh      # same without PMTiles
+scripts/deploy-budgie.sh                   # compose file + data, then pull images now
 API_ONLY=1 scripts/deploy-budgie.sh        # pull and restart the API now
 scripts/smoke.sh https://footsteps.willhs.me
 ```
 
 These need SSH/rsync access to `will@budgie` (the home network). Defaults to
-`~/projects/deep-footsteps/deploy/budgie` remotely; override `REMOTE`, `DEST`, or `TILES_DIR` when needed.
+`~/projects/deep-footsteps/deploy/budgie` remotely; override `REMOTE` or `DEST` when needed.
 Data rsyncs only add and replace files, never delete. The script pulls images built from `main`, so push first.
 A change to `docker-compose.yml` itself needs one run of the script.
 
+**Catching unpublished data.** `scripts/check_data_drift.py` compares each dataset on prod (its files' Last-Modified,
+which rsync keeps from when the file was made) with the last commit on `main` that touched its generator. The
+`Prod data drift` workflow runs it daily and keeps one `data-drift` issue open while anything is behind; it closes
+itself once prod catches up. A file regenerated on a branch before its PR merged reads as older than the merge:
+republish it, or name that commit in the dataset's `known_current`.
+
 The smoke script checks app HTML and file signatures for every configured grid
-and Dots year. It does not verify browser rendering. Build output is static;
+year. It does not verify browser rendering. Build output is static;
 serve `out/` with a static server rather than `pnpm start`.
 
 ## Verification

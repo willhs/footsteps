@@ -84,4 +84,11 @@ describe('estimate panel words', () => {
     expect(correctionsAt(-109.35, -27.12, 1600)[0].text).toMatch(/Rapa Nui/);
     expect(correctionsAt(2, 48, 1500)).toHaveLength(0);
   });
+
+  test('a region note shows whenever the drawn image carries the raise (Samoa from 500 BCE)', () => {
+    const samoa = (time: number) => correctionsAt(-172.5, -13.6, time).some((c) => /Samoa/.test(c.text));
+    expect(samoa(-400)).toBe(true); // slider before 0 CE, but the map draws the raised 0 CE image
+    expect(samoa(0)).toBe(true);
+    expect(samoa(-600)).toBe(false); // the map draws -1000, which has no raise
+  });
 });

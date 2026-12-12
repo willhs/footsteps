@@ -3,7 +3,6 @@ import { type GridReply, type ViewMorph } from './gridWorker';
 import { createGridWorker } from './gridWorkerClient';
 import type { MorphPoints } from './unitMorph';
 import type { Region } from './unitRegion';
-import type { Season } from '@/lib/seasons';
 
 // Only settled snapshots count against the LRU. In-flight requests are always
 // deduplicated, including during a fast sweep beyond the five cached years.
@@ -81,27 +80,26 @@ export function loadGridOnly(year: number): Promise<GridData> {
   return readGridAlone(year);
 }
 
-/** Unit morphs kept (pair, region, season): the pair on screen, the one just left (a scrub back) and the next one ahead
+/** Unit morphs kept (pair, region): the pair on screen, the one just left (a scrub back) and the next one ahead
  * (prefetchUnitMorph), with one spare. Each is one region's groups, a few MB at most. */
 const MORPH_CACHE_PAIRS = 4;
 const morphCache = new Map<string, Promise<MorphPoints>>();
-const morphKey = (fromYear: number, toYear: number, region: Region, season: Season) =>
-  `${fromYear}:${toYear}:${region.west},${region.south},${region.east},${region.north}:${season}`;
+const morphKey = (fromYear: number, toYear: number, region: Region) =>
+  `${fromYear}:${toYear}:${region.west},${region.south},${region.east},${region.north}`;
 
 export function loadUnitMorph(
   fromYear: number,
   toYear: number,
   region: Region,
-  season: Season = 'off',
 ): Promise<MorphPoints> {
-  const key = morphKey(fromYear, toYear, region, season);
+  const key = morphKey(fromYear, toYear, region);
   const held = morphCache.get(key);
   if (held) {
     morphCache.delete(key);
     morphCache.set(key, held);
     return held;
   }
-  const made = buildUnitMorph(fromYear, toYear, region, season);
+  const made = buildUnitMorph(fromYear, toYear, region);
   morphCache.set(key, made);
   made.then(
     () => {
@@ -119,22 +117,21 @@ export function loadUnitMorph(
 
 /** Start building a pair's morph before the time reaches it, so crossing a data year does not wait (scrubbing froze and then
  * jumped there: on 2026-12-06 a five-second scrub at zoom 6 on prod waited on the next pair for about 60 % of it). */
-export function prefetchUnitMorph(fromYear: number, toYear: number, region: Region, season: Season = 'off'): void {
-  loadUnitMorph(fromYear, toYear, region, season).catch((error) => console.warn('[grid] morph prefetch failed', fromYear, toYear, error));
+export function prefetchUnitMorph(fromYear: number, toYear: number, region: Region): void {
+  loadUnitMorph(fromYear, toYear, region).catch((error) => console.warn('[grid] morph prefetch failed', fromYear, toYear, error));
 }
 
 async function buildUnitMorph(
   fromYear: number,
   toYear: number,
   region: Region,
-  season: Season,
 ): Promise<MorphPoints> {
   // Establish the worker and its endpoint data through the ordinary loader.
   await loadGrid(toYear);
   const id = `morph-${++morphId}`;
   return new Promise((resolve, reject) => {
     morphs.set(id, { resolve, reject });
-    worker!.postMessage({ id, fromYear, toYear, region, season });
+    worker!.postMessage({ id, fromYear, toYear, region });
   });
 }
 
@@ -151,9 +148,8 @@ export function loadViewMorph(
   fromYear: number,
   toYear: number,
   region: Region,
-  season: Season = 'off',
 ): Promise<ViewMorph> | null {
-  const key = morphKey(fromYear, toYear, region, season);
+  const key = morphKey(fromYear, toYear, region);
   if (region.east - region.west >= 360 || morphsLanded.has(key)) return null;
   const held = viewCache.get(key);
   if (held) {
@@ -164,7 +160,7 @@ export function loadViewMorph(
   const id = `view-${++morphId}`;
   const made = new Promise<ViewMorph>((resolve, reject) => {
     views.set(id, { resolve, reject });
-    startViewWorker().postMessage({ id, fromYear, toYear, region, season, view: true });
+    startViewWorker().postMessage({ id, fromYear, toYear, region, view: true });
   });
   viewCache.set(key, made);
   made.catch(() => viewCache.delete(key));
@@ -173,8 +169,8 @@ export function loadViewMorph(
 }
 
 /** Start the next pair's view morph before the scrub reaches it: a pair's view is the first thing drawn for it. */
-export function prefetchViewMorph(fromYear: number, toYear: number, region: Region, season: Season = 'off'): void {
-  loadViewMorph(fromYear, toYear, region, season)?.catch((error) =>
+export function prefetchViewMorph(fromYear: number, toYear: number, region: Region): void {
+  loadViewMorph(fromYear, toYear, region)?.catch((error) =>
     console.warn('[grid] view prefetch failed', fromYear, toYear, error),
   );
 }

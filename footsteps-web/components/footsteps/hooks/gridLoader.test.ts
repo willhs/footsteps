@@ -76,7 +76,7 @@ it('asks the view worker for the view alone until the pair\'s whole morph is in'
   const region = { west: 10, south: 40, east: 15, north: 45 };
   sent.length = 0;
   const view = loadViewMorph(200, 300, region)!;
-  expect(sent).toEqual([{ id: expect.any(String), fromYear: 200, toYear: 300, region, season: 'off', view: true }]);
+  expect(sent).toEqual([{ id: expect.any(String), fromYear: 200, toYear: 300, region, view: true }]);
   const viewWorker = workers.find((w) => w.sent.includes(sent[0]));
   expect(viewWorker).not.toBe(workers[0]); // not the worker that builds whole years
   reply({ id: (sent[0] as { id: string }).id, view: { data: 'groups' } });

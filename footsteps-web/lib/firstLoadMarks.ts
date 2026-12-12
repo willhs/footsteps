@@ -1,6 +1,6 @@
 // First-load signals for scripts/first-load.mjs (docs/ops/first-load.md): User Timing marks, set once per page load.
 // `first-globe`: the first deck.gl frame drawn with the Earth (era images, or the plain sea with terrain off).
-// `first-people`: the first frame drawn with the year's people layers (firelight, grid, units, or Dots).
+// `first-people`: the first frame drawn with the year's people layers (firelight, grid or units).
 export const FIRST_GLOBE = 'footsteps:first-globe';
 export const FIRST_PEOPLE = 'footsteps:first-people';
 /** `first-groups`: the first frame with the groups (bands, villages, camps) of the view on the map, close enough in to show them. */

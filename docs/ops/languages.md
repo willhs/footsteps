@@ -107,7 +107,7 @@ Tests: `footstep-generator/tests/test_languages_expansions.py`, `footsteps-web/l
 `footsteps-web/scripts/verify-language-expansions.mjs <app-url> <out-dir> [data-url]` (a dev server's missing data is forwarded to production).
 
 ```bash
-poetry run python footstep-generator/anthropology/languages_expansions.py   # 30 rows -> public/languages/expansions.json (6,579 bytes)
+poetry run python footstep-generator/anthropology/languages_expansions.py   # 30 rows -> public/languages/expansions.json (6,499 bytes)
 ```
 
 **The table** (33 rows, 30 with an area). A row is a family, a Glottolog id, a start (`start_year` CE for historical rows, `start_bp: [lo, hi]` years
@@ -116,24 +116,30 @@ and `unverified`.
 
 | Step | Rows |
 |---|---|
-| 2: historical and colonial | Spanish: Caribbean 1493, Mexico 1519, Central America 1524, Andes 1532, Río de la Plata 1536, Chile 1541. Portuguese: Brazil 1532. English: eastern North America 1607, the interior 1803, Australia 1788, New Zealand 1840. Arabic: Egypt 639, the Maghreb 670. Turkic: Central Asia 552, Anatolia 1071 |
-| 3: deep time | Bantu (Narrow Bantu `narr1281`): west-central forest 4,040-5,000 BP, east 2,500-3,000, south 1,500-3,000. Austronesian: Taiwan ~5,230, island SE Asia 3,500-4,000, West Polynesia 2,900-3,200, Madagascar ~1,300, Society Islands CE ~1025-1120, the rest of East Polynesia incl. New Zealand CE ~1190-1290. Pama-Nyungan 4,455-6,966. Sino-Tibetan 4,200-7,800. Uralic ~5,300. Quechua: Wari CE 600-1000, Inca 1400-1532. Aymara: Early Horizon (disputed) |
+| 2: historical and colonial | Spanish: Caribbean 1494, Mexico 1519, Central America 1524, Andes 1532, Río de la Plata 1536, Chile 1541. Portuguese: Brazil 1532. English: eastern North America 1607, the interior 1803, Australia 1788, New Zealand 1840. Arabic: Egypt 639, the Maghreb 670. Turkic: Central Asia 552, Anatolia 1071 |
+| 3: deep time | Bantu (Narrow Bantu `narr1281`): west-central forest 4,040-5,000 BP, east 2,500-3,000, south 1,500-3,000. Austronesian: Taiwan ~5,230, island SE Asia 3,300-4,000, West Polynesia 2,700-3,000, Madagascar ~1,300, Society Islands CE ~1025-1120, the rest of East Polynesia incl. New Zealand CE ~1190-1290. Pama-Nyungan 4,455-6,966. Sino-Tibetan 4,200-7,800. Uralic 4,000-4,200 (the spread west of a homeland east of the Urals). Quechua: Wari CE 600-1000, Inca 1400-1532. Aymara: Early Horizon (disputed) |
 | 3: disputed, no area | Indo-European, Afro-Asiatic (only Semitic dated), Uto-Aztecan. Never shown, left out of the asset |
 
-**Source check (2026-11-21).** Every source was fetched, not cited from memory: DOIs through Crossref and Europe PMC (abstracts), one open full text
-(Russell, Silva & Steele 2014 for the eastern and southern Bantu dates), and publisher pages for historical dates. **12 rows checked** (9 with an area), 21 `unverified`,
-each with its reason. Read in the source: Koile 2022, Grollemund 2015, Russell 2014, Gray 2009 (Taiwan only), Wilmshurst 2011, Zhang 2019, Sagart 2019,
-Heggarty 2023, Kitchen 2009, Merrill 2009, the National Park Service (Jamestown 1607) and the US Office of the Historian (Louisiana 1803). Not:
+**Source check (2026-11-21, redone 2026-12-10).** Every source was fetched, not cited from memory. The first pass (2026-11-21) read DOIs through Crossref and Europe PMC
+(abstracts), one open full text (Russell, Silva & Steele 2014) and publisher pages, and checked 12 rows. The second pass (2026-12-10) found literature for the other 21
+through OpenAlex (abstracts, plus the open-access full text of Cochrane et al. 2021) and checked 19 of them. A third pass (2026-12-12) checked the last two: **all 33 rows checked**.
 
-- Pama-Nyungan and Uralic figures: the abstracts give no number and the papers are paywalled.
-- Gray 2009's regional Austronesian dates (only the Taiwan origin is in the abstract); Madagascar is the research's background knowledge.
-- The Andes rows: Beresford-Jones & Heggarty 2012 tie Quechua to the Wari Middle Horizon and Aymara (tentatively) to the Early Horizon, but give no years.
-- Most historical dates: Britannica, Te Ara, NZHistory and the National Museum of Australia refuse automated fetches (403), so the dates were read on
-  Wikipedia only. Wikipedia counts as secondary here. The years are not in doubt; the row says "not verified" because the rule is about where they were read.
+What the second pass changed in the table: La Isabela moved from 1493 to **1494** (the town was founded in early January 1494; 1493 is the voyage). West Polynesia
+went from 2,900-3,200 to **2,700-3,000 BP** (Petchey 2001 puts Lapita in Fiji/Tonga/Samoa at 2850-2700 cal BP; Sheppard et al. 2015, Remote Oceania "not much more than 3000 BP"; nothing
+supports 3,200). Island Southeast Asia went from 3,500-4,000 to **3,300-4,000 BP** (Cochrane et al. 2021: Luzon ~4000, Sulawesi/Sumatra/Java ~3450-3300). Only West Polynesia's `from_year` moved
+(-1250 to -1050). The Inca row's start is now "about the start of the 1400s" (site start dates cal AD 1350-1480).
+
+Third pass (2026-12-12): **Pama-Nyungan** is now checked from the full text (a copy at langev.com): 4,455-6,966 BP, mean 5,671, homeland at the base of the Gulf of
+Carpentaria; the row was unchanged. **Uralic** moved from ~5,300 BP (Honkola et al. 2013, whose abstract gives no date) to **4,000-4,200 BP**: Nichols 2021 (abstract) dates a rapid
+spread along the Volga and across southwestern Siberia from a drought beginning about 4,200 years ago, Grünthal et al. 2022 (abstract) put the homeland east of the Urals,
+and Zeng et al. 2025 (ancient DNA, abstract) has Uralic-linked ancestry leaving the Lena basin westwards about 4,000 years ago. A second box, southwestern Siberia (50-60 N, 65-85 E),
+was added; Uralic now shows from 2250 BCE, not from the floor. Read the caveats on the checked rows too: the historical rows check the **date** (the foundation, conquest or battle),
+not the notes' claims about which language replaced which, or when; the Island Southeast Asia dates are for Neolithic pottery, read as the language arriving (Cochrane et al. find the
+dispersal multi-directional); the Aymara row's Early Horizon span (900-200 BC) comes from two Early Horizon theses' abstracts, a period convention.
 
 **When a row shows.** For a point inside one of its boxes (south ≤ lat < north, west ≤ lon < east), from `from_year`: the start year, or the older end of
 the range, **never before 3050 BCE** (5,000 BP). The floor is applied when the asset is built and again in the browser lookup, so a wrong row cannot break it.
-Rows whose range is older than 5 ka (Austronesian Taiwan, Pama-Nyungan, Sino-Tibetan, Uralic) show from the floor. Only on land. Overlapping rows are all listed, oldest first.
+Rows whose range is older than 5 ka (Austronesian Taiwan, Pama-Nyungan, Sino-Tibetan) show from the floor. Only on land. Overlapping rows are all listed, oldest first.
 
 **In the hover card**, after the baseline line:
 

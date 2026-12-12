@@ -59,12 +59,10 @@ jobs:
         working-directory: ./footsteps-web
         run: pnpm install --frozen-lockfile
 
-      # The same build as production (deploy/budgie/web/Dockerfile): tiles are same-origin /pmtiles.
+      # The same build as production (deploy/budgie/web/Dockerfile).
       - name: Build (static export)
         working-directory: ./footsteps-web
         env:
-          NEXT_PUBLIC_CDN_HOST: ''
-          NEXT_PUBLIC_PMTILES_DIRECT: 'false'
           NEXT_TELEMETRY_DISABLED: '1'
         run: pnpm build
 

@@ -3,9 +3,13 @@
 
     poetry run python footstep-generator/anthropology/build.py fetch   # download D-PLACE, Seshat
     poetry run python footstep-generator/anthropology/build.py         # write the atlas
+    poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me
+                                                                       # refresh only the head counts and land use
 
-Inputs: data/tiles/grid/humans_{year}.webp and landuse_{year}.png (grid_image.py), and the
-zips `fetch` puts in data/raw/. Output: deploy/budgie/api/anthropology.json.gz. The deep-past section
+Inputs: data/tiles/grid/humans_{year}.webp and landuse_{year}.png (grid_image.py), or the same files as served
+(`--base`), and the zips `fetch` puts in data/raw/. The people and land use get the map's corrections first
+(world_corrections.py: first settlement, missing islands, regional totals, continental shares, the domesticates gate), so
+the person card's way of life and head count agree with the map. Output: deploy/budgie/api/anthropology.json.gz. The deep-past section
 (before 10,000 BCE) is added by deep.py, which can also be run alone on the existing file.
 """
 from __future__ import annotations
@@ -33,8 +37,21 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
 import atlas as anth  # noqa: E402  the runtime shares eras, cells and source names
 import grid_image  # noqa: E402
+import world_corrections  # noqa: E402  the map's corrections to HYDE, from the app's own tables
 
 GRID = ROOT / "data" / "tiles" / "grid"
+PREHISTORY = ROOT / "data" / "tiles" / "prehistory"
+USER_AGENT = "footsteps-anthropology-build"  # the site's front end refuses a bare urllib request (holocene_shares.py)
+CONSTANTS_TS = ROOT / "footsteps-web" / "lib" / "constants.ts"
+
+
+def grid_version(name: str) -> int:
+    """A cache buster the app puts on grid URLs (`?v=`), read from lib/constants.ts so the build fetches what the app does:
+    the edge keeps old copies of reused URLs."""
+    match = re.search(rf"export const {name} = (\d+);", CONSTANTS_TS.read_text())
+    if not match:
+        raise SystemExit(f"{name} not found in {CONSTANTS_TS}")
+    return int(match.group(1))
 RAW = Path(os.environ.get("FOOTSTEPS_RAW") or ROOT / "data" / "raw")  # FOOTSTEPS_RAW: a scratch copy, e.g. in a job workspace
 OUT = ROOT / "deploy" / "budgie" / "api" / "anthropology.json.gz"
 VERSION = 1
@@ -102,13 +119,15 @@ def read_csv(zip_path: Path, suffix: str) -> list[dict]:
 # --- HYDE -----------------------------------------------------------------------------------
 
 def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
-                    pixel_km2: np.ndarray, cell_px: int) -> np.ndarray:
-    """Per-pixel grids (rows north to south) -> per-cell [people, land_km2, crop, graze, irri, lived].
+                    pixel_km2: np.ndarray, cell_px: int, settled: np.ndarray) -> np.ndarray:
+    """Per-pixel grids (rows north to south) -> per-cell [people, land_km2, crop, graze, irri, lived, settled].
 
     people: (H, W) people per pixel; landuse: (H, W, 3) shares of pixel area; land: (H, W) bool;
     pixel_km2: (H, 1) area per row. Shares are of the cell's land area. `lived` is the
     people-weighted mean pixel density: the people per km2 the average person lives among.
-    Returns (H/cell_px, W/cell_px, 6), row 0 = northernmost cell.
+    `settled` comes in as people per pixel the map draws as farmers on numbers alone
+    (world_corrections.settled_people) and goes out as their share of the cell's people.
+    Returns (H/cell_px, W/cell_px, 7), row 0 = northernmost cell.
     """
     h, w = people.shape
     rows, cols = h // cell_px, w // cell_px
@@ -118,8 +137,9 @@ def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
 
     area = np.broadcast_to(pixel_km2, (h, w))
     land_km2 = cell_sum(np.where(land, area, 0.0))
-    out = np.zeros((rows, cols, 6))
+    out = np.zeros((rows, cols, 7))
     out[..., 0] = cell_sum(people)
+    out[..., 6] = np.divide(cell_sum(settled), out[..., 0], out=np.zeros((rows, cols)), where=out[..., 0] > 0)
     weighted = cell_sum(people * people / area)
     out[..., 5] = np.divide(weighted, out[..., 0], out=np.zeros_like(weighted), where=out[..., 0] > 0)
     out[..., 1] = land_km2
@@ -130,25 +150,60 @@ def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
     return out
 
 
-def load_landuse(year: int) -> np.ndarray:
-    with Image.open(GRID / f"landuse_{year}.png") as image:
-        return np.asarray(image.convert("RGB"), dtype=np.float32) / 255
+class Images:
+    """The published population and land-use images: from the local data folders, or as served under `base` (the site)."""
+
+    def __init__(self, base: str | None = None):
+        self.base = base.rstrip("/") if base else None
+        self.fetched: dict[str, bytes] = {}  # files are ~1 MB and read twice (land, then rows); decoded arrays are ~75 MB
+
+    def read(self, name: str) -> bytes:
+        if self.base:
+            if name in self.fetched:
+                return self.fetched[name]
+            year = int(re.search(r"_(-?\d+)\.", name).group(1))
+            version = grid_version("HYDE_GRID_VERSION" if year >= anth.HYDE_FIRST else "MODELLED_GRID_VERSION")
+            request = urllib.request.Request(f"{self.base}/grid/{name}?v={version}", headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(request) as response:
+                self.fetched[name] = response.read()
+            return self.fetched[name]
+        for folder in (GRID, PREHISTORY):
+            if (folder / name).exists():
+                return (folder / name).read_bytes()
+        raise FileNotFoundError(f"{name} not in {GRID} or {PREHISTORY}; pass --base")
+
+    def people(self, year: int) -> np.ndarray:
+        """People per cell, as the browser decodes them (grid_image.decode)."""
+        with Image.open(io.BytesIO(self.read(f"humans_{year}.webp"))) as image:
+            rgb = np.array(image.convert("RGB"))
+        return grid_image.dequantise((rgb[..., 0].astype(np.uint16) << 8) | rgb[..., 1])
+
+    def landuse(self, year: int) -> np.ndarray:
+        with Image.open(io.BytesIO(self.read(f"landuse_{year}.png"))) as image:
+            return np.asarray(image.convert("RGB"), dtype=np.float32) / 255
 
 
-def hyde_cells() -> dict[str, list]:
-    """CellKey -> 30 rows of [people, land_km2, crop, graze, irri, lived] for every cell with land."""
+def hyde_cells(images: Images | None = None) -> dict[str, list]:
+    """CellKey -> 30 rows of [people, land_km2, crop, graze, irri, lived, settled] for every cell with land.
+
+    Which cells have land comes from the land use as published and the people the map draws, so islands HYDE leaves empty
+    (Tahiti, the Marquesas, Rapa Nui, the Azores) have a cell; the rows from the people and land use the map draws
+    (world_corrections.corrected_people, gated_landuse)."""
+    images = images or Images()
     g = grid_image.GLOBAL_GRID
     cell_px = round(anth.CELL_DEG / g["cellsize"])
     pixel_km2 = grid_image.cell_areas_km2(g["nrows"], g["cellsize"], g["yllcorner"])[:, None]
     land = np.zeros((g["nrows"], g["ncols"]), dtype=bool)
-    for year in anth.ERAS:  # land = people or land use in any era
-        land |= (grid_image.decode(GRID / f"humans_{year}.webp") > 0) | (load_landuse(year).max(axis=2) > 0)
+    for year in anth.ERAS:  # land = people or land use in any era, people as the map draws them (missing islands count)
+        land |= (world_corrections.corrected_people(images.people(year), year) > 0) | (images.landuse(year).max(axis=2) > 0)
     per_era = []
     for year in anth.ERAS:
-        people = grid_image.decode(GRID / f"humans_{year}.webp")
-        per_era.append(aggregate_cells(people, load_landuse(year), land, pixel_km2, cell_px))
-        print(f"HYDE {year}: {people.sum() / 1e6:,.1f}M people", flush=True)
-    stack = np.stack(per_era)  # (eras, rows, cols, 5)
+        people, landuse = images.people(year), images.landuse(year)
+        corrected = world_corrections.corrected_people(people, year)
+        per_era.append(aggregate_cells(corrected, world_corrections.gated_landuse(landuse, year), land, pixel_km2, cell_px,
+                                       world_corrections.settled_people(corrected, year)))
+        print(f"HYDE {year}: {people.sum() / 1e6:,.1f}M people, {corrected.sum() / 1e6:,.1f}M as the map draws them", flush=True)
+    stack = np.stack(per_era)  # (eras, rows, cols, 7)
     cells = {}
     rows, cols = stack.shape[1:3]
     for r in range(rows):
@@ -157,9 +212,36 @@ def hyde_cells() -> dict[str, list]:
                 continue
             key = f"{90 - (r + 1) * anth.CELL_DEG},{-180 + c * anth.CELL_DEG}"
             cells[key] = [[round(float(p)), round(float(a)), round(float(cr), 4), round(float(gr), 4),
-                           round(float(ir), 4), round(float(lv), 3)]
-                          for p, a, cr, gr, ir, lv in stack[:, r, c]]
+                           round(float(ir), 4), round(float(lv), 3), round(float(se), 3)]
+                          for p, a, cr, gr, ir, lv, se in stack[:, r, c]]
     return cells
+
+
+def refresh_people(atlas: dict, images: Images) -> dict:
+    """Replace only the head counts and land use (each cell's `hyde` rows, and `people` in the deep past) from the images,
+    keeping the D-PLACE, Seshat, climate and language parts. Cells the images newly reach (islands the map fills that HYDE
+    leaves empty) are added, with their analogues, ecoregion, Seshat and languages, and no deep-past entry: nobody lived
+    there before the map's first rows. A cell that has gone from the images is refused: rebuild the whole atlas."""
+    import deep  # noqa: PLC0415  (deep imports this module's neighbours; only needed here)
+    import languages  # noqa: PLC0415
+    cells = hyde_cells(images)
+    if gone := set(atlas["cells"]) - set(cells):
+        raise SystemExit(f"land cells gone from the images ({sorted(gone)[:3]}...): rebuild the whole atlas (build.py)")
+    for key, rows in cells.items():
+        if key in atlas["cells"]:
+            atlas["cells"][key]["hyde"] = rows
+    if added := {key: rows for key, rows in cells.items() if key not in atlas["cells"]}:
+        entries, societies = cell_entries(added)
+        atlas["cells"].update(entries)
+        atlas["societies"].update(societies)
+        atlas["cells"] = dict(sorted(atlas["cells"].items()))
+        languages.add_to(atlas, RAW)  # per cell from Glottolog alone, so the cells already there come out the same
+        print(f"added {len(added)} cells: {', '.join(sorted(added))}", flush=True)
+    if atlas.get("deep"):
+        deep.refresh_people(atlas["deep"], images.people)
+    atlas["corrections"] = world_corrections.tables_digest()
+    atlas["built"] = date.today().isoformat()
+    return atlas
 
 
 # --- D-PLACE --------------------------------------------------------------------------------
@@ -349,8 +431,9 @@ def seshat_snapshots(zip_path: Path) -> dict[str, dict[str, dict]]:
 
 # --- assemble -------------------------------------------------------------------------------
 
-def build() -> dict:
-    cells = hyde_cells()
+def cell_entries(cells: dict[str, list]) -> tuple[dict[str, dict], dict[str, dict]]:
+    """(CellKey -> its atlas entry, the D-PLACE societies those entries cite) for cells of `hyde_cells`' rows: each cell's
+    HYDE rows, nearest analogue societies by way of life, nearest ecoregion and Seshat snapshots."""
     societies = decode_societies(RAW / "dplace" / "dplace-dataset-ea.zip", RAW / "dplace" / "dplace-dataset-teow.zip")
     keys = sorted(cells)
     analogues = {cls: nearest(keys, societies, 2500, lambda s, cls=cls: s["class"] == cls)
@@ -367,26 +450,37 @@ def build() -> dict:
             entry["seshat"] = seshat[key]
         used.update(v[0] for v in entry["analogues"].values())
         out_cells[key] = entry
+    return out_cells, {sid: s for sid, s in societies.items() if sid in used}
+
+
+def build(images: Images | None = None) -> dict:
+    out_cells, used_societies = cell_entries(hyde_cells(images))
     return {
         "version": VERSION, "built": date.today().isoformat(), "cell_deg": anth.CELL_DEG,
         "eras": anth.ERAS, "licence": "CC BY-NC-SA 4.0 (derived from the sources below)",
         "sources": SOURCES,
-        "societies": {sid: s for sid, s in societies.items() if sid in used},
+        "corrections": world_corrections.tables_digest(),  # the map's correction tables these counts were built with
+        "societies": used_societies,
         "cells": out_cells,
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=["fetch", "build"], default="build")
+    parser.add_argument("command", nargs="?", choices=["fetch", "build", "people"], default="build")
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--base", help="read the population and land-use images from this site (e.g. https://footsteps.willhs.me)")
     args = parser.parse_args()
     if args.command == "fetch":
         return fetch()
-    atlas = build()
-    import deep  # the 100,000-11,000 BCE section; needs the habitat, prehistory and fauna data (see deep.py)
-    import languages  # the ~1500 CE language baseline; needs data/raw/glottolog (languages.py fetch)
-    atlas = languages.add_to(deep.add_to(atlas), RAW)
+    images = Images(args.base)
+    if args.command == "people":
+        atlas = refresh_people(json.loads(gzip.decompress(args.out.read_bytes())), images)
+    else:
+        atlas = build(images)
+        import deep  # the 100,000-11,000 BCE section; needs the habitat, prehistory and fauna data (see deep.py)
+        import languages  # the ~1500 CE language baseline; needs data/raw/glottolog (languages.py fetch)
+        atlas = languages.add_to(deep.add_to(atlas, images.people), RAW)
     args.out.write_bytes(gzip.compress(json.dumps(atlas, separators=(",", ":")).encode(), mtime=0))
     print(f"{len(atlas['cells'])} land cells, {len(atlas['societies'])} societies, "
           f"{sum('seshat' in c for c in atlas['cells'].values())} Seshat cells -> "

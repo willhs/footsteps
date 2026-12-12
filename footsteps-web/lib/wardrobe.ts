@@ -7,9 +7,14 @@
 // (footstep-generator/avatar/build.mjs `PIECES`), so a dozen pieces dress every row; a new culture is a new row, not a
 // new mesh.
 //
-// SOURCES (`SRC` below). "checked" means on 2026-11-24 the work was found on Crossref (DOI, title, year, authors as
-// cited) and its title or abstract states the claim the row rests on. "unverified" means the source exists but the
-// specific claim comes from a general reading not re-read for this table; the row says so.
+// SOURCES (`SRC` below) and NUMBERS (`FIGURES`, `PAINT`, `SCORE`, and each row's `era`). Re-read on 2026-12-10 against
+// OpenAlex, Crossref and PubMed records and, where the paper is open, its text (Collard 2016, Bouzouggar 2007, the
+// Egtved and Iceman papers and the Tarkhan Dress gallery article were read through; the rest by title and abstract).
+// "checked" means the work resolves by its DOI and what was read (the abstract, or the text where the note says so)
+// states the claim the row rests on, including any figure in the cite. "unverified" means the source exists but the
+// specific claim, or a number in it, was not found in what could be read (a paywall, or a book); the note says which.
+// A number with no source at all is a modelling choice: it is named, marked unverified and says so in its basis.
+// Colours in `palette` and the mesh choices are illustration, not claims, and are not sourced.
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 export type Top = 'none' | 'vest' | 'short' | 'long';
@@ -57,9 +62,15 @@ export type Source = { cite: string; doi?: string; status: Status; note?: string
 
 export type WardrobeRow = {
   id: string;
-  /** Years (negative BCE), from inclusive to exclusive. */
+  /** Years (negative BCE), from inclusive to exclusive. What they rest on is `era`. */
   from: number;
   to: number;
+  /**
+   * What `from` and `to` rest on. `checked` only when the bound that carries a claim (a first date) is read in one of
+   * the row's checked sources; ends that are the table's, the app's or a conventional turning point are said so in the
+   * basis and do not stop it being checked. Everything else is `unverified`, and the basis says whose guess it is.
+   */
+  era: { status: Status; basis: string };
   region?: Region[];
   climate?: Climate[];
   way?: Way[];
@@ -77,40 +88,116 @@ export type WardrobeRow = {
 
 // ---- sources -------------------------------------------------------------------------------------------------------
 export const SRC = {
-  toups: { cite: 'Toups et al. 2011, Mol. Biol. Evol. 28:29 (clothing lice split from head lice by ~83 ka, likely ~170 ka: clothing use in Africa)', doi: '10.1093/molbev/msq234', status: 'checked' },
-  gilligan: { cite: 'Gilligan 2010, J. Archaeol. Method Theory 17:15 (simple draped vs complex fitted clothing; fitted, sewn clothing with the Upper Palaeolithic in cold Eurasia)', doi: '10.1007/s10816-009-9076-x', status: 'checked' },
-  collard: { cite: 'Collard et al. 2016, J. Anthropol. Archaeol. 44:235 (Neanderthals likely wore capes, not close-fitting clothing; moderns used fur-bearers for tailored clothes)', doi: '10.1016/j.jaa.2016.07.010', status: 'checked' },
-  wales: { cite: 'Wales 2012, J. Hum. Evol. 63:781 (Neanderthal clothing modelled from ethnographic analogues: covering up to 80% of the body in winter)', doi: '10.1016/j.jhevol.2012.08.006', status: 'checked' },
-  henshilwood: { cite: 'Henshilwood et al. 2004, Science 304:404 (perforated Nassarius shell beads, Blombos Cave, ~75 ka)', doi: '10.1126/science.1095905', status: 'checked' },
+  toups: { cite: 'Toups et al. 2011, Mol. Biol. Evol. 28:29-32 (clothing lice diverged from head lice at least 83 ka and possibly as early as 170 ka: clothing use likely began with modern humans in Africa)', doi: '10.1093/molbev/msq234', status: 'checked', note: 'abstract read: "at least by 83,000 and possibly as early as 170,000 years ago"' },
+  gilligan: { cite: 'Gilligan 2010, J. Archaeol. Method Theory 17:15-80 (a thermal model of prehistoric clothing; simple draped vs complex fitted clothing; fitted, sewn clothing with the Upper Palaeolithic in cold Eurasia)', doi: '10.1007/s10816-009-9076-x', status: 'unverified', note: 'found by DOI and title only: the paper is closed and no abstract could be retrieved (OpenAlex, Crossref, PubMed, Semantic Scholar). The draped-then-fitted claim is carried by Collard 2016 and Wales 2012, which were read and cite this work' },
+  collard: { cite: 'Collard et al. 2016, J. Anthropol. Archaeol. 44:235-246 (fur-bearer bones in Neanderthal and modern-human strata: most consistent with Neanderthals in cape-like clothing only, modern humans in specialised fitted cold-weather clothing, with fur trim; oldest eyed bone needles in Eurasia 37-40 ka)', doi: '10.1016/j.jaa.2016.07.010', status: 'checked', note: 'author manuscript read (Aberdeen AURA): Abstract and Introduction, for the capes and the 37-40 ka needles' },
+  wales: { cite: 'Wales 2012, J. Hum. Evol. 63:781-795 (Neanderthal clothing modelled from 245 recent hunter-gatherer groups: some covering up to 80% of the body in winter, probably non-tailored; Upper Palaeolithic modern humans in more sophisticated clothing)', doi: '10.1016/j.jhevol.2012.08.006', status: 'checked', note: 'abstract read (PubMed 23084621)' },
+  henshilwood: { cite: 'Henshilwood et al. 2004, Science 304:404 (perforated Nassarius shell beads, Blombos Cave, Middle Stone Age)', doi: '10.1126/science.1095905', status: 'unverified', note: 'paper found; its ~75 ka date is not in the abstract that could be read. Bouzouggar 2007 (read) says the Blombos beads come from "slightly younger levels" than its 82 ka ones' },
   bouzouggar: { cite: 'Bouzouggar et al. 2007, PNAS 104:9964 (82,000-year-old shell beads, Morocco)', doi: '10.1073/pnas.0703877104', status: 'checked' },
-  hoffmann: { cite: 'Hoffmann et al. 2018, Sci. Adv. 4:eaar5255 (Iberian Neanderthals: perforated shells and mineral pigments, ~115 ka)', doi: '10.1126/sciadv.aar5255', status: 'checked' },
-  sikora: { cite: 'Sikora et al. 2017, Science 358:659 (Sunghir, ~34 ka: burials sewn with thousands of ivory beads)', doi: '10.1126/science.aao1807', status: 'unverified', note: 'paper found; the bead detail is from the site literature, not re-read' },
-  soffer: { cite: 'Soffer, Adovasio & Hyland 2000, Curr. Anthropol. 41:511 ("Venus" figurines: string skirts, woven caps and bandeaux ~25 ka)', doi: '10.1086/317381', status: 'checked' },
-  kvavadze: { cite: 'Kvavadze et al. 2009, Science 325:1359 (30,000-year-old wild flax fibres, some dyed, Dzudzuana Cave)', doi: '10.1126/science.1175404', status: 'checked' },
-  barYosef: { cite: 'Bar-Yosef 1998, Evol. Anthropol. 6:159 (the Natufian; burials with dentalium-shell headgear and necklaces)', doi: '10.1002/(SICI)1520-6505(1998)6:5<159::AID-EVAN4>3.0.CO;2-7', status: 'unverified', note: 'paper found; the shell headgear is from its burial section, not re-read' },
-  tarkhan: { cite: 'Stevenson & Dee 2016, Antiquity project gallery (the Tarkhan Dress, linen, 3482-3102 BC: oldest woven garment)', doi: '10.15184/s2978855200900271', status: 'checked' },
+  hoffmann: { cite: 'Hoffmann et al. 2018, Sci. Adv. 4:eaar5255 (Iberian Neanderthals: ochred and perforated marine shells and mineral pigments, 115-120 ka)', doi: '10.1126/sciadv.aar5255', status: 'checked', note: 'abstract read: "115,000 to 120,000 years old"' },
+  sikora: { cite: 'Sikora et al. 2017, Science 358:659-662 (Sunghir, ~34 ka: genomes of four modern humans buried there)', doi: '10.1126/science.aao1807', status: 'checked', note: 'abstract read: Sunghir at ~34,000 years and four individuals. Only the date is taken from it; the beads are from Trinkaus & Buzhilova 2010' },
+  sunghir: { cite: 'Trinkaus & Buzhilova 2010, Int. J. Osteoarchaeol., "The death and burial of Sunghir 1" (Sunghir 1, Mid Upper Palaeolithic: one of the most elaborate burials known, with red ochre, thousands of mammoth ivory beads and other body ornaments)', doi: '10.1002/oa.1227', status: 'checked', note: 'abstract read (OpenAlex, 2026-12-12): "red ochre, thousands of mammoth ivory beads, and other body ornaments"' },
+  soffer: { cite: 'Soffer, Adovasio & Hyland 2000, Curr. Anthropol. 41:511-537 (Gravettian "Venus" figurines: headgear, body bandeaux and at least one type of skirt, of plant fibre)', doi: '10.1086/317381', status: 'checked', note: 'abstract read: headgear, bandeaux, "at least one type of skirt", plant fibres. That the skirt is a string skirt, and the ~25 ka date, are not in the abstract' },
+  kvavadze: { cite: 'Kvavadze et al. 2009, Science 325:1359 (30,000-year-old wild flax fibres, spun, dyed and knotted, Dzudzuana Cave; layers 32-26 kyr BP)', doi: '10.1126/science.1175404', status: 'checked', note: 'abstract read: 32 to 26 kyr B.P. layers, "Spun, dyed, and knotted flax fibers are common"' },
+  barYosef: { cite: 'Bar-Yosef Mayer 2008, Archaeofauna 17 (Dentalium shells "a hallmark of the Natufian Culture where they were used to decorate skulls (or heads)")', status: 'checked', note: 'abstract read (OpenAlex W162391078, 2026-12-12). Replaces Bar-Yosef 1998 Evol. Anthropol., whose burial section was never re-read' },
+  natufianDates: { cite: 'Barzilai et al. 2017, Antiquity (radiocarbon dating of Natufian burials at Raqefet Cave: "The Natufian culture (c. 15-11.5 ka cal BP)")', doi: '10.15184/aqy.2017.136', status: 'checked', note: 'abstract read (OpenAlex, 2026-12-12)' },
+  tarkhan: { cite: 'Stevenson & Dee 2016, Antiquity 90(349), project gallery pp. 1-5 (the Tarkhan Dress, a V-neck linen shirt with pleated sleeves, 3482-3102 BC at 95%: earliest extant complex woven, cut and fitted garment; flax textile fragments known from Egyptian Neolithic times)', doi: '10.15184/s2978855200900271', status: 'checked', note: 'full text read: the date on p. 2 (Fig. 2), flax from the Neolithic and the loom at c. 3600 BC on p. 3' },
   vogelsang: { cite: 'Vogelsang-Eastwood 1993, Pharaonic Egyptian Clothing (Brill): linen kilts, loincloths, sheath dresses, aprons', doi: '10.1163/9789004645202', status: 'unverified', note: 'book found; garments from a general reading of it' },
-  otzi: { cite: "O'Sullivan et al. 2016, Sci. Rep. 6:31279 (the Iceman's leather and fur clothing: hide coat and leggings, fur cap, ~3300 BC)", doi: '10.1038/srep31279', status: 'checked' },
-  egtved: { cite: 'Frei et al. 2015, Sci. Rep. 5:10431 (the Egtved girl, ~1370 BC, Denmark: wool corded skirt and short-sleeved top)', doi: '10.1038/srep10431', status: 'checked' },
-  hallstatt: { cite: 'Bichler et al. (eds) 2005, Hallstatt Textiles (BAR S1351): Iron Age woollen twills, patterned bands', status: 'unverified', note: 'book found via its review (doi:10.5334/pia.236); not read' },
-  toga: { cite: 'Olson 2017, Masculinity and Dress in Roman Antiquity, ch. "Tunic and toga: clothing and rank"', doi: '10.4324/9781315678887-2', status: 'checked' },
-  croom: { cite: "Croom 2002, Roman Clothing and Fashion (Tempus): women's tunic, stola and palla", status: 'unverified', note: 'general reading' },
-  beck: { cite: 'Beck et al. 2014, Quat. Int. 348:224 (trousers from Turfan, ~1200-900 BC, tied to horseback riding)', doi: '10.1016/j.quaint.2014.04.056', status: 'checked' },
+  otzi: { cite: "O'Sullivan et al. 2016, Sci. Rep. 6:31279 (the 5,300-year-old Iceman's clothes by mitochondrial DNA: coat of sheep and goat leather and fur, goat leggings, sheep loincloth, brown-bear hat, cattle shoelace)", doi: '10.1038/srep31279', status: 'checked', note: 'full text read (PMC4989873): Introduction and Results. The old "~3300 BC" is its 5,300 years rounded by us' },
+  egtved: { cite: 'Frei et al. 2015, Sci. Rep. 5:10431 (the Egtved girl, circa 3,400 years old, Denmark: short corded skirt and short blouse, all her garments of wool)', doi: '10.1038/srep10431', status: 'checked', note: 'full text read (PMC4440039): costume paragraph of the Introduction; abstract for the age and the wool. The old "~1370 BC" and "short-sleeved" are not in it; the oak-coffin group is dated 1500-1100 BC there' },
+  hallstatt: { cite: 'Grömer 2014, Textile Materials and Techniques in Central Europe in the 2nd and 1st Millennia BC (Textile Society of America Symposium): Hallstatt salt-mine textiles 1500-300 BC; sheep wool the most important fibre; "Twill, however becomes the main weave type in Hallstatt Period (800-400 BC)"; tablet-woven bands with triangles, swastikas and meanders, used as ribbons on clothes and as belts', status: 'checked', note: 'full text read (digitalcommons.unl.edu, 2026-12-12). It names no Iron Age garment cuts. Replaces Bichler et al. 2005 Hallstatt Textiles (book, not read)' },
+  toga: { cite: 'Olson 2017, Masculinity and Dress in Roman Antiquity, ch. "Tunic and toga: clothing and rank", pp. 13-61 (the tunic and the toga from the skimpy Republican toga to the third century)', doi: '10.4324/9781315678887-2', status: 'checked', note: 'chapter abstract read' },
+  radicke: { cite: "Radicke 2022, Roman Women's Dress (De Gruyter, open access), ch. B4 'stola/vestis longa', pp. 300-331: the stola 'was worn in everyday life only by a vanishingly small minority of Roman women', 'more of a festive garment and a symbol than everyday clothing', like the toga; a woman's outfit was a tunic with a palla (cloak) over it; the stola went out of use under Hadrian", doi: '10.1515/9783110711554-020', status: 'checked', note: 'chapter read (2026-12-12). Replaces Croom 2002 (general reading), and drops the stola from everyday dress' },
+  beck: { cite: 'Beck et al. 2014, Quat. Int. 348:224-235 (trousers from Turfan, late 2nd millennium BC, likely tied to horseback riding and mobility)', doi: '10.1016/j.quaint.2014.04.056', status: 'checked', note: 'title read (the abstract is closed); the Tarkhan article repeats "late second-millennium BC trousers from eastern Central Asia". The old "~1200-900 BC" is not in either' },
   rudenko: { cite: 'Rudenko 1970, Frozen Tombs of Siberia: the Pazyryk Burials of Iron Age Horsemen (felt, fur and leather clothing, felt caps)', status: 'unverified', note: 'book found via its reviews (doi:10.2307/2798447); not read' },
-  mehrgarh: { cite: 'Moulherat et al. 2002, J. Archaeol. Sci. 29:1393 (first evidence of cotton, Neolithic Mehrgarh)', doi: '10.1006/jasc.2001.0779', status: 'checked' },
-  silk: { cite: 'Gong et al. 2016, PLoS ONE 11:e0168042 (biomolecular evidence of silk 8,500 years ago, Jiahu)', doi: '10.1371/journal.pone.0168042', status: 'checked' },
-  han: { cite: 'Archaeological observation on the basic forms of clothing in the Han dynasty, Museum 2019', doi: '10.3724/2096-1715.2019.003.001.021', status: 'unverified', note: 'article found (Chinese); cuts from a general reading: long robes with wide sleeves, topknot under a cap for men' },
-  indigo: { cite: 'Splitstoser et al. 2016, Sci. Adv. 2:e1501623 (indigo-dyed cotton fabrics, Huaca Prieta, ~6,000 years ago)', doi: '10.1126/sciadv.1501623', status: 'checked' },
-  murra: { cite: 'Murra 1962, Am. Anthropol. 64:710 (cloth and its functions in the Inca state)', doi: '10.1525/aa.1962.64.4.02a00020', status: 'checked', note: 'the unku tunic, acsu dress, mantles and tupu pins from a general reading' },
+  mehrgarh: { cite: 'Moulherat et al. 2002, J. Archaeol. Sci. 29:1393-1401 (first evidence of cotton, Neolithic Mehrgarh, Pakistan: mineralized fibres from a copper bead)', doi: '10.1006/jasc.2001.0779', status: 'checked', note: 'title read (the abstract is closed); the bead\'s date is not in it' },
+  silk: { cite: 'Gong et al. 2016, PLoS ONE 11:e0168042 (biomolecular evidence of silk fibroin in 8,500-year-old tombs, Jiahu)', doi: '10.1371/journal.pone.0168042', status: 'checked', note: 'abstract read; it supports silk, not the cut of a robe' },
+  han: { cite: 'Wang & Wang 2023, ICICA 2022 (Han tomb No. 1 at Mawangdui: of 15 fairly complete garments, 11 are shenyi, long robes cut in upper and lower parts and joined, with a curved front, overlapping collar and right lapel)', doi: '10.4108/eai.2-12-2022.2328022', status: 'checked', note: 'abstract read (OpenAlex, 2026-12-12). Wide sleeves and the topknot are not in it. Replaces a Chinese Museum 2019 article that was found but not read' },
+  indigo: { cite: 'Splitstoser et al. 2016, Sci. Adv. 2:e1501623 (indigo-dyed 6,000-year-old cotton fabrics, Huaca Prieta; cultivated cotton in the Andes at least 7,800 years ago)', doi: '10.1126/sciadv.1501623', status: 'checked', note: 'abstract read' },
+  murra: { cite: 'Murra 1962, Am. Anthropol. 64:710-728 (cloth and its functions in the Inca state)', doi: '10.1525/aa.1962.64.4.02a00020', status: 'checked', note: 'title read (no abstract); the unku tunic, acsu dress, mantles and tupu pins are from a general reading, not found in it' },
   anawalt: { cite: 'Anawalt 1981, Indian Clothing Before Cortés: Mesoamerican Costumes from the Codices (loincloth and cloak; huipil and wrap skirt)', status: 'unverified', note: 'book found via its reviews (doi:10.2307/3336053); not read' },
-  inuit: { cite: 'Copper and Caribou Inuit skin clothing production (caribou-skin parkas, trousers, hoods)', doi: '10.2307/j.ctv16nz8.3', status: 'unverified', note: 'book found; not read' },
-  barkcloth: { cite: 'Bark cloth beaters in South China and Southeast Asia (The Archaeology of Asia-Pacific Navigation, 2019)', doi: '10.1007/978-981-32-9256-7_15', status: 'unverified', note: 'chapter found; bark cloth in the tropics is a general reading' },
+  inuit: { cite: 'Hill et al. 2020, Arctic 73:40-52 (caribou-skin clothing "has played a pivotal role for millennia"; authentic caribou-skin clothing sewn by Inuit seamstresses, a parka donned over the head with an integral hood, and pants, matched modern extreme-cold clothing)', doi: '10.14430/arctic69909', status: 'checked', note: 'abstract read (OpenAlex, 2026-12-12). Replaces a Copper and Caribou Inuit book that was found but not read' },
+  barkcloth: { cite: 'Nur et al. 2025, Antiquity (barkcloth beaters of Sulawesi: beating bark into cloth "probably emerged in South China before spreading to Island Southeast Asia with the Austronesian cultural expansion (5000-3500 BP)")', doi: '10.15184/aqy.2025.56', status: 'checked', note: 'abstract read (OpenAlex, 2026-12-12). It covers South China and Island Southeast Asia only; barkcloth in Africa and Oceania beyond is a general reading. Replaces Hayashi Tang 2019 (chapter, not read)' },
   general: { cite: 'General ethnographic reading (not tied to one source)', status: 'unverified' },
 } satisfies Record<string, Source>;
 
+// ---- the numbers ---------------------------------------------------------------------------------------------------
+/** A number the table rests on: what it means, its unit, and where it comes from (or that it is our choice). */
+export type Figure = { value: number; unit: string; status: Status; basis: string; sources: Source[] };
+const fig = (value: number, unit: string, status: Status, basis: string, ...sources: Source[]): Figure => ({ value, unit, status, basis, sources });
+
+export const FIGURES = {
+  tableFloor: fig(-200_000, 'year', 'unverified', "Floor of the table: older than the app's oldest year (100,000 BCE, lib/time.ts). A bound, not a dated claim."),
+  tableCeiling: fig(3000, 'year', 'unverified', "Ceiling of the table: past the last year the app shows (2025 CE, lib/time.ts). A bound, not a claim."),
+  clothingOldest: fig(
+    -170_000,
+    'year',
+    'checked',
+    'Clothing lice diverged from head lice at least 83 ka and possibly as early as 170 ka (Toups 2011, abstract). The draped rows start at the early end of that range, so every year the slider shows (from 100,000 BCE) has clothing; the 83 ka late end means the first 17,000 slider years are drawn from the possible, not the certain, range.',
+    SRC.toups,
+  ),
+  fittedClothing: fig(
+    -40_000,
+    'year',
+    'checked',
+    'Fitted, sewn clothing for modern humans in cold Eurasia: the oldest eyed bone needles in Eurasia are 37-40 ka and go with modern humans (Collard 2016, Introduction); Upper Palaeolithic modern humans wore more sophisticated clothing than Neanderthals (Wales 2012, abstract). The boundary is the round 40 ka, the early end of the needles. Before it the table draws draped hides.',
+    SRC.collard,
+    SRC.wales,
+  ),
+  lateForagers: fig(-6000, 'year', 'unverified', 'Chosen split between early and late foragers in mild climates. No source read gives it.'),
+  firstFarming: fig(
+    -10_000,
+    'year',
+    'unverified',
+    "Round figure for the start of farming and herding, the same as HYDE's first year (HYDE_MIN, lib/time.ts). Not a dated claim: the oldest dated woven garment read is 3482-3102 BC (Tarkhan).",
+    SRC.tarkhan,
+  ),
+  woolFarmers: fig(
+    -2000,
+    'year',
+    'unverified',
+    "Chosen boundary after which farmers' clothes are drawn as wool. Wool garments are attested in Denmark by about 3,400 years ago (Egtved, Frei 2015, abstract); no source read dates the spread of wool elsewhere.",
+    SRC.egtved,
+  ),
+  lastHydeYear: fig(1900, 'year', 'unverified', "End of the rows that follow a region's history: the last HYDE year (lib/constants.ts). Later years take the generic farmer rows. A cap set by the app's data, not by a source."),
+  coldLatitude: fig(
+    50,
+    'degrees latitude',
+    'unverified',
+    "Latitude as a stand-in for a cold climate, as lib/footwear.ts does (it uses 40). Wales 2012 predicts clothing coverage from the coldest month's mean temperature, wind and rainfall, not from latitude, and gives no latitude cutoff.",
+    SRC.wales,
+  ),
+  glacialColdLatitude: fig(40, 'degrees latitude', 'unverified', 'Colder cutoff while the last glacial lasted: 40 N or S is cold before glacialEnd. A chosen number; it matches the 40 footwear.ts uses, not a source.'),
+  glacialEnd: fig(-10_000, 'year', 'unverified', "Round figure for the end of the last glacial, the same as HYDE's first year (HYDE_MIN, lib/time.ts). A chosen number."),
+  hotLatitude: fig(23, 'degrees latitude', 'unverified', "Rounded edge of the tropics (23.4 N and S). An astronomical definition, not a finding of the clothing literature; footwear.ts uses 15."),
+  smallChildAge: fig(5, 'years', 'unverified', 'Children under this age in the warmth are drawn nearly bare. A chosen age from a general reading of ethnography; no source read gives it.'),
+} satisfies Record<string, Figure>;
+
+const paint = (chance: number): Figure =>
+  fig(
+    chance,
+    'chance per person',
+    'unverified',
+    'A chosen frequency of ochre paint on the face. Ochred, perforated shells and pigments are attested (Hoffmann 2018, 115-120 ka; Bouzouggar 2007, beads covered in red ochre, ~82 ka: both abstracts read) but no source read gives the share of people painted.',
+    SRC.hoffmann,
+    SRC.bouzouggar,
+  );
+/** Chance of face paint where the atlas says nothing, by row. All chosen, none measured. */
+export const PAINT = {
+  otherHuman: paint(0.25),
+  middlePalaeolithicWarm: paint(0.5),
+  upperPalaeolithicMild: paint(0.2),
+  upperPalaeolithicHot: paint(0.5),
+  farmerHot: paint(0.15),
+  tropicsBark: paint(0.3),
+} satisfies Record<string, Figure>;
+
+/** `rowFor` ranking weights: how much a more specific match beats a general one. Engine settings, not data about the past. */
+export const SCORE = { otherHuman: 64, region: 16, climate: 4, way: 2 } as const;
+
 // ---- the table -----------------------------------------------------------------------------------------------------
 const P = (material: Material, label: string, s: Partial<Omit<Piece, 'material' | 'label'>> = {}): Piece => ({ material, label, ...s });
-const ANY_YEAR = { from: -200_000, to: 3000 };
+const ANY_YEAR = { from: FIGURES.tableFloor.value, to: FIGURES.tableCeiling.value };
 
 export const WARDROBE: WardrobeRow[] = [
   // Other kinds of human: draped, not tailored.
@@ -118,29 +205,32 @@ export const WARDROBE: WardrobeRow[] = [
     id: 'other-human',
     ...ANY_YEAR,
     otherHuman: true,
+    era: { status: 'unverified', basis: 'The table\'s own bounds (FIGURES.tableFloor, tableCeiling). Where and until when other humans are drawn is set in lib/otherHumans.ts, whose end dates are cited there.' },
     outfits: [P('hide', 'Hide cape, not fitted', { over: 'cape', bottom: 'loin' }), P('fur', 'Fur cape, not fitted', { over: 'cape', bottom: 'loin' })],
     hair: { f: ['loose'], m: ['loose'] },
     ornaments: ['shell-beads'],
-    paint: 0.25,
+    paint: PAINT.otherHuman.value,
     sources: [SRC.collard, SRC.wales, SRC.hoffmann],
   },
   // Before ~40 ka: clothing existed (lice) but simple: hides worn draped, little or none in the warmth.
   {
     id: 'mp-warm',
-    from: -200_000,
-    to: -40_000,
+    from: FIGURES.clothingOldest.value,
+    to: FIGURES.fittedClothing.value,
     climate: ['hot', 'mild'],
+    era: { status: 'checked', basis: 'From the early end of the clothing-lice date (Toups 2011, abstract read) to the fitted-clothing boundary (Collard 2016, Wales 2012). Before 40 ka the hides are draped.' },
     outfits: [P('hide', 'Hide loin cover', { bottom: 'loin' }), P('hide', 'Hide skirt', { bottom: 'short' }), P('hide', 'Hide cape and loin cover', { over: 'cape', bottom: 'loin' })],
     hair: { f: ['loose', 'braids'], m: ['loose', 'cropped'] },
     ornaments: ['shell-beads'],
-    paint: 0.5,
+    paint: PAINT.middlePalaeolithicWarm.value,
     sources: [SRC.toups, SRC.gilligan, SRC.henshilwood, SRC.bouzouggar],
   },
   {
     id: 'mp-cold',
-    from: -200_000,
-    to: -40_000,
+    from: FIGURES.clothingOldest.value,
+    to: FIGURES.fittedClothing.value,
     climate: ['cold'],
+    era: { status: 'checked', basis: 'As mp-warm. The fur cape for cold places is our inference from draped clothing and the cold (Collard: Neanderthal cape-like clothing); no source read dresses a modern human of this age in fur.' },
     outfits: [P('fur', 'Fur cape and hide wrap', { over: 'cloak', bottom: 'short' })],
     hair: { f: ['loose'], m: ['loose'] },
     sources: [SRC.gilligan, SRC.toups],
@@ -148,21 +238,23 @@ export const WARDROBE: WardrobeRow[] = [
   // Upper Palaeolithic: fitted, sewn clothing in the cold; string skirts and caps on the figurines.
   {
     id: 'up-cold',
-    from: -40_000,
-    to: 3000,
+    from: FIGURES.fittedClothing.value,
+    to: FIGURES.tableCeiling.value,
     climate: ['cold'],
     way: ['forager'],
+    era: { status: 'checked', basis: 'Starts at the fitted-clothing boundary (Collard 2016: oldest eyed needles in Eurasia 37-40 ka; Wales 2012). No end: the ceiling, since the sewn parka stays the cold forager\'s dress.' },
     outfits: [P('fur', 'Sewn fur parka, trousers and hood', { top: 'long', bottom: 'trousers', head: 'hood' }), P('fur', 'Sewn fur parka and trousers', { top: 'long', bottom: 'trousers' })],
     hair: { f: ['braids', 'loose'], m: ['loose', 'tied'] },
     ornaments: ['beads'],
-    sources: [SRC.gilligan, SRC.sikora],
+    sources: [SRC.collard, SRC.wales, SRC.gilligan, SRC.sikora, SRC.sunghir],
   },
   {
     id: 'up-mild',
-    from: -40_000,
-    to: -6000,
+    from: FIGURES.fittedClothing.value,
+    to: FIGURES.lateForagers.value,
     climate: ['mild'],
     way: ['forager'],
+    era: { status: 'unverified', basis: 'Starts at the fitted-clothing boundary (Collard 2016, Wales 2012). Ends at FIGURES.lateForagers, a chosen split. Flax fibres in the cave layers run to 11 kyr BP (Kvavadze 2009, abstract), which does not date the string skirt.' },
     outfits: [
       P('hide', 'Sewn hide tunic and leggings', { top: 'short', bottom: 'trousers' }),
       P('hide', 'Hide tunic', { top: 'short', bottom: 'short' }),
@@ -171,27 +263,29 @@ export const WARDROBE: WardrobeRow[] = [
     ],
     hair: { f: ['braids', 'covered', 'tied'], m: ['loose', 'tied'] },
     ornaments: ['beads', 'shell-beads'],
-    paint: 0.2,
-    sources: [SRC.gilligan, SRC.soffer, SRC.kvavadze],
+    paint: PAINT.upperPalaeolithicMild.value,
+    sources: [SRC.collard, SRC.gilligan, SRC.soffer, SRC.kvavadze],
   },
   {
     id: 'up-hot',
-    from: -40_000,
-    to: 3000,
+    from: FIGURES.fittedClothing.value,
+    to: FIGURES.tableCeiling.value,
     climate: ['hot'],
     way: ['forager'],
+    era: { status: 'unverified', basis: 'Starts at the fitted-clothing boundary only to follow the row before it; no source read dates a change in hot-climate dress at 40 ka. The shell beads are older (Bouzouggar 2007, ~82 ka).' },
     outfits: [P('hide', 'Hide loin cover', { bottom: 'loin' }), P('fibre', 'Fibre string skirt', { bottom: 'strings' }), P('hide', 'Hide apron skirt', { bottom: 'short' })],
     hair: { f: ['loose', 'braids', 'cropped'], m: ['cropped', 'loose'] },
     ornaments: ['shell-beads'],
-    paint: 0.5,
-    sources: [SRC.general, SRC.henshilwood],
+    paint: PAINT.upperPalaeolithicHot.value,
+    sources: [SRC.general, SRC.bouzouggar],
   },
   {
     id: 'forager-mild-late',
-    from: -6000,
-    to: 3000,
+    from: FIGURES.lateForagers.value,
+    to: FIGURES.tableCeiling.value,
     climate: ['mild'],
     way: ['forager'],
+    era: { status: 'unverified', basis: 'Starts at FIGURES.lateForagers, a chosen split from the early foragers; no end (the ceiling).' },
     outfits: [P('hide', 'Hide tunic and leggings', { top: 'short', bottom: 'trousers' }), P('hide', 'Hide tunic', { top: 'short', bottom: 'knee' }), P('fur', 'Fur robe over a hide skirt', { over: 'cloak', bottom: 'short' })],
     hair: { f: ['braids', 'loose'], m: ['loose', 'tied'] },
     ornaments: ['beads'],
@@ -200,9 +294,10 @@ export const WARDROBE: WardrobeRow[] = [
   // First farmers and herders, anywhere without a closer row: plant fibre and wool, then dyed wool.
   {
     id: 'neolithic',
-    from: -10_000,
-    to: -2000,
+    from: FIGURES.firstFarming.value,
+    to: FIGURES.woolFarmers.value,
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'FIGURES.firstFarming to FIGURES.woolFarmers: both chosen. The oldest dated woven garment read is 3482-3102 BC (Tarkhan 2016).' },
     outfits: [
       P('linen', 'Linen tunic', { top: 'short', bottom: 'knee', sex: 'm' }),
       P('wool', 'Wool tunic and cloak', { top: 'short', bottom: 'knee', over: 'cloak', sex: 'm' }),
@@ -215,9 +310,10 @@ export const WARDROBE: WardrobeRow[] = [
   },
   {
     id: 'farmer-later',
-    from: -2000,
-    to: 3000,
+    from: FIGURES.woolFarmers.value,
+    to: FIGURES.tableCeiling.value,
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'From FIGURES.woolFarmers: chosen. Wool is attested in Denmark by about 3,400 years ago (Egtved), nowhere else read.' },
     outfits: [
       P('wool', 'Wool tunic', { top: 'short', bottom: 'knee', sex: 'm' }),
       P('wool', 'Wool tunic and cloak', { top: 'long', bottom: 'knee', over: 'cloak', sex: 'm' }),
@@ -231,14 +327,15 @@ export const WARDROBE: WardrobeRow[] = [
   // Hot farmers without a closer row: little and light.
   {
     id: 'farmer-hot',
-    from: -10_000,
-    to: 3000,
+    from: FIGURES.firstFarming.value,
+    to: FIGURES.tableCeiling.value,
     climate: ['hot'],
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstFarming: chosen. No source read dates hot-climate farmers\' dress.' },
     outfits: [P('fibre', 'Woven loincloth', { bottom: 'loin', sex: 'm' }), P('fibre', 'Wrap skirt', { bottom: 'knee' }), P('hide', 'Leather apron skirt', { bottom: 'short' })],
     hair: { f: ['cropped', 'braids', 'covered'], m: ['cropped'] },
     ornaments: ['beads'],
-    paint: 0.15,
+    paint: PAINT.farmerHot.value,
     sources: [SRC.general],
   },
   // --- regions ---
@@ -246,6 +343,7 @@ export const WARDROBE: WardrobeRow[] = [
     id: 'arctic',
     ...ANY_YEAR,
     region: ['arctic'],
+    era: { status: 'unverified', basis: 'The table\'s own bounds. It is the ethnographic present (Inuit caribou-skin clothing, Hill 2020, read) shown for every year; Hill says only "for millennia", so no start is dated. The row\'s label says so.' },
     outfits: [P('fur', 'Caribou-skin parka, trousers and hood', { top: 'long', bottom: 'trousers', head: 'hood' })],
     hair: { f: ['braids', 'tied'], m: ['loose'] },
     sources: [SRC.inuit, SRC.gilligan],
@@ -255,10 +353,11 @@ export const WARDROBE: WardrobeRow[] = [
     from: -13_000,
     to: -9500,
     region: ['near-east'],
+    era: { status: 'checked', basis: 'The Natufian, c. 15-11.5 ka cal BP (Barzilai 2017, abstract read) = about 13,050-9,550 BCE, rounded to 13,000-9,500 BCE.' },
     outfits: [P('hide', 'Hide skirt', { bottom: 'short' }), P('hide', 'Hide tunic', { top: 'short', bottom: 'short' }), P('hide', 'Hide cape and skirt', { over: 'cape', bottom: 'short' })],
     hair: { f: ['braids', 'loose'], m: ['loose', 'tied'] },
     ornaments: ['headband', 'shell-beads'],
-    sources: [SRC.barYosef],
+    sources: [SRC.barYosef, SRC.natufianDates],
   },
   {
     id: 'nile',
@@ -266,6 +365,7 @@ export const WARDROBE: WardrobeRow[] = [
     to: -30,
     region: ['nile'],
     way: ['farmer', 'herder', 'forager'],
+    era: { status: 'unverified', basis: 'Start: flax textile fragments are known from Egyptian Neolithic times and weaving on horizontal looms is shown c. 3600 BC (Tarkhan 2016, p. 3, read: no date for the Neolithic fragments); -5000 is a round figure for the Neolithic. The oldest dated garment is 3482-3102 BC. End -30 is the Roman annexation, from a general reading.' },
     outfits: [
       P('linen', 'Linen kilt', { bottom: 'knee', sex: 'm' }),
       P('linen', 'Linen loincloth', { bottom: 'loin', sex: 'm' }),
@@ -283,6 +383,7 @@ export const WARDROBE: WardrobeRow[] = [
     to: -330,
     region: ['near-east'],
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'Start follows the Natufian row (-9500); end -330 is Alexander\'s conquest, a general-reading turning point after which the table has no Near East row. No source read.' },
     outfits: [
       P('wool', 'Fringed wool tunic', { top: 'short', bottom: 'knee', sex: 'm' }),
       P('wool', 'Wool wrap over one shoulder', { top: 'short', bottom: 'long', over: 'drape' }),
@@ -297,6 +398,7 @@ export const WARDROBE: WardrobeRow[] = [
     from: -3800,
     to: -2200,
     region: ['europe'],
+    era: { status: 'unverified', basis: 'The Iceman is 5,300 years old (O\'Sullivan 2016, read), inside the window; its edges (3800-2200 BCE) are a general reading of the Alpine Copper Age.' },
     outfits: [P('hide', 'Hide coat, leggings and fur cap', { top: 'long', bottom: 'trousers', head: 'cap' }), P('hide', 'Hide coat and grass cloak', { top: 'long', bottom: 'knee', over: 'cape' })],
     hair: { f: ['braids', 'tied'], m: ['loose', 'tied'] },
     ornaments: ['beads'],
@@ -307,6 +409,7 @@ export const WARDROBE: WardrobeRow[] = [
     from: -2200,
     to: -800,
     region: ['europe', 'mediterranean'],
+    era: { status: 'unverified', basis: 'The Egtved girl, circa 3,400 years old (Frei 2015, read), is inside the window; its edges (2200-800 BCE) are a general reading of the Bronze Age.' },
     outfits: [
       P('wool', 'Wool tunic and cloak', { top: 'short', bottom: 'knee', over: 'cloak', sex: 'm' }),
       P('wool', 'Wool tunic and cap', { top: 'short', bottom: 'knee', head: 'cap', sex: 'm' }),
@@ -322,6 +425,7 @@ export const WARDROBE: WardrobeRow[] = [
     from: -800,
     to: 500,
     region: ['europe'],
+    era: { status: 'unverified', basis: 'Start -800 is the start of the Hallstatt Period, when twill becomes the main weave (Grömer 2014, read). End 500 CE is a general reading. Grömer names no garment cuts, so the tunics, trousers and cloaks are a general reading too.' },
     outfits: [
       P('wool', 'Wool tunic, trousers and cloak', { top: 'long', bottom: 'trousers', over: 'cloak', sex: 'm' }),
       P('wool', 'Wool tunic and trousers', { top: 'short', bottom: 'trousers', sex: 'm' }),
@@ -336,21 +440,23 @@ export const WARDROBE: WardrobeRow[] = [
     from: -300,
     to: 400,
     region: ['mediterranean'],
+    era: { status: 'unverified', basis: 'A general reading: 300 BCE-400 CE. Olson 2017 (chapter abstract read) covers the toga from the Republic to the third century but states no bounds.' },
     outfits: [
       P('wool', 'Tunic and toga', { top: 'short', bottom: 'knee', over: 'drape', sex: 'm' }),
       P('wool', 'Belted wool tunic', { top: 'short', bottom: 'knee', sex: 'm' }),
-      P('wool', 'Stola and palla', { top: 'short', bottom: 'long', over: 'drape', sex: 'f' }),
+      P('wool', 'Long tunic and palla', { top: 'short', bottom: 'long', over: 'drape', sex: 'f' }),
     ],
     palette: ['#e8e0cc', '#d8c7a2', '#c9b48a', '#8f3b2b'],
     hair: { f: ['tied'], m: ['cropped'] },
     ornaments: ['pin', 'earrings'],
-    sources: [SRC.toga, SRC.croom],
+    sources: [SRC.toga, SRC.radicke],
   },
   {
     id: 'europe-later',
     from: 500,
-    to: 1900,
+    to: FIGURES.lastHydeYear.value,
     region: ['europe', 'mediterranean'],
+    era: { status: 'unverified', basis: 'From 500 CE, a general reading of the early Middle Ages; to FIGURES.lastHydeYear.' },
     outfits: [
       P('wool', 'Wool tunic and cloak', { top: 'long', bottom: 'knee', over: 'cloak', sex: 'm' }),
       P('wool', 'Wool tunic and hose', { top: 'long', bottom: 'trousers', sex: 'm' }),
@@ -366,6 +472,7 @@ export const WARDROBE: WardrobeRow[] = [
     from: -4000,
     to: -1200,
     region: ['steppe'],
+    era: { status: 'unverified', basis: 'A general reading of the pre-riding steppe; its end meets steppe-riders\' start.' },
     outfits: [P('hide', 'Hide coat and leggings', { top: 'long', bottom: 'trousers' }), P('wool', 'Wool tunic and fur cloak', { top: 'short', bottom: 'knee', over: 'cloak' })],
     hair: { f: ['braids'], m: ['loose', 'tied'] },
     ornaments: ['beads'],
@@ -374,8 +481,9 @@ export const WARDROBE: WardrobeRow[] = [
   {
     id: 'steppe-riders',
     from: -1200,
-    to: 1900,
+    to: FIGURES.lastHydeYear.value,
     region: ['steppe'],
+    era: { status: 'checked', basis: 'Starts at -1200: trousers from Turfan are late 2nd millennium BC (Beck 2014, title read; the Tarkhan article repeats it); -1200 as the edge of "late" is ours. Ends at FIGURES.lastHydeYear.' },
     outfits: [
       P('felt', 'Felt cap, coat and trousers', { top: 'long', bottom: 'trousers', head: 'cap' }),
       P('wool', 'Wool coat and trousers', { top: 'long', bottom: 'trousers' }),
@@ -389,9 +497,10 @@ export const WARDROBE: WardrobeRow[] = [
   {
     id: 'south-asia',
     from: -5000,
-    to: 1900,
+    to: FIGURES.lastHydeYear.value,
     region: ['south-asia'],
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'Start -5000 is a round figure for Neolithic Mehrgarh (Moulherat 2002, title read: the copper bead\'s date is not in it); ends at FIGURES.lastHydeYear.' },
     outfits: [
       P('cotton', 'Cotton wrap and shawl', { bottom: 'knee', over: 'drape', sex: 'm' }),
       P('cotton', 'Cotton loin wrap', { bottom: 'loin', sex: 'm' }),
@@ -405,11 +514,12 @@ export const WARDROBE: WardrobeRow[] = [
   {
     id: 'east-asia',
     from: -2000,
-    to: 1900,
+    to: FIGURES.lastHydeYear.value,
     region: ['east-asia'],
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'Start -2000 is chosen. Silk is attested at Jiahu 8,500 years ago (Gong 2016, abstract read), far earlier; the long wrapped robe is attested in a Han tomb (Mawangdui, Wang 2023, read), and the Han dynasty began later than -2000, so the robe is drawn earlier than any source read shows it.' },
     outfits: [
-      P('silk', 'Long robe with wide sleeves', { top: 'long', bottom: 'long' }),
+      P('silk', 'Long robe, collar crossed to the right', { top: 'long', bottom: 'long' }),
       P('linen', 'Hemp jacket and trousers', { top: 'long', bottom: 'trousers' }),
       P('linen', 'Hemp robe to the knee', { top: 'long', bottom: 'knee' }),
     ],
@@ -423,6 +533,7 @@ export const WARDROBE: WardrobeRow[] = [
     from: -4000,
     to: 1600,
     region: ['andes'],
+    era: { status: 'checked', basis: 'Start -4000 is the 6,000-year-old cotton fabrics at Huaca Prieta (Splitstoser 2016, abstract read; cultivated cotton at least 7,800 years ago). End 1600 is the Spanish conquest era, a general-reading turning point.' },
     outfits: [
       P('cotton', 'Unku tunic and mantle', { top: 'vest', bottom: 'knee', over: 'cape', sex: 'm' }),
       P('wool', 'Camelid-wool unku tunic', { top: 'vest', bottom: 'knee', sex: 'm' }),
@@ -438,6 +549,7 @@ export const WARDROBE: WardrobeRow[] = [
     from: -1500,
     to: 1600,
     region: ['mesoamerica'],
+    era: { status: 'unverified', basis: 'Start -1500 and end 1600 are from a general reading (Anawalt 1981, not read).' },
     outfits: [
       P('cotton', 'Loincloth and cloak knotted at the shoulder', { bottom: 'loin', over: 'cape', sex: 'm' }),
       P('cotton', 'Cotton loincloth', { bottom: 'loin', sex: 'm' }),
@@ -451,9 +563,10 @@ export const WARDROBE: WardrobeRow[] = [
   {
     id: 'africa-farmers',
     from: -6000,
-    to: 1900,
+    to: FIGURES.lastHydeYear.value,
     region: ['africa'],
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'Start -6000 and end FIGURES.lastHydeYear are chosen; no source read dates African farmers\' dress.' },
     outfits: [P('hide', 'Leather apron skirt and hide cloak', { bottom: 'short', over: 'cloak' }), P('hide', 'Leather apron skirt', { bottom: 'short' }), P('cotton', 'Cotton wrap', { bottom: 'knee', over: 'drape' })],
     hair: { f: ['cropped', 'braids', 'covered'], m: ['cropped'] },
     ornaments: ['beads'],
@@ -462,9 +575,10 @@ export const WARDROBE: WardrobeRow[] = [
   {
     id: 'americas-farmers',
     from: -4000,
-    to: 1900,
+    to: FIGURES.lastHydeYear.value,
     region: ['americas'],
     way: ['farmer', 'herder'],
+    era: { status: 'unverified', basis: 'Start -4000 and end FIGURES.lastHydeYear are chosen; no source read dates the dress of farmers of the Americas outside the Andes and Mesoamerica.' },
     outfits: [P('fibre', 'Woven breechcloth and blanket', { bottom: 'loin', over: 'cape', sex: 'm' }), P('cotton', 'Cotton kilt', { bottom: 'knee', sex: 'm' }), P('cotton', 'Wrap dress', { top: 'vest', bottom: 'knee', sex: 'f' })],
     hair: { f: ['braids', 'tied'], m: ['loose', 'tied'] },
     ornaments: ['beads', 'shell-beads'],
@@ -472,21 +586,25 @@ export const WARDROBE: WardrobeRow[] = [
   },
   {
     id: 'tropics-bark',
-    from: -10_000,
-    to: 1900,
+    from: FIGURES.firstFarming.value,
+    to: FIGURES.lastHydeYear.value,
     region: ['oceania', 'africa', 'east-asia'],
     climate: ['hot'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstFarming, chosen. Barkcloth probably began in South China and spread to Island Southeast Asia 5000-3500 BP (Nur 2025, read), later than this start; no source read dates it in Africa or Oceania.' },
     outfits: [P('bark', 'Bark-cloth wrap', { bottom: 'knee' }), P('bark', 'Bark-cloth loincloth', { bottom: 'loin' }), P('fibre', 'Fibre skirt', { bottom: 'strings', sex: 'f' })],
     hair: { f: ['cropped', 'loose'], m: ['cropped', 'loose'] },
     ornaments: ['shell-beads'],
-    paint: 0.3,
+    paint: PAINT.tropicsBark.value,
     sources: [SRC.barkcloth],
   },
 ];
 
 // ---- where and when ------------------------------------------------------------------------------------------------
 type Box = [latMin: number, latMax: number, lonMin: number, lonMax: number];
-/** First match wins, so the small boxes come before the large ones. Rough culture areas, not borders. */
+/**
+ * First match wins, so the small boxes come before the large ones. Rough culture areas drawn by hand from a general
+ * reading, not borders and not from a source: unverified, like every box here.
+ */
 const REGIONS: [Region, Box[]][] = [
   ['arctic', [[62, 90, -180, 180]]],
   ['nile', [[22, 32, 29, 34]]],
@@ -511,8 +629,8 @@ export function regionOf(lat: number, lon: number): Region {
 /** Latitude as a stand-in for climate, colder in the last glacial (as lib/footwear.ts does). */
 export function climateOf(lat: number, year: number): Climate {
   const a = Math.abs(lat);
-  if (a >= 50 || (a >= 40 && year < -10_000)) return 'cold';
-  return a < 23 ? 'hot' : 'mild';
+  if (a >= FIGURES.coldLatitude.value || (a >= FIGURES.glacialColdLatitude.value && year < FIGURES.glacialEnd.value)) return 'cold';
+  return a < FIGURES.hotLatitude.value ? 'hot' : 'mild';
 }
 
 export type WardrobeQuery = {
@@ -527,7 +645,7 @@ export type WardrobeQuery = {
   roll: number;
 };
 
-const score = (r: WardrobeRow) => (r.otherHuman ? 64 : 0) + (r.region ? 16 : 0) + (r.climate ? 4 : 0) + (r.way ? 2 : 0);
+const score = (r: WardrobeRow) => (r.otherHuman ? SCORE.otherHuman : 0) + (r.region ? SCORE.region : 0) + (r.climate ? SCORE.climate : 0) + (r.way ? SCORE.way : 0);
 
 /** The table's row for a person: the most specific match, the narrower era on a tie. Always one (the last resort rows cover all). */
 export function rowFor(q: Omit<WardrobeQuery, 'roll' | 'female' | 'age'>): WardrobeRow {
@@ -548,6 +666,7 @@ export function rowFor(q: Omit<WardrobeQuery, 'roll' | 'female' | 'age'>): Wardr
 const LAST_RESORT: WardrobeRow = {
   id: 'last-resort',
   ...ANY_YEAR,
+  era: { status: 'unverified', basis: "The table's own bounds: the row that answers when no other does." },
   outfits: [P('hide', 'Hide tunic', { top: 'short', bottom: 'knee' })],
   sources: [SRC.general],
 };
@@ -638,7 +757,7 @@ export function wardrobeFor(q: WardrobeQuery, rec: AtlasRecord | null = null): D
   let outfit = full(pool[Math.floor(q.roll * pool.length) % pool.length]);
   outfit = atlasOver(outfit, row, rec);
   // Small children in the warmth wore little (a general reading: SRC.general).
-  if (q.age < 5 && climateOf(q.lat, q.year) !== 'cold' && !q.otherHuman)
+  if (q.age < FIGURES.smallChildAge.value && climateOf(q.lat, q.year) !== 'cold' && !q.otherHuman)
     outfit = { ...outfit, top: 'none', bottom: 'loin', over: 'none', head: 'none', label: 'Little or nothing (a small child)' };
   return {
     outfit,

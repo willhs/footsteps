@@ -35,7 +35,7 @@ export type HoverCardInput = {
   expansions?: ExpansionRow[] | null;
   /** The same cell at 0 BP, for "vs today". */
   today: HabitatCell | null;
-  /** Head counts from the decoded population grid; null while it loads or in Dots mode. */
+  /** Head counts from the decoded population grid; null while it loads. */
   /** `way`: the cell's way of life as the map draws it (lib/waysOfLife.ts `classifyCell`), so the card and the marks agree. */
   people: { count: number; evidence: Evidence; cellDeg: number; adjusted?: boolean; way?: WayOfLifeValue | null } | null;
   /** HYDE land use for the same cell, only for HYDE years. */

@@ -73,7 +73,7 @@ generated images without deleting existing years; superseded `humans_*.png` are
 removed after sync. This allows a land-use-only checkout to publish safely.
 Caddy serves the files at `https://footsteps.willhs.me/grid/` with a one-day cache. Smoke checks file
 signatures (WebP/PNG) for all 30 population and land-use images, plus the
-existing PMTiles and app checks. The client loads each HYDE year's `landuse_{year}.png` beside its `humans_{year}.webp` and classes
+app checks. The client loads each HYDE year's `landuse_{year}.png` beside its `humans_{year}.webp` and classes
 every populated cell as foraging, farming, herding or urban (below).
 
 ## Way of life (how the client reads land use)
@@ -111,7 +111,9 @@ with a cited first-settlement year (read by `lib/firstSettlement.ts` and by the 
 into or out of them: [hyde-climate-spread.md](hyde-climate-spread.md)); `gridDataFrom` leaves their cells empty before it. Counts per island and year are in
 `docs/research/0015-world-model-audit/research.md`. The grid has no cells on the Azores or East Polynesia (Tahiti) even in
 1900: `lib/missingIslands.ts` spreads a rough, cited head count over a few 5′ cells of the Society Islands, the Marquesas, Rapa
-Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). Not fixed:
+Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). HYDE has no
+land use there either, so their way of life comes from how crowded the cells are (farmers, once crops had arrived: with the
+Portuguese on the Azores), on the map and in the person cards' atlas alike. Not fixed:
 Greenland is empty in 800 CE though Dorset people lived there.
 
 ## After 1900 (modern years)
@@ -143,4 +145,8 @@ To rebuild and publish (~3 min per GHS year; ~3.4 GB of downloads, kept out of g
     GRID_ONLY=1 scripts/deploy-budgie.sh
 
 The grid images are cached for a day plus a week's stale-while-revalidate (`deploy/budgie/Caddyfile`), so a
-repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing.
+repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing, so the app asks for every HYDE
+people and land-use image with `?v=HYDE_GRID_VERSION` (`lib/constants.ts`, same idea as `MODELLED_GRID_VERSION`).
+**After regenerating any of them, bump `HYDE_GRID_VERSION`**; `smoke.sh` and the first-load preload read the same constant.
+The old bare URLs may still sit in Cloudflare (a cached 404 for `humans_1950.webp` was seen on 2026-11-29): purging them is
+harmless but no longer needed for visitors.

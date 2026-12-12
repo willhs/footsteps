@@ -17,7 +17,6 @@ try {
     { name: 'levant', lat: 33, lon: 36, year: '8000 BCE', expected: /wheat.*barley.*goat/i, mode: 'units' },
     { name: 'mexico', lat: 18, lon: -99, year: '3000 BCE', expected: /maize/i, mode: 'grid' },
     { name: 'europe', lat: 47, lon: 8, year: '20000 BCE', expected: /reindeer|horse|bison|grass seeds|berries|roots/i, mode: 'units' },
-    { name: 'dots', lat: 33, lon: 36, year: '8000 BCE', expected: /wheat.*barley.*goat/i, mode: 'dots' },
     { name: 'default', /* food off */ lat: 33, lon: 36, year: '8000 BCE', mode: 'units' },
   ]) {
     requests.length = 0;
@@ -39,7 +38,7 @@ try {
       assert.equal(requests.length, 0);
     }
     // The people line needs the year's whole grid snapshot, groups included: minutes on a busy machine.
-    if (scene.mode !== 'dots') await card.getByText(/people|person|No one/).first().waitFor({ timeout: 300000 });
+    await card.getByText(/people|person|No one/).first().waitFor({ timeout: 300000 });
     const text = await card.innerText();
     await page.screenshot({ path: path.join(out, `${scene.name}.png`) });
     results.push({ scene: scene.name, text, foodRequests: [...requests] });

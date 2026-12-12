@@ -35,13 +35,9 @@ page.goto = async (...args) => {
 page.on('request', (r) => { if (r.url().includes('/terrarium/')) demRequests.push(r.url()); });
 if (process.env.DATA_ORIGIN) {
   const cache = new Map();
-  await page.route(/\/(terrain|grid|pmtiles)\//, async (route) => {
+  await page.route(/\/(terrain|grid)\//, async (route) => {
     const url = new URL(route.request().url());
     const remote = process.env.DATA_ORIGIN + url.pathname + url.search;
-    if (url.pathname.startsWith('/pmtiles/')) {
-      await route.fulfill({ response: await route.fetch({ url: remote }) });
-      return;
-    }
     let response = cache.get(remote);
     if (!response) {
       response = await page.request.get(remote);
@@ -130,7 +126,7 @@ try {
   results.scrub = await scrub();
   results.scrub.additionalDemRequests = demRequests.length - before;
   assert.equal(results.scrub.additionalDemRequests, 0, 'Scrubbing reloaded elevation');
-  for (const mode of ['units', 'grid', 'dots']) {
+  for (const mode of ['units', 'grid']) {
     await page.goto(`${base}/?lat=43.5&lon=6.8&zoom=8&mode=${mode}`);
     await settle();
     await year(1500);

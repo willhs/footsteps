@@ -10,14 +10,16 @@
 // SOURCES (the numbers live in footstep-generator/anthropology/time_use.yaml, exported to
 // deploy/budgie/api/time_use.json by time_use.py; routine.test.ts reads that file and fails if the
 // ranges below drift from it). `check` is the yaml's own status for the figure.
-//  - Hours of food getting a day, walking to the patch included: !Kung 2.2-6.0 (Lee 1979; Hawkes,
-//    O'Connell & Blurton Jones 1997 Curr Anthropol 38), Agta farmers 3.0-5.5 (Dyble et al. 2019 Nat Hum
-//    Behav 3:792, doi:10.1038/s41562-019-0614-6). `secondary`: read via summaries, not the papers.
+//  - Hours of food getting a day, walking to the patch included: foragers 2.2-6.0 (Lee 1979; Hawkes,
+//    O'Connell & Blurton Jones 1997 Curr Anthropol 38:551, doi:10.1086/204646: `secondary`, neither opened;
+//    only the Agta end, 2.7-3.6, was read), Agta camps that farm most 4.0-4.7 (Dyble et al. 2019 Nat Hum
+//    Behav 3:792, doi:10.1038/s41562-019-0614-6, Fig. 2b: `read`, hours = the paper's share of daylight x 12 h).
 //  - Share of days spent on a trip: Lee has ~2.5 working days in 7 (!Kung), the Hadza go out most days;
 //    ADULT_GO below sits between the two. A hedge, not a finding.
-//  - Awake 14-17 h a day (time_use.yaml human_baseline, `recalled`; Yetish et al. 2015 Curr Biol
-//    25:2862 reports 5.7-7.1 h asleep for Hadza, San, Tsimane: not opened). Waking about half an hour
-//    before sunrise is also recalled from that paper. Children sleep longer: assumed.
+//  - Awake 15.5-17.1 h a day (time_use.yaml human_baseline, `read`: 24 h minus the 6.9-8.5 h sleep period
+//    Yetish et al. 2015 Curr Biol 25:2862, doi:10.1016/j.cub.2015.09.046 report for Hadza, San, Tsimane).
+//    The paper says people usually woke before sunrise (read); the half hour before sunrise in `wake` is
+//    our assumption, as is that children sleep longer.
 //  - Who goes where: hunting mostly male, gathering and water and fuel mostly female, herding mostly
 //    male is the cross-cultural tendency in Murdock & Provost 1973 (Ethnology 12:203) and the SCCS
 //    (D-PLACE). `recalled`, not opened; used as odds that tilt a role, never as a rule (roles are drawn
@@ -115,8 +117,11 @@ type TripSpec = {
   going: string;
 };
 
-/** time_use.yaml food_getting `range`, hours a day: foraging, and farming (the Agta who farm). */
-export const FOOD_GETTING_HOURS = { foraging: [2.2, 6.0], farming: [3.0, 5.5] } as const;
+/** time_use.yaml food_getting `range`, hours a day: foraging, and farming (the Agta camps that farm most). */
+export const FOOD_GETTING_HOURS = { foraging: [2.2, 6.0], farming: [4.0, 4.7] } as const;
+
+/** time_use.yaml human_baseline.awake_hours `range`: 24 h minus the sleep period Yetish et al. 2015 report. */
+export const AWAKE_HOURS = [15.5, 17.1] as const;
 
 export const TRIPS: Record<TripKind, TripSpec> = {
   gathering: { km: [1, 4], hours: [...FOOD_GETTING_HOURS.foraging], leave: [1, 2.5], doing: 'gathering', going: 'walking out to gather' },
@@ -226,7 +231,7 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   const infant = p.age < 5;
   const child = p.age < 13;
   const wake = sunrise - 0.5 + (self() * 1.5 - 0.75) + (today() - 0.5) * 0.5;
-  const awake = lerp(15, 17, self()); // time_use.yaml human_baseline 14-17 h awake
+  const awake = lerp(AWAKE_HOURS[0], AWAKE_HOURS[1], self());
   const sleep = 24 - awake + (infant ? 3 : child ? 1.5 : p.age >= 55 ? -0.5 : 0) + (today() - 0.5) * 0.5;
   const bed = wake + 24 - sleep;
   const base = { wake, bed, lonHours };

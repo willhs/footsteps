@@ -39,7 +39,7 @@ export function glideAt(from: number, to: number, share: number): number {
  * - arrow keys step by round years (Shift or PageUp/PageDown for 10x), Home/End
  * - click the calendar year (or press Enter on the bar) and type a year
  * Quietly inside the track: measured years a shade lighter than modelled ones, with a hairline at
- * 10,000 BCE, and named moments above it. Population over time is the counter's chart (?chart=1), not the bar.
+ * 10,000 BCE, and named moments above it.
  */
 interface Props {
   time: number;

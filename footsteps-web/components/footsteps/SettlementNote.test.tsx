@@ -5,7 +5,7 @@ import { SettlementNote } from './SettlementNote';
 beforeEach(() => localStorage.clear());
 
 test('starts as one line, expands on click, closes again', () => {
-  render(<SettlementNote season="off" />);
+  render(<SettlementNote />);
   expect(screen.queryByTestId('settlement-note')).not.toBeInTheDocument();
   fireEvent.click(screen.getByTestId('settlement-note-toggle'));
   expect(screen.getByTestId('settlement-note')).toBeInTheDocument();
@@ -14,11 +14,11 @@ test('starts as one line, expands on click, closes again', () => {
 });
 
 test('a pinned note is remembered and starts open', () => {
-  const first = render(<SettlementNote season="off" />);
+  const first = render(<SettlementNote />);
   fireEvent.click(screen.getByTestId('settlement-note-toggle'));
   fireEvent.click(screen.getByTestId('settlement-note-pin'));
   first.unmount();
-  render(<SettlementNote season="off" />);
+  render(<SettlementNote />);
   expect(screen.getByTestId('settlement-note')).toBeInTheDocument();
   fireEvent.click(screen.getByTestId('settlement-note-close'));
   expect(localStorage.getItem('footsteps.settlementNote.pinned')).toBe('0');

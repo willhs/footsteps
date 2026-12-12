@@ -84,7 +84,12 @@ test('the line is short: family, range, and disputed where it applies', () => {
   );
   const spanish = data.rows.find((r) => r.id === 'spanish-mexico')!;
   expect(expansionLine([spanish]).text).toContain('Spanish (from 1519 CE)');
-  expect(expansionLine([spanish]).detail).toMatch(/not all verified/);
+  expect(spanish.checked).toBe(true);
+  expect(expansionLine([spanish]).detail).toBe('cited · rough areas');
+  // Every row is checked since 2026-12-12; an unchecked row (as a later addition could be) still says so.
+  expect(data.rows.every((r) => r.checked)).toBe(true);
+  const unchecked = { ...spanish, id: 'unchecked', checked: false };
+  expect(expansionLine([spanish, unchecked]).detail).toMatch(/not all verified/);
 });
 
 describe('hover card row', () => {

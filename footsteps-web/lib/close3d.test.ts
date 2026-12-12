@@ -3,9 +3,7 @@ import {
   farMultiplier,
   fitSlope,
   SKY_FAR_DISTANCES,
-  CLOSE3D_PITCH,
   COVER_WATER,
-  SKY_PITCH,
   COVER_WET,
   EXAGGERATION,
   MESH_STEP,
@@ -14,7 +12,6 @@ import {
   coverFor,
   openWater,
   groundColour,
-  pitchForZoom,
   plantsForTile,
   snowLine,
   terrariumHeights,
@@ -35,21 +32,10 @@ const heightsOf = (f: (x: number, y: number) => number) => {
   return h;
 };
 
-test('the flag and the tilt', () => {
+test('the flag', () => {
   expect(flags('').enabled('close3d')).toBe(true);
   expect(flags('?close3d=1').enabled('close3d')).toBe(true);
   expect(flags('?close3d=0').enabled('close3d')).toBe(false);
-  expect(pitchForZoom(6)).toBe(0);
-  expect(pitchForZoom(8)).toBe(0);
-  expect(pitchForZoom(12)).toBe(CLOSE3D_PITCH);
-  expect(pitchForZoom(9)).toBeGreaterThan(0);
-  expect(pitchForZoom(9)).toBeLessThan(CLOSE3D_PITCH);
-  // ?sky=1 tilts on toward the horizon only from zoom 10; below that, and without the flag, nothing changes.
-  for (const z of [6, 8, 9, 10]) expect(pitchForZoom(z, true)).toBe(pitchForZoom(z));
-  expect(pitchForZoom(12, true)).toBe(SKY_PITCH);
-  expect(pitchForZoom(14)).toBe(CLOSE3D_PITCH);
-  expect(pitchForZoom(14, true)).toBe(SKY_PITCH);
-  expect(pitchForZoom(11.7, true)).toBeGreaterThan(CLOSE3D_PITCH);
 });
 
 test('a lit mesh (?sky=1) carries no baked hillshade and marks its water; the unlit mesh is unchanged by the option', () => {

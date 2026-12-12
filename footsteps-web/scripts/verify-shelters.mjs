@@ -25,7 +25,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const inflight = new Set();
-await page.route(/\/(grid|terrain|habitat|fauna|pmtiles)\//, async (route) => {
+await page.route(/\/(grid|terrain|habitat|fauna)\//, async (route) => {
   const req = (async () => {
     const url = new URL(route.request().url());
     await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) });

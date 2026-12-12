@@ -19,7 +19,6 @@ const TimeNavigator = dynamic(() => import('@/components/ui/TimeNavigator'), { s
 // the far-out firelight draws from exactly these (usePresenceLayers), and the requests join the head's preloads.
 function warmOpeningYears() {
   const params = flags();
-  if (params.value('mode') === 'dots') return;
   const asked = Number(params.value('year') ?? NaN);
   const { y0, y1 } = bracket(Number.isFinite(asked) ? clampTime(asked) : DEFAULT_TIME);
   for (const year of new Set([y0, y1])) loadGridData(year).catch(() => {}); // the hooks report failures when they ask again

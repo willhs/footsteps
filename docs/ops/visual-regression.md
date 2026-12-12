@@ -2,13 +2,13 @@
 id: visual-regression
 datasets: [hyde, terrain-tiles]
 type: reference
-purpose: "Screenshot regression: eleven fixed scenes (Units, Grid, Dots, close-up 3D, hover, a selected person, a tap on a phone) compared with committed baselines; how to run it, update baselines on purpose, and why CI does not run it"
+purpose: "Screenshot regression: ten fixed scenes (Units, Grid, close-up 3D, hover, a selected person, a tap on a phone) compared with committed baselines; how to run it, update baselines on purpose, and why CI does not run it"
 updated: 2026-11-29
 ---
 
 # Visual regression
 
-`pnpm visual` (in `footsteps-web/`) opens eleven fixed scenes in real headless Chromium on the real GPU, with real data, screenshots
+`pnpm visual` (in `footsteps-web/`) opens ten fixed scenes in real headless Chromium on the real GPU, with real data, screenshots
 each once it has settled, and compares it with a committed baseline in `footsteps-web/e2e/visual/<scene>.webp`. It exits 1 if any scene
 differs by more than the tolerance, or has no baseline. It exists because many changes now land overnight with nobody looking: a
 change that moves pixels has to show up as a failing run with a picture, not as a surprise on the live site.
@@ -35,7 +35,7 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
 ## What it does
 
 - **Data.** It serves `out/` with production-like headers, plus the data that is not in git, mapped as `scripts/deploy-budgie.sh`
-  publishes it (`data/tiles/grid` and `prehistory` as `/grid`, `terrain`, `habitat`, `fauna`, `humans` as `/pmtiles`). It looks for
+  publishes it (`data/tiles/grid` and `prehistory` as `/grid`, `terrain`, `habitat`, `fauna`). It looks for
   `data/tiles` in this checkout, then in the primary checkout of the git worktree it is in, then `--data` / `FOOTSTEPS_DATA`.
   With none it stops: baselines made with stand-in data would be worthless.
 - **Elevation tiles** are the one thing the app loads from outside (AWS Terrarium). They are kept in `footsteps-web/visual-cache/`
@@ -46,7 +46,7 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
   on its fixed day (`lib/timeOfDay.ts`), or with `?utc=` that hour UTC on one fixed day. So the night shading and the
   "10:30 am local sun time" line do not change with the day it is shot. Nothing else differs from what a visitor sees.
 - **Settled** means all of: no request in flight and none ended for 1 s; the page's loading flag off (`main[data-loading="false"]`,
-  the time bar's flag); the people counted on screen ("Groups, whole map" or "Dots drawn" above 0, every scene) and the scene's own
+  the time bar's flag); the people counted on screen ("Groups, whole map" above 0, every scene) and the scene's own
   condition met (the empty-view note, the hover card, the person card); and three screenshots 0.7 s apart pixel-identical. The last one is what catches work the others cannot see (workers building
   marks, textures uploading). A scene that never holds still in 90 s is captured anyway and flagged `WARN`.
 - **The count is not the marks.** It appears before the marks for the view are built, and an unfinished frame can hold still. So the
@@ -73,7 +73,7 @@ Viewport 1280 × 800, device scale 1 (a scene with `device: 'phone'`: 390 × 844
 | id | what it pins |
 |---|---|
 | `globe-1900` | the default zoomed-out look: glow, legend, time bar |
-| `rome-1000bce-units` / `-grid` / `-dots` | the same place in each people look (`?mode=`); Dots reads the PMTiles |
+| `rome-1000bce-units` / `-grid` | the same place in each people look (`?mode=`) |
 | `nile-3000bce-3d` | close-up 3D at zoom 9, measured ground |
 | `doggerland-10000bce-3d` | close-up 3D with the sea at its 10,000 BCE level |
 | `uk-50000bce-empty` | zoom 7 over a place with no people: the empty-view note |
@@ -97,13 +97,13 @@ git add footsteps-web/e2e/visual && git commit     # with the change that caused
 
 ## Size
 
-Baselines are lossy WebP (quality 80), about 33–156 KiB each, **860 KiB** for the eleven. Lossless PNGs of the same scenes
+Baselines are lossy WebP (quality 80), about 33–156 KiB each, **860 KiB** for the ten. Lossless PNGs of the same scenes
 would be several MiB. Lossy is safe here because the fresh screenshot is encoded the same way before comparing.
 
 ## Why it is not in CI
 
 `.github/workflows/ci.yml` runs on `ubuntu-latest`: no GPU (software GL draws different pixels and the 3D scenes take minutes), and
-the data (`data/tiles`, 100+ MB of HYDE images, terrain, PMTiles) is not in git, so there is nothing real to draw. Baselines are
+the data (`data/tiles`, 100+ MB of HYDE images, terrain) is not in git, so there is nothing real to draw. Baselines are
 made on an Apple-silicon Mac with Metal; another GPU or driver anti-aliases differently and would fail every scene. So it runs on the
 machine where the work is done (agents before committing). If CI ever has the data and a fixed runner, add `pnpm visual` after
 `pnpm build` and keep that runner's baselines separate.

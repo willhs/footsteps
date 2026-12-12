@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# Smoke-check a deployed Footsteps: the app loads and every year's PMTiles
-# archive really is PMTiles, and each grid (HYDE and modelled) and terrain image has the right file signature. Checks magic bytes, not status codes: a missing
+# Smoke-check a deployed Footsteps: the app loads, and each grid (HYDE and modelled) and terrain image has the right file signature. Checks magic bytes, not status codes: a missing
 # object once came back as HTTP 206 with an XML error body, which passed.
 #   scripts/smoke.sh [--quick] [base-url]
-# --quick checks one of each kind (app, day API, a PMTiles archive, a grid, terrain and habitat image): a handful
+# --quick checks one of each kind (app, day API, a grid, terrain and habitat image) plus the small static datasets: a handful
 # of requests, a few seconds. The deploy workflow runs it before deciding whether to roll back the new image.
 set -euo pipefail
 QUICK=0
@@ -11,13 +10,12 @@ if [[ "${1:-}" == "--quick" ]]; then QUICK=1; shift; fi
 BASE="${1:-https://footsteps.willhs.me}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 years_of() { sed -n "/$1 = \\[/,/\\];/p" "$ROOT/footsteps-web/lib/constants.ts" | grep -v '//' | grep -oE -- '-?[0-9]+'; }
-DOT_YEARS=$(years_of DOT_TILE_YEARS)
 YEARS=$(years_of TARGET_YEARS)
 # Modelled pre-HYDE people: MODELLED_YEARS in constants.ts (every 1,000 years, 100,000 to 11,000 BCE).
 MODELLED_YEARS=$(seq -100000 1000 -11000)
 HABITAT_LAST_BP=102
 if [[ $QUICK == 1 ]]; then
-  DOT_YEARS=$(echo "$DOT_YEARS" | head -1); YEARS=$(echo "$YEARS" | head -1)
+  YEARS=$(echo "$YEARS" | head -1)
   MODELLED_YEARS=-100000; HABITAT_LAST_BP=0
 fi
 
@@ -31,21 +29,21 @@ curl -fsS --max-time 15 --retry 8 --retry-delay 15 --retry-all-errors "$BASE/api
 echo "ok   api"
 
 fail=0
-for y in $DOT_YEARS; do
-  magic=$(curl -sS --max-time 20 -r 0-6 -H 'Accept-Encoding: identity' "$BASE/pmtiles/humans_${y}.pmtiles" | head -c 7)
-  if [[ "$magic" == "PMTiles" ]]; then echo "ok   $y"; else echo "FAIL $y (got: ${magic:-nothing})"; fail=1; fi
-done
+# Ask with the app's ?v= (HYDE_GRID_VERSION in lib/constants.ts), as for the modelled years below.
+HYDE_V=$(sed -n 's/^export const HYDE_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/constants.ts")
 for y in $YEARS; do
   # Read the whole response: head can cause curl SIGPIPE when Range is ignored.
   # humans_*.webp: "RIFF" size "WEBP" "VP8L" (lossless). landuse_*.png: PNG signature.
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid humans $y"; else echo "FAIL grid humans $y"; fail=1; fi
-  magic=$(curl -fsS --max-time 20 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/grid/landuse_${y}.png" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/grid/landuse_${y}.png?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "$magic" == 89504e470d0a1a0a* ]]; then echo "ok   grid landuse $y"; else echo "FAIL grid landuse $y"; fail=1; fi
 done
 # Modelled people: same lossless WebP as the HYDE years, read from the same /grid/ path.
+# Ask with the app's ?v= (MODELLED_GRID_VERSION in lib/constants.ts): the edge keeps the bare URL for a day after a republish.
+MODELLED_V=$(sed -n 's/^export const MODELLED_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/constants.ts")
 for y in $MODELLED_YEARS; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${MODELLED_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid modelled $y"; else echo "FAIL grid modelled $y"; fail=1; fi
 done
 # Terrain (lossy WebP: "RIFF" size "WEBP" "VP8 "): every slider year plus the oldest.
@@ -99,5 +97,15 @@ done
 for y in $YEARS; do
   magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/habitat/use_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   habitat use $y"; else echo "FAIL habitat use $y"; fail=1; fi
+done
+# Small static datasets committed under footsteps-web/public/ (no ?v=): one file each, signature only.
+# WebP: "RIFF" size "WEBP" (lossless or lossy). JSON: first byte is "{" (0x7b).
+for f in water/water_distance.webp sites/site_terrain.webp ice/ice_0_eurasia.webp ground/savanna-farming.webp; do
+  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
+done
+for f in prehistory_totals.json other_humans/bands.json languages/expansions.json ground/index.json; do
+  magic=$(curl -fsS --max-time 20 -r 0-0 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  if [[ "$magic" == 7b ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
 done
 exit $fail

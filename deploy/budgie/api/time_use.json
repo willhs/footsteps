@@ -15,7 +15,7 @@
      "scope": "food getting only, not processing or chores",
      "cite": [
       "Lee 1979 The !Kung San",
-      "Hawkes, O'Connell & Blurton Jones 1997 Curr Anthropol 38",
+      "Hawkes, O'Connell & Blurton Jones 1997 Curr Anthropol 38:551, doi:10.1086/204646",
       "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"
      ],
      "check": "secondary"
@@ -23,26 +23,26 @@
     "domestic_chores": {
      "value": 2.9,
      "range": [
-      2.0,
-      3.5
+      2.4,
+      3.3
      ],
      "scope": "daylight hours",
      "cite": [
-      "Dyble et al. 2019, via Cambridge press release"
+      "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"
      ],
-     "check": "secondary"
+     "check": "read"
     },
     "social_leisure": {
-     "value": 4.3,
+     "value": 4.9,
      "range": [
-      3.0,
-      6.0
+      4.5,
+      5.4
      ],
-     "scope": "daylight hours only, so the evening is not counted",
+     "scope": "daylight hours only, so the evening is not counted; includes resting, playing and sleeping in daylight",
      "cite": [
-      "Dyble et al. 2019, via Cambridge press release"
+      "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"
      ],
-     "check": "secondary"
+     "check": "read"
     }
    }
   },
@@ -52,14 +52,26 @@
     "food_getting": {
      "value": 4.3,
      "range": [
-      3.0,
-      5.5
+      4.0,
+      4.7
      ],
-     "scope": "all work for the farming Agta, about 1.4 h a day more than foraging Agta",
+     "scope": "all out-of-camp work, farming and foraging, in the Agta camps that do most non-foraging work; the camps that do least spend about 1 h a day less",
      "cite": [
-      "Dyble et al. 2019, via Cambridge press release"
+      "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"
      ],
-     "check": "secondary"
+     "check": "read"
+    },
+    "social_leisure": {
+     "value": 3.4,
+     "range": [
+      2.7,
+      4.3
+     ],
+     "scope": "daylight hours only; includes resting, playing and sleeping in daylight; the Agta camps that do most non-foraging work",
+     "cite": [
+      "Dyble et al. 2019 Nat Hum Behav 3:792, doi:10.1038/s41562-019-0614-6"
+     ],
+     "check": "read"
     }
    },
    "caution": "The only farming figure is from foragers who took up farming, not from long-established peasants. Do not generalise to ancient farmers."

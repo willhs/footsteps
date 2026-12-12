@@ -27,6 +27,33 @@ describe('domesticatesGate', () => {
     expect(at(-60, -5, 1000).herds).toBe(false);
   });
 
+  // Research 0027: herding is attested here, so the gate must not call these places herd-less.
+  it('has herd animals at Moscow and Bergen, which the table once left out', () => {
+    expect(at(37.6, 55.75, 1900).herds).toBe(true);
+    expect(at(5.3, 60.4, 1900).herds).toBe(true);
+    expect(at(37.6, 55.75, -4000).herds).toBe(false); // Fatyanovo is c. 2900 BCE
+  });
+
+  it('has herds in the Mauritanian Adrar and Puntland from the first millennia BCE, not before', () => {
+    expect(at(-12.5, 22.5, 1500).herds).toBe(true);
+    expect(at(-12.5, 22.5, -5000).herds).toBe(false);
+    expect(at(52.5, 7.5, 1500).herds).toBe(true);
+  });
+
+  it('has cattle in Hawaii from the 1790s and in New Zealand from 1814, so not before Europeans', () => {
+    expect(at(-155.5, 19.7, 1700).herds).toBe(false);
+    expect(at(-155.5, 19.7, 1800).herds).toBe(true);
+    expect(at(174.8, -36.85, 1800).herds).toBe(false);
+    expect(at(174.8, -36.85, 1900).herds).toBe(true);
+  });
+
+  it('has crops and herds in the Azores from the Portuguese settlement, not before', () => {
+    for (const [lon, lat] of [[-25.7, 37.78], [-27.2, 38.72], [-28.7, 38.58]]) {
+      expect(at(lon, lat, 1400)).toEqual({ crops: false, herds: false });
+      expect(at(lon, lat, 1500)).toEqual({ crops: true, herds: true });
+    }
+  });
+
   it('has no crops in New Zealand before Polynesian settlement', () => {
     expect(at(175, -38, 1000).crops).toBe(false);
   });

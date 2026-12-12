@@ -29,16 +29,6 @@ COPY . .
 # Set environment variables for build
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-# Allow optional overrides of client-visible envs at build time so they are
-# compiled into the client bundle. These only affect NEXT_PUBLIC_* usage.
-ARG NEXT_PUBLIC_CDN_HOST
-ARG NEXT_PUBLIC_PMTILES_DIRECT
-ARG NEXT_PUBLIC_PM_ADD_RK
-ARG NEXT_PUBLIC_PM_FETCH_CACHE
-ENV NEXT_PUBLIC_CDN_HOST=${NEXT_PUBLIC_CDN_HOST}
-ENV NEXT_PUBLIC_PMTILES_DIRECT=${NEXT_PUBLIC_PMTILES_DIRECT}
-ENV NEXT_PUBLIC_PM_ADD_RK=${NEXT_PUBLIC_PM_ADD_RK}
-ENV NEXT_PUBLIC_PM_FETCH_CACHE=${NEXT_PUBLIC_PM_FETCH_CACHE}
 
 # Build the application
 RUN \
@@ -74,7 +64,6 @@ RUN mkdir -p /tmp && chown -R nextjs:nodejs /tmp
 # Copy necessary files
 COPY --from=builder /app/public ./public
  
-# sql.js-httpvfs dependencies removed - app now uses PMTiles client-side
 
 # Set the correct permission for prerender cache
 RUN mkdir .next

@@ -211,7 +211,7 @@ export function pastWaterWetAt(layers: PastWaterLayers | null, year: number): ((
   return (lon, lat) => active.some((e) => lakeShareAt(e.lake, lon, lat) >= 0.5);
 }
 
-export type PeopleMode = 'units' | 'grid' | 'dots';
+export type PeopleMode = 'units' | 'grid';
 export type Unresolved = { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 
 /** The people not drawn, as a phrase with its verb. People, never groups: every populated cell counts at least one group however little it
@@ -238,9 +238,6 @@ export function pastWaterNote(year: number, mode: PeopleMode, all: Unresolved | 
   if (!active.length) return null;
   const describe = active.map(({ scenario, epoch }) => `${scenario.summary} Now: ${when(scenario, epoch)}; ${epoch.water}. ${scenario.uncertainty[1]}`).join(' ');
   const basis = `Modelled scenarios (on unless ?pastwater=0). Scenarios: ${windows}. Outside its window a scenario says nothing: geography unknown, not dry.`;
-  if (mode === 'dots') {
-    return { label: 'Past water: not applied to Dots', title: `Dots is a static archive: its positions do not follow the experimental past-water scenarios. ${basis}` };
-  }
   const placed = mode === 'grid'
     ? 'Grid shows people per cell and places nobody, so cells inside modelled water keep their people on the map.'
     : !unresolved

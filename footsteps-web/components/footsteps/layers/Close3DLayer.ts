@@ -335,7 +335,8 @@ export default class Close3DLayer extends CompositeLayer<Props> {
     const t0 = performance.now();
     if (!budgetLeft(t0)) {
       this.queueRebuild();
-      return null;
+      // The tile's last fields until its turn comes, so they never blink out while the time moves (see the ground mesh above).
+      return d ?? null;
     }
     // A new set in view, but this tile's own patches may be the same: then keep its drape.
     const tileKey = `${tileLandKey(land.patches, bbox)}|${groundKey}`;
@@ -492,33 +493,37 @@ export default class Close3DLayer extends CompositeLayer<Props> {
           const t0 = performance.now();
           if (!budgetLeft(t0)) {
             this.queueRebuild();
-            return null;
-          }
-          // The colour pyramid's tile over this ground tile, when tiles are on (lib/terrainDetail.ts).
-          const detailed = data.detail && ground.withDetail ? ground.withDetail(data.detail) : ground;
-          const tileGround = withSnowLine(detailed, data);
-          const mesh = buildTerrainMesh(data.heights, bbox, seaLevel, tileGround, MESH_STEP, detail || weather, lake, ice, lit, detail);
-          b = {
-            key,
-            mesh,
-            meshProp: {
-              attributes: {
-                positions: { value: mesh.positions, size: 3 },
-                normals: { value: mesh.normals, size: 3 },
-                colors: { value: mesh.colors, size: 3 },
-                // [dryCold, layer] per vertex for the GroundDetail shader (biome detail and wind); the layer marks open water for SkyLight.
-                ...(mesh.texCoords ? { texCoords: { value: mesh.texCoords, size: 2 } } : {}),
+            // Keep drawing the tile's last mesh until its turn comes. Scrubbing recolours the ground about 20 times per terrain step,
+            // and tiles waiting for the budget used to drop out, so the map was seen redrawing tile by tile from left to right
+            // (Will, 2026-12-12). A tile with no mesh yet (first load) still waits.
+            if (!b) return null;
+          } else {
+            // The colour pyramid's tile over this ground tile, when tiles are on (lib/terrainDetail.ts).
+            const detailed = data.detail && ground.withDetail ? ground.withDetail(data.detail) : ground;
+            const tileGround = withSnowLine(detailed, data);
+            const mesh = buildTerrainMesh(data.heights, bbox, seaLevel, tileGround, MESH_STEP, detail || weather, lake, ice, lit, detail);
+            b = {
+              key,
+              mesh,
+              meshProp: {
+                attributes: {
+                  positions: { value: mesh.positions, size: 3 },
+                  normals: { value: mesh.normals, size: 3 },
+                  colors: { value: mesh.colors, size: 3 },
+                  // [dryCold, layer] per vertex for the GroundDetail shader (biome detail and wind); the layer marks open water for SkyLight.
+                  ...(mesh.texCoords ? { texCoords: { value: mesh.texCoords, size: 2 } } : {}),
+                },
+                indices: { value: mesh.indices, size: 1 },
               },
-              indices: { value: mesh.indices, size: 1 },
-            },
-          };
-          built.set(data, b);
-          budget.spent += performance.now() - t0;
+            };
+            built.set(data, b);
+            budget.spent += performance.now() - t0;
+          }
         }
         const { meshProp } = b;
         // Screen pixels per 20 m at the tile's nearest point: tree thinning and whether fields are worth draping here.
         const px20 = (trees && zoom >= 11 && this.state.treeModule) || land?.patches.length ? this.treePixels(bbox, data.heights) : 0;
-        const landHere = land?.patches.length && px20 * (BLOCK_M / 20) >= LAND_MIN_PX ? this.drapeFor(data, bbox, z, land, key, b) : null;
+        const landHere = land?.patches.length && px20 * (BLOCK_M / 20) >= LAND_MIN_PX ? this.drapeFor(data, bbox, z, land, b.key, b) : null;
         const ground3d = new SimpleMeshLayer<{ p: [number, number, number] }>({
           ...this.getSubLayerProps({ id: `${props.id}-ground` }),
           id: `${props.id}-ground`,

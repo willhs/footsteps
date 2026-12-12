@@ -47,6 +47,13 @@ describe('domesticatesGate', () => {
     expect(at(174.8, -36.85, 1900).herds).toBe(true);
   });
 
+  it('has crops and herds in the Azores from the Portuguese settlement, not before', () => {
+    for (const [lon, lat] of [[-25.7, 37.78], [-27.2, 38.72], [-28.7, 38.58]]) {
+      expect(at(lon, lat, 1400)).toEqual({ crops: false, herds: false });
+      expect(at(lon, lat, 1500)).toEqual({ crops: true, herds: true });
+    }
+  });
+
   it('has no crops in New Zealand before Polynesian settlement', () => {
     expect(at(175, -38, 1000).crops).toBe(false);
   });

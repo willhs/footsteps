@@ -4,6 +4,19 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] fix | Person cards read crowded places as farming, as the map does
+
+The atlas behind the person cards took way of life from HYDE land use alone, so the islands HYDE leaves out (Tahiti, the
+Marquesas, Rapa Nui, the Azores) read foraging while the map drew farmers. It now applies the map's rule: where at least half
+of a 5° cell's people live in 5′ cells of 600 or more and crops had arrived, it reads farming (`settled` column in the atlas).
+- The same rule changes places where HYDE records a little cropland for many people, such as Japan 1900 and the Nile: 295
+  cell-eras in 57 cells went from foraging to farming, 101 of them with no cropland at all.
+- The Azores now have crops and herd animals from the Portuguese settlement, on the map too.
+- The rebuilt deep-past head counts match the served images; the ones committed since 8473791 did not (about 0.1% of the total).
+
+Correction to the 10 Dec entry for 8473791 ("Azores ×2"): the added cells were Marquesas ×2 and Azores ×1. The Azores cell
+has no biome because no D-PLACE society lies within 1,000 km, which is the intended rule.
+
 ## [2026-12-12] fix | Gap-fill cache key covers the facts and the prompt
 
 `gapfill_key` (day API) was `v{atlas_version}:{cell}:{era}:{way}`, and `VERSION` has stayed 1 through every atlas

@@ -119,13 +119,15 @@ def read_csv(zip_path: Path, suffix: str) -> list[dict]:
 # --- HYDE -----------------------------------------------------------------------------------
 
 def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
-                    pixel_km2: np.ndarray, cell_px: int) -> np.ndarray:
-    """Per-pixel grids (rows north to south) -> per-cell [people, land_km2, crop, graze, irri, lived].
+                    pixel_km2: np.ndarray, cell_px: int, settled: np.ndarray) -> np.ndarray:
+    """Per-pixel grids (rows north to south) -> per-cell [people, land_km2, crop, graze, irri, lived, settled].
 
     people: (H, W) people per pixel; landuse: (H, W, 3) shares of pixel area; land: (H, W) bool;
     pixel_km2: (H, 1) area per row. Shares are of the cell's land area. `lived` is the
     people-weighted mean pixel density: the people per km2 the average person lives among.
-    Returns (H/cell_px, W/cell_px, 6), row 0 = northernmost cell.
+    `settled` comes in as people per pixel the map draws as farmers on numbers alone
+    (world_corrections.settled_people) and goes out as their share of the cell's people.
+    Returns (H/cell_px, W/cell_px, 7), row 0 = northernmost cell.
     """
     h, w = people.shape
     rows, cols = h // cell_px, w // cell_px
@@ -135,8 +137,9 @@ def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
 
     area = np.broadcast_to(pixel_km2, (h, w))
     land_km2 = cell_sum(np.where(land, area, 0.0))
-    out = np.zeros((rows, cols, 6))
+    out = np.zeros((rows, cols, 7))
     out[..., 0] = cell_sum(people)
+    out[..., 6] = np.divide(cell_sum(settled), out[..., 0], out=np.zeros((rows, cols)), where=out[..., 0] > 0)
     weighted = cell_sum(people * people / area)
     out[..., 5] = np.divide(weighted, out[..., 0], out=np.zeros_like(weighted), where=out[..., 0] > 0)
     out[..., 1] = land_km2
@@ -181,7 +184,7 @@ class Images:
 
 
 def hyde_cells(images: Images | None = None) -> dict[str, list]:
-    """CellKey -> 30 rows of [people, land_km2, crop, graze, irri, lived] for every cell with land.
+    """CellKey -> 30 rows of [people, land_km2, crop, graze, irri, lived, settled] for every cell with land.
 
     Which cells have land comes from the land use as published and the people the map draws, so islands HYDE leaves empty
     (Tahiti, the Marquesas, Rapa Nui, the Azores) have a cell; the rows from the people and land use the map draws
@@ -197,9 +200,10 @@ def hyde_cells(images: Images | None = None) -> dict[str, list]:
     for year in anth.ERAS:
         people, landuse = images.people(year), images.landuse(year)
         corrected = world_corrections.corrected_people(people, year)
-        per_era.append(aggregate_cells(corrected, world_corrections.gated_landuse(landuse, year), land, pixel_km2, cell_px))
+        per_era.append(aggregate_cells(corrected, world_corrections.gated_landuse(landuse, year), land, pixel_km2, cell_px,
+                                       world_corrections.settled_people(corrected, year)))
         print(f"HYDE {year}: {people.sum() / 1e6:,.1f}M people, {corrected.sum() / 1e6:,.1f}M as the map draws them", flush=True)
-    stack = np.stack(per_era)  # (eras, rows, cols, 6)
+    stack = np.stack(per_era)  # (eras, rows, cols, 7)
     cells = {}
     rows, cols = stack.shape[1:3]
     for r in range(rows):
@@ -208,8 +212,8 @@ def hyde_cells(images: Images | None = None) -> dict[str, list]:
                 continue
             key = f"{90 - (r + 1) * anth.CELL_DEG},{-180 + c * anth.CELL_DEG}"
             cells[key] = [[round(float(p)), round(float(a)), round(float(cr), 4), round(float(gr), 4),
-                           round(float(ir), 4), round(float(lv), 3)]
-                          for p, a, cr, gr, ir, lv in stack[:, r, c]]
+                           round(float(ir), 4), round(float(lv), 3), round(float(se), 3)]
+                          for p, a, cr, gr, ir, lv, se in stack[:, r, c]]
     return cells
 
 

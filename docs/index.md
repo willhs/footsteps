@@ -50,6 +50,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/avatar.md`](ops/avatar.md) — the 3D person in the card behind `?avatar=3d`: CC0 Quaternius assets and licence, the build script, person → figure, the viewer, how to measure it
 - [`ops/mobile.md`](ops/mobile.md) — the site on a phone: what was fixed, what still breaks, touch gestures, timings, how to re-check
 - [`ops/first-visit.md`](ops/first-visit.md) — what a stranger opening the link gets: share card, About page and dataset table, opening view and hints
+- [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 

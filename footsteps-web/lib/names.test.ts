@@ -105,7 +105,7 @@ describe('imagined names', () => {
     const places = [UR, TAHITI, [35, 135.77, 1100], [41.9, 12.5, 100], [25.6, 85.1, -250], [45.05, 1.17, -15000]] as const;
     const got = places.flatMap(([lat, lon, year]) => many(lat, lon, year, 600)).map((n) => n.roman.toLowerCase());
     expect(got.filter((n) => famous.includes(n))).toEqual([]);
-    expect(['Muḥammad', 'Isaa', 'Ngala'].map(isTakenName)).toEqual([true, true, false]);
+    expect(['Muḥammad', 'Isaa', 'Naanak', 'Ngala'].map(isTakenName)).toEqual([true, true, true, false]);
   });
 });
 

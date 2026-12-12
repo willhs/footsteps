@@ -119,7 +119,7 @@ const ROMAN: Record<string, string> = {
 const TAKEN = [
   // religious figures
   'Allah', 'Adam', 'Abraham', 'Moses', 'Musa', 'Isa', 'Iesu', 'Yesu', 'Yeshua', 'Jesus', 'Christ', 'Mary', 'Maryam', 'Maria',
-  'Muhammad', 'Mohamed', 'Mahomet', 'Buddha', 'Budha', 'Krishna', 'Rama', 'Sita', 'Shiva', 'Vishnu', 'Kali', 'Yahweh', 'Yahwe',
+  'Muhammad', 'Mohamed', 'Mahomet', 'Buddha', 'Budha', 'Krishna', 'Rama', 'Sita', 'Shiva', 'Nanak', 'Vishnu', 'Kali', 'Yahweh', 'Yahwe',
   'Jehova', 'Satan', 'Zeus', 'Odin', 'Thor', 'Isis', 'Osiris', 'Amun', 'Baal', 'Ishtar', 'Inanna', 'Enki', 'Anu',
   // rulers, thinkers and other famous people
   'Sargon', 'Gilgamesh', 'Hammurabi', 'Narmer', 'Khufu', 'Ramses', 'Tut', 'Nefertiti', 'Cleopatra', 'David', 'Solomon',

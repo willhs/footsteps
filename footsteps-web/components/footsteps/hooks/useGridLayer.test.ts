@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import useGridLayer, { loadGrid } from './useGridLayer';
+import useGridLayer, { loadGrid, neighbourPair } from './useGridLayer';
+import { PEOPLE_YEARS } from '../../../lib/constants';
 import type { Units } from '../layers/units';
 
 // Exercise the hook's layer inputs without requiring WebGL in jsdom.
@@ -231,5 +232,51 @@ describe('stickyBox', () => {
     const box = stickyBox(null, view);
     expect(stickyBox(box, { west: 11, east: 12, south: 20, north: 21 })).not.toBe(box);
     expect(stickyBox(box, { west: 10.4, east: 10.6, south: 20.4, north: 20.6 })).not.toBe(box);
+  });
+});
+
+describe('neighbourPair: the pair ahead of the scrub', () => {
+  test('later and earlier, and nothing past either end', () => {
+    const i = PEOPLE_YEARS.indexOf(1000);
+    expect(neighbourPair(PEOPLE_YEARS[i], PEOPLE_YEARS[i + 1], 1)).toEqual([PEOPLE_YEARS[i + 1], PEOPLE_YEARS[i + 2]]);
+    expect(neighbourPair(PEOPLE_YEARS[i], PEOPLE_YEARS[i + 1], -1)).toEqual([PEOPLE_YEARS[i - 1], PEOPLE_YEARS[i]]);
+    const n = PEOPLE_YEARS.length;
+    expect(neighbourPair(PEOPLE_YEARS[n - 2], PEOPLE_YEARS[n - 1], 1)).toBeNull();
+    expect(neighbourPair(PEOPLE_YEARS[0], PEOPLE_YEARS[1], -1)).toBeNull();
+  });
+});
+
+describe('groupsInView: the close-up scene follows the year, not the half-way point', () => {
+  const { groupsInView } = jest.requireActual('./useGridLayer') as typeof import('./useGridLayer');
+  // Four groups: kept (100 -> 300), arriving (0 -> 50), leaving (80 -> 0), and one outside the view.
+  const n = 40;
+  const scene = (() => {
+    const lon = Float32Array.from({ length: n }, (_, i) => 10 + i * 0.001);
+    const position = new Float32Array(n * 2);
+    lon.forEach((x, i) => { position[i * 2] = x; position[i * 2 + 1] = 45; });
+    position[(n - 1) * 2] = 50; // far outside
+    const from = Float32Array.from({ length: n }, (_, i) => (i === 0 ? 100 : i < n / 2 ? 0 : 80));
+    const to = Float32Array.from({ length: n }, (_, i) => (i === 0 ? 300 : i < n / 2 ? 50 : 0));
+    return {
+      y0: 1000, y1: 1100, citiesFrom: [], citiesTo: [],
+      data: { attributes: { getPosition: { value: position } }, info: { kind: new Uint8Array(n).fill(1), people: to, fromPeople: from, society: new Int16Array(n) } },
+    } as never;
+  })();
+  const bounds = { west: 9, east: 11, south: 44, north: 46 };
+  const at = (share: number) => groupsInView(scene, bounds, share, 1000, (x, y) => [x, y]);
+
+  test('a group at both years grows with the blended count', () => {
+    expect(at(0).groups[0].people).toBe(100);
+    expect(at(0.25).groups[0].people).toBe(150);
+    expect(at(1).groups[0].people).toBe(300);
+  });
+
+  test('arrivals and departures are spread across the pair, not all at the half-way point', () => {
+    const counts = [0, 0.25, 0.5, 0.75, 1].map((s) => at(s).groups.length);
+    // Kept group always there; arrivals rise and departures fall gradually, so the count changes at several steps.
+    expect(new Set(counts).size).toBeGreaterThan(2);
+    expect(at(0).groups.filter((g) => g.people === 50)).toHaveLength(0);
+    expect(at(1).groups.filter((g) => g.people === 80)).toHaveLength(0);
+    expect(at(1).groups.some((g) => g.lon >= 49)).toBe(false);
   });
 });

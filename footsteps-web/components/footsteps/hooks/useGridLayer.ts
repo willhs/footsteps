@@ -10,8 +10,9 @@ import { sheltersForGroups, sheltersForTown, type Shelter, type ShelterGroup, ty
 import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
+import { hash2 } from '@/lib/close3d';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
-import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph } from './gridLoader';
+import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph, prefetchUnitMorph, prefetchViewMorph } from './gridLoader';
 import type { MorphPoints } from './unitMorph';
 import { WORLD, type Region } from './unitRegion';
 import {
@@ -24,6 +25,7 @@ import {
 } from './peopleView';
 import useYearCrossfade from './useYearCrossfade';
 import useHandover from './useHandover';
+import useCatchUp from './useCatchUp';
 import { bracket } from '@/lib/time';
 import GridYearLayer from '../layers/GridYearLayer';
 import {
@@ -57,6 +59,56 @@ type Scene = {
   style: GridStyle;
   region: Region;
 };
+/** Steps per data-year pair at which the close-up's dwellings and hearths are rebuilt while scrubbing: each step adds or leaves
+ * about 1/40 of the change in homes (a 100-year pair: every 2.5 years). More steps rebuild the instanced homes more often. */
+export const SCENE_STAGES = 40;
+
+type SceneSource = { y0: number; y1: number; data: MorphPoints; citiesFrom: AllocatedCity[]; citiesTo: AllocatedCity[] };
+
+/** The groups and towns inside `bounds` (padded), each with its people blended `share` (0..1) of the way from the pair's first year
+ * to its second. A group or town at neither year is left out. `year` is the year the dwellings' kinds are read for. */
+export function groupsInView(
+  scene: SceneSource,
+  bounds: Region,
+  share: number,
+  year: number,
+  sited: (lon: number, lat: number, kind: number) => [number, number],
+): GroupsInView {
+  const pad = 0.05;
+  const { west, south, east, north } = bounds;
+  const within = (lon: number, lat: number) => lon >= west - pad && lon <= east + pad && lat >= south - pad && lat <= north + pad;
+  const pos = scene.data.attributes.getPosition.value;
+  const { kind, people: to, fromPeople: from, society } = scene.data.info;
+  const groups: ShelterGroup[] = [];
+  const towns: TownInView[] = [];
+  for (let i = 0; i < kind.length; i++) {
+    const lon = pos[i * 2];
+    const lat = pos[i * 2 + 1];
+    if (!within(lon, lat)) continue;
+    // A group at both years grows or shrinks by its blended head count. One that arrives or leaves does so whole, at its own moment
+    // in the pair (a stable hash of its place), so arrivals are spread over the pair instead of all landing on one step.
+    const moment = hash2(Math.round(lon * 1e4), Math.round(lat * 1e4));
+    const count = from[i] > 0 && to[i] > 0 ? from[i] + (to[i] - from[i]) * share : to[i] > 0 ? (share > moment ? to[i] : 0) : share < moment ? from[i] : 0;
+    if (count <= 0) continue;
+    if (kind[i] === UnitKind.Glow) towns.push({ lon, lat, people: count, society: society[i] });
+    else {
+      const [x, y] = sited(lon, lat, kind[i]);
+      groups.push({ lon: x, lat: y, kind: kind[i], people: count, society: society[i] });
+    }
+  }
+  for (const city of blendCities(scene.citiesFrom, scene.citiesTo, share))
+    if (city.people > 0 && within(city.position[0], city.position[1])) towns.push({ lon: city.position[0], lat: city.position[1], people: city.people });
+  return { year, groups, towns };
+}
+
+/** The data-year pair next to (y0, y1) on the `heading` side, or null at either end of PEOPLE_YEARS. */
+export function neighbourPair(y0: number, y1: number, heading: 1 | -1): [number, number] | null {
+  const i = PEOPLE_YEARS.indexOf(heading > 0 ? y1 : y0);
+  const j = i + heading;
+  if (i < 0 || j < 0 || j >= PEOPLE_YEARS.length) return null;
+  return heading > 0 ? [PEOPLE_YEARS[i], PEOPLE_YEARS[j]] : [PEOPLE_YEARS[j], PEOPLE_YEARS[i]];
+}
+
 const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
 
 /** People drawn from the per-year population images. In `auto` the look follows
@@ -171,6 +223,13 @@ export default function useGridLayer({
     citiesFrom: AllocatedCity[];
     citiesTo: AllocatedCity[];
   } | null>(null);
+  // Which way time last moved (1 later, -1 earlier): the pair ahead is built before the scrub reaches it.
+  const heading = useRef<1 | -1>(1);
+  const lastTime = useRef(time ?? year);
+  if ((time ?? year) !== lastTime.current) {
+    heading.current = (time ?? year) > lastTime.current ? 1 : -1;
+    lastTime.current = time ?? year;
+  }
   useEffect(() => {
     if (!morphWanted) {
       setMorphScene(null);
@@ -184,10 +243,17 @@ export default function useGridLayer({
         if (live && !whole) setMorphScene({ y0, y1, region, ...view });
       })
       .catch((error) => console.warn('[grid] failed to build the view', y0, y1, error));
+    // The next pair's view too, in the view worker beside this one: the scrub's first sight of that pair.
+    const ahead = neighbourPair(y0, y1, heading.current);
+    if (ahead) prefetchViewMorph(ahead[0], ahead[1], region);
     Promise.all([loadUnitMorph(y0, y1, region), loadGrid(y0), loadGrid(y1)])
       .then(([data, from, to]) => {
         whole = true;
-        if (live) setMorphScene({ y0, y1, region, data, citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] });
+        if (!live) return;
+        setMorphScene({ y0, y1, region, data, citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] });
+        // Then the next pair the way time is moving, so the scrub crosses into it without a wait.
+        const next = neighbourPair(y0, y1, heading.current);
+        if (next) prefetchUnitMorph(next[0], next[1], region);
       })
       .catch((error) => console.warn('[grid] failed to morph', y0, y1, error));
     return () => {
@@ -213,13 +279,17 @@ export default function useGridLayer({
         : null,
     [morphScene],
   );
-  // While the next pair builds, hold the old morph at its nearer end.
-  const morphProgress = morphScene
-    ? morphScene.y0 === y0 && morphScene.y1 === y1
-      ? f
-      : (time ?? year) > morphScene.y1
-        ? 1
-        : 0
+  // While the next pair builds, hold the old morph at its nearer end. The drawn time then glides from that end to `time`
+  // once the pair lands (useCatchUp), instead of snapping across the gap the wait left.
+  const morphFresh = !!morphScene && morphScene.y0 === y0 && morphScene.y1 === y1;
+  const morphTarget = morphScene
+    ? morphFresh
+      ? (time ?? year)
+      : Math.min(morphScene.y1, Math.max(morphScene.y0, time ?? year))
+    : (time ?? year);
+  const morphTime = useCatchUp(morphTarget, morphScene ? morphScene.y1 - morphScene.y0 : 1);
+  const morphProgress = morphScene && morphScene.y1 > morphScene.y0
+    ? Math.min(1, Math.max(0, (morphTime - morphScene.y0) / (morphScene.y1 - morphScene.y0)))
     : 0;
   const target = useRef(scene);
   target.current =
@@ -398,44 +468,33 @@ export default function useGridLayer({
   }, [peopleOn, morphScene, boundsKey, households, rivers]);
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
   const scenePeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);
-  // The groups and towns in view at the nearer data year, for the dwellings (`?shelters=1`), the land round them (`?fields=1`) and hearths
-  // (`?smoke=1`), so a roof, a field or a fire never stands without its people. Rebuilt only when the snapped view box, the scene or the nearer year changes.
+  // The groups and towns in view, for the dwellings (`?shelters=1`), the land round them (`?fields=1`) and hearths (`?smoke=1`).
+  // The land is built at the nearer data year (fields are costly, so rebuilt only when the snapped view box, the scene or the nearer
+  // year changes). Dwellings and hearths follow the year in SCENE_STAGES steps per pair instead: each group's and town's head count
+  // is blended between the two years, so homes are added or left one household at a time as time moves, where the whole scene used to
+  // swap at the half-way point (Will, 2026-12-12: "I'm seeing the step function transition").
   const nearTo = morphProgress >= 0.5;
-  const inView = useMemo((): GroupsInView | null => {
-    if ((!dwellings && !fields && !smoke) || !peopleOn || !morphScene || !bounds) return null;
-    const pad = 0.05;
-    const { west, south, east, north } = bounds;
-    const within = (lon: number, lat: number) => lon >= west - pad && lon <= east + pad && lat >= south - pad && lat <= north + pad;
-    const pos = morphScene.data.attributes.getPosition.value;
-    const { kind, people: to, fromPeople: from, society } = morphScene.data.info;
-    const year = nearTo ? morphScene.y1 : morphScene.y0;
-    const groups: ShelterGroup[] = [];
-    const towns: TownInView[] = [];
-    for (let i = 0; i < kind.length; i++) {
-      const lon = pos[i * 2];
-      const lat = pos[i * 2 + 1];
-      const count = nearTo ? to[i] : from[i];
-      if (count <= 0 || !within(lon, lat)) continue;
-      if (kind[i] === UnitKind.Glow) towns.push({ lon, lat, people: count, society: society[i] });
-      else {
-        const [x, y] = sited(lon, lat, kind[i]);
-        groups.push({ lon: x, lat: y, kind: kind[i], people: count, society: society[i] });
-      }
-    }
-    for (const city of nearTo ? morphScene.citiesTo : morphScene.citiesFrom)
-      if (city.people > 0 && within(city.position[0], city.position[1])) towns.push({ lon: city.position[0], lat: city.position[1], people: city.people });
-    return { year, groups, towns };
+  const sceneWanted = (dwellings || fields || smoke) && peopleOn && !!morphScene && !!bounds;
+  const inView = useMemo(
+    () => (sceneWanted ? groupsInView(morphScene!, bounds!, nearTo ? 1 : 0, nearTo ? morphScene!.y1 : morphScene!.y0, sited) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dwellings, fields, smoke, peopleOn, morphScene, boundsKey, nearTo, rivers]);
+    [sceneWanted, morphScene, boundsKey, nearTo, rivers],
+  );
+  const stage = Math.round(morphProgress * SCENE_STAGES) / SCENE_STAGES;
+  const staged = useMemo(
+    () => ((dwellings || smoke) && sceneWanted ? groupsInView(morphScene!, bounds!, stage, nearTo ? morphScene!.y1 : morphScene!.y0, sited) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dwellings, smoke, sceneWanted, morphScene, boundsKey, stage, nearTo, rivers],
+  );
   const shelters = useMemo(
-    () => (dwellings && inView
-      ? [...sheltersForGroups(inView.groups, inView.year, dwellings), ...inView.towns.flatMap((town) => sheltersForTown(town, inView.year, dwellings))]
+    () => (dwellings && staged
+      ? [...sheltersForGroups(staged.groups, staged.year, dwellings), ...staged.towns.flatMap((town) => sheltersForTown(town, staged.year, dwellings))]
       : NO_SHELTERS),
-    [dwellings, inView],
+    [dwellings, staged],
   );
   const hearths = useMemo(
-    () => (smoke && inView ? hearthsForView(inView.groups, inView.towns, inView.year) : NO_HEARTHS),
-    [smoke, inView],
+    () => (smoke && staged ? hearthsForView(staged.groups, staged.towns, staged.year) : NO_HEARTHS),
+    [smoke, staged],
   );
   // Three layers share the people; only their opacity follows the year fraction, so
   // scrubbing changes uniforms and never rebuilds them. A group's people at both

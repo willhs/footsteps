@@ -30,7 +30,7 @@ type Request =
   | { year: number }
   /** The year's decoded grid alone: no settlement files, no units. For the firelight's background warm-up. */
   | { id: string; year: number; gridOnly: true }
-  /** `view`: build only the region's cells, ahead of any whole year still to be built. */
+  /** `view`: build only the region's cells from the years' readings, never a whole year (gridLoader sends these to their own worker). */
   | (Pair & { view?: true });
 type Endpoint = { units: Units; width: number };
 type ViewEndpoint = Endpoint & { cities: AllocatedCity[] };
@@ -40,8 +40,9 @@ const units = new Map<number, ViewEndpoint>();
 // Years being read, and being built: each is read and built once however many requests want it.
 const readings = new Map<number, ReturnType<typeof readYearGrid>>();
 const builds = new Map<number, Promise<DecodedYearGrid>>();
-/** Settles when no view request is waiting; null when none is. Whole years are built after that: one takes many seconds and nothing can interrupt it. */
-let viewsDone: Promise<unknown> | null = null;
+/** Read years kept for view requests (gridLoader runs them in a worker of their own, which never builds a whole year and so never
+ * lets a reading go): the pair on screen and the next pair ahead. A whole-map build lets its year's reading go as it starts. */
+const READINGS_KEPT = 4;
 let settlements = false;
 let pastWater = false; // `?pastwater=1`: the past-water scenarios keep groups out of their water (lib/pastWater.ts); a year's epochs are a function of the year, so the year-keyed cache below stays right
 let ice = false; // `?ice=1`: the year's ice patches keep groups off the ice (lib/iceSheets.ts); a function of the year, so the year-keyed cache stays right
@@ -59,6 +60,8 @@ function read(year: number) {
     reading = readYearGrid(year, settlements, sites, pastWater, spread, ice);
     readings.set(year, reading);
     reading.inputs.catch(() => readings.delete(year)); // the next request reads it again
+    // A build under way holds its own reading, so letting the oldest go only means a later request reads it again.
+    while (readings.size > READINGS_KEPT) readings.delete(readings.keys().next().value!);
   }
   return reading;
 }
@@ -66,9 +69,7 @@ function build(year: number): Promise<DecodedYearGrid> {
   let building = builds.get(year);
   if (!building) {
     building = read(year)
-      .inputs.then(async ({ data, settlement }) => {
-        while (viewsDone) await viewsDone;
-        // From here to `remember` is synchronous: no view request can find the year neither read nor built.
+      .inputs.then(({ data, settlement }) => {
         readings.delete(year);
         const snapshot = prepareYearGrid(year, data, settlement);
         remember(year, { units: snapshot.units, width: widthOf(data), cities: snapshot.cities ?? [] });
@@ -140,18 +141,13 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
   if ('id' in data) {
     const fail = (error: unknown) => self.postMessage({ id: data.id, error: message(error) } satisfies GridReply);
     if (data.view) {
-      const answered = Promise.all([viewEndpoint(data.fromYear, data.region), viewEndpoint(data.toYear, data.region)])
+      void Promise.all([viewEndpoint(data.fromYear, data.region), viewEndpoint(data.toYear, data.region)])
         .then(([from, to]) => {
           const morph = morphOf(from, to, data);
           const view = { data: morph, citiesFrom: from.cities, citiesTo: to.cities };
           self.postMessage({ id: data.id, view } satisfies GridReply, morphBuffers(morph));
         })
         .catch(fail);
-      // Registered now, in the message's own turn, so a year whose files arrive meanwhile waits for it.
-      const waiting: Promise<void> = Promise.all([viewsDone, answered]).then(() => {
-        if (viewsDone === waiting) viewsDone = null;
-      });
-      viewsDone = waiting;
       return;
     }
     void Promise.all([endpoints(data.fromYear), endpoints(data.toYear)])

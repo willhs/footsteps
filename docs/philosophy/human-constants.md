@@ -3,6 +3,7 @@ id: human-constants
 type: note
 purpose: "The constants of human life Footsteps could show, beyond where and how many"
 date: 2026-11-13
+updated: 2026-12-09
 ---
 
 # Constants of human life
@@ -14,18 +15,18 @@ Each one is a constant that takes different shapes across places and eras. The i
 | Constant | What varies | Shown today | Possible sources |
 |---|---|---|---|
 | **Place, time, density** | Where people were and how many | Yes: the map, slider and counter | HYDE 3.5; modelled before 10,000 BCE ([research 0002](../research/0002-pre-hyde-population-model/research.md)) |
-| **Daily schedule** | Waking, work, rest, sleep; seasonal rhythm | Imagined: "Imagine their day" | Ethnography (time-allocation studies); generated, labelled speculative |
-| **Climate** | Cold, heat, drought, ice ages, seasons | Terrain per era | Krapp/Beyer climate, sea level ([research 0001](../research/0001-deep-prehistory-sources/research.md)) |
-| **Animals** | Prey, herds, predators, pets, pests | No | Biomes; HYDE grazing; D-PLACE livestock |
-| **Habitat** | Shelter, houses, settlement shape, terrain | Partly: biomes on the map; houses in portraits | D-PLACE house and settlement fields; Seshat largest settlement |
-| **Groups** | Family, band, clan, village, tribe, city, state, nation; more levels in modern times | Partly: bands, villages and city glow | Seshat settlement hierarchy; D-PLACE jurisdictional levels |
+| **Daily schedule** | Waking, work, rest, sleep; seasonal rhythm | Modelled: people at street zoom follow a sun-clock routine ([routine](../ops/routine.md)); imagined: "Imagine their day" | Ethnography (time-allocation studies); generated, labelled speculative |
+| **Climate** | Cold, heat, drought, ice ages, seasons | Terrain per era, dated ice sheets and past water, local sun light | Krapp/Beyer climate, sea level ([research 0001](../research/0001-deep-prehistory-sources/research.md)) |
+| **Animals** | Prey, herds, predators, pets, pests | Partly: domestic animals in the food hover row ([food](../ops/food.md)); big game before 10,000 BCE in the atlas ([fauna](../ops/fauna.md)) | Biomes; HYDE grazing; D-PLACE livestock |
+| **Habitat** | Shelter, houses, settlement shape, terrain | Yes: biomes, trees and ground on the map; close-up shelters typed from analog house codes ([settlements](../ops/settlements.md)) | D-PLACE house and settlement fields; Seshat largest settlement |
+| **Groups** | Family, band, clan, village, tribe, city, state, nation; more levels in modern times | Partly: the settlement model's bands, villages and cities; a "Their group" card block (`?theirgroup=1`, opt-in) | Seshat settlement hierarchy; D-PLACE jurisdictional levels |
 | **Religion and ritual** | Beliefs, gods, burial, festivals, rites of passage | No | D-PLACE (high gods), Seshat (ritual), Pulotu (Pacific), archaeology |
 | **Politics and philosophy** | Who decides, how power works, what the group values | Partly: polity names in the atlas | Seshat (polities, government), D-PLACE |
-| **Food** | What people eat, staples, feasts, famine | Partly: staple crop in the atlas | HYDE crops/grazing; D-PLACE staples; forager diets (Binford) |
+| **Food** | What people eat, staples, feasts, famine | Partly: crops, animals and forager staples in the hover card | HYDE crops/grazing; D-PLACE staples; forager diets (Binford) |
 | **Gathering resources** | Foraging, hunting, fishing, farming, herding, mining, trade goods | Partly: way of life from land use | HYDE land use (ways-of-life goal in Steady) |
 | **Social activities** | Play, storytelling, music, gatherings, kinship | No | Ethnography; generated, labelled speculative |
 | **Gender** | Roles, work, family, status | Deliberately not assumed: the day API avoids dividing work by sex | D-PLACE and SCCS gender fields; handle with care |
-| **Archetypes** | The kinds of people in a group: elder, child, healer, hunter, trader, leader | Partly: roles in portraits | Ethnography; generated |
+| **Archetypes** | The kinds of people in a group: elder, child, healer, hunter, trader, leader | Partly: roles in portraits; the 3D person's tool and work loop by role | Ethnography; generated |
 | **War and conflict** | Raids, feuds, defence, fear, as part of ordinary life | No | SCCS warfare frequency; Seshat (warfare tech, fortifications); archaeology (violent deaths) |
 | **Markets and trade** | Exchange, gifts, money, markets, trade routes | Partly: markets flag in the atlas | Seshat (markets, money); archaeology (obsidian, shell routes) |
 

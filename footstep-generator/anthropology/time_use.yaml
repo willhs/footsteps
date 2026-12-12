@@ -82,15 +82,15 @@ ways_of_life:
     sex_note: "Lee reports ~2.7 vs 2.1 working days a week (men vs women); Dyble finds field work shifts women away from chores. Context only; not for the prompt."
 
   forager_horticulturalist:
-    summary: "Gardens plus hunting/fishing (Tsimane, Machiguenga, Ache at settlements). Hours similar to foragers, higher return per hour."
+    summary: "Gardens plus hunting/fishing (Tsimane, Machiguenga, Ache at settlements). Across societies, horticulturalists spend about the same time on subsistence as hunter-gatherers (means 4.1 vs 4.5 h a day, all subsistence work) but get about three times as many calories an hour (Kraft 2021)."
     figures:
       food_getting:
         value: null
         range: null
-        basis: "UNVERIFIED claim, kept for the record: 'horticulture gave higher return rates than hunting and gathering despite minimal differences in the amount of time devoted to subsistence (Hadza vs Tsimane)'. The DOI this row used (10.1038/s41562-020-01002-7) is a different paper, Kraft et al. 2021 Nat Hum Behav, 'Gendered movement ecology and landscape use in Hadza hunter-gatherers', which is about GPS tracks, not return rates. The paper the claim most likely came from is Kraft et al. 2021 Science 374:eabf0130 'The energetics of uniquely human subsistence strategies'; its abstract (read, PubMed 34941390) says hunter-gatherers and subsistence farmers 'spend more energy but less time on subsistence' than other apes and 'acquire substantially more energy per hour', and does not make the Hadza-Tsimane time comparison. The full text is paywalled and the OSF copy holds code only, so the quoted wording is not confirmed. Johnson 1975 (Machiguenga) and Hill et al. 1985 (Ache) were not opened. No number extracted."
-        where: "not located: Science paper full text not reachable"
-        cite: ["Kraft et al. 2021 Science 374:eabf0130, doi:10.1126/science.abf0130", "Johnson 1975 Time allocation in a Machiguenga community, Ethnology", "Hill, Kaplan, Hawkes & Hurtado 1985 Ache men's time allocation"]
-        check: unverified
+        basis: "READ 2026-12-12 in Kraft et al. 2021 Science (author copy on Gurven's lab site, https://gurven.anth.ucsb.edu/sites/default/files/sitefiles/papers/kraft%20et%20al.%202021.pdf): 'cross-cultural analyses also show that horticulturalists produce more daily calories, spend similar amounts of time on subsistence [mean (hours/day) = 4.1 versus 4.5, t(21.4) = -0.7, P = 0.48] and have higher return rates [mean (kcal/hour) = 2162 versus 729 ...] than hunter-gatherers' (horticulturalists first), and 'despite there being little difference in the amount of time devoted to subsistence (Fig. 8)'. Their Hadza-vs-Tsimane comparison is of return rates only ('Tsimane exhibit greater net return rates than Hadza across all ages', Fig. 7). Not entered as food_getting: the paper's 'subsistence' also counts food processing, tool making, eating and fetching firewood and water, so it is not the food-getting-only figure this row holds, and the 4.1 h is a cross-society mean, not one population. The earlier DOI (10.1038/s41562-020-01002-7) was a different Kraft paper. Johnson 1975 (Machiguenga) and Hill et al. 1985 (Ache) were not opened."
+        where: "Kraft 2021 p. 7 of 13 (cross-cultural comparison), p. 9 of 13 and Fig. 8; Fig. 7 caption for Hadza vs Tsimane"
+        cite: ["Kraft et al. 2021 Science 374:eabf0130, doi:10.1126/science.abf0130"]
+        check: read
     seasonal: "Ache work fewer hours a day at the settlement than on forest treks (source read as a summary only)."
 
   farming:

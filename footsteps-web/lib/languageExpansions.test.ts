@@ -86,10 +86,10 @@ test('the line is short: family, range, and disputed where it applies', () => {
   expect(expansionLine([spanish]).text).toContain('Spanish (from 1519 CE)');
   expect(spanish.checked).toBe(true);
   expect(expansionLine([spanish]).detail).toBe('cited · rough areas');
-  // Pama-Nyungan's date is still the research's secondary reading (languages_expansions.yaml `unverified`).
-  const pamaNyungan = data.rows.find((r) => r.id === 'pama-nyungan')!;
-  expect(pamaNyungan.checked).toBe(false);
-  expect(expansionLine([spanish, pamaNyungan]).detail).toMatch(/not all verified/);
+  // Every row is checked since 2026-12-12; an unchecked row (as a later addition could be) still says so.
+  expect(data.rows.every((r) => r.checked)).toBe(true);
+  const unchecked = { ...spanish, id: 'unchecked', checked: false };
+  expect(expansionLine([spanish, unchecked]).detail).toMatch(/not all verified/);
 });
 
 describe('hover card row', () => {

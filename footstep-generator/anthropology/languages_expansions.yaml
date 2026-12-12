@@ -18,7 +18,7 @@
 # Compile: poetry run python footstep-generator/anthropology/languages_expansions.py
 #   -> footsteps-web/public/languages/expansions.json
 version: 1
-checked_on: "2026-12-10"
+checked_on: "2026-12-12"
 floor_bp: 5000
 
 rows:
@@ -349,9 +349,9 @@ rows:
     disputed: false
     note: "From the Gulf Plains in the mid-Holocene, replacing earlier languages over most of Australia; the Kimberley and Top End (non-Pama-Nyungan) have no box"
     cite: "Bouckaert et al. 2018"
-    source: "Bouckaert, Bowern & Atkinson 2018 Nature Ecology & Evolution 2:741, doi:10.1038/s41559-018-0489-3 (abstract: Gulf Plains origin, mid-Holocene)"
-    checked: false
-    unverified: "Re-tried 2026-12-10: the abstract (OpenAlex, Europe PMC, nature.com) gives the Gulf Plains and 'mid-Holocene' but no figure and the full text is paywalled; 5,671 (4,455-6,966) BP stays the research's secondary reading"
+    source: "Bouckaert, Bowern & Atkinson 2018 Nature Ecology & Evolution 2:741, doi:10.1038/s41559-018-0489-3 (full text read 2026-12-12 from the copy at https://langev.com/pdf/442ac40068c1d8a67a561d0d7f0fcd95c429c265.pdf: 'an estimated age of 4,455-6,966 years (95% highest posterior density; mean=5,671 years)' and 'a homeland at the base of the Gulf of Carpentaria'). Rowland & Kerkhove 2022 Queensland Archaeological Research 25, doi:10.25120/qar.25.2022.3889, repeats ~5,700 years from it"
+    checked: true
+    unverified: ""
 
   - id: sino-tibetan
     family: Sino-Tibetan
@@ -370,14 +370,14 @@ rows:
     family: Uralic
     glottocode: ural1272
     kind: deep
-    start_bp: [5300, 5300]
-    boxes: [[50, 45, 65, 65]]
+    start_bp: [4000, 4200]
+    boxes: [[50, 45, 65, 65], [50, 65, 60, 85]]
     disputed: false
-    note: "Around the Urals and the middle Volga; the homeland may lie further east"
-    cite: "Honkola et al. 2013"
-    source: "Honkola et al. 2013 Journal of Evolutionary Biology 26(6):1244, doi:10.1111/jeb.12107"
-    checked: false
-    unverified: "Re-tried 2026-12-10: the abstract gives no date ('a later divergence of Finno-Ugric, Finnic and Saami' only) and the Wiley PDF returned 403; Grünthal et al. 2022 (doi:10.1075/dia.20038.gru) put the homeland east of the Urals and their PDF also returned 403, so ~5,300 BP and the box stay the research's secondary reading"
+    note: "A rapid spread along the Volga and across southwestern Siberia from about 4,200 years ago, from a homeland east of the Urals; Lena-basin ancestry tied to Uralic speakers moved west about 4,000 years ago"
+    cite: "Nichols 2021; Grünthal et al. 2022; Zeng et al. 2025"
+    source: "Nichols 2021 Annual Review of Linguistics 7:351, doi:10.1146/annurev-linguistics-011619-030405 (abstract: 'A severe and widespread drought beginning about 4,200 years ago cleared the way for a rapid spread of Uralic-speaking people along the Volga and across southwestern Siberia'; Indo-Iranian met 'the already-diverged branches of Uralic about 4,000 years ago'); Grünthal et al. 2022 Diachronica 39:490, doi:10.1075/dia.20038.gru (abstract: 'the Uralic homeland was east of the Urals', 'The spread was rapid'); Zeng et al. 2025 Nature 644:122, doi:10.1038/s41586-025-09189-3 (abstract, PMC12342343: Yakutia_LNBA ancestry, linked to Uralic speakers, 'first dispersed westwards from the Lena River Basin around 4000 years ago'). Replaces ~5,300 BP from Honkola et al. 2013, whose abstract gives no date"
+    checked: true
+    unverified: ""
 
   - id: quechua-wari
     family: Quechuan

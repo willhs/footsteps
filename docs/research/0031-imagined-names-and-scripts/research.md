@@ -154,7 +154,8 @@ Measured from Google Fonts' css2 API with a Chrome user agent, one weight (`font
 - **The shipped font is enough on its own:** for all 30 non-Latin scripts, every glyph the rule can produce was drawn from
   the Noto `text=` subset with none from the system (`coverage.tsv`, asked of Chromium over CDP; vowel signs set on a
   consonant, as rules write them) `[Direct]`. So what a device has installed does not matter once the font loads. macOS ships
-  Noto fonts for historic scripts; Windows and Android system fonts, and Firefox or Safari shaping, were not checked.
+  Noto fonts for historic scripts; Playwright's Firefox and WebKit also drew all 31 rules with the Noto subsets (checked by
+  eye: the width test counts false boxes in WebKit). Nothing was run on Windows or Android.
   **So do not rely on the system:** ship a font for each script shown.
 - **Recommendation:** at build time, subset each script's Noto font to exactly the glyphs its rule can produce (the
   "rule" column; `pyftsubset` or the same enumeration), self-host them under SIL OFL, and declare each with

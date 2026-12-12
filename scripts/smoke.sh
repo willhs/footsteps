@@ -34,21 +34,21 @@ HYDE_V=$(sed -n 's/^export const HYDE_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirnam
 for y in $YEARS; do
   # Read the whole response: head can cause curl SIGPIPE when Range is ignored.
   # humans_*.webp: "RIFF" size "WEBP" "VP8L" (lossless). landuse_*.png: PNG signature.
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid humans $y"; else echo "FAIL grid humans $y"; fail=1; fi
-  magic=$(curl -fsS --max-time 20 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/grid/landuse_${y}.png?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/grid/landuse_${y}.png?v=${HYDE_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "$magic" == 89504e470d0a1a0a* ]]; then echo "ok   grid landuse $y"; else echo "FAIL grid landuse $y"; fail=1; fi
 done
 # Modelled people: same lossless WebP as the HYDE years, read from the same /grid/ path.
 # Ask with the app's ?v= (MODELLED_GRID_VERSION in lib/constants.ts): the edge keeps the bare URL for a day after a republish.
 MODELLED_V=$(sed -n 's/^export const MODELLED_GRID_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/constants.ts")
 for y in $MODELLED_YEARS; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${MODELLED_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/humans_${y}.webp?v=${MODELLED_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid modelled $y"; else echo "FAIL grid modelled $y"; fail=1; fi
 done
 # Terrain (lossy WebP: "RIFF" size "WEBP" "VP8 "): every slider year plus the oldest.
 for y in -100000 $YEARS; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/earth_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/earth_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   terrain $y"; else echo "FAIL terrain $y"; fail=1; fi
 done
 # Terrain colour pyramid (footstep-generator/terrain_tiles.py, published by deploy-budgie.sh): the manifest, the
@@ -57,11 +57,11 @@ done
 # Ask with the app's ?v= (DETAIL_VERSION in lib/terrainDetail.ts): the edge can keep a 404 for the bare URL from
 # before the pyramid was published, while the app's versioned URL is fine.
 DETAIL_V=$(sed -n 's/^export const DETAIL_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/terrainDetail.ts")
-magic=$(curl -fsS --max-time 20 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/terrain/detail/manifest.png?v=${DETAIL_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
+magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-7 -H 'Accept-Encoding: identity' "$BASE/terrain/detail/manifest.png?v=${DETAIL_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
 if [[ "$magic" == 89504e470d0a1a0a* ]]; then
   echo "ok   terrain detail manifest"
   for f in ref.webp 7/63/41.webp; do
-    magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/detail/$f?v=${DETAIL_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
+    magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/detail/$f?v=${DETAIL_V:-0}" | od -An -tx1 | tr -d ' \n') || magic=""
     if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   terrain detail $f"; else echo "FAIL terrain detail $f"; fail=1; fi
   done
 else
@@ -72,7 +72,7 @@ fi
 # Ask with the app's ?v= (ADJUSTED_VERSION in lib/adjustedSpread.ts): the edge kept 404s for the bare URLs from before publishing.
 ADJ_V=$(sed -n 's/^export const ADJUSTED_VERSION = \([0-9]*\);/\1/p' "$(dirname "$0")/../footsteps-web/lib/adjustedSpread.ts")
 for y in -10000 -8000 -4000; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/adjusted/humans_${y}.webp?v=${ADJ_V:-0}" 2>/dev/null | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/grid/adjusted/humans_${y}.webp?v=${ADJ_V:-0}" 2>/dev/null | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ -z "$magic" ]]; then echo "WARN grid adjusted $y not published (GRID_ONLY=1 scripts/deploy-budgie.sh); ?spread=1 shows HYDE's"
   elif [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   grid adjusted $y"
   else echo "FAIL grid adjusted $y"; fail=1; fi
@@ -83,7 +83,7 @@ done
 TERRAIN_V=$(sed -n 's/^export const TERRAIN_VERSION = \([0-9]*\);/\1/p' "$ROOT/footsteps-web/lib/constants.ts")
 if [[ $QUICK == 0 ]]; then
   for y in $(cat "$ROOT"/footsteps-web/public/pastwater/*.json | tr -d '\n ' | grep -oE '"years":\[[-0-9,]*\]' | grep -oE -- '-?[0-9]+' | sort -un); do
-    magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/pastwater/earth_${y}.webp?v=${TERRAIN_V:-0}" 2>/dev/null | od -An -tx1 | tr -d ' \n') || magic=""
+    magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/terrain/pastwater/earth_${y}.webp?v=${TERRAIN_V:-0}" 2>/dev/null | od -An -tx1 | tr -d ' \n') || magic=""
     if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   terrain pastwater $y"
     else echo "WARN terrain pastwater $y missing or a cached 404 (the app falls back to the ordinary Earth image)"; fi
   done
@@ -91,21 +91,21 @@ fi
 # Hover card lookups (footstep-generator/habitat_lookup.py): lossless WebP, one per
 # 1,000-year step (0..102 ka BP, habitat_meta.json maxKa) and one per HYDE year.
 for k in $(seq 0 $HABITAT_LAST_BP); do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/habitat/bp_${k}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/habitat/bp_${k}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   habitat bp_$k"; else echo "FAIL habitat bp_$k"; fail=1; fi
 done
 for y in $YEARS; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/habitat/use_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/habitat/use_${y}.webp" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:16}" == 574542505650384c ]]; then echo "ok   habitat use $y"; else echo "FAIL habitat use $y"; fail=1; fi
 done
 # Small static datasets committed under footsteps-web/public/ (no ?v=): one file each, signature only.
 # WebP: "RIFF" size "WEBP" (lossless or lossy). JSON: first byte is "{" (0x7b).
 for f in water/water_distance.webp sites/site_terrain.webp ice/ice_0_eurasia.webp ground/savanna-farming.webp; do
-  magic=$(curl -fsS --max-time 20 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
 done
 for f in prehistory_totals.json other_humans/bands.json languages/expansions.json names/sounds.json ground/index.json; do
-  magic=$(curl -fsS --max-time 20 -r 0-0 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-0 -H 'Accept-Encoding: identity' "$BASE/$f" | od -An -tx1 | tr -d ' \n') || magic=""
   if [[ "$magic" == 7b ]]; then echo "ok   static $f"; else echo "FAIL static $f"; fail=1; fi
 done
 exit $fail

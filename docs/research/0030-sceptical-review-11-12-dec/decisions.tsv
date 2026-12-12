@@ -4,4 +4,5 @@ Replayed every HYDE cell-era through old and new atlas.py on the old and new atl
 Fixed EA034 wording and ring reach myself instead of leaving them on ff0e7ce9	Clear bugs, now on main through #194; the task was stuck waiting on closed PR #187	groups.json: 134/425 code 1; failing test 551 km > 450 km	Fixed with tests; ff0e7ce9 left with items 3-4
 Filed the fire-hours mismatch instead of fixing it	A shader change needs a visual check this run cannot make	probe: 52N June wake 3.5 h, coals until 5.5 h	Task 4713d2d3
 Filed the farmer-settled islands as a decision	Changing how map and atlas classify thin island populations is a modelling choice	atlas: Samoa 0-1200 foraging at 3,440 people	Task 3aab0082
-Edited the agent rules for Dots	Agents read AGENTS.md first and would chase a removed view	git grep after #197: 8 stale lines	Fixed
+Edited the agent rules for Dots	Agents read AGENTS.md first and would chase a removed view	git grep after #197: 9 stale lines	Fixed
+Treat EA034 code 1 as no record, not reword it	The codebook says absent OR not reported; task ff0e7ce9 asked for no chip	livedRows test: highGods 1 gave a row before, none after; coverage 341 to 305	Row dropped on 36 societies

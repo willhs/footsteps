@@ -8,7 +8,6 @@ import { FIGURE_NOTE, type CardFact, type Person, type PersonCard } from '../lay
 import { FactList, useInfoNotes } from './CardFacts';
 import type { IconName } from '@/lib/icons';
 import { THEIR_GROUP_LABEL, type TheirGroup } from '@/lib/theirGroup';
-import { KNEW_LABEL, KNEW_NOTES, knewLines, type WhoTheyKnew } from '@/lib/whoTheyKnew';
 import { CloseIcon } from '@/components/ui/icons';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
@@ -24,7 +23,6 @@ export default function GroundingPanel({
   portrait,
   place,
   pointed,
-  knew = null,
   onClose,
 }: {
   facts: GroundingFacts | null;
@@ -42,8 +40,6 @@ export default function GroundingPanel({
   place?: { lat: number; lon: number; year: number } | null;
   /** Touch screens only: what a mouse would show on hovering the tapped spot (the place card, a dwelling, a site). */
   pointed?: ReactNode;
-  /** `?knew=1` (a trial): the rings drawn round the selected forager band. */
-  knew?: WhoTheyKnew | null;
   onClose: () => void;
 }) {
   const count = (n: number) => Math.round(n).toLocaleString();
@@ -102,8 +98,6 @@ export default function GroundingPanel({
           </p>
         )}
 
-        {knew && knew.rings.length > 0 && <KnewBlock knew={knew} />}
-
         {pointed}
 
         {facts ? (
@@ -131,7 +125,7 @@ export default function GroundingPanel({
   );
 }
 
-/** "Their group" (`?theirgroup=1`, lib/theirGroup.ts): the household drawn here, then what was recorded for the analog; `?lived=1`
+/** "Their group" (lib/theirGroup.ts, on unless `?theirgroup=0`): the household drawn here, then what was recorded for the analog; `?lived=1`
  * adds belief, conflict and trade rows under the same "Recorded for" line (lib/howTheyLived.ts). */
 function TheirGroupBlock({ group }: { group: TheirGroup }) {
   return (
@@ -141,22 +135,6 @@ function TheirGroupBlock({ group }: { group: TheirGroup }) {
       {group.household && <FactList facts={[group.household]} className="mb-1.5" />}
       <p className="ov-note mb-0.5 text-[var(--ov-text-2)]">{group.recordedFor}</p>
       <FactList facts={group.rows} />
-    </div>
-  );
-}
-
-/** "Who they knew" (`?knew=1`, lib/whoTheyKnew.ts): the card is the rings' legend. */
-function KnewBlock({ knew }: { knew: WhoTheyKnew }) {
-  const info = useInfoNotes('How these rings are drawn');
-  return (
-    <div aria-label="Who they knew" role="group" data-testid="who-they-knew" className="border-t border-[var(--ov-divider)] pt-3">
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <h3 className="ov-eyebrow">Who they knew</h3>
-        {info.button}
-      </div>
-      <p className="ov-note mb-1 text-[var(--ov-text-3)]">{KNEW_LABEL}</p>
-      <FactList facts={knewLines(knew)} />
-      {info.panel(KNEW_NOTES)}
     </div>
   );
 }

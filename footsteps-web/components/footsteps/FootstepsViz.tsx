@@ -71,8 +71,6 @@ import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
-import { whoTheyKnew } from '@/lib/whoTheyKnew';
-import { knewRingsLayer } from './layers/knewRings';
 
 
 import ShelterTooltip from './overlays/ShelterTooltip';
@@ -172,10 +170,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   const { viewState, onViewStateChange, isZooming, isPanning } =
     useGlobeViewState();
-  // `?explain=1` (lib/estimate.ts, off until Will decides how to show uncertainty): a quiet "How is this estimated?" link under
-  // the counter opens a panel naming the sources, methods and a confidence word for the place and year.
-  const [explainOn, setExplainOn] = useState(false);
-  useEffect(() => setExplainOn(flags().enabled('explain')), []);
+  // The one ? button under the controls opens "How we estimate this" (lib/estimate.ts): sources, methods and a confidence word
+  // for the place and year, with a link on to the About page.
   const [explainOpen, setExplainOpen] = useState(false);
   // `?fps=1` and `?dpr=` (lib/frameRate.ts): reading the frame rate on a real phone, at the screen's pixel ratio or another.
   const [fpsOn, setFpsOn] = useState(false);
@@ -302,17 +298,15 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     [touch, hoverCard, selection],
   );
   const lookPoint = touch ? tappedPoint : hoverPoint;
-  // `?theirgroup=1` (lib/theirGroup.ts, off until reviewed): what was recorded for the analog society of the person's group.
+  // Their group (lib/theirGroup.ts, on unless `?theirgroup=0`): what was recorded for the analog society of the person's group.
   // Fetched when a person is first opened, not on page load.
   // `?lived=1` (lib/howTheyLived.ts, a trial) adds belief, conflict and trade rows to the same block, from the same table.
   const [groups, setGroups] = useState<GroupTable | null>(null);
   const [theirGroupOn, setTheirGroupOn] = useState(false);
   const [livedOn, setLivedOn] = useState(false);
-  const [knewOn, setKnewOn] = useState(false);
   useEffect(() => {
     setTheirGroupOn(flags().enabled('theirgroup'));
     setLivedOn(flags().enabled('lived'));
-    setKnewOn(flags().enabled('knew'));
   }, []);
   const wantsGroups = !!selectedPerson && (theirGroupOn || livedOn);
   useEffect(() => {
@@ -332,19 +326,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     ...closeUp.people,
     setFeatureCount,
   });
-
-  // `?knew=1` (lib/whoTheyKnew.ts, a trial): rings round a selected forager band for the people they gathered with and knew.
-  const knewAt: [number, number] | null = !knewOn
-    ? null
-    : selectedPerson && !selectedPerson.kindOfHuman && selectedPerson.groupKind === UnitKind.Band
-      ? [selectedPerson.position[0], selectedPerson.position[1]]
-      : selectedGroup?.kind === UnitKind.Band && selectedPlace
-        ? selectedPlace
-        : null;
-  const knew = useMemo(() => (grid && knewAt ? whoTheyKnew(grid, knewAt[0], knewAt[1]) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [grid, knewAt?.[0], knewAt?.[1]]);
-  const knewLayer = useMemo(() => knewRingsLayer(knew), [knew]);
 
   const { layers: sceneBackground, light, shelterHover } = useCloseUpScene({
     closeUp,
@@ -507,7 +488,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     ...presenceLayers,
     ...tagLayers,
     ...otherHumans.above,
-    ...(knewLayer ? [knewLayer] : []),
   ] as LayersList;
   // First-load marks (lib/firstLoadMarks.ts): the frame after the Earth, then the year's people, are handed to deck.gl.
   const firstLoad = useRef({ globe: false, people: false, groups: false });
@@ -598,7 +578,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
                 }
               }
               person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups, { group: theirGroupOn, lived: livedOn }) : null}
-              knew={knew}
               portrait={
                 selectedPerson
                   ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }
@@ -758,17 +737,17 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
           />
           {/* A new tab, so the place and year on the map are not lost. A plain link: nothing of /about loads with the map. */}
           <ControlRow label="About">
-            <a
-              href="/about"
-              target="_blank"
-              rel="noopener"
-              aria-label="About Footsteps and its sources"
-              title="About and sources"
-              data-testid="about-link"
-              className="ov-icon-btn pointer-events-auto border border-[var(--ov-border)] text-[14px] font-semibold"
+            <button
+              type="button"
+              onClick={() => setExplainOpen((o) => !o)}
+              aria-expanded={explainOpen}
+              aria-label="How we estimate this, and about Footsteps"
+              title="How we estimate this"
+              data-testid="explain-toggle"
+              className={`ov-icon-btn pointer-events-auto border border-[var(--ov-border)] text-[14px] font-semibold ${explainOpen ? 'text-[var(--ov-text)]' : ''}`}
             >
               ?
-            </a>
+            </button>
           </ControlRow>
           {/* Debug only (?mode=): compare the zoom-chosen view with fixed ones */}
           {debugModes && (
@@ -786,32 +765,19 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
             </ControlRow>
           )}
         </VizToggles>
-        {/* `?explain=1`: where the numbers come from. Beside the hover card, not instead of it: that says what is here, this says how we know. */}
-        {explainOn && (
-          <div className="mt-2 flex flex-col items-end gap-2">
-            <button
-              type="button"
-              onClick={() => setExplainOpen((o) => !o)}
-              aria-expanded={explainOpen}
-              aria-label="How we estimate this"
-              title="How we estimate this"
-              data-testid="explain-toggle"
-              className={`ov-panel pointer-events-auto flex h-8 w-8 items-center justify-center !rounded-full !p-0 text-[14px] font-semibold ${explainOpen ? 'text-[var(--ov-text)]' : 'text-[var(--ov-text-3)]'} hover:text-[var(--ov-text)]`}
-            >
-              ?
-            </button>
-            {explainOpen && (
-              <EstimatePanel
-                time={time}
-                adjusted={adjusted}
-                place={
-                  selectedPlace
-                    ? { lon: selectedPlace[0], lat: selectedPlace[1] }
-                    : lastPointRef.current ?? { lon: viewState.longitude, lat: viewState.latitude }
-                }
-                onClose={() => setExplainOpen(false)}
-              />
-            )}
+        {/* Where the numbers come from. Beside the hover card, not instead of it: that says what is here, this says how we know. */}
+        {explainOpen && (
+          <div className="mt-2 flex flex-col items-end">
+            <EstimatePanel
+              time={time}
+              adjusted={adjusted}
+              place={
+                selectedPlace
+                  ? { lon: selectedPlace[0], lat: selectedPlace[1] }
+                  : lastPointRef.current ?? { lon: viewState.longitude, lat: viewState.latitude }
+              }
+              onClose={() => setExplainOpen(false)}
+            />
           </div>
         )}
       </div>

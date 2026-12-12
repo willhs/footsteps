@@ -53,7 +53,7 @@ The mockups above are unchanged. With the variables ingested, coverage was count
 
 | # | Constant | Societies with data | Verdict now |
 |---|---|---|---|
-| 03 | Groups | 425 of 425 | **First slice built:** a "their group" block on the person card (`?theirgroup=1`, off until reviewed). No rings, no map geometry |
+| 03 | Groups | 425 of 425 | **First slice built:** a "their group" block on the person card (on by default since 2026-12-12). No rings, no map geometry |
 | 04 | Religion and ritual | 310 (one high-god code) | Not enough on its own: one coarse code would read as "their belief" |
 | 05 | War and conflict | 97 | Not enough: most cards would be "not recorded" |
 | 06 | Markets and trade | 100 | Not enough, as above |

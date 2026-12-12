@@ -29,9 +29,7 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 
 | Flag | Default | What it does | Ops doc | Reviewed |
 |---|---|---|---|---|
-| `?explain=1` | off | "How is this estimated?" link under the counter: a panel naming the sources, methods and a confidence word for the place and year | [estimate-panel.md](estimate-panel.md) | no |
-| `?theirgroup=1` | off | A "Their group" block on the clicked person's card: household size, and what was recorded for the analog society the group was drawn from (group size, moves, home after marriage, wider authority) | [ethnography.md](ethnography.md) | no |
-| `?knew=1` | off | Who they knew: clicking a forager band (or one of its people) draws two faint rings round it, the nearest ~165 people (a seasonal gathering) and ~840 (their wider world), sizes from Hamilton et al. 2007; the card names each ring | [ethnography.md](ethnography.md) | no |
+| `?theirgroup=0` | on | A "Their group" block on the clicked person's card: household size, and what was recorded for the analog society the group was drawn from (group size, moves, home after marriage, wider authority) | [ethnography.md](ethnography.md) | yes (2026-12-12, kept on) |
 | `?lived=1` | off | How they lived: belief, conflict and trade rows on a clicked person's card, in the Their group block, each recorded for the analog society; a row with no record is left out | [ethnography.md](ethnography.md) | no |
 | `?sheet=1` | off | On a phone (touch, upright under 640 px wide or on its side under 500 px tall): the card column in a bottom sheet (peek, half, full), or a side panel on its side, with the time bar and controls beside it | [mobile.md](mobile.md) | no |
 | `?coast=1` | off | Draws the modern coastline (Natural Earth 110m) over the terrain image | [terrain-images.md](terrain-images.md) | n/a (debug overlay) |
@@ -138,3 +136,5 @@ switch values and defaults from the same registry.
 `lib/flagSnapshot.test.ts` checks every registry entry, switch values, aliases,
 repeated and empty parameters, one parse per page, and saved-choice/head/app ordering.
 The view, clock and preload tests retain their numeric-validation and URL contracts.
+
+**Review of 2026-12-12:** "How we estimate this" is no longer a flag: the one **?** under the map controls opens it, with a link on to the About page. `theirgroup` is on by default. `knew` (rings round a band) was removed.

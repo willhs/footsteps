@@ -1,4 +1,4 @@
-// "How we estimate this" (`?explain=1`, off until Will decides how, or whether, to show uncertainty): for one place and year,
+// "How we estimate this" (the ? button under the map controls; Will kept it 2026-12-12): for one place and year,
 // which sources and methods the map's people, way of life, land, sea and climate come from, and how far to trust each,
 // in plain words. Pure: the panel (components/footsteps/overlays/EstimatePanel.tsx) only lays it out.
 // Confidence is a word, never a number or a visual: it is how well the sources agree, not a statistical interval.

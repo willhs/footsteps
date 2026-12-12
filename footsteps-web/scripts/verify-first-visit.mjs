@@ -87,9 +87,10 @@ try {
   await page.waitForTimeout(500);
   check('opening a person removes it', same(await hints(page), []), String(await hints(page)));
 
-  // ---- the About page, from the "?" ---------------------------------------------------------------------------------
+  // ---- the About page, from the "?" panel ---------------------------------------------------------------------------------
   await open(page);
   await shot(page, 'returning-desktop');
+  await page.click('[data-testid="explain-toggle"]');
   const [about] = await Promise.all([first.context.waitForEvent('page'), page.click('[data-testid="about-link"]')]);
   const images = [];
   about.on('request', (r) => /\/(grid|terrain)\//.test(r.url()) && images.push(r.url()));

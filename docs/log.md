@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] fix | Who they knew and How they lived: research 0027 fixes for #187
+
+EA034 code 1 ("high god absent or not reported") now counts as nothing recorded. The rings count foragers only, search as far
+east-west as north-south at high latitude, draw once when both sizes land at the same distance, and the card says ~165
+gathering "usually a year or more apart". Details in [ethnography](ops/ethnography.md).
+
 ## [2026-12-12] fix | Herding north of the Caucasus starts ~4000 BCE; Russia herd boxes tightened
 
 The South Caucasus date (~8 ka) used the wide `CAUCASUS` box, so the gate allowed herding on the Kuban, Kalmyk and north

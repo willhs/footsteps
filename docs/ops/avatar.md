@@ -122,10 +122,15 @@ specific match wins (other kind of human, then region, climate, way), the narrow
   (Neanderthal clothing), Bouzouggar 2007 and Hoffmann 2018 (shell beads, pigments), Soffer 2000 (figurine headgear, bandeaux, a skirt), Kvavadze
   2009 (30 ka flax), the Tarkhan dress (full text: linen, 3482-3102 BC), O'Sullivan 2016 (full text: Ötzi's goat, sheep and bear clothes), Frei 2015
   (full text: Egtved girl, circa 3,400 years old), Olson 2017 (tunic and toga), Beck 2014 and Moulherat 2002 (titles only), Gong 2016
-  (8,500-year-old silk), Splitstoser 2016 (Huaca Prieta indigo cotton), Murra 1962 (title only). Unverified (found, not
-  read for this claim): Gilligan 2010 (closed; Collard and Wales carry its claim), Henshilwood 2004's ~75 ka (not in its abstract), Bar-Yosef 1998's
-  Natufian shell headgear and dates, Sikora 2017's Sunghir beads, Vogelsang-Eastwood 1993, Hallstatt Textiles, Croom 2002, Rudenko 1970, the
-  Han-clothing article, Anawalt 1981, the Inuit skin-clothing book, the bark-cloth chapter, and rows on general ethnographic reading (later
+  (8,500-year-old silk), Splitstoser 2016 (Huaca Prieta indigo cotton), Murra 1962 (title only). Checked in the 2026-12-12 pass, replacing books
+  and articles that were found but not read: Trinkaus & Buzhilova 2010 (Sunghir's thousands of ivory beads; Sikora 2017 now carries only the
+  ~34 ka date), Bar-Yosef Mayer 2008 (Natufian dentalium on heads) and Barzilai 2017 (Natufian c. 15-11.5 ka cal BP, so the row's years are checked),
+  Grömer 2014 (full text: Hallstatt wool twills from 800 BC, tablet-woven bands), Radicke 2022 (open book: the stola was festive, worn every day
+  by "a vanishingly small minority", so the Roman woman now wears a long tunic and palla), Wang 2023 (Mawangdui Han robes with crossed collar and
+  right lapel; "wide sleeves" dropped from the label), Hill 2020 (Inuit caribou-skin parka, hood and pants) and Nur 2025 (barkcloth from South
+  China into Island Southeast Asia 5000-3500 BP). Still unverified (found, not read for this claim): Gilligan 2010 (closed; Collard and Wales
+  carry its claim), Henshilwood 2004's ~75 ka (not in its abstract), Vogelsang-Eastwood 1993, Rudenko 1970, Anawalt 1981, and rows on general
+  ethnographic reading (later
   Europe, Africa and Americas farmers, early steppe). **Numbers:** every year a row starts or ends at is a named `FIGURES` constant or is
   explained in the row's `era` (`checked` only when a checked source backs the dated bound); face-paint chances are `PAINT` (chosen, `unverified`);
   `rowFor`'s weights are `SCORE` (engine settings). `lib/wardrobe.test.ts` fails on a figure with no basis. Corrected in the 2026-12-10 pass: the Egtved

@@ -36,9 +36,9 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
   the grid worker's own script is not counted).
 - **long tasks**: main-thread tasks over 50 ms before first people; blocking = the sum of each beyond 50 ms.
 - Profiles: `desktop` unthrottled; `fast4g` = 9 Mbps down, 1.5 Mbps up, 150 ms RTT and 4× CPU slowdown.
-- `--flags` loads each opt-in (close-up 3D, `?shelters=1`, `?figures=1`, `?terrain_tiles=1`, `?evidence=1`, `?tour=1`,
-  `?chart=1`, `?bar=old`) and looks for a string from its own chunk; the default visit must not carry it
-  before first people. `?terrain_tiles=1` needs the pyramid, which is only on prod: copy its `manifest.png?v=2` and
+- `--flags` loads each lazily loaded feature (`SWEEP` in the script: close-up 3D, shelters, the 3D person, sharper terrain,
+  trees, smoke, three.js, `?bar=old`) and looks for a string from its own chunk; the default visit must not carry it
+  before first people. Sharper terrain needs the pyramid, which is only on prod: copy its `manifest.png?v=2` and
   `ref.webp` into a folder and pass `--serve-extra /terrain/detail=DIR`.
 - `BUNDLE_REPORT=file.json pnpm build` writes every client chunk's modules and sizes (`next.config.js`), to see what a
   chunk carries.
@@ -78,14 +78,12 @@ Raw runs, the request lists and the bundle reports are in the job's evidence fol
    matches main in all ten scenes, including both close-up 3D ones.
 3. **Close-up and opt-in code loads on use.** `lib/lazyModule.ts` (`lazy`, `useLazy`): `Close3DLayer` (prefetched on idle
    after first people, so a zoom-in does not wait; a deep link straight to the close-up shows the flat era images for the
-   moment the code takes, as it does while the ground decodes), `TerrainDetailLayer` (`?terrain_tiles=1`), `AnimalsLayer`
-   (`?figures=1`), the evidence marks and DNA loader (`?evidence=1`). `next/dynamic` behind the flag: the tour
-   (`TourGuide.tsx`, `?tour=1`), the population chart (`?chart=1`), the old time bar (`?bar=old`), the evidence tooltip.
-   Dots was already lazy.
+   moment the code takes, as it does while the ground decodes) and `TerrainDetailLayer`. `next/dynamic` behind its flag:
+   the old time bar (`?bar=old`).
 4. **The opening year's images start with the HTML.** An inline head script (`lib/firstLoadPreload.ts`, the app's own
    `bracketIn` inlined as source) adds `<link rel=preload as=fetch>` for the two Earth images (high priority) and the two
-   people images and land-use maps around the opening year (`?year=` or 1000 BCE); none for `?spread=1`,
-   `?pastwater=1` or `?tour=1`, whose first images differ. The worker's fetches then come from the HTTP cache (~200 B
+   people images and land-use maps around the opening year (`?year=` or 1000 BCE); with the adjusted spread and past water
+   on (the default), the years they cover are preloaded from `/grid/adjusted/` and `/terrain/pastwater/`. The worker's fetches then come from the HTTP cache (~200 B
    revalidations, no second download). `app/page.tsx` starts the worker on those years when the script runs, before React mounts.
 
 Nothing drawn changed: `pnpm visual` gives the same per-scene pixel counts as on main (the non-zero ones are the sun-clock

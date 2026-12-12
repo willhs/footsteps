@@ -65,7 +65,7 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
   on every scene (a few hundred is the worst seen on a loaded machine); a changed palette colour moves thousands.
 
 Viewport 1280 × 800, device scale 1 (a scene with `device: 'phone'`: 390 × 844, touch, device scale 1; `DEVICES` in
-`scripts/visual-lib.mjs`), Chromium with the GPU flags `verify-dna-evidence.mjs` uses
+`scripts/visual-lib.mjs`), Chromium with the GPU flags
 (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`).
 
 ## Scenes

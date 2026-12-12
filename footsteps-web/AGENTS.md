@@ -9,9 +9,8 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 - `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection.
 - The default people view loads `/grid/humans_{year}.webp` through
   `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year)
-  and picks its look from zoom (`hooks/peopleView.ts`): below ~4.8 one r8 texture per
-  year (`layers/GlowLayer.ts`, colour ramp in the shader); from 4.8 to 5.8 it
-  cross-fades to Units; from 7 unit marks are clickable. Units are built only for a
+  and picks its look from zoom (`hooks/peopleView.ts` `ZOOM`): firelight far out (`layers/FireLayer.ts`),
+  cross-fading to Units from 5.6 to 6.4; from 7 unit marks are clickable. Units are built only for a
   region around the viewport (`hooks/unitRegion.ts`), so a pan inside it costs nothing.
   Zoom changes uniforms/opacity, never the uploaded marks. `layers/units.ts` builds
   bands, villages, herding camps and city glow; in-cell positions are invented and deterministic. One shader draws a unit
@@ -41,35 +40,36 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 - The close-up scene is built in one place: rules in `lib/closeUp.ts`, the finished `Close3DLayer` in
   `components/footsteps/hooks/useCloseUp.ts` (ground data in `useCloseUpGround.ts`). Add new close-up props and flag combinations there;
   do not clone the layer by id or combine its flags in `FootstepsViz`.
-- `?avatar=3d` (off until reviewed; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`, `avatarScene.ts`,
+- The 3D person (on by default, `?avatar=0` off; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`, `avatarScene.ts`,
   three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
   colours). Assets in `public/avatar/` come from `../footstep-generator/avatar/build.mjs` (pinned sha256, vertex colours, no textures).
   `node scripts/avatar-shots.mjs <dir>` shoots three people flag off/on and measures bytes, first frame and fps.
-- `?mode=units|grid|dots` is a debug override and shows the mode button.
-- Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map the camera tilts (55° by zoom 10) and `layers/Close3DLayer.ts`
+- `?mode=units|grid` is a debug override and shows the mode button.
+- Every image on the map is a `layers/ViewBitmapLayer.ts`, not a plain `BitmapLayer`: a plain one keeps its flat-map mesh on the globe and vanishes.
+- Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map, seen from straight above (it never tilts by itself; a right-drag tilts it), `layers/Close3DLayer.ts`
   (elevation tiles one zoom coarser at `MESH_STEP` 2, over both S3 hostnames `DEM_TILE_URLS`, far tiles merged by `lib/demLod.ts`, meshed a frame's budget at a time; `docs/ops/close-up-scene.md` "How the ground streams in")
   draws a 3D landscape per Terrarium elevation tile: relief ×1.6, water flat at `seaLevelAt`, colour from the era
-  image with a baked hillshade, sand, rock and snow, and low-poly plants by Krapp biome (`lib/close3d.ts`). Plant
-  placement and size are invented and the screen says so. `?ground=1` adds biome surface detail in the ground's fragment shader
-  (`layers/groundDetail.ts`, a deck.gl extension reading two numbers per vertex from `lib/close3d.ts` `coverFor`; `docs/ops/close-up-scene.md`). `?weather=1` adds cloud shadows (cover from the place's Beyer rainfall) and gusts in grass and reeds through the same extension (`lib/weather.ts`, uniforms only; `?still=1` freezes it; `scripts/weather-shots.mjs`). All deck.gl packages must resolve to the same build
+  image with a baked hillshade, sand, rock and snow, and biome trees (`layers/TreeLayer.ts`, `?trees=0` off; placement invented and
+  the screen says so). Biome surface detail in the ground's fragment shader (on by default, `?ground=0` off;
+  `layers/groundDetail.ts`, a deck.gl extension reading two numbers per vertex from `lib/close3d.ts` `coverFor`; `docs/ops/close-up-scene.md`). Weather (`?weather=0` off) adds cloud shadows (cover from the place's Beyer rainfall) and gusts in grass and reeds through the same extension (`lib/weather.ts`, uniforms only; `?still=1` freezes it; `scripts/weather-shots.mjs`). All deck.gl packages must resolve to the same build
   (ES modules since task 0014, so they tree-shake; `next.config.js`): a CJS/ESM mix gives two luma.gl shader assemblers and the shaders lose deck.gl's hooks.
   `Close3DLayer` loads on first use (`useLazy`, prefetched after first people): never import it statically. A hidden browser
   pane gets no animation frames, so deck.gl only redraws on input there: force frames when testing headless.
-- `pnpm visual` is the screenshot regression: ten fixed scenes (Units, Grid, Dots, close-up 3D, hover card, a selected person) on real data and GPU, compared with `e2e/visual/*.webp`. **Run it after `pnpm build` and before committing any change that can move pixels**; a diff sheet (`visual-out/<scene>.diff.png`) shows what moved, and `pnpm visual --update --scenes <ids>` re-baselines on purpose. `?still=1` stops the time-based animation for it (`lib/still.ts`). Not in CI (no GPU, no data). `docs/ops/visual-regression.md`.
+- `pnpm visual` is the screenshot regression: ten fixed scenes (globe, Units, Grid, close-up 3D, empty view, other humans, hover card, a selected person, phone) on real data and GPU, compared with `e2e/visual/*.webp`. **Run it after `pnpm build` and before committing any change that can move pixels**; a diff sheet (`visual-out/<scene>.diff.png`) shows what moved, and `pnpm visual --update --scenes <ids>` re-baselines on purpose. `?still=1` stops the time-based animation for it (`lib/still.ts`). Not in CI (no GPU, no data). `docs/ops/visual-regression.md`.
 - First visit ([docs/ops/first-visit.md](../docs/ops/first-visit.md)): the opening view (`OPENING`, `lib/constants.ts`), one-line hints
   (`lib/hints.ts`, `?hints=0`), `/about` (rows in `lib/datasets.ts`; **every `docs/ops/*.md` needs a `datasets:` frontmatter line**,
   tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are: `lib/countSource.ts` (never "HYDE" past 1900).
   `node scripts/verify-first-visit.mjs <dir>` drives it.
 - URL flags: [docs/ops/flags.md](../docs/ops/flags.md) lists every query parameter the app reads (default, what it does, its ops doc, reviewed or not), pinned by `lib/flags.test.ts` against the source (add a flag to `scripts/flags-lib.mjs` `FLAGS` and that page, or the test fails).
-  `node scripts/verify-flags.mjs` loads six scenes with no flags, each flag alone, and every opt-in flag together (174 loads, ~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
+  `node scripts/verify-flags.mjs` loads six scenes with no flags, each flag alone, and every opt-in flag together (~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
 - Terrain colour close in: `layers/TerrainDetailLayer.ts` draws the 500 m photo pyramid (`/terrain/detail/{z}/{x}/{y}.webp`, z3–8,
   a manifest says which tiles exist) recoloured by the two era images on the GPU (`recolour` in `lib/terrainDetail.ts`, GLSL twin
   `RECOLOUR_GLSL`: change one, change the other); `Close3DLayer` loads the covering tile per ground tile for its vertex colours.
-  Off until reviewed: `?terrain_tiles=1` turns it on. `node scripts/terrain-detail-shots.mjs out <dir>` takes before/after shots.
+  On by default (`?terrain_tiles=0` off). `node scripts/terrain-detail-shots.mjs out <dir>` takes before/after shots.
 - `node scripts/terrain-bench.mjs` is the terrain scoreboard (`--query terrain_tiles=0` compares a flag on one build; time to detail, fps, long tasks, bytes, texel px over fixed camera paths, `--compare old.json new.json`); run it on a quiet machine before and after any terrain change. `docs/ops/terrain-bench.md` has the baseline.
 - `node scripts/first-load.mjs` is the cold first-visit scoreboard (`docs/ops/first-load.md`): JS bytes, first globe and first people (User Timing marks from `lib/firstLoadMarks.ts`), long tasks, desktop and fast 4G; `--base URL` for prod, `--flags` checks each opt-in loads its code and the default visit does not.
   Close-up and opt-in code loads through `lib/lazyModule.ts` (`lazy`/`useLazy`) or `next/dynamic` behind its flag; keep new opt-in features out of the first load the same way. The head preloads the opening year's images (`lib/firstLoadPreload.ts`), and the grid worker answers a year's grid before its units (`loadGridData`), so the firelight never waits on the settlement model.
->- `node scripts/measure-view.mjs <base-url> <out-dir>` screenshots 10,000 BCE/1000/1900
+- `node scripts/measure-view.mjs <base-url> <out-dir>` screenshots 10,000 BCE/1000/1900
   and measures pan/scrub fps on the real GPU. Like the other
   verify/bench scripts it runs headless (60 rAF/s on the Metal GPU, so it never steals focus); `HEADED=1` shows the browser.
   Do not trust a frame rate from Playwright's default headless shell: on 2026-11-29 it gave a blank page about 24 fps. For fps,
@@ -82,24 +82,22 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   Copy `../data/tiles/prehistory/humans_*.webp` into `public/grid/` for local dev.
 - The WebPs are produced by `../footstep-generator/grid_image.py` from local HYDE 3.5
   grids. Keep the log encoding, `LEVELS` and `MAX_PEOPLE` aligned with `gridData.ts`.
-- Dots uses PMTiles and HTTP Range requests to `/pmtiles/humans_{year}.pmtiles`
-  in the budgie build. `lib/constants.ts` defines the 30 slider years
-  (10,000 BCE–1900 CE, HYDE; `PEOPLE_YEARS` adds the 90 modelled ones) and nine built Dots years; Dots snaps to the nearest one.
+- `lib/constants.ts` defines the years: 30 HYDE ones (`TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
+  ones before them and the `MODERN_YEARS` after (1950–2025).
 - The hover card is on by default (`?hover=0` hides it) (`overlays/HoverCard.tsx`): habitat, climate, people and way of life under the cursor.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
   (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (`?sheet=1`, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
   When no one is in view (zoom ≥ 4, flat map, data loaded) the column says so (`lib/emptyView.ts`: people per cell in the view box, other-human bands), checked 400 ms after the view settles.
-  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band or evidence mark, else the place card;
-  a clicked Dots dot's population, `PopulationTooltip`). The card is docked in `FootstepsViz.tsx`'s left column, in place of the legend, and shrinks to fit (picture capped at 22vh); the column's top follows the stats panel's height (`--ov-stats-h`; on phones also the controls', `--ov-controls-h`).
+  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card). The card is docked in `FootstepsViz.tsx`'s left column, in place of the legend, and shrinks to fit (picture capped at 22vh); the column's top follows the stats panel's height (`--ov-stats-h`; on phones also the controls', `--ov-controls-h`).
   `lib/hoverCard.ts` decides the words, `lib/habitat.ts` reads the lookups (`public/habitat_meta.json` holds the encoding),
   `hooks/useHoverPoint.ts` is the desktop-only, per-frame pointer tracking, and `hooks/useHabitatLookups.ts` fetches the
   `/habitat/*.webp` images lazily. The "animals here" row (`lib/fauna.ts`, `hooks/useFauna.ts`) reads
   `/fauna/species.json` and one 30° block `/fauna/r_{row}_{col}.json` on first hover over it (`../footstep-generator/fauna/export_web.py`;
   copy `../data/tiles/fauna/` into `public/fauna/`). Up to 4 large animals, labelled modelled; none over sea or ice. Copy `../data/tiles/habitat/` into `public/habitat/` for local dev (docs/ops/habitat-lookup.md).
-  The opt-in `?food=1` row (`lib/food.ts`, `hooks/useFood.ts`) lazily loads `/food/food.json`; export with `food/export_web.py` (docs/ops/food.md).
+  The food row (on by default, `?food=0` off; `lib/food.ts`, `hooks/useFood.ts`) lazily loads `/food/food.json`; export with `food/export_web.py` (docs/ops/food.md).
   The card's top picture is an imagined, pre-painted scene (`lib/groundScene.ts` picks it from biome, date and way of life;
   `public/ground/` holds the WebPs and `index.json`; only listed scenes show). See docs/ops/ground-view.md.
-- Featured person: at street zoom (people at least half faded in, flat map or close-up), the left column shows someone in frame without a click (`overlays/FeaturedPerson.tsx`, picked by `lib/featuredPerson.ts`: kept while well inside the frame, else the one nearest the middle, so zooming in narrows the choice; keyed by place, never by `Person.id`, which counts people in view). It replaces the place hover card there; clicking it opens the full person panel. Portraits are seeded by the person's spot (`Person.gait`), not `id`, so a person keeps their look as the view moves. A 3D animated person is being built behind `?avatar=3d` (tasks b79d9ae9, 26286cca; docs/ops/avatar.md).
+- Featured person: at street zoom (people at least half faded in, flat map or close-up), the left column shows someone in frame without a click (`overlays/FeaturedPerson.tsx`, picked by `lib/featuredPerson.ts`: kept while well inside the frame, else the one nearest the middle, so zooming in narrows the choice; keyed by place, never by `Person.id`, which counts people in view). It replaces the place hover card there; clicking it opens the full person panel. Portraits are seeded by the person's spot (`Person.gait`), not `id`, so a person keeps their look as the view moves. The panel shows the 3D person (docs/ops/avatar.md).
 - Name tags (Marauder's Map): from zoom ~16.6 (full at 17.4), flat map only, each of up to 150 people nearest the view centre
   gets a tag "role, age" ("potter, 34") beside their newest footprint. Imagined, like the people (the person card says so).
   The tag follows the walker because `lib/gait.ts` is a TS port of the footprint shader's `gait` GLSL in `layers/people.ts`:
@@ -109,7 +107,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   tilted view draws smaller than `MIN_TAG_SCALE`); `hooks/usePersonTags.ts` re-runs it every 200 ms and rewrites positions only
   (the TextLayer keeps its text while the same people are tagged). Only people present at both data years get tags. `?tags=0`
   turns them off (compare frame rates; measured ~140 fps both ways at zoom 17.5, flat and 3D, in a 1500 CE village on an M-series Mac).
-- Daily routine (`?routine=1`, off by default until reviewed on prod; `lib/routine.ts`, docs/ops/routine.md): each person at street zoom is asleep, at the hearth,
+- Daily routine (on by default, `?routine=0` off; `lib/routine.ts`, docs/ops/routine.md): each person at street zoom is asleep, at the hearth,
   playing (children 5-12) or away on a trip (gathering, hunting, fishing, fields, herding, water and wood, visiting another camp) by the *local sun time*
   (`lib/sunTime.ts`; today's date and clock, the slider's year has none). A `DayPlan` per person per sun-clock hour (`planOf`, seeded by the spot hash `Person.gait`, not the id)
   reaches the footprint shader as two vec4 attributes (`routineProps` in `layers/people.ts`) and the shader runs `stateAt` itself per print (asleep = still, paired feet; out/back = straight road at 1.2 m/s; there = small loop
@@ -138,8 +136,7 @@ pnpm build               # writes out/
 pnpm e2e                 # Playwright; see playwright.config.ts
 ```
 
-For local data, copy `../data/tiles/grid/humans_*.webp` into `public/grid/`, and
-existing `../data/tiles/humans/humans_*.pmtiles` into `public/pmtiles/` for Dots.
+For local data, copy `../data/tiles/grid/humans_*.webp` into `public/grid/`.
 Missing files prevent population rendering. Serve `out/` with a static server for
 production checks; `pnpm start` is not the static-export serving workflow.
 
@@ -152,10 +149,10 @@ their pixels (lossless only). Verify mode switching, slider scrubbing, populatio
 and zoom behaviour in the browser when changing rendering or data loading.
 
 Pushing to `main` deploys the app: green CI builds `deploy/budgie/web/Dockerfile` (same-origin data URLs)
-and Watchtower on budgie pulls it (README "Deployment"). `scripts/deploy-budgie.sh` publishes the data and PMTiles,
-which are not in git. `SKIP_TILES=1` skips PMTiles only.
+and Watchtower on budgie pulls it (README "Deployment"). `scripts/deploy-budgie.sh` publishes the data,
+which is not in git.
 `scripts/smoke.sh [base-url]` checks HTML and data signatures, not rendered pixels.
 
-## Opt-in hearth smoke and firelight
+## Hearth smoke and firelight
 
-- `?smoke=1` (`lib/hearths.ts`, `layers/SmokeLayer.ts`, `hooks/useSmokeLayer.ts`): one hearth per household in view (same places as `?shelters=1` dwellings, from `useGridLayer`'s `hearths`), a GPU-animated smoke plume and, by the local sun clock, a flickering pool of light. Top-level (not inside a Close3D tile); in the close-up the hearths, like the people, stand on the drawn ground (`drawnGroundZ` in `lib/groundHeights.ts`, which also drops hearths over water). `scripts/smoke-shots.mjs` takes the proof shots. See `docs/ops/close-up-scene.md`.
+- On by default, `?smoke=0` off (`lib/hearths.ts`, `layers/SmokeLayer.ts`, `hooks/useSmokeLayer.ts`): one hearth per household in view (same places as the dwellings, from `useGridLayer`'s `hearths`), a GPU-animated smoke plume and, by the local sun clock, a flickering pool of light. Top-level (not inside a Close3D tile); in the close-up the hearths, like the people, stand on the drawn ground (`drawnGroundZ` in `lib/groundHeights.ts`, which also drops hearths over water). `scripts/smoke-shots.mjs` takes the proof shots. See `docs/ops/close-up-scene.md`.

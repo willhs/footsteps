@@ -13,7 +13,10 @@ fragments and folds the result into the branch's last commit. `docs/log.md` is n
 every job inserted at the top and two jobs conflicted on it by construction; a fragment has one
 writer, so it cannot conflict.
 
-Format: exactly what the entry would be inside `log.md`.
+New lines for `docs/index.md` go the same way: `docs/index.d/<job-id>.md`, each under the `## Section` heading it belongs to.
+
+Format: exactly what the entry would be inside `log.md`. So write links **relative to `docs/`** (`ops/names.md`, not
+`../ops/names.md`): the latter breaks once the entry is stitched into `log.md`.
 
 ```markdown
 ## [2026-11-15] update | Short title

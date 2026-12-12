@@ -2,7 +2,7 @@
 id: ops-close-up-scene
 datasets: [hyde, krapp, beyer, terrain-tiles, natural-earth, dplace, phylacine]
 type: ops
-purpose: "How the close-up 3D ground is drawn, what ?ground=1 (biome surface detail), ?weather=1 (cloud shadows, wind in the grass), ?fields=1 (fields, gardens, paths) and ?smoke=1 (hearth smoke and night firelight) add: what is measured, modelled and imagined, how to check it"
+purpose: "How the close-up 3D ground is drawn and what sits on it (biome surface detail, weather, sky light, trees, fields and paths, rivers, hearth smoke and night firelight; all on by default): what is measured, modelled and imagined, how to check it"
 ---
 
 # Close-up scene: the 3D ground
@@ -20,7 +20,7 @@ and ice come from `hooks/useCloseUpGround.ts`; the flat Earth under it from `hoo
 in these, not as a clone of the layer elsewhere. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
-With `?sky=1` the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
+With the sky's light the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
 moved with, so the camera never jumps: before 2026-11-24 a new lift was worked out for each new centre and zoom, which moved the camera and
 slid the whole view by up to a few hundred pixels over mountains (the Alps at zoom 12-13: 4.8-6.3 km). (A re-description of the view on
 the ground after the map stopped, `views/liftAnchor.ts`, only ran with the tilt-with-zoom and was deleted with it.)
@@ -34,13 +34,13 @@ MapController grabs at sea level, so over hills at zoom 20 (camera ~100 m above 
 |---|---|---|
 | Relief | AWS Terrarium elevation tiles, drawn 1.6 times taller | measured |
 | Water | flat at the year's sea level (`lib/climate.ts`) | modelled |
-| Lake Mega-Chad (`?pastwater=1`, -9550…-3050 only) | a second water plane at 329 m on the DEM's own datum, where the shared basin-connected mask says lake and the ground is below it ([past water](past-water.md)) | modelled, experimental |
+| Lake Mega-Chad (-9550…-3050 only) | a second water plane at 329 m on the DEM's own datum, where the shared basin-connected mask says lake and the ground is below it ([past water](past-water.md)) | modelled, experimental |
 | Ground colour | the year's Earth image (`terrain_image.py`) with a baked hillshade, sand shore, rock, snow | modelled |
 | Biome under each spot | Krapp2021 biome per 0.5° cell, Beyer climate ([habitat-lookup](habitat-lookup.md)) | modelled |
-| Plant marks (`?plants=1`) | cones and blobs by biome, hand-placed | imagined (off: they read as toys) |
-| Surface detail (`?ground=1`) | procedural pattern in the fragment shader, below | imagined |
-| Weather (`?weather=1`) | cloud shadows and gusts in the same shader; cover from the place's modelled rainfall, [Weather](#weather-weather1) | rainfall modelled, the weather imagined |
-| Fields, gardens, corrals, grazed grass, paths (`?fields=1`) | farmed area from HYDE cropland, layout invented, below | imagined (extent modelled) |
+| Trees (`?trees=0` off) | camera-facing sprites by biome, [Trees](#trees) | imagined |
+| Surface detail (`?ground=0` off) | procedural pattern in the fragment shader, below | imagined |
+| Weather (`?weather=0` off) | cloud shadows and gusts in the same shader; cover from the place's modelled rainfall, [Weather](#weather) | rainfall modelled, the weather imagined |
+| Fields, gardens, corrals, grazed grass, paths (`?fields=0` off) | farmed area from HYDE cropland, layout invented, below | imagined (extent modelled) |
 
 ## How the ground streams in (2026-11-21, task 0009)
 
@@ -104,9 +104,9 @@ the other scenes one): mean 19.9 fps off and 21.6 on at zoom 10, 15.8 off and 15
 ranged from 10 to 48 fps either way, so the shader's cost is inside the noise: the frame is limited by the page's CPU work (settlements,
 tile meshes), not by this shader.
 
-## `?sky=1`: light from the sun clock, haze into a sky, moving water (2026-11-24, task 0015)
+## Sky: light from the sun clock, haze into a sky, moving water (2026-11-24, task 0015)
 
-Off by default until Will has looked at it on prod. The "3D:" note then reads "3D: ground measured, light imagined" (its hover text:
+On by default since 2026-11-28 (`?sky=0` off; where this page says `?sky=1` or "the flag", it means on). The "3D:" note reads "3D: ground measured, light imagined" (its hover text:
 the sun stands where the local sun clock puts it; the light's colour, haze, sky and moving water are imagined presentation).
 
 | Part | How | Code |
@@ -156,9 +156,9 @@ It loads five scenes (Amazon 1000 CE, Sahara 1000 CE, Mongolian steppe 0 CE, Sca
 10 and 12, with and without `?ground=1`, saves the pairs and prints fps per run. It needs a headed browser (headless Chromium
 throttles animation frames). Frame rate is limited by the page's CPU work as much as by the GPU, so repeat runs and compare means.
 
-## Weather (`?weather=1`)
+## Weather
 
-Off by default until Will has looked at it on prod; no default flips. Works with or without `?ground=1`. The "3D:" note then adds "weather imagined"
+On by default since 2026-11-28 (`?weather=0` off). Works with or without the surface detail. The "3D:" note adds "weather imagined"
 ("3D: ground measured, weather imagined"; "surface and weather imagined" with both), and its hover text says what is modelled and what is not.
 
 **What it draws** (the same fragment shader, `layers/groundDetail.ts`; no new geometry, no texture, no tile):
@@ -218,9 +218,9 @@ texture or tile; the frame is limited by the page's CPU work, not the shader. Ru
 - The relief colour and baked hillshade are unchanged; the shader multiplies and tints them.
 - Globe view is not supported (the shader reads mesh offsets as degrees); the close-up is flat-map only.
 
-## Fields, gardens and paths (`?fields=1`)
+## Fields, gardens and paths
 
-Off by default until Will has looked at it on prod (2026-11-24, task 0016). Around each group in view the close-up draws what its way of
+On by default since 2026-11-28 (`?fields=0` off; built 2026-11-24, task 0016). Around each group in view the close-up draws what its way of
 life did to the land, draped on the 3D ground: the "3D:" note then reads "3D: ground measured, fields and paths imagined", and its hover text
 says what is modelled and what is invented. Needs the settlement model and the close-up 3D (like `?shelters=1`; nothing on `?close3d=0`).
 
@@ -310,30 +310,6 @@ from the primary checkout; `--scene id,year,lat,lon,zoom` adds one, `--query` ad
   round clearings cut from the forest, a third going back to bush, not 150 m strip blocks (Conklin 1957). Not where rice (paddies) or
   potato (tropical highlands, a stand-in for elevation the 5° list cannot see) is grown.
 
-## People and animals (`?figures=1`)
-
-Opt-in until reviewed on production. At the zoom where individual footprints appear, the newest of each person's three prints becomes a small upright silhouette; the two older prints remain its trail. Adults and children differ in size. With `?routine=1`, asleep people lie down, resting people sit, and walkers carry a staff/tool or a load according to their existing `DayPlan`. Without routine, the existing walking/rest rhythm continues. Shapes, poses, equipment and positions are imagined. `footprintData`, person ids, `describePerson`, year-morph opacity, and other-human picking keep their existing contract. No second routine scheduler is introduced.
-
-`PeopleLayer` uses the same GPU gait for both looks, with an upright camera-facing quad (or a ground-plane quad while asleep) in the newest-print slot. `?figures=0` or omitting the parameter preserves footprints. A sparse cell's group (under 15 people) is drawn as a typical group of its kind since 2026-11-24 (`nominalPeople`), so a Kalahari 1800 scene has people too.
-
-`useAnimalsLayer` loads fauna blocks and the food model independently of hover and `?food=1`, only in the opt-in street view. `lib/animals.ts` builds at most 120 stable instances (up to 72 wild, reserving room for livestock) around the view, on an illustrative fixed geographic lattice (~550 m north–south, narrower east–west at high latitudes): plant eaters in small groups of three, predators singly. Each candidate must be in its own PHYLACINE 1° range cell at the millennium step, and outside the habitat sea/ice mask. Only the loaded 30° block is used; animals in a neighbouring block appear when the view centre enters it. The selection uses the same notable large animals as the hover card. This is a selection of species, not abundance or a reconstructed animal census.
-
-Farmer/herder groups can have small domestic herds (cattle, sheep/goats, horses, camels, llamas/alpacas, dogs) only when the full food-model roster allows them at that cell and era; the four-food hover summary is not used. Domestic herds are placed by occupied patches near the existing people, including people at the nearer year-morph endpoint. Wild candidates stay at least 350 m from people’s home spots, domestic candidates 85 m. Bounded shader wander stays within 12 m; land checks include a 16 m margin. This avoids groups at home, not people on arbitrary routine trips. The habitat mask is coarse (0.5°); it cannot resolve a river bank or individual field.
-
-Animals are cool grey; people retain the warm palette. Silhouettes distinguish broad body forms (quadruped, elephant/mammoth, camelid, horned ungulate), not every species' anatomy. Picking names the species and says “range modelled (PHYLACINE), this animal imagined”; domestic picking instead says “availability modelled (food spread model), this domestic animal imagined”. No PHYLACINE claim is made for livestock.
-
-People and animals retain the existing overlay-on-terrain depth policy: they do not sample elevation and can show through a hill. Their readable pixel size is illustrative, not a measured height. Animation changes uniforms only, with no per-frame JavaScript loop over instances.
-
-Reproduce screenshots, picking and street-zoom fps with a headed GPU browser:
-
-```bash
-node footsteps-web/scripts/measure-figures.mjs http://localhost:4444 <evidence-directory>
-```
-
-The harness uses public production data to supply this checkout's missing gitignored assets. It visits Kalahari 1800, Mongolia 1000, Ukraine 15,000 BCE and Nile 1500, day and night, plus default footprints and Grid/Dots. Its JSON report records the actual loaded layers and species, GPU picks, errors and frame rates; screenshots and report belong outside git. The script chooses a nearby populated group from the real data for the closest view when one exists. A species named in an acceptance scene is not forced into that scene if the range/spread model does not supply it.
-
-The current food export has no dog taxon; the renderer accepts dogs if the model supplies them, but does not invent them independently.
-
 ## Rivers (on; `?rivers=0` off)
 
 Today's rivers drawn on the close-up ground: Natural Earth 10m river centrelines (v5.1.2, public domain, the same source as the
@@ -347,20 +323,22 @@ that has rivers, built once per ground key.
 Limits: courses are today's (the Yellow River, the Nile's delta branches and the Indus tributaries moved); the 1:10 million source is good
 to a few hundred metres to a km, so a river can run along a valley side; no lighting yet (with `?sky=1` the paths do not dim at night).
 
-## Trees (`?trees=1`, off until reviewed)
+## Trees
+
+On by default since 2026-11-28 (`?trees=0` off). The old `plants=1` marks mentioned below have since been removed.
 
 Shaded, alpha-tested camera-facing impostors start at zoom 11. `TreeLayer` loads only when requested in the close-up. Its atlas has three variants each of conifer, broadleaf, palm, acacia, shrub and dead trees. Regenerate without a paid service with `cd footsteps-web && node scripts/tree-atlas.mjs` (seeded procedural SVG: each crown is a few ellipsoid lumps of small leaf clusters, each cluster lit as a point on its lump's sphere by an upper-left sun and drawn back to front over a dark interior, so tops are lit, undersides shaded and edges ragged; supersampled for soft alpha; about 55 KB).
 
 `lib/trees.ts` reuses `plantsForTile` for biome density, snowline and sea eligibility, at up to 18,000 candidates per DEM tile. It also excludes below-sea terrain, dated lake surfaces and ice (through the same `withIce` ground). Forest biome densities are much higher than savanna/grassland; these are imagined representative stems, not measured forest inventories. Household spots are computed even when roofs are hidden; each gets an 18 m minimum clearing plus crown radius. Atlas type, scale, tint and wind phase are stable per spot. Dead snags are an imagined 2.5%; palms a small fraction of tropical forest, not inferred species ranges.
 
-The roots stand above the highest surrounding Terrarium mesh vertices, like dwellings, so steep coarse meshes cannot bury them. Height is metres, not a pixel minimum. Distance LOD has two parts. Per tile, `treeLodShare` uses the screen pixels a typical 20 m tree spans at the tile's point nearest the camera to draw every tree from 3+ pixels, a random-order prefix below that, and none under one pixel; the ground's biome colour stands in for the canopy there. In the shader, sprites fade out between one and four projected pixels, so the switch never pops. Tiles cache candidates by era and water/ice key. The prefix and the household clearings are applied on the GPU (`TreeLayer`: a per-tree rank, hidden above the share uniform; trees in a clearing get rank 2), so a tile's instance buffers are built once: before 2026-11-24 every camera move or new clearings list rebuilt them, about 3 s of CPU in a 4 s pan at zoom 12. The clearings are compared by content (`clearingsKey`), since the scene hands over a fresh list on most renders. Wind is a small vertex displacement on the shared animation clock (`still=1` freezes it). The note says “trees imagined”. `plants=1` still draws the old marks for comparison.
+The roots stand above the highest surrounding Terrarium mesh vertices, like dwellings, so steep coarse meshes cannot bury them. Height is metres, not a pixel minimum. Distance LOD has two parts. Per tile, `treeLodShare` uses the screen pixels a typical 20 m tree spans at the tile's point nearest the camera to draw every tree from 3+ pixels, a random-order prefix below that, and none under one pixel; the ground's biome colour stands in for the canopy there. In the shader, sprites fade out between one and four projected pixels, so the switch never pops. Tiles cache candidates by era and water/ice key. The prefix and the household clearings are applied on the GPU (`TreeLayer`: a per-tree rank, hidden above the share uniform; trees in a clearing get rank 2), so a tile's instance buffers are built once: before 2026-11-24 every camera move or new clearings list rebuilt them, about 3 s of CPU in a 4 s pan at zoom 12. The clearings are compared by content (`clearingsKey`), since the scene hands over a fresh list on most renders. Wind is a small vertex displacement on the shared animation clock (`still=1` freezes it). The note says “trees imagined”.
 
 **From above** (2026-11-28): below a 25° camera tilt (`TOPDOWN_BELOW_PITCH` in `layers/TreeLayer.ts`; the close-up's default bird's-eye view)
 a tree is drawn as its crown seen from overhead, not as the standing sprite, which from straight above lay on the map side-on like a lollipop.
 The crown is a disc a share of the tree's height across (conifer 0.2, broadleaf 0.34, palm 0.3, acacia 0.44, shrub 0.36, dead 0.22 radius),
 coloured from one texel of the sprite's own foliage (the kind is the atlas column), shaped in the fragment shader: soft lobes for broadleaf,
 shrub and acacia, a spikier rim for conifers, a star of fronds for palms, bare branches for dead trees; leaf clumps and light from the
-north-west. Tilted views (`?tilt=1`, `?sky=1`) keep the sprites.
+north-west. Views tilted by hand keep the sprites.
 
 Height references are analogs, not a species map: [RHS Norway spruce](https://www.rhs.org.uk/plants/12899/picea-abies/details) reaches 30 m (chosen conifer 25 m); [RHS oak](https://www.rhs.org.uk/plants/14294/quercus-robur/details) 20–40 m (broadleaf 24 m); [FAO oil palm](https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=972) 18–30 m (palm 22 m); [FAO umbrella thorn](https://ecocrop.apps.fao.org/ecocrop/srv/en/cropView?id=2712) usually 4–15 m (acacia 10 m). Shrub 3 m is a deliberately smaller representative of woody scrub ([RHS hazel](https://www.rhs.org.uk/plants/hazel) is 4–8 m); dead 18 m assumes a broken mature stem. Every size varies by 0.7–1.3; no simulated species identification or seasonal date is claimed.
 
@@ -370,9 +348,9 @@ Results (2026-11-24, headless Chromium on Metal, 1440x900, forced redraws for 4 
 
 Known limits: tree spacing is capped at 18,000 candidates per DEM tile (roughly one per 1,300 m² of forest at the equator), so at z14 a rainforest reads as scattered crowns over the dark forest ground, not as a closed canopy. Boreal and Alpine conifers read as forest because higher latitudes draw them larger at the same zoom. Raising the cap is the lever if Will wants denser woods. It costs instances roughly in proportion.
 
-## Hearth smoke and firelight (`?smoke=1`)
+## Hearth smoke and firelight
 
-Opt-in until reviewed on production (no default flips). Every household of a group in view has a hearth: a thin plume of smoke, and at night
+On by default since 2026-11-28 (`?smoke=0` off). Every household of a group in view has a hearth: a thin plume of smoke, and at night
 (by the local sun clock, `lib/sunTime.ts` through `lib/solarClock.ts`, so `?utc=` and `?warp=` bend it) a warm, flickering pool of light on the ground,
 about a household's spacing wide, so a camp at night reads as a ring of fires. Everything about it is imagined: where a hearth is, how it burns, which way
 the wind blows. The settlement note says so.

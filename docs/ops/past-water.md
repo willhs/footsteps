@@ -2,13 +2,15 @@
 id: past-water
 datasets: [crc806-lgm, giosan-goodman, terrain-tiles, etopo1, natural-earth, hyde]
 type: ops
-purpose: "The dated past-water scenarios behind ?pastwater=1 (Mega-Chad, European LGM lakes and rivers, Mesopotamian coast stages): what each models, its sources, licence, dates and datum, the epochs every consumer shares, how groups are kept out of the water, how to regenerate and measure them"
+purpose: "The dated past-water scenarios on by default, ?pastwater=0 off (Mega-Chad, European LGM lakes and rivers, Mesopotamian coast stages): what each models, its sources, licence, dates and datum, the epochs every consumer shares, how groups are kept out of the water, how to regenerate and measure them"
 scope: [terrain, freshwater, placement, close-up]
 tags: [modelled, experimental]
 related: ["terrain-images.md", "water-distance.md", "site-terrain.md", "close-up-scene.md", "../research/0014-past-terrain/research.md", "../tasks/0011-past-water-lgm-europe-mesopotamia/task.md"]
 ---
 
-# Past water: dated scenarios (`?pastwater=1`)
+# Past water: dated scenarios
+
+On by default since 2026-11-28; `?pastwater=0` turns them off. Where this page says `?pastwater=1` or "the flag", it means on.
 
 Three scenarios, each a manifest in `footsteps-web/public/pastwater/` with its own dated epochs:
 
@@ -24,8 +26,8 @@ European and Mesopotamian sections follow it, then what every scenario shares.
 
 Research 0014 found that Footsteps drew Lake Mega-Chad (a box-and-elevation approximation, faded by `sahara_weight`) while placing
 groups and counting freshwater distance against **today's** Natural Earth water. This is the first build of its ranked fix: **one modelled
-lake, one epoch**, read by every consumer, behind `?pastwater=1` (off until Will has reviewed it on prod). Flag off, nothing changes: the
-default images, distance image, ranker and close-up are byte-for-byte what they were.
+lake, one epoch**, read by every consumer. With `?pastwater=0`, nothing of it applies: the plain images, distance image, ranker and close-up
+are byte-for-byte what they were before.
 
 ## Mega-Chad: what is modelled (and what is not)
 

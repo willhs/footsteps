@@ -2,15 +2,15 @@
 id: languages
 datasets: [glottolog, dplace, seshat, hyde]
 type: reference
-purpose: "The Glottolog language baseline (about 1500 CE) per 5° cell, and the cited expansions table behind ?langs=deep: sources, filters, shapes, the hover-card lines, sizes, and limits (research 0007, steps 1-3)"
+purpose: "The Glottolog language baseline (about 1500 CE) per 5° cell, and the cited expansions table (hover line on by default, ?langs=0 off): sources, filters, shapes, the hover-card lines, sizes, and limits (research 0007, steps 1-3)"
 ---
 
 # Languages: a recorded baseline for about 1500 CE, and cited expansions
 
 [Research 0007](../research/0007-languages-over-time/research.md) found that a language per 5° cell can honestly be said from about 1500 CE, only
 as a set with a basis, and not at all before 5 ka. **Step 1** of its plan is the baseline (most of this page). **Steps 2** (historical and colonial
-movements) **and 3** (deep-time expansions) are a hand-written cited table shown as one more hover line, only with `?langs=deep`
-(see [Cited expansions](#cited-expansions-langsdeep-steps-2-3)). Nothing is drawn on the globe yet, and Seshat's `language_family` strings are not normalised.
+movements) **and 3** (deep-time expansions) are a hand-written cited table shown as one more hover line, on by default (`?langs=0` off;
+where this page says `?langs=deep`, it means on) (see [Cited expansions](#cited-expansions-steps-2-3)). Nothing is drawn on the globe yet, and Seshat's `language_family` strings are not normalised.
 
 Code: `footstep-generator/anthropology/languages.py` (builds the block), `deploy/budgie/api/atlas.py` (`languages` field, `LANGUAGES_FROM`),
 `footsteps-web/lib/languages.ts` + `hooks/useLanguages.ts` (the card line). Tests: `footstep-generator/tests/test_languages.py`,
@@ -96,9 +96,9 @@ A cell with no point says "No language recorded in this cell (about 1500 CE)" an
 - Cells near a border can count a language whose point is just across it; `nearest` is within 500 km and may be in another cell.
 - Before 1500: nothing, on purpose.
 
-## Cited expansions (`?langs=deep`, steps 2-3)
+## Cited expansions (steps 2-3)
 
-Which families were *spreading* in a cell by a year, from cited studies and records. Off by default: without `?langs=deep` the card is unchanged
+Which families were *spreading* in a cell by a year, from cited studies and records. On by default: with `?langs=0` the card has no such line
 and the table is never fetched.
 
 Code: `footstep-generator/anthropology/languages_expansions.yaml` (the table, rules in its header) → `languages_expansions.py` (validates, writes

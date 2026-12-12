@@ -21,18 +21,21 @@ separate series from `tasks/0001-0003`.
 
 - [`ops/ages.md`](ops/ages.md) — how the people layer draws ages from modelled life-course profiles by way of life (research 0006)
 - [`ops/climate-series.md`](ops/climate-series.md) — sources, method and regeneration of the global sea-level and temperature series
-- [`ops/close-up-scene.md`](ops/close-up-scene.md) — how the close-up 3D ground is drawn, and what `?ground=1` adds
+- [`ops/close-up-scene.md`](ops/close-up-scene.md) — how the close-up 3D ground is drawn: surface detail, weather, sky, trees, fields, smoke and firelight
 - [`ops/ethnography.md`](ops/ethnography.md) — the D-PLACE ethnographic export and the "nearest known analog" function behind the day prompt
+- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the `?explain=1` "How we estimate this" panel: what it says, where its words come from, how to add a line
 - [`ops/fauna.md`](ops/fauna.md) — the large-animal ranges dataset (PHYLACINE + a cited extinction table), read by the anthropology atlas
-- [`ops/food.md`](ops/food.md) — the food-over-time lookup (domestication table, spread fronts, land use, forager staples), an opt-in hover row
+- [`ops/first-load.md`](ops/first-load.md) — what a cold first visit costs, how to measure it, and what keeps it down
+- [`ops/flags.md`](ops/flags.md) — every URL flag the app reads (default, what it does, reviewed or not) and the flag sweep
+- [`ops/food.md`](ops/food.md) — the food-over-time lookup (domestication table, spread fronts, land use, forager staples), shown as a hover-card row
 - [`ops/grid-images.md`](ops/grid-images.md) — population and land-use grid image encodings and publication checks
 - [`ops/ground-view.md`](ops/ground-view.md) — the hover card's painted ground view: scenes, prompt template, regenerating, labels and limits
 - [`ops/grounding-facts.md`](ops/grounding-facts.md) — the "What we know here" panel in Units mode and how its counts are summed
 - [`ops/habitat-lookup.md`](ops/habitat-lookup.md) — the hover card's habitat, climate and land-use lookups: sources, encoding, regeneration, limits
-- [`ops/hyde-climate-spread.md`](ops/hyde-climate-spread.md) — the climate-adjusted spread of HYDE people (Green Sahara, exposed shelves) behind `?spread=1`
-- [`ops/languages.md`](ops/languages.md) — the Glottolog language baseline (about 1500 CE) and the cited expansions table behind `?langs=deep`
+- [`ops/hyde-climate-spread.md`](ops/hyde-climate-spread.md) — the climate-adjusted spread of HYDE people (Green Sahara, exposed shelves) on by default (`?spread=0` off)
+- [`ops/languages.md`](ops/languages.md) — the Glottolog language baseline (about 1500 CE) and the cited expansions table on the hover card (`?langs=0` off)
 - [`ops/other-humans.md`](ops/other-humans.md) — the other-kinds-of-human layer: how it is drawn, where its numbers come from, how sure they are
-- [`ops/past-water.md`](ops/past-water.md) — the dated past-water scenarios behind `?pastwater=1` (Mega-Chad, European LGM, Mesopotamian coast)
+- [`ops/past-water.md`](ops/past-water.md) — the dated past-water scenarios (Mega-Chad, European LGM, Mesopotamian coast), on by default (`?pastwater=0` off)
 - [`ops/previews.md`](ops/previews.md) — per-PR preview links on Cloudflare Pages: the workflow, the data proxy to production, setup
 - [`ops/prehistory-population.md`](ops/prehistory-population.md) — the modelled pre-HYDE population (100,000-11,000 BCE): method, sources, choices, limits
 - [`ops/routine.md`](ops/routine.md) — how people at street zoom follow a daily routine, its sources, and the URL flags
@@ -43,11 +46,10 @@ separate series from `tasks/0001-0003`.
 - [`ops/terrain-bench/close-compare.md`](ops/terrain-bench/close-compare.md) — close-up time to detail, before and after task 0009 (headless, interleaved)
 - [`ops/terrain-bench/tiles-compare.md`](ops/terrain-bench/tiles-compare.md) — `?terrain_tiles=1` on vs off at commit 5a31a5a
 - [`ops/terrain-images.md`](ops/terrain-images.md) — sources, method and regeneration of the per-era Earth terrain images
-- [`ops/tour.md`](ops/tour.md) — the `?tour=1` guided tour: its nine stops, where each number comes from, and the first-draft wording
 - [`ops/visual-regression.md`](ops/visual-regression.md) — screenshot regression over ten fixed scenes: running it, updating baselines, why CI skips it
 - [`ops/water-distance.md`](ops/water-distance.md) — the baked distance-to-fresh-water image that group placement reads
-- [`ops/ice-sheets.md`](ops/ice-sheets.md) — PaleoMIST 1.0 dated ice-sheet masks behind `?ice=1`: source, licence, method, regeneration, checks
-- [`ops/avatar.md`](ops/avatar.md) — the 3D person in the card behind `?avatar=3d`: CC0 Quaternius assets and licence, the build script, person → figure, the viewer, how to measure it
+- [`ops/ice-sheets.md`](ops/ice-sheets.md) — PaleoMIST 1.0 dated ice-sheet masks (on by default, `?ice=0` off): source, licence, method, regeneration, checks
+- [`ops/avatar.md`](ops/avatar.md) — the 3D person in the card (on by default, `?avatar=0` off): CC0 Quaternius assets and licence, the build script, person → figure, the viewer, how to measure it
 - [`ops/mobile.md`](ops/mobile.md) — the site on a phone: what was fixed, what still breaks, touch gestures, timings, how to re-check
 - [`ops/first-visit.md`](ops/first-visit.md) — what a stranger opening the link gets: share card, About page and dataset table, opening view and hints
 - [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
@@ -70,13 +72,17 @@ separate series from `tasks/0001-0003`.
 - [`research/0011-settlement-patterns/research.md`](research/0011-settlement-patterns/research.md) — sources, decisions and limits for the settlement experiment (built, now the default Units view)
 - [`research/0012-group-structure/research.md`](research/0012-group-structure/research.md) — where groups sit in a cell, nested levels, farmer hierarchy, polities (tasks 1-4 built)
 - [`research/0013-arrivals-deep-past-source-check/research.md`](research/0013-arrivals-deep-past-source-check/research.md) — the 2026-11-19 source check of the memory-only entries in `arrivals.yaml` and `deep_past.yaml`
-- [`research/0014-past-terrain/research.md`](research/0014-past-terrain/research.md) — open past terrain, sea-level and inland-water sources; ranks 1, 3, 4 built behind `?pastwater=1`
+- [`research/0014-past-terrain/research.md`](research/0014-past-terrain/research.md) — open past terrain, sea-level and inland-water sources; ranks 1, 3, 4 built
+- [`research/0015-world-model-audit/research.md`](research/0015-world-model-audit/research.md) — where the map's model of the world is obviously wrong, checked on the served data, and what was fixed
+- [`research/0016-holocene-hand-over/research.md`](research/0016-holocene-hand-over/research.md) — continent shares 100,000 BCE-1900, and the correction to the early-Holocene split at the hand-over to HYDE
+- [`research/0017-australia-philippines/research.md`](research/0017-australia-philippines/research.md) — Australia's HYDE total before contact and the empty pre-HYDE Philippines, checked against the sources
 - [`research/hosting/hosting-claude.md`](research/hosting/hosting-claude.md) — superseded 2025-08 note on cheap hosting paths
 - [`research/hosting/hosting-codex.md`](research/hosting/hosting-codex.md) — superseded 2025-08 note on near-zero-cost hosting (GitHub Pages + R2)
 - [`research/interpolation/gpu-interpolation-guide.md`](research/interpolation/gpu-interpolation-guide.md) — a guide to GPU interpolation of population between years (not built)
 - [`research/revitalisation/state-of-the-project.md`](research/revitalisation/state-of-the-project.md) — superseded: the original outage investigation and revitalisation plan
 - [`research/0018-strategic-overview-2026-11/research.md`](research/0018-strategic-overview-2026-11/research.md) — ranked memo (2026-11-28): what Footsteps is now, five next directions with a first task each, three debts, what to stop
 - [`research/0019-farming-fronts-and-the-congo/research.md`](research/0019-farming-fronts-and-the-congo/research.md) — South America, Pacific, Europe farming front and Bantu checks against OpenAlex-found papers; New Zealand from 1300, Congo rainforest collapse 400-1000 CE
+- [`research/0021-modern-population-source/research.md`](research/0021-modern-population-source/research.md) — open gridded population for 1950-2025: GHS-POP from 1980, a rough blend for 1950-1970 (built)
 - [0020 Close-up wave sceptical review](research/0020-close-up-wave-sceptical-review/research.md): each close-up feature of 20-24 Nov on prod, on vs off, scored; fields vanish at the Nile with trees on; shot scripts fixed
 - [`research/0022-landings-2026-11-29-sceptical-review/research.md`](research/0022-landings-2026-11-29-sceptical-review/research.md) — sceptical review of the 29 Nov landings: phone check and close-up refactor sound; stale Cloudflare 1950-2025 maps, inflated 1901-1974 cities, Delft/Rotterdam, EA031 wording, ice counter
 - [`research/0023-dwellings-village-zoom/research.md`](research/0023-dwellings-village-zoom/research.md) — dwellings unreadable at village zoom, mostly because people marks cover them; `?dwellings=big,roofs,yard` options with shots, awaiting Will's pick
@@ -100,19 +106,21 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0007-adjusted-hyde-spread-flag/task.md`](tasks/0007-adjusted-hyde-spread-flag/task.md) ([plan](tasks/0007-adjusted-hyde-spread-flag/plan.md)) — show the climate-adjusted HYDE spread behind `?spread=1`
 - [`tasks/0008-languages-cited-expansions/task.md`](tasks/0008-languages-cited-expansions/task.md) ([plan](tasks/0008-languages-cited-expansions/plan.md)) — cited language expansions as a hover line behind `?langs=deep`
 - [`tasks/0009-terrain-close-up-time-to-detail/task.md`](tasks/0009-terrain-close-up-time-to-detail/task.md) ([plan](tasks/0009-terrain-close-up-time-to-detail/plan.md)) — halve the close-up 3D time to detail
-- [`tasks/0010-guided-tour/task.md`](tasks/0010-guided-tour/task.md) ([plan](tasks/0010-guided-tour/plan.md)) — a nine-stop guided tour behind `?tour=1`
+- [`tasks/0010-guided-tour/task.md`](tasks/0010-guided-tour/task.md) ([plan](tasks/0010-guided-tour/plan.md)) — a nine-stop guided tour (the tour was removed on 2026-11-28)
 - [`tasks/0011-past-water-lgm-europe-mesopotamia/task.md`](tasks/0011-past-water-lgm-europe-mesopotamia/task.md) ([plan](tasks/0011-past-water-lgm-europe-mesopotamia/plan.md)) — European LGM and Mesopotamian past-water scenarios behind `?pastwater=1`
 - [`tasks/0012-pre-hyde-research-0009-rest/task.md`](tasks/0012-pre-hyde-research-0009-rest/task.md) ([plan](tasks/0012-pre-hyde-research-0009-rest/plan.md)) — research 0009 P5, P6, P8 and the rest of P9 in the pre-HYDE model
 - [`work/tasks/0001-time-slider-mobile-labels.md`](work/tasks/0001-time-slider-mobile-labels.md) — done (2025-09): stop the TimeSlider's labels overlapping on small screens
 - [`work/tasks/0002-static-export.md`](work/tasks/0002-static-export.md) — done (2025-09): serve footsteps-web as a static Next.js export
 - [`work/tasks/0003-anthrome-overlay.md`](work/tasks/0003-anthrome-overlay.md) — paused (2025-09): prototype anthrome overlay tiles and a UI toggle
 - [`tasks/0013-ice-sheets-dated-extent/task.md`](tasks/0013-ice-sheets-dated-extent/task.md) ([plan](tasks/0013-ice-sheets-dated-extent/plan.md)) — ice sheets at their dated extent behind `?ice=1`, on the Earth image and the close-up
+- [`tasks/0014-first-load-time-to-first-people/task.md`](tasks/0014-first-load-time-to-first-people/task.md) ([plan](tasks/0014-first-load-time-to-first-people/plan.md)) — cut the time to first people on a cold visit
 - [`tasks/0017-biome-tree-impostors/task.md`](tasks/0017-biome-tree-impostors/task.md) — opt-in shaded tree impostors, placement and performance acceptance
 - [`tasks/0017-biome-tree-impostors/plan.md`](tasks/0017-biome-tree-impostors/plan.md) — implementation, alternatives and verification
 - [`tasks/0015-close-up-light-sky-water/task.md`](tasks/0015-close-up-light-sky-water/task.md) ([plan](tasks/0015-close-up-light-sky-water/plan.md)) — close-up light from the sun clock, haze into a sky and moving water behind `?sky=1`
 - [`tasks/0016-fields-gardens-paths-around-settlements/task.md`](tasks/0016-fields-gardens-paths-around-settlements/task.md) ([plan](tasks/0016-fields-gardens-paths-around-settlements/plan.md)) — fields, gardens, corrals and worn paths round settlements in the close-up behind `?fields=1`
 - [`tasks/0018-3d-animated-person-part-1/task.md`](tasks/0018-3d-animated-person-part-1/task.md) ([plan](tasks/0018-3d-animated-person-part-1/plan.md)) — 3D animated person, part 1: a rigged CC0 human in the person card behind `?avatar=3d`
 - [`tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md`](tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md) ([plan](tasks/0019-3d-animated-person-part-2-wardrobe-work/plan.md)) — 3D animated person, part 2: wardrobe by era, region, climate and way of life from a cited table, tools and work loops by role, behind `?avatar=3d`
+- [`tasks/0020-modern-population-maps/task.md`](tasks/0020-modern-population-maps/task.md) ([plan](tasks/0020-modern-population-maps/plan.md)) — real maps of people for 1950-2025
 - [`tasks/0021-cited-timeline-audit-gaps/task.md`](tasks/0021-cited-timeline-audit-gaps/task.md) ([plan](tasks/0021-cited-timeline-audit-gaps/plan.md)) — cited rows for the timeline-audit gaps: dated region targets, Siberia and Norse Greenland
 
 ## Design

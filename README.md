@@ -1,18 +1,18 @@
 # Footsteps of Time
 
 A living atlas of human population: scrub through history on an interactive globe.
-The slider runs from **100,000 BCE to 1900 CE**. People come from 30 HYDE years
-(10,000 BCE–1900 CE); before that the map shows the ice-age Earth only. People in
-deep prehistory and the present remain a goal, not available data.
+The slider runs from **100,000 BCE to 2025**. People come from 30 HYDE years
+(10,000 BCE–1900 CE); before that they are a labelled model (100,000–11,000 BCE), and
+after 1900 they are mapped from GHS-POP (1980–2025; 1950–1970 a rough blend).
 
 What it's for and what it isn't: [docs/philosophy/vision.md](docs/philosophy/vision.md).
 
 ## Views
 
-- **Units** (default): population expressed as bands, villages, and dense city glow.
-  Positions within each HYDE cell are invented, deterministically placed marks,
-  not archaeological settlement locations.
-- **Grid**: one mark per populated HYDE cell, sized by population.
+- **Units** (default): firelight far out; closer in, bands, villages, herding camps and city glow, then
+  individual people at street zoom. Positions within each HYDE cell are invented, deterministically placed
+  marks, not archaeological settlement locations.
+- **Grid** (`?mode=grid`, a debug view): one mark per populated HYDE cell, sized by population.
 
 Units and Grid share one lossless WebP per year (about 1 MB; the first view of Units costs roughly 1.5 MB, down from 3.4 MB). HYDE 3.5 density grids
 are the active source; the app does not currently use the Reba city dataset.
@@ -41,23 +41,14 @@ Open http://localhost:4444. This example generates three years only; generate al
 30 values in `footsteps-web/lib/constants.ts` (`TARGET_YEARS`) for the full slider.
 Generated files are not committed.
 
-### Cross-fade between years
+### Change between years
 
-Units (the default) and Grid blend decoded years over 300 ms. The previous
-snapshot stays visible while the next image loads. Rapid scrubbing finishes the
-active blend, then takes the latest decoded year, keeping at most two datasets
-on the GPU. Seeded bands that persist stay in place and retain their brightness.
-The nearest earlier and later years are fetched, decoded and prepared in a Web
-Worker; an LRU cache retains five prepared snapshots. Positions, radii and colours
-arrive as transferable binary buffers. Hidden chunks of 32,768 points upload
-four at a time across frames before a year becomes visible, so large uploads do not stall the
-fade. The previous year stays visible during this preparation; rapid requests
-replace an unfinished upload with the latest decoded year.
-
-Units uses stable cell/kind/ordinal IDs to merge the two years into one cloud.
-The shader interpolates each mark's colour and radius; persistent bands are drawn
-once at full brightness, while only gained or lost marks fade. Compact unit
-endpoints stay in the worker's four-year cache; the UI caches five decoded grids.
+Units (the default) follows the slider's time continuously: the data years either side are merged into one
+cloud by stable cell/kind/ordinal IDs, and the shader interpolates each mark's colour and radius. Persistent
+groups stay in place at full brightness; only gained or lost marks fade. The next pair is built ahead in the
+direction of the scrub, and after a wait the drawn time glides to the slider (`hooks/useCatchUp.ts`). Grid
+cross-fades whole years over 300 ms, keeping at most two on the GPU. Years are decoded in two Web Workers
+(one for whole years, one for the cells in view), so a scrub does not wait on a whole-year build.
 
 To verify transitions with the real data, serve all 30 generated images from
 `footsteps-web/public/grid/` (for example, symlink it to `data/tiles/grid/`). With
@@ -90,8 +81,7 @@ WebP's red/green channels. Output: `data/tiles/grid/humans_{year}.webp`. These a
 data images: do not resize, recolour, or re-encode them with a lossy image tool.
 The browser decodes them in `gridData.ts`; encoding constants must match.
 `python3 footstep-generator/grid_image.py --verify YEAR…` checks them against the ASCs.
-The older dot-generation scripts remain in `footstep-generator/`; they are not
-needed to generate Units/Grid images.
+[`footstep-generator/README.md`](footstep-generator/README.md) lists the scripts behind the other datasets.
 
 ## Architecture
 
@@ -178,13 +168,13 @@ serve `out/` with a static server rather than `pnpm start`.
 ```bash
 pnpm --dir footsteps-web lint
 pnpm --dir footsteps-web exec tsc --noEmit
-pnpm --dir footsteps-web test -- --runInBand
+pnpm --dir footsteps-web test --runInBand    # no `--`: it becomes a jest pattern
 pnpm --dir footsteps-web build
 poetry run pytest footstep-generator/tests/ -q
 ```
 
 For browser checks, run `pnpm --dir footsteps-web e2e`; see
-`footsteps-web/playwright.config.ts` for server setup. Verify all three modes with
+`footsteps-web/playwright.config.ts` for server setup. Verify Units and Grid with
 local data before changing rendering or data formats. Historical research notes
 are records of their date, not current deployment instructions.
 

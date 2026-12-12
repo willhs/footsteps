@@ -2,18 +2,19 @@
 id: avatar
 datasets: [quaternius]
 type: ops
-purpose: "The 3D person in the person card behind ?avatar=3d: assets and licence, the build script, the wardrobe table and garment pieces, tools and work loops, how a person becomes a figure, the viewer's rules, and how to measure it"
+purpose: "The 3D person in the person card (on by default, ?avatar=0 off): assets and licence, the build script, the wardrobe table and garment pieces, tools and work loops, how a person becomes a figure, the viewer's rules, and how to measure it"
 scope: [person-card, close-up]
 tags: [imagined, experimental]
 related: ["flags.md", "first-load.md", "visual-regression.md", "ages.md", "other-humans.md", "routine.md", "../tasks/0018-3d-animated-person-part-1/task.md", "../tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md"]
 ---
 
-# The 3D person in the card (`?avatar=3d`)
+# The 3D person in the card
 
-Off by default until Will has reviewed it on prod. With `?avatar=3d`, clicking a person at street zoom shows a small
+On by default since 2026-11-28; `?avatar=0` turns it off (where this page says `?avatar=3d` or "the flag", it means on).
+Clicking a person at street zoom shows a small
 three.js figure in the card (`GroundingPanel`) instead of the SVG drawing (`overlays/Portrait.tsx`): a rigged human that
-idles, now and then glances aside, and turns when dragged. Without the flag nothing changes: no pixel (`pnpm visual`)
-and no byte of the first load (`node scripts/first-load.mjs --flags`).
+idles, now and then glances aside, and turns when dragged. Its code and assets are not part of the first load
+(`node scripts/first-load.mjs --flags`).
 
 It is an **imagined illustration of the kind of person, never a likeness**, and the caption says so. Part 1 (task 0018)
 is the figure and the viewer; part 2 (task 0019) dresses it by era, region, climate and way of life from a cited table,

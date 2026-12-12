@@ -5,9 +5,9 @@ type: ops
 purpose: "How people at street zoom follow a daily routine (asleep, hearth, play, trips): the schedule, its sources, what is modelled and what is imagined, and the URL flags"
 ---
 
-# Daily routine (`?routine=1`)
+# Daily routine
 
-Off by default until Will has reviewed it on prod. With `?routine=1`, each person at street zoom (our own people and the
+On by default since 2026-11-28; `?routine=0` turns it off. Each person at street zoom (our own people and the
 other kinds of human) has a state for the **local sun time** where they stand (`lib/sunTime.ts`, the same clock the stats
 panel shows): asleep, at the hearth, playing, or away on a trip. The state drives the footprints
 (`layers/people.ts` `gait` GLSL), the name tags and the person card.
@@ -71,7 +71,7 @@ mothers staying with infants.
 
 ## Flags and checking
 
-- `?routine=1` turns it on. Without it nothing changes (the shader's `routine` uniform is 0).
+- `?routine=0` turns it off (the shader's `routine` uniform is 0).
 - `?utc=6.5` starts the sun clock at 06:30 UTC today; `?warp=60` runs it 60 times faster (a day in 24 minutes).
   Both also drive the stats panel's sun time and the night shading (`lib/solarClock.ts`, `useSolarClock`). Local sun hour =
   UTC + longitude / 15 (Kalahari ~21°E is UTC + 1.4 h; the Nile delta ~31°E is UTC + 2.1 h).

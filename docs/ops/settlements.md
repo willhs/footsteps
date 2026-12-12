@@ -111,8 +111,7 @@ the order of the biggest known cities (Paris, Kano), not a multiple of them: at 
 Tests: `settlementLayout.test.ts` (rank order, scatter vs cluster, no sea, prefix stability, totals and ids conserved through `buildSettlementUnits`), `rankSize.test.ts` (harmonic sum, bounds, exponent mix, city and town floors, block edges, null cases), `hoverCard.test.ts` (row text, height).
 
 Browser check: `node footsteps-web/scripts/verify-layouts.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; headed) hovers Rome, the Nile, NW Europe, Hausaland, Luzon, New Guinea highlands and the Amazon at zoom 9-10 and records the card line, the
-legend sentence and that the card fits the viewport; with `SUFFIX=-before` and the layouts temporarily forced to nucleated it takes the comparison shots. Hover-card heights are reserved per row (`cardHeightFor`): the first cut let the new row run off the bottom of a 900 px window.
-
+legend sentence and that the card fits the viewport; with `SUFFIX=-before` and the layouts temporarily forced to nucleated it takes the comparison shots.
 ## Holocene foragers far from recorded foragers (2026-11-28)
 
 The regional mixes rank analogs by distance and way of life only (no climate), so where no foragers were recorded nearby a
@@ -135,9 +134,9 @@ and European stone-and-turf shielings (Bil 1990). An analog's cloth tent becomes
 felt yurt in Inner Asia, cloth lavvu in Sámi country, black goat- or yak-hair tent from the Sahara to Tibet (Bedouin-country
 camps drew white yurts before). A camp with no house record outside those belts is a mat hut, not a yurt.
 
-## Shelters in the close-up (2026-11-21, `?shelters=1`)
+## Shelters in the close-up (2026-11-21)
 
-Part of the close-up scene goal ("structures where groups live"). **Off by default** until Will has looked at it on prod; `?shelters=1` draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe, with `?close3d=0` or `?settlements=0`).
+Part of the close-up scene goal ("structures where groups live"). **On by default** since 2026-11-28 (`?shelters=0` off); it draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe, with `?close3d=0` or `?settlements=0`).
 Three layers, kept apart in the legend, the settlement note and the hover line:
 
 | What | Status | How |

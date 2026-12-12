@@ -2,15 +2,15 @@
 id: ice-sheets
 datasets: [paleomist, krapp, hyde]
 type: ops
-purpose: "The dated ice sheets behind ?ice=1 (PaleoMIST 1.0 margins): source and licence, the epoch rule, the masks and manifest, how each consumer reads them, how to regenerate and measure them"
+purpose: "The dated ice sheets on by default, ?ice=0 off (PaleoMIST 1.0 margins): source and licence, the epoch rule, the masks and manifest, how each consumer reads them, how to regenerate and measure them"
 scope: [terrain, placement, close-up, hover]
 tags: [modelled, experimental]
 related: ["past-water.md", "site-terrain.md", "close-up-scene.md", "terrain-images.md", "../research/0014-past-terrain/research.md", "../tasks/0013-ice-sheets-dated-extent/task.md"]
 ---
 
-# Ice sheets at their dated extent (`?ice=1`)
+# Ice sheets at their dated extent
 
-Off by default until Will has reviewed it on prod. With `?ice=1` the Laurentide (with the Cordilleran, Innuitian and Greenland ice),
+On by default since 2026-11-28; `?ice=0` turns it off (where this page says `?ice=1`, it means on). The Laurentide (with the Cordilleran, Innuitian and Greenland ice),
 Fennoscandian (Eurasian complex) and Patagonian ice sheets are drawn at the extent a dated reconstruction gives for the year, and groups are
 kept off them.
 

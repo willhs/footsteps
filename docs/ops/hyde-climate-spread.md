@@ -2,7 +2,7 @@
 id: hyde-climate-spread
 datasets: [hyde, tallavaara, krapp, beyer, spratt, etopo1, natural-earth, p3k14c]
 type: reference
-purpose: "Method, choices and limits of the climate-adjusted spread of HYDE 3.5 people (Green Sahara, exposed shelves), and how the app shows it behind ?spread=1"
+purpose: "Method, choices and limits of the climate-adjusted spread of HYDE 3.5 people (Green Sahara, exposed shelves), and how the app shows it (on by default, ?spread=0 off)"
 ---
 
 # HYDE, adjusted for the climate then
@@ -11,8 +11,8 @@ HYDE 3.5 spreads early people with **today's** land suitability. It keeps the Sa
 Humid Period (the Nile and the Maghreb hold most of what is there) and puts almost nobody on ground that is
 sea now: Doggerland, Sundaland, Beringia, the Sahul shelf. The terrain images show all of those as dry (and the
 Sahara as green). `footstep-generator/hyde_climate_spread.py` writes an **adjusted** copy of HYDE's people for
-10,000–4,000 BCE. HYDE's own images and files are untouched. The app reads the adjusted set only with **`?spread=1`**
-(off until Will has reviewed it; see "In the app" below). It is a model on top of a model: every screen that shows it says
+10,000–4,000 BCE. HYDE's own images and files are untouched. The app reads the adjusted set **by default**
+(`?spread=0` turns it off; see "In the app" below). It is a model on top of a model: every screen that shows it says
 "Adjusted spread (modelled on HYDE)".
 
 ```bash
@@ -105,13 +105,12 @@ historical estimates, not a land-suitability spread, and are not adjusted.
   empty, so they are in no list, and the spread moves people onto them: at 10,000 BCE about 620 in the Maldives, 460 on the
   Chathams, 80 on the Azores and a few dozen on South Georgia, Kerguelen, Tahiti's group and Mauritius. Totals are unaffected.
 
-## In the app (`?spread=1`)
+## In the app
 
-Off by default. With `?spread=1` the grid worker reads `/grid/adjusted/humans_{year}.webp` instead of `/grid/humans_{year}.webp`
+On by default since 2026-11-28 (`?spread=0` off). The grid worker reads `/grid/adjusted/humans_{year}.webp` instead of `/grid/humans_{year}.webp`
 for the seven years above (`ADJUSTED_SPREAD_YEARS` in `footsteps-web/lib/adjustedSpread.ts`, which owns the flag, years and words).
 Everything downstream of the decoded grid follows: Units, Grid, the year cross-fade and unit morph, the hover card and the
-empty-view note. Every other year, and every year without the flag, is unchanged (`pnpm visual` without the flag is pixel-identical
-to main).
+empty-view note. Every other year, and every year with `?spread=0`, shows HYDE's own images.
 
 - **Served from `grid/adjusted/`, not `grid_adjusted/`.** budgie already mounts `./app/grid` and Caddy caches `/grid/*`, so a
   subfolder needs no compose or Caddyfile change. The local build folder stays `data/tiles/grid_adjusted/`; `pnpm visual`'s static

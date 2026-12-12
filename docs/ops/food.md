@@ -2,7 +2,7 @@
 id: food
 datasets: [hyde, krapp, dplace]
 type: reference
-purpose: "Method, outputs and limits of the food-over-time lookup (cited domestication table + spread fronts + HYDE land use + forager staples); opt-in hover row"
+purpose: "Method, outputs and limits of the food-over-time lookup (cited domestication table + spread fronts + HYDE land use + forager staples); the hover card's food row"
 ---
 
 # Food over time: which domesticates were around each place
@@ -10,7 +10,7 @@ purpose: "Method, outputs and limits of the food-over-time lookup (cited domesti
 Food is one of the human constants ([human-constants](../philosophy/human-constants.md)). The atlas has one "staple
 crop" from the ethnographic present. This dataset adds a time-aware view: for a 5° cell and an era, which crops and
 domestic animals could be there, whether HYDE sees any farming, and what foragers lived on where it does not.
-It is **modelled from a hand-compiled, cited table**, and the hover card reads it only with **`?food=1`**.
+It is **modelled from a hand-compiled, cited table**, and the hover card shows it by default (`?food=0` off).
 Code: `footstep-generator/food/`. Tests: `footstep-generator/tests/test_food.py`. Findings: [research 0008](../research/0008-food-over-time/research.md).
 
 ```bash
@@ -123,9 +123,9 @@ After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDAT
 - **Licences.** The cited table is facts and short citations. Derived cells use HYDE 3.5 (CC BY 3.0) and Krapp 2021
   (CC BY 4.0); credit both if shown.
 
-## Opt-in hover row
+## Hover row
 
-`?food=1` fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump the number when the export is republished). Up to four possible foods,
+On by default (`?food=0` off). The card fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump the number when the export is republished). Up to four possible foods,
 with two crops and two food animals preferred, carry individual confidence and
 “checked” or “not verified” labels; the whole row is modelled. Availability
 comes from the arrival table, not HYDE's farming gate: early Levantine farming

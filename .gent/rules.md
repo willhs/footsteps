@@ -15,23 +15,23 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
 - The people view is chosen by zoom: firelight far out, Units (bands, villages, herding camps,
   city glow) for the cells around the viewport closer in. Each populated cell has a way of life
   (forager / farmer / herder / urban) read from HYDE land use, gated by whether a crop or herd animal had arrived (`lib/domesticatesGate.ts`, from `food/gate.py`) (`footsteps-web/lib/waysOfLife.ts`,
-  `docs/ops/grid-images.md`); it sets the kind of group and the colour. Units use the settlement model by default (group sizes and layouts from
+  `docs/ops/grid-images.md`); it sets the kind of group and the colour. Crowded places where crops had arrived read as farming even where HYDE records
+  little or no cropland, and islands whose first settlers were farmers (`settled_by_farmers` in `lib/firstSettlement.json`) are never foragers: one
+  rule for the map (`classifyCell`) and the person cards' atlas. Units use the settlement model by default (group sizes and layouts from
   ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
 - **Defaults (2026-11-28):** Will reviewed the flags. The 15 he kept are on by default and read as off switches (`?name=0`): sky, trees, fields,
   shelters, smoke, ground, weather, other humans, routine, avatar (3D person), ice, pastwater, spread, terrain_tiles, food, langs. Removed (their
-  parameters are no longer read): `tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`. Where text below says "off until reviewed"
-  or "`?x=1`" for a kept feature, read it as on by default. `docs/ops/flags.md` is current.
+  parameters are no longer read): `tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`. Still opt-in: `theirgroup`, `knew`, `lived`,
+  `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
 - Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
-  `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail. Plant marks by Krapp biome
-  were removed (the `plants` flag is no longer read): cones and blobs read as toys, not trees. Biome surface detail drawn in the ground shader
-  (grass, closed canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`) is off until
-  Will reviews it (`?ground=1`; the note then says "surface imagined"). Imagined weather in the same shader (cloud shadows by the place's rainfall, wind in the grass) is off too:
-  `?weather=1`, `lib/weather.ts`, the note adds "weather imagined". On by default; `?close3d=0` keeps it flat.
-  `?sky=1` (off until reviewed; `lib/sky.ts`, `layers/skyLight.ts`): the ground lit by the local sun clock, haze into a CSS sky backdrop, moving water with
-  glint and shore foam; it tilts to 74° from zoom 10-12 and lifts the camera over high ground (`hooks/useGroundLift.ts`).
-  Fields, gardens, terraces, corrals, grazed grass and worn paths round each group (`?fields=1`, off until reviewed; `layers/fields.ts` generates,
-  `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE cropland, water distance and the food table): extent modelled, layout imagined.
+  `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail; `?close3d=0` keeps it flat.
+  On top, each on by default: biome trees (`?trees=0`, `layers/TreeLayer.ts`, imagined); biome surface detail in the ground shader (`?ground=0`: grass,
+  canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`; the note says "surface imagined"); imagined weather in the
+  same shader (`?weather=0`, `lib/weather.ts`); light from the local sun clock, haze into a CSS sky backdrop and moving water (`?sky=0`, `lib/sky.ts`,
+  `layers/skyLight.ts`; lifts the camera over high ground, `hooks/useGroundLift.ts`); fields, gardens, terraces, corrals, grazed grass and worn paths
+  round each group (`?fields=0`; `layers/fields.ts` generates, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
+  cropland, water distance and the food table: extent modelled, layout imagined).
   See `docs/ops/close-up-scene.md`.
   Dots (static PMTiles) was retired on 2026-12-11 (#197); an old `?mode=dots` link falls back to the zoom-chosen view.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.
@@ -71,12 +71,12 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   sign, pidgin, creole, artificial, post-1500 transplanted and ancient written languages dropped) and `fields.languages` in the record for eras 1500-1900 only: a recorded baseline for about 1500 CE, never earlier.
   The hover card shows it from 1500 (`lib/languages.ts`, `hooks/useLanguages.ts`, `GET /api/anthropology?...&fill=0` which skips the model). D-PLACE societies carry their `glottocode`. See `docs/ops/languages.md`, research 0007.
   Steps 2-3: `anthropology/languages_expansions.yaml` (cited colonial and deep-time expansions as 5° boxes; `checked`/`unverified` per row) → `languages_expansions.py` →
-  `footsteps-web/public/languages/expansions.json` (6.6 KB), read by `lib/languageExpansions.ts` for a "Languages spreading here" hover line only with `?langs=deep`, never before 3050 BCE (5 ka).
+  `footsteps-web/public/languages/expansions.json` (6.6 KB), read by `lib/languageExpansions.ts` for an expansion line on the hover card (on by default, `?langs=0` off), never before 3050 BCE (5 ka).
 - `footsteps-web/lib/names.ts`: imagined names for people and villages from a place, year and stable id (no UI yet), from `public/names/sounds.json` (`anthropology/name_sounds.py`: PHOIBLE, CC BY-SA 3.0, + WALS + Glottolog + `written_languages.yaml`). See `docs/ops/names.md`, research 0031.
 - `footsteps-web/lib/scripts.ts` + `lib/scriptFonts.ts`: writes an imagined name in the script of its row (no UI yet); signs from `footstep-generator/script_glyphs.py`, one self-hosted Noto subset per script in `public/fonts/scripts/`, fetched only when shown, romanised name when the browser cannot draw it. See `docs/ops/name-scripts.md`.
 - `footstep-generator/food/`: a cited table of 19 crops and 16 domestic animals (centres, first dates, spread fronts), pooled with the habitat
   tiles' HYDE land use and Krapp biome into `data/food/food.json.gz`: which domesticates were around each 5° cell per HYDE era, plus forager
-  staples by biome. A modelled dataset (origins checked against DOIs on 2026-11-19; fronts and the rest say why they were not, see `checked` and `unverified`); read by the hover card only with `?food=1`. See `docs/ops/food.md`, research 0008.
+  staples by biome. A modelled dataset (origins checked against DOIs on 2026-11-19; fronts and the rest say why they were not, see `checked` and `unverified`); read by the hover card (on by default, `?food=0` off). See `docs/ops/food.md`, research 0008.
 - `footstep-generator/water_distance.py`: Natural Earth 10m rivers, lake centerlines and (non-saline) lakes v5.1.2 (pinned sha256, public domain) → one year-independent
   lossless WebP of great-circle distance to the nearest fresh water per HYDE 5′ cell (8-bit, metres = 2,000 km × (code/255)², code 0 = water in the cell),
   committed at `footsteps-web/public/water/water_distance.webp` (872 KB) with a `water_distance.json` sidecar. A static model input for placing groups
@@ -88,11 +88,11 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   `site_check.py` counts groups in the sea against Natural Earth's polygons. See `docs/ops/site-terrain.md`.
 - `footstep-generator/past_water.py`: a dated, basin-connected Lake Mega-Chad highstand (329 m, calendar BP 11.5–5 ka = app years -9550…-3050; Terrarium DEM flood-filled from Lake Chad, ~359,000 km²) → a 646 B lake mask,
   an 8 KB freshwater-distance patch and a manifest in `footsteps-web/public/pastwater/`; **one** geometry and epoch read by `terrain_image.py --pastwater`, the ranker's wet exclusion and distances (`siteRanking.ts`, epoch-keyed cache; groups
-  with no dry spot are counted `unresolved`, never forced in or dropped), and the close-up lake plane (`lib/close3d.ts` `lakeVertices`). Behind `?pastwater=1` (off until reviewed; outside the window the
-  scenario is inactive: geography unknown, not dry). `past_water_check.py` is the independent placement check. See `docs/ops/past-water.md`.
+  with no dry spot are counted `unresolved`, never forced in or dropped), and the close-up lake plane (`lib/close3d.ts` `lakeVertices`). On by default (`?pastwater=0` off); outside the window the
+  scenario is inactive: geography unknown, not dry. `past_water_check.py` is the independent placement check. See `docs/ops/past-water.md`.
 - `footstep-generator/ice_sheets.py`: PaleoMIST 1.0 ice margins (Gowan et al. 2021, PANGAEA doi:10.1594/PANGAEA.905800, CC BY 4.0; read by HTTP range from the 3.7 GB zip, sha256 pinned in
   `ice_sheets_sources.json`) for Eurasia (DATED-1 most-credible slices), North America and Patagonia → one lossless 2.5′ mask patch per (2.5 ka epoch, region), 0-80 ka, 99 patches, 353 KB,
-  with `ice_sheets.json`, in `footsteps-web/public/ice/`. A year shows the NEAREST epoch, never interpolated; only the drawn overlay dissolves between epochs within 500 years of a window edge (`iceHandoverAt`); before 80 ka nothing. Behind `?ice=1` (off until reviewed; `lib/iceSheets.ts`): a white
+  with `ice_sheets.json`, in `footsteps-web/public/ice/`. A year shows the NEAREST epoch, never interpolated; only the drawn overlay dissolves between epochs within 500 years of a window edge (`iceHandoverAt`); before 80 ka nothing. On by default (`?ice=0` off; `lib/iceSheets.ts`): a white
   overlay with a blue-grey edge over the terrain, an ice surface in the close-up (`close3d.ts withIce`; no surface height), ice patches as extra exclusions in the ranker (`siteRanking.ts`,
   ids 101+ beside past-water epochs; cells all ice are counted `unresolved`), a hover row and a note. `ice.real.test.ts` checks no group on ice 25,000-10,000 BCE. See `docs/ops/ice-sheets.md`.
 - `footstep-generator/holocene_shares.py` → `footsteps-web/lib/holoceneShares.json` (+ `lib/holoceneShares.ts`, applied per cell in `gridDataFrom`, on by default):
@@ -101,9 +101,9 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   fading to HYDE's by 3000 BCE (West Asia keeps HYDE's). Cell pattern inside a continent and the world total are unchanged. Modelled. See research 0016.
 - `footstep-generator/hyde_climate_spread.py`: HYDE people moved within continent-scale regions by climate-then vs today (Green Sahara,
   exposed shelves), regional totals kept → `data/tiles/grid_adjusted/` for 10,000–4,000 BCE, served at `/grid/adjusted/`. Read by the grid pipeline
-  only with `?spread=1` (`lib/adjustedSpread.ts`, off until reviewed), labelled "Adjusted spread (modelled on HYDE)".
+  by default (`?spread=0` off; `lib/adjustedSpread.ts`), labelled "Adjusted spread (modelled on HYDE)".
   See `docs/ops/hyde-climate-spread.md`.
-- `footsteps-web/lib/dwellings.ts` + `layers/shelters.ts` + `public/dwellings.json`: close-up shelters, behind `?shelters=1` (off until reviewed). One dwelling per household of a group in view
+- `footsteps-web/lib/dwellings.ts` + `layers/shelters.ts` + `public/dwellings.json`: close-up shelters, on by default (`?shelters=0` off). One dwelling per household of a group in view
   (and dense roof clusters for towns and cities), drawn by `Close3DLayer` as six low-poly instanced shapes standing on the Terrarium ground height, never on water. The TYPE is modelled from the house codes
   (EA079 plan, EA081 walls, EA083 roof) of the analog society the settlement model drew the group from (`Units.society` indexes the 15 KB table; `settlements.py --dwellings` regenerates it), or from two cited
   dug types (mammoth-bone huts, Near East mud-brick); the PLACE is imagined (where its household stands); the hover line says both and "the ethnographic present is not the past". See `docs/ops/settlements.md` "Shelters in the close-up".
@@ -138,7 +138,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
 
 ## Data and development
 
-Read [README.md](../README.md) for setup and deployment commands (paths in this
+Read [README.md](README.md) for setup and deployment commands (paths in this
 file are repository-relative unless stated otherwise).
 
 Raw HYDE 3.5 is stored on the NAS at `/volume2/deep-footsteps`; copy/extract the
@@ -157,7 +157,7 @@ cp data/tiles/grid/humans_*.webp footsteps-web/public/grid/
 pnpm --dir footsteps-web dev
 ```
 
-Development runs on port 4444. Generate all `TARGET_YEARS` for full coverage.Poetry is dependency-only; invoke Python scripts by path. Do not commit raw data,
+Development runs on port 4444. Generate all `TARGET_YEARS` for full coverage. Poetry is dependency-only; invoke Python scripts by path. Do not commit raw data,
 generated population files, or static build output.
 
 ## Verification

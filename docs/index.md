@@ -85,6 +85,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0029-sceptical-review-10-dec/research.md`](research/0029-sceptical-review-10-dec/research.md) — sceptical review of 9-10 Dec landings: Samoa note gap and stale day-card cache fixed; island way of life, Caucasus herding box, gap-fill key and screenquote shared flag filed
 - [`research/0027-prs-184-189-sceptical-review/research.md`](research/0027-prs-184-189-sceptical-review/research.md) — PRs #184-189 checked: #185 and #189 hold; stale gap-fills and dropped corrections on the cards (#186), 🙏 for "absent or not reported" (#187), crash reads as behind (#184), small #188 bugs; 7 tasks filed
 - [`research/0031-imagined-names-and-scripts/research.md`](research/0031-imagined-names-and-scripts/research.md) — imagined names from a plausible sound system, spelled in a script in use there then: four sound tiers (PHOIBLE, WALS, Glottolog), a 68-row sourced script table, 31 spelling rules, font subsets 1-45 KB per script; prototype with 20 samples; no writing means romanised only (Will to decide)
+- [`research/0030-sceptical-review-11-12-dec/research.md`](research/0030-sceptical-review-11-12-dec/research.md) — sceptical review of the 11-12 Dec landings: atlas ways of life and the gap-fill key hold on a full replay; fire hours, farmer-settled islands and Kola herding filed
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

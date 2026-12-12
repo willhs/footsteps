@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-12] research | Sceptical review of 11-12 Dec (research 0030)
+
+Reviewed 15 commits with probes on real data. The atlas ways of life (e5ef28e) and the gap-fill key (82f5590) hold: replaying all 27,300 cell-eras, 295 flipped to farming and exactly those 295 gap-fill keys changed. #196's drag fix holds at every tilt; #198's exports regenerate byte-identical. Two bugs had reached main through #194 ("No high god" for "absent or not reported"; rings too narrow east-west at high latitude); ab34830 fixed both while the review ran. #188's two small defects (duplicate ice layer ids, re-renders with no morph scene) reproduce on main and stay with task 853d0310. AGENTS.md and routine.md no longer describe the retired Dots view. Filed: fires rekindle at a fixed hour rather than at wake time (4713d2d3), farmer-settled islands read foragers at low density (3aab0082), no herd animals on the eastern Kola Peninsula (97da9acb). Note: `docs/research/0030-sceptical-review-11-12-dec/research.md`.
+
 ## [2026-12-12] research | Imagined names and scripts for any place and year (research 0031)
 
 Research and prototype only, no app change. A method gives any person or village an imagined name for any place and year: a script from a 68-row sourced table (area x years, or none), sounds from the language that script wrote via its nearest living relative in PHOIBLE (else a cited expansion, the documented language nearby, or before 3050 BCE a macroarea pool), syllable shape from WALS 12A, and 31 spelling rules with every glyph looked up by Unicode name. Prototype (`docs/research/0031-imagined-names-and-scripts/names.mjs`) gives 20 samples from Lascaux 15000 BCE to Hoggar 1700. All rules drew without boxes in headless Chromium on macOS; Maya, Zapotec, Isthmian and Indus are not in Unicode 18.0. A build-time font subset of every glyph a rule can produce is 1-45 KB per script (271 KB for all 30). Recommends romanised only where nobody wrote; imagined symbols only as a marked opt-in for Will to decide.
@@ -54,24 +58,6 @@ the new key retires 0 to 11,700, usually a fifth or less of the full-prompt figu
 
 Cost: every cached gap-fill is orphaned once and refills on demand within the existing cap of 50 a day.
 
-## [2026-12-09] perf | Scrubbing no longer waits on whole-year builds
-
-After #188 a scrub still showed the loading state about half the time. Tracing worker messages on Will's Mac showed the wait was mostly
-the firelight: its grids (the warm-up's and the pair on screen) were read in the one grid worker, queued behind whole-map unit builds
-(about 0.7-1.4 s each, uninterruptible). `gridLoader.ts` now runs a second worker that never builds a whole year: it serves view
-morphs (the cells in view, with the next pair's prefetched in the scrub direction) and grid-only reads; `loadGridData` asks both
-workers and takes the first answer. The build worker's wait-for-views gate is gone. Readings are capped at 4 years per worker.
-Drag probe (7 s drags, share of time `main[data-loading]` was on), PR 188 preview vs this: Nile z6 47 % to 0 %, Europe z5 25 % to 0 %,
-fast Nile z6 48 % to 2 %, deep-time Europe z5 46 % to 0 %; fps unchanged (55-59). Cost: a year is decoded in both workers.
-
-## [2026-12-06] feature | Smoother change between data years
-
-A 5-second scrub at zoom 6 on prod waited on the next year pair for about 60 % of it, so the groups froze and then jumped. Now the drawn time
-glides to the scrub once a pair lands (`hooks/useCatchUp.ts`, groups, cities and fires), the next pair's unit morph is built ahead in the
-direction of the scrub (`prefetchUnitMorph`, a 4-pair cache in `gridLoader.ts`), and the fires' wait dim eases instead of blinking. deck.gl
-draws `opacity` as `opacity ** (1/2.2)`, so the additive fires were 46 % brighter mid-way between years and fading layers vanished from a quarter
-strength: time cross-fades now go through `lib/linearOpacity.ts`. Ice margins dissolve across each 2.5 ka window edge (drawn only;
-`docs/ops/ice-sheets.md`). Research 0018 had left this out as "cross-fade good enough".
 ## [2026-12-10] research | Sceptical review of PRs #184-189 (research 0027)
 
 Checked the three merged PRs (#184 data drift, #185 Samoa, #186 one corrected world) and the three open ones (#187 who they knew / how they lived, #188 smoother year change, #189 human-constants docs) against code, prod and the previews. #185 and #189 hold. Defects: #186 kept stale model gap-fills and its missing-island and deep-zero corrections never reach the cards; #187 shows 🙏 for "high god absent or not reported" and its rings are too narrow east-west at high latitude; #184 reads a crash as "behind"; #188 can push duplicate ice layer ids and re-renders every frame with no morph scene. Seven Steady tasks filed. Note: `docs/research/0027-prs-184-189-sceptical-review/research.md`.
@@ -145,6 +131,24 @@ was rebuilt with the new tables. See [research 0028](../research/0028-siberia-gr
 
 `AGENTS.md` had become a diverged copy of `.gent/rules.md` instead of a symlink; it is a symlink again and the source carries the merged, corrected text (removed `?evidence`/`?plants` flags and missing files, wrong paths, ethnography variable count 45, jest command). `scripts/smoke.sh` gained one signature check each for water, sites, ice, ground, prehistory totals, other humans, languages. Full run against prod: 354 ok, 0 fail.
 
+## [2026-12-09] perf | Scrubbing no longer waits on whole-year builds
+
+After #188 a scrub still showed the loading state about half the time. Tracing worker messages on Will's Mac showed the wait was mostly
+the firelight: its grids (the warm-up's and the pair on screen) were read in the one grid worker, queued behind whole-map unit builds
+(about 0.7-1.4 s each, uninterruptible). `gridLoader.ts` now runs a second worker that never builds a whole year: it serves view
+morphs (the cells in view, with the next pair's prefetched in the scrub direction) and grid-only reads; `loadGridData` asks both
+workers and takes the first answer. The build worker's wait-for-views gate is gone. Readings are capped at 4 years per worker.
+Drag probe (7 s drags, share of time `main[data-loading]` was on), PR 188 preview vs this: Nile z6 47 % to 0 %, Europe z5 25 % to 0 %,
+fast Nile z6 48 % to 2 %, deep-time Europe z5 46 % to 0 %; fps unchanged (55-59). Cost: a year is decoded in both workers.
+
+## [2026-12-06] feature | Smoother change between data years
+
+A 5-second scrub at zoom 6 on prod waited on the next year pair for about 60 % of it, so the groups froze and then jumped. Now the drawn time
+glides to the scrub once a pair lands (`hooks/useCatchUp.ts`, groups, cities and fires), the next pair's unit morph is built ahead in the
+direction of the scrub (`prefetchUnitMorph`, a 4-pair cache in `gridLoader.ts`), and the fires' wait dim eases instead of blinking. deck.gl
+draws `opacity` as `opacity ** (1/2.2)`, so the additive fires were 46 % brighter mid-way between years and fading layers vanished from a quarter
+strength: time cross-fades now go through `lib/linearOpacity.ts`. Ice margins dissolve across each 2.5 ka window edge (drawn only;
+`docs/ops/ice-sheets.md`). Research 0018 had left this out as "cross-fade good enough".
 ## [2026-12-06] ops | Flag prod data that is older than main
 
 The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's

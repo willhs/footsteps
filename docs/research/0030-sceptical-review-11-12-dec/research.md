@@ -39,7 +39,7 @@ Kinds: **real bug** means proven wrong by a failing test or probe. **Gap** means
 
 ## Counts
 
-- Commits reviewed: 15. They are e5ef28e, 82f5590, 1d71de8, 92f09ab, 89d8f63, 68b5aa0, e6475ee, 013145b, 63ae46e, 8112268, ab34830 and 5b89f41 and e937e1b, plus #191 019f03b and #196 bb4c4f4.
+- Commits reviewed: 15. They are e5ef28e, 82f5590, 1d71de8, 92f09ab, 89d8f63, 68b5aa0, e6475ee, 013145b, 63ae46e, 8112268, ab34830, 5b89f41 and e937e1b, plus #191 019f03b and #196 bb4c4f4.
 - **Real bugs: 4.** EA034 wording and ring reach, both fixed on main by ab34830. Duplicate ice ids and the glide with no morph scene (#188), open in 853d0310.
 - **Gaps: 5.** Agent rules after Dots (fixed here), the stale ff0e7ce9 (closed), fire hours (4713d2d3), farmer-settled islands (3aab0082), Kola herding (97da9acb).
 - **Nits: 3.** human-constants rows (fixed here), the renormalisation order (noted only), "faintly" in ice-sheets.md (in 853d0310).

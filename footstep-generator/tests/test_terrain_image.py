@@ -72,7 +72,7 @@ def test_blur_keeps_the_mean_and_wraps_east_west():
 
 def test_frame_years_match_the_web_client():
     assert terrain.TERRAIN_YEARS[0] == -100_000
-    assert terrain.HYDE_YEARS == ts_years("TARGET_YEARS")
+    assert terrain.HYDE_YEARS == ts_years("HYDE_YEARS")
     assert set(terrain.HYDE_YEARS) <= set(terrain.TERRAIN_YEARS)
     steps = np.diff(terrain.TERRAIN_YEARS)
     assert steps.max() == 1000 and steps.min() == 100

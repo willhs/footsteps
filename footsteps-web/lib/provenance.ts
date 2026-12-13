@@ -112,8 +112,7 @@ const WORDS: Record<Source, Words> = {
   adjusted: {
     label: ADJUSTED_SPREAD_LABEL,
     note:
-      `${ADJUSTED_SPREAD_LABEL}: HYDE's people for this year moved within a continent-scale region toward where the climate then let people live, keeping the region's total. `
-      + "Moved people are spread evenly over ~55 km blocks; this cell's count is a model output, not HYDE's estimate.",
+      `${ADJUSTED_SPREAD_LABEL}: HYDE's people for this year moved within a continent-scale region toward where the climate then let people live, keeping the region's total. Moved people are spread evenly over ~55 km blocks; this cell's count is a model output, not HYDE's estimate.`,
     headCount: 'the adjusted spread (modelled on HYDE)',
     counts:
       "Head counts are HYDE's, moved within continent-scale regions toward where the climate then let people live (the Green Sahara, the dry shelves), each region keeping HYDE's total; moved people sit in ~55 km blocks.",

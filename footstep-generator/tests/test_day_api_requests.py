@@ -174,11 +174,11 @@ def test_every_role_the_page_draws_is_accepted():
 
 
 def test_the_confidence_notes_are_the_ones_the_page_shows():
-    source = (WEB / "components/footsteps/layers/grounding.ts").read_text().replace("\\'", "'")
+    source = "".join((WEB / f).read_text() for f in ("components/footsteps/layers/grounding.ts", "lib/provenance.ts")).replace("\\'", "'")
     for key, note in day_api.DATA_NOTES.items():
         text = note.removeprefix(f"{day_api.ADJUSTED_LABEL}: ")
         assert text in source, key
-    assert f"'{day_api.ADJUSTED_LABEL}'" in (WEB / "lib/adjustedSpread.ts").read_text()
+    assert f"'{day_api.ADJUSTED_LABEL}'" in (WEB / "lib/provenance.ts").read_text()
 
 
 @pytest.mark.parametrize("year, age, kind, density, lon", [

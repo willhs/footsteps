@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-13] fix | Close-up fires rekindle at the routine's wake time
+
+Family fires were full from a fixed 05:30-06:30 sun hour everywhere. They now come back over the half hour before the
+mean wake (sunrise - 0.5 h, from `keptSunrise`, shared with `lib/routine.ts`), so by latitude and season. The task's window
+(sunrise - 1 to sunrise) would have left fires half coals at wake, so it ends at sunrise - 0.5.
+
 ## [2026-12-13] fix | Sami reindeer on the eastern Kola Peninsula
 
 The herd gate had no herd animal on the Kola Peninsula east of 35°E (Lovozero, the Tersky coast, Ponoi): the Fennoscandia

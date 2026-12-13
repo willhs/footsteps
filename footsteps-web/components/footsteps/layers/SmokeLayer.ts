@@ -140,7 +140,7 @@ export class FirelightLayer extends ScatterplotLayer<Pool, PoolProps> {
           float lit = hearthNight(instancePositions.xy);
           // Local sun hour here: noon where the sun is overhead (lib/hearths.ts emberShareAt). Late at night the fire is coals: dimmer, a smaller glow.
           float hour = mod(12.0 + degrees(radians(instancePositions.x) - hearthFx.sun.x) / 15.0 + 48.0, 24.0);
-          vEmber = emberShare(hour);
+          vEmber = emberShare(hour, instancePositions.y, hearthFx.sun.y);
           float strength = mix(1.0, ${EMBER_LIGHT_SHARE.toFixed(2)}, vEmber);
           vFillColor = vec4(mix(vec3(1.0, 0.55, 0.20), vec3(1.0, 0.35, 0.10), vEmber), 0.95 * lit * flicker * strength * layer.opacity);
           // No light by day: send the quad out of the clip volume, so it costs no pixels.

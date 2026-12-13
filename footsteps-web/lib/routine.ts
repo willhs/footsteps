@@ -34,7 +34,7 @@
 // lib/gait.test.ts pin values.
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { rng } from './rng';
-import { dayLengthHours, sunPosition } from './sunTime';
+import { keptSunrise, sunPosition } from './sunTime';
 
 /** Walking pace on a trip, metres a second (assumed; the shader has the same number). */
 export const WALK_MS = 1.2;
@@ -184,7 +184,6 @@ const hashSeed = (h: number, a: number, b: number) =>
   (Math.imul(Math.floor(h * 16_777_216) + 1, 2_654_435_761) ^ Math.imul(a + 7, 40_503) ^ Math.imul(b + 1, 69_069)) >>> 0;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const inRange = (r: readonly [number, number], u: number) => lerp(r[0], r[1], u);
 
 // --- the plan ---------------------------------------------------------------------------------------
@@ -210,11 +209,9 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   const [lon, lat] = p.position;
   const lonHours = lon / 15;
   const dayIndex = Math.floor((epoch + lonHours) / 24);
-  // Day length sets when the sun is up; very long and very short days are held to 8-16 h, because people
-  // in the polar zones keep a clock the sun does not give them.
-  const length = clamp(dayLengthHours(lat, declinationOn(dayIndex)), 8, 16);
-  const sunrise = 12 - length / 2;
-  const sunset = 12 + length / 2;
+  // Day length sets when the sun is up (held to the days people keep, `KEPT_DAY_HOURS`).
+  const sunrise = keptSunrise(lat, declinationOn(dayIndex));
+  const sunset = 24 - sunrise;
   const self = rng(hashSeed(p.gait, 0, 1)); // what stays the same from day to day
   const today = rng(hashSeed(p.gait, dayIndex, 2));
 

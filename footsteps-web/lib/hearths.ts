@@ -14,6 +14,7 @@ import { HOUSEHOLD_SPACING_M } from '@/components/footsteps/layers/households';
 import { snowHousesAt } from './dwellings';
 import { smoothstep } from './math';
 import { hash2, hash32 } from './rng';
+import { KEPT_DAY_HOURS, keptSunrise } from './sunTime';
 import { sheltersForGroups, sheltersForTown, type ShelterGroup, type TownInView } from '@/components/footsteps/layers/shelters';
 
 /** `lamp`: a household of the treeless Inuit Arctic, which burned seal or whale oil in a soapstone lamp (the qulliq) for heat, light and
@@ -121,28 +122,34 @@ export const CAMP_FIRELIGHT_M = 3.5;
  * evening; after the evening's talk "as the fire faded to coals, people returned to their respective hearths to settle in for the night",
  * and around 2 am some adults get up to stoke it a little against predators (Wiessner 2014, Embers of society, PNAS 111:14027,
  * doi:10.1073/pnas.1404212111, read 2026-12-09). So: full fires in the evening, coals from about bedtime, flames again when people wake
- * (about half an hour before sunrise, lib/routine.ts). Before 2026-12-09 every family's fire blazed all night, which at dawn read as
- * far more fire than people. Hours are imagined; the pattern is recorded for one people. */
-export const FIRE_HOURS = { embersFrom: 22, coalsBy: 23.5, rekindleFrom: 5.5, fullBy: 6.5 } as const;
+ * (about half an hour before sunrise, lib/routine.ts, so the hour moves with latitude and season: full by the mean wake, rekindling over
+ * the half hour before). Before 2026-12-09 every family's fire blazed all night, which at dawn read as far more fire than people.
+ * Hours are imagined; the pattern is recorded for one people. */
+export const FIRE_HOURS = { embersFrom: 22, coalsBy: 23.5, rekindleBeforeSunrise: 1, fullBeforeSunrise: 0.5 } as const;
 /** How bright a bed of coals is, and how far its glow reaches, against a fire in flame. Imagined. */
 export const EMBER_LIGHT_SHARE = 0.35;
 export const EMBER_REACH_SHARE = 0.5;
 
-/** 1 for a fire in flame, 0 for coals, at a local sun hour (0-24). `FIRE_GLSL` is the same function for the shader: change both. */
-export function emberShareAt(hour: number): number {
+/** 1 for coals, 0 for a fire in flame, at a local sun hour (0-24), a latitude and a solar declination (degrees). `FIRE_GLSL` is the same
+ * function for the shader: change both. */
+export function emberShareAt(hour: number, lat: number, declination: number): number {
   const h = ((hour % 24) + 24) % 24;
-  // Hours after noon, so the night is one stretch: 22 h is 10, 5.5 h is 17.5.
+  // Hours after noon, so the night is one stretch: 22 h is 10, 5 h is 17.
   const n = (h - 12 + 24) % 24;
-  const { embersFrom, coalsBy, rekindleFrom, fullBy } = FIRE_HOURS;
-  return smoothstep(embersFrom - 12, coalsBy - 12, n) * (1 - smoothstep(rekindleFrom + 12, fullBy + 12, n));
+  const { embersFrom, coalsBy, rekindleBeforeSunrise, fullBeforeSunrise } = FIRE_HOURS;
+  const sunrise = keptSunrise(lat, declination) + 12; // hours after noon
+  return smoothstep(embersFrom - 12, coalsBy - 12, n) * (1 - smoothstep(sunrise - rekindleBeforeSunrise, sunrise - fullBeforeSunrise, n));
 }
 
-/** GLSL twin of `emberShareAt` (smoothstep is the same curve). */
+/** GLSL twin of `emberShareAt` (smoothstep is the same curve; `keptSunrise` inlined, the declination in radians as the uniform holds it). */
 export const FIRE_GLSL = `
-  float emberShare(float hour) {
+  float emberShare(float hour, float lat, float declination) {
     float n = mod(hour - 12.0 + 24.0, 24.0);
+    float c = -tan(radians(lat)) * tan(declination);
+    float dayHours = clamp(${(24 / Math.PI).toFixed(6)} * acos(clamp(c, -1.0, 1.0)), ${KEPT_DAY_HOURS.min.toFixed(1)}, ${KEPT_DAY_HOURS.max.toFixed(1)});
+    float sunrise = 24.0 - 0.5 * dayHours; // hours after noon
     return smoothstep(${(FIRE_HOURS.embersFrom - 12).toFixed(2)}, ${(FIRE_HOURS.coalsBy - 12).toFixed(2)}, n)
-      * (1.0 - smoothstep(${(FIRE_HOURS.rekindleFrom + 12).toFixed(2)}, ${(FIRE_HOURS.fullBy + 12).toFixed(2)}, n));
+      * (1.0 - smoothstep(sunrise - ${FIRE_HOURS.rekindleBeforeSunrise.toFixed(2)}, sunrise - ${FIRE_HOURS.fullBeforeSunrise.toFixed(2)}, n));
   }`;
 
 export function poolRadiusOf(h: Pick<Hearth, 'kind'>): number {

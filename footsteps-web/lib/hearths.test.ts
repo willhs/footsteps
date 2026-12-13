@@ -156,16 +156,37 @@ describe('smoke close in', () => {
   });
 });
 
-test('family fires blaze in the evening, burn to coals through the night and flare again at waking (Wiessner 2014)', () => {
-  expect(emberShareAt(19)).toBe(0); // the evening meal and talk
-  expect(emberShareAt(21.5)).toBe(0);
-  expect(emberShareAt(0)).toBe(1); // coals
-  expect(emberShareAt(3)).toBe(1);
-  expect(emberShareAt(5.17)).toBe(1); // Will's dawn view, 5:10 am
-  expect(emberShareAt(7)).toBe(0); // morning fire
-  expect(emberShareAt(12)).toBe(0);
-  const turning = emberShareAt(22.75);
+const JUNE = 23.44; // solar declination at the June solstice, degrees
+const DECEMBER = -23.44;
+
+test('family fires blaze in the evening, burn to coals through the night and flare again in the morning (Wiessner 2014)', () => {
+  const at = (hour: number) => emberShareAt(hour, 0, 0); // the equator: sunrise 6 h
+  expect(at(19)).toBe(0); // the evening meal and talk
+  expect(at(21.5)).toBe(0);
+  expect(at(0)).toBe(1); // coals
+  expect(at(3)).toBe(1);
+  expect(at(7)).toBe(0); // morning fire
+  expect(at(12)).toBe(0);
+  const turning = at(22.75);
   expect(turning).toBeGreaterThan(0);
   expect(turning).toBeLessThan(1);
-  expect(emberShareAt(24 + 3)).toBe(emberShareAt(3));
+  expect(at(24 + 3)).toBe(at(3));
+});
+
+// The mean wake (lib/routine.ts: half an hour before the kept sunrise), by latitude and season.
+test.each([
+  ['the equator', 0, 0, 5.5],
+  ['52°N in June', 52, JUNE, 3.5],
+  ['52°N in December', 52, DECEMBER, 7.5],
+  ['66°N in June', 66, JUNE, 3.5],
+  ['66°N in December', 66, DECEMBER, 7.5],
+])('at %s the fire is up when people are, and coals an hour before', (_, lat, declination, wake) => {
+  expect(emberShareAt(wake, lat, declination)).toBeLessThanOrEqual(0.2);
+  expect(emberShareAt(wake - 1, lat, declination)).toBe(1);
+});
+
+// 5:10 am was Will's dawn view. It is coals where nobody is up yet (a winter sunrise); in a late-spring north people have been up since 5.
+test('at 5:10 am the fire is coals only where people still sleep', () => {
+  expect(emberShareAt(5.17, 52, DECEMBER)).toBe(1);
+  expect(emberShareAt(5.17, 52, JUNE)).toBe(0);
 });

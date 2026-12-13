@@ -4,6 +4,8 @@
 // this says what time of day it is where you are looking. Within ~16 minutes of a
 // true sundial (the equation of time is ignored).
 
+import { clamp } from './math';
+
 /** Hours past local midnight, 0 to 24. */
 export function sunHours(lon: number, now: Date): number {
   const utc = now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
@@ -38,6 +40,15 @@ export function dayLengthHours(lat: number, declination: number): number {
   const rad = Math.PI / 180;
   const c = -Math.tan(lat * rad) * Math.tan(declination * rad);
   return c >= 1 ? 0 : c <= -1 ? 24 : (24 / Math.PI) * Math.acos(c);
+}
+
+/** The day lengths people keep, hours: very long and very short days are held to these, because people in the polar zones keep a clock the sun
+ * does not give them. */
+export const KEPT_DAY_HOURS = { min: 8, max: 16 } as const;
+
+/** The local sun hour of the sunrise people keep their day by (lib/routine.ts waking, lib/hearths.ts rekindling; `FIRE_GLSL` has a twin). */
+export function keptSunrise(lat: number, declination: number): number {
+  return 12 - clamp(dayLengthHours(lat, declination), KEPT_DAY_HOURS.min, KEPT_DAY_HOURS.max) / 2;
 }
 
 /** Rough part of the day, from the sun's local hour (equinox-like; ignores latitude and season). */

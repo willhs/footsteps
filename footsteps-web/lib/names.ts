@@ -6,7 +6,7 @@
 // Invariants: a name is a pure function of the data, (lat, lon, year), kind, id and row; its sounds come from ONE
 // language or ONE macroarea pool, never a mix; before 3050 BCE no language is named. The name is IMAGINED and the sounds
 // are MODELLED (a relative's or neighbour's): `soundBasis` says which, for the hover card.
-import { rng } from './avatar';
+import { rng } from './rng';
 import { type Box, type ExpansionData, expansionsHere, EXPANSIONS_FLOOR_YEAR } from './languageExpansions';
 import { LANGUAGES_FROM } from './languages';
 

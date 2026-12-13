@@ -239,7 +239,7 @@ describe('climate-adjusted spread', () => {
 
   test('reads the adjusted image instead of HYDE\'s, with the same total, and marks the grid adjusted', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': moved, '/grid/humans_-8000.webp': hyde, '/grid/landuse_-8000.png': 'missing' }, 3, 1);
-    const grid = await decodeYearGrid(-8000, false, true, false, true);
+    const grid = await decodeYearGrid(-8000, { spread: true });
     expect(global.fetch).toHaveBeenCalledWith('/grid/adjusted/humans_-8000.webp?v=3');
     expect(global.fetch).not.toHaveBeenCalledWith('/grid/humans_-8000.webp'); // no extra download
     expect(grid.data.adjusted).toBe(true);
@@ -252,21 +252,21 @@ describe('climate-adjusted spread', () => {
     const off = await decodeYearGrid(-8000);
     expect(off.data.adjusted).toBeUndefined();
     expect(off.data.length).toBe(2);
-    const later = await decodeYearGrid(-3000, false, true, false, true);
+    const later = await decodeYearGrid(-3000, { spread: true });
     expect(later.data.adjusted).toBeUndefined();
     expect(global.fetch).not.toHaveBeenCalledWith(expect.stringContaining('/grid/adjusted/'));
   });
 
   test('an unpublished adjusted image falls back to HYDE\'s, not marked adjusted', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': 'missing', '/grid/humans_-8000.webp': hyde, '/grid/landuse_-8000.png': 'missing' }, 3, 1);
-    const grid = await decodeYearGrid(-8000, false, true, false, true);
+    const grid = await decodeYearGrid(-8000, { spread: true });
     expect(grid.data.adjusted).toBeUndefined();
     expect(grid.data.length).toBe(2);
   });
 
   test('an adjusted image that does not keep HYDE\'s world total is refused', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': px(5_000_000, 0, 0), '/grid/humans_-8000.webp': hyde, '/grid/landuse_-8000.png': 'missing' }, 3, 1);
-    const grid = await decodeYearGrid(-8000, false, true, false, true);
+    const grid = await decodeYearGrid(-8000, { spread: true });
     expect(grid.data.adjusted).toBeUndefined();
     expect(grid.data.total / 7.46e6).toBeCloseTo(1, 2);
   });

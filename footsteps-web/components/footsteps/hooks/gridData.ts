@@ -253,8 +253,22 @@ function adjustedGridData(year: number, read: Pixels | Error, landUse: Pixels | 
   return { ...data, adjusted: true };
 }
 
+/** What a page asks of each year's grid, fixed per page (the flags of the same names, lib/flags.ts). */
+export type GridOptions = {
+  /** The settlement model's groups (`?settlements=0` gives even groups at random spots). */
+  settlements?: boolean;
+  /** Ranked spots inside cells (`?sites=0` keeps the old invented positions). */
+  sites?: boolean;
+  /** The past-water scenarios keep groups out of their water (lib/pastWater.ts). */
+  pastWater?: boolean;
+  /** The climate-adjusted HYDE images for the years they cover (lib/adjustedSpread.ts). */
+  spread?: boolean;
+  /** The year's ice patches keep groups off the ice (lib/iceSheets.ts). */
+  ice?: boolean;
+};
+
 /** Start reading a year. `data` (the decoded cells) is in first; `inputs` also waits for the settlement model's files. */
-export function readYearGrid(year: number, settlements = false, sites = true, pastWater = false, spread = false, ice = false): { data: Promise<GridData>; inputs: Promise<YearInputs> } {
+export function readYearGrid(year: number, { settlements = false, sites = true, pastWater = false, spread = false, ice = false }: GridOptions = {}): { data: Promise<GridData>; inputs: Promise<YearInputs> } {
   // Every input that does not depend on another starts at once: the one-time images (site terrain, water distance, past water,
   // ice) were read one after another, about 3 s before a fresh page's first year could even start placing its groups.
   const modelled = settlements && sites;
@@ -302,8 +316,8 @@ export function readYearGrid(year: number, settlements = false, sites = true, pa
 }
 
 /** One year read and built whole. `onData` hears the decoded grid as soon as it is in, before the units are built. */
-export async function decodeYearGrid(year: number, settlements = false, sites = true, pastWater = false, spread = false, ice = false, onData?: (data: GridData) => void): Promise<DecodedYearGrid> {
-  const reading = readYearGrid(year, settlements, sites, pastWater, spread, ice);
+export async function decodeYearGrid(year: number, options: GridOptions = {}, onData?: (data: GridData) => void): Promise<DecodedYearGrid> {
+  const reading = readYearGrid(year, options);
   reading.inputs.catch(() => {}); // awaited below; a failed grid image rejects both
   const data = await reading.data;
   onData?.(data);

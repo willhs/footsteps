@@ -4,6 +4,7 @@ import {
   yearUnits,
   type DecodedYearGrid,
   type GridData,
+  type GridOptions,
   type YearGrid,
 } from './gridData';
 import { buildUnitMorph, type MorphPoints } from './unitMorph';
@@ -26,7 +27,8 @@ export type GridReply =
   | { id: string; error: string };
 type Pair = { id: string; fromYear: number; toYear: number; region: Region };
 type Request =
-  | { settlements: boolean; sites: boolean; pastWater: boolean; spread: boolean; ice?: boolean }
+  /** The page's options, once before any request (gridWorkerClient.ts). */
+  | { options: GridOptions }
   | { year: number }
   /** The year's decoded grid alone: no settlement files, no units. For the firelight's background warm-up. */
   | { id: string; year: number; gridOnly: true }
@@ -43,11 +45,8 @@ const builds = new Map<number, Promise<DecodedYearGrid>>();
 /** Read years kept for view requests (gridLoader runs them in a worker of their own, which never builds a whole year and so never
  * lets a reading go): the pair on screen and the next pair ahead. A whole-map build lets its year's reading go as it starts. */
 const READINGS_KEPT = 4;
-let settlements = false;
-let pastWater = false; // `?pastwater=1`: the past-water scenarios keep groups out of their water (lib/pastWater.ts); a year's epochs are a function of the year, so the year-keyed cache below stays right
-let ice = false; // `?ice=1`: the year's ice patches keep groups off the ice (lib/iceSheets.ts); a function of the year, so the year-keyed cache stays right
-let spread = false; // `?spread=1`: the climate-adjusted HYDE images for the years they cover (lib/adjustedSpread.ts); fixed per page, so the year-keyed caches stay right
-let sites = true; // ranked spots inside cells (`?sites=0` keeps the old invented positions, to compare)
+// Fixed per page; past water's epochs and the ice patches are functions of the year, so the year-keyed caches stay right.
+let options: GridOptions = {};
 function remember(year: number, source: ViewEndpoint) {
   units.delete(year);
   units.set(year, source);
@@ -57,7 +56,7 @@ const widthOf = (data: GridData) => Math.round(360 / data.cellDeg);
 function read(year: number) {
   let reading = readings.get(year);
   if (!reading) {
-    reading = readYearGrid(year, settlements, sites, pastWater, spread, ice);
+    reading = readYearGrid(year, options);
     readings.set(year, reading);
     reading.inputs.catch(() => readings.delete(year)); // the next request reads it again
     // A build under way holds its own reading, so letting the oldest go only means a later request reads it again.
@@ -103,7 +102,7 @@ function morphOf(from: Endpoint, to: Endpoint, pair: Pair) {
   return buildUnitMorph(
     sliceUnits(from.units, from.width, pair.region),
     sliceUnits(to.units, to.width, pair.region),
-    settlements,
+    options.settlements === true,
   );
 }
 const morphBuffers = (morph: MorphPoints) =>
@@ -116,12 +115,8 @@ const morphBuffers = (morph: MorphPoints) =>
   ]);
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 self.onmessage = ({ data }: MessageEvent<Request>) => {
-  if ('settlements' in data) {
-    settlements = data.settlements;
-    sites = data.sites;
-    pastWater = data.pastWater;
-    spread = data.spread;
-    ice = data.ice === true;
+  if ('options' in data) {
+    options = data.options;
     units.clear();
     readings.clear();
     builds.clear();
@@ -131,7 +126,7 @@ self.onmessage = ({ data }: MessageEvent<Request>) => {
     // A read already under way for the year is joined; otherwise the cells alone are read, so the one worker never
     // builds the year's settlement model (about a second a year) for a caller that wants only the grid.
     const { id, year } = data;
-    const cells = readings.get(year)?.data ?? readYearGrid(year, false, sites, pastWater, spread, ice).data;
+    const cells = readings.get(year)?.data ?? readYearGrid(year, { ...options, settlements: false }).data;
     cells.then(
       (grid) => self.postMessage({ id, grid } satisfies GridReply),
       (error: unknown) => self.postMessage({ id, error: message(error) } satisfies GridReply),

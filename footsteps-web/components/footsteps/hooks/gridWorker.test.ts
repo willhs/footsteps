@@ -39,7 +39,7 @@ beforeEach(() => {
     });
     return { data: Promise.resolve(data), inputs };
   });
-  send({ settlements: false, sites: true, pastWater: false, spread: false }); // forgets every year
+  send({ options: { settlements: false, sites: true, pastWater: false, spread: false } }); // forgets every year
 });
 
 test('views read each year once and build only the cells in view', async () => {
@@ -96,7 +96,7 @@ test('a grid-only request reads the cells without the settlement files and build
   send({ id: 'grid-1', year: 500, gridOnly: true });
   await settle();
   expect(mockRead).toHaveBeenCalledTimes(1);
-  expect(mockRead.mock.calls[0][1]).toBe(false); // settlements off: no catalog, habitat or site images
+  expect(mockRead.mock.calls[0][1]).toMatchObject({ settlements: false }); // no catalog, habitat or site images
   expect(replies).toEqual([{ id: 'grid-1', grid: expect.objectContaining({ length: 1 }) }]);
 });
 

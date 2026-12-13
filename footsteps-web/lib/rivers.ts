@@ -6,7 +6,7 @@
 // million source is good to a few hundred metres to a km, so a river can sit on a valley side rather than its floor. Rivers are not
 // drawn under the ice sheet, in the sea or in past water.
 import { EXAGGERATION, MESH_STEP, meshTop, type Bbox, type Ground } from './close3d';
-import type { LakePlane } from './pastWater';
+import { ICE_BIOME, type WorldAt } from './worldAt';
 
 type RiversFile = { version: 1; scale: number; rivers: number[][] };
 /** One decoded river line: Natural Earth scalerank (0 largest) and lon, lat pairs, smoothed. */
@@ -101,9 +101,9 @@ export function loadRivers(): Promise<Rivers> {
 export type RiverPath = { path: [number, number, number][]; width: number };
 
 /** The rivers on one ground tile, densified to its mesh spacing and set on the drawn surface: each point at the highest of the four mesh
- * vertices round it (plus a lift), so the flat triangles between vertices never hide it. A run stops where the ground is sea, past water
- * or ice, and outside the tile. */
-export function riversForTile(rivers: Rivers, heights: Float32Array, bbox: Bbox, sea: number, ground: Ground, lake: LakePlane | null = null): RiverPath[] {
+ * vertices round it (plus a lift), so the flat triangles between vertices never hide it. A run stops where the world (lib/worldAt.ts) says
+ * sea, past water or ice, on the ground's own ice (Krapp's glaciers), and outside the tile. */
+export function riversForTile(rivers: Rivers, heights: Float32Array, bbox: Bbox, world: WorldAt, ground: Ground): RiverPath[] {
   const { west, east, south, north } = bbox;
   const ids = new Set<number>();
   for (let lat = Math.floor(south); lat <= Math.floor(north); lat++)
@@ -117,7 +117,7 @@ export function riversForTile(rivers: Rivers, heights: Float32Array, bbox: Bbox,
     const fx = ((lon - west) / (east - west)) * size;
     const fy = ((north - lat) / (north - south)) * size;
     const h = at(Math.floor(fx), Math.floor(fy));
-    if (h <= sea || (lake && lake.levelAt(lon, lat, h) !== null) || ground.biomeAt(lon, lat) === 28) return null;
+    if (world.wet(lon, lat, h) || ground.biomeAt(lon, lat) === ICE_BIOME) return null;
     return Math.max(h, meshTop(heights, fx, fy));
   };
   const inside = (lon: number, lat: number) => lon >= west && lon <= east && lat >= south && lat <= north;

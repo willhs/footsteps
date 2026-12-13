@@ -10,7 +10,7 @@ import { weatherFor } from '@/lib/weather';
 import SkyLight, { SkyTint } from './skyLight';
 import type { SceneLight } from '@/lib/sky';
 import { ZOOM } from '../hooks/peopleView';
-import type { LakePlane } from '@/lib/pastWater';
+import type { WorldAt } from '@/lib/worldAt';
 import { shelterMeshes, type Shelter } from './shelters';
 import { dwellingGrow, PLAIN_LOOK, roofColour, YARD_RADIUS, YARD_RGBA, type DwellingLook } from '@/lib/dwellingLook';
 import { FORM_OF, GroundShadowLayer, ShelterLook, SURFACE_OF, hearthMeshes } from './campLook';
@@ -33,9 +33,7 @@ import {
   meanHeight,
   metersPerPixel,
   terrariumHeights,
-  withIce,
   type Bbox,
-  type IceCover,
   type Ground,
   type TerrainMesh,
 } from '@/lib/close3d';
@@ -49,11 +47,9 @@ type Props = {
   /** Colour pyramid on (`?terrain_tiles=1`, lib/terrainDetail.ts): each ground tile takes its colour detail from the pyramid tile
    * over it. Fixed for the page load (it comes from the URL), so tiles never need fetching again when its manifest arrives. */
   colourTiles?: boolean;
-  seaLevel: number;
-  /** `?pastwater=1`, in a scenario's epoch: its water (lib/pastWater.ts). Its vertices are water at the epoch's own level, not `seaLevel`. */
-  lake?: LakePlane | null;
-  /** `?ice=1`: the dated ice sheet (lib/iceSheets.ts). Ground under it is ice: white, flat at sea level where it is grounded below the sea. */
-  ice?: IceCover | null;
+  /** The year's sea, past water and ice (lib/worldAt.ts): where the ground is water or ice, for the mesh and everything standing on it.
+   * Its `key` rebuilds the tiles. */
+  world: WorldAt;
   trees?: boolean;
   /** Present-day rivers (Natural Earth 10m) draped on the ground (lib/rivers.ts); on by default, `?rivers=0` off. */
   rivers?: boolean;
@@ -201,13 +197,13 @@ async function loadHeights(url: string, signal?: AbortSignal): Promise<TileData>
   return { heights: terrariumHeights(ctx.getImageData(0, 0, canvas.width, canvas.height).data), detail: null };
 }
 
-/** Every dwelling inside a tile, lifted to the tile's ground height there; those on water (at or below sea level) are left out. */
-function standingOn(heights: Float32Array, bbox: Bbox, shelters: readonly Shelter[], seaLevel: number): Standing[] {
+/** Every dwelling inside a tile, lifted to the tile's ground height there; those the world calls sea, past water or ice are left out. */
+function standingOn(heights: Float32Array, bbox: Bbox, shelters: readonly Shelter[], world: WorldAt): Standing[] {
   const out: Standing[] = [];
   for (const shelter of shelters) {
     const [lon, lat] = shelter.position;
     const h = groundAt(heights, bbox, lon, lat);
-    if (h === null || h <= seaLevel) continue;
+    if (h === null || world.wet(lon, lat, h)) continue;
     out.push({ shelter, position: [lon, lat, h * EXAGGERATION + SHELTER_LIFT_M] });
   }
   return out;
@@ -219,9 +215,9 @@ export default class Close3DLayer extends CompositeLayer<Props> {
   /** One instanced mesh layer per shape and material (a handful in any view), so it stays cheap; their shadows; and the open hearths of
    * camps (campLook.ts), real size, from HEARTH_ZOOM. */
   shelterLayers(
-    id: string, heights: Float32Array, bbox: Bbox, shelters: readonly Shelter[], seaLevel: number, mpp: number, zoom: number, light: SceneLight | null = null,
+    id: string, heights: Float32Array, bbox: Bbox, shelters: readonly Shelter[], world: WorldAt, mpp: number, zoom: number, light: SceneLight | null = null,
   ) {
-    const standing = standingOn(heights, bbox, shelters, seaLevel);
+    const standing = standingOn(heights, bbox, shelters, world);
     if (!standing.length) return [];
     // Fade in with the people (who arrive from peopleIn to peopleFull), and grow so a hut stays readable (lib/dwellingLook.ts).
     const t = Math.min(1, Math.max(0, (zoom - ZOOM.peopleIn + 0.4) / (ZOOM.peopleFull - ZOOM.peopleIn)));
@@ -295,7 +291,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
         const at = s.shelter.hearth;
         if (!at) continue;
         const h = groundAt(heights, bbox, at[0], at[1]);
-        if (h === null || h <= seaLevel) continue;
+        if (h === null || world.wet(at[0], at[1], h)) continue;
         hearths.push({ position: [at[0], at[1], h * EXAGGERATION + HEARTH_LIFT_M], yaw: s.shelter.yaw });
       }
       const fade = Math.min(1, Math.max(0, zoom - (HEARTH_ZOOM - 0.5)));
@@ -327,7 +323,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
   /** The tile's fields, gardens and paths (`?fields=1`), draped once per tile and land set under the frame budget, then reused: the shapes'
    * mesh, and the ground mesh again with the washes (grazed grass) painted into its colours. Null while the budget is spent. */
   drapeFor(data: TileData, bbox: Bbox, z: number, land: LandSet, groundKey: string, ground: Built): Draped | null {
-    const { seaLevel, lake = null, ice = null } = this.props;
+    const { world } = this.props;
     const key = `${land.key}|${groundKey}`;
     const d = draped.get(data);
     if (d && d.key === key) return d;
@@ -344,7 +340,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
       budget.spent += performance.now() - t0;
       return d;
     }
-    const mesh = drapeLand(data.heights, bbox, z, land.patches, seaLevel, lake, ice);
+    const mesh = drapeLand(data.heights, bbox, z, land.patches, world);
     let painted: object | null = null;
     if (mesh.paint) {
       const { weight, rgb } = mesh.paint;
@@ -451,13 +447,14 @@ export default class Close3DLayer extends CompositeLayer<Props> {
   renderLayers() {
     const { zoom, latitude } = this.context.viewport as unknown as { zoom: number; latitude: number };
     if (zoom < CLOSE_UP_FROM_ZOOM) return null;
-    const { ground: bare, groundKey, seaLevel, lake = null, ice = null, trees = false, clearings = NO_CLEARINGS, detail = false, weather = false, shelters = [], colourTiles = false, light = null, groundTop = 0, land = null } = this.props;
+    const { ground: bare, groundKey, world, trees = false, clearings = NO_CLEARINGS, detail = false, weather = false, shelters = [], colourTiles = false, light = null, groundTop = 0, land = null } = this.props;
     const lit = light !== null;
-    const ground = bare && ice ? withIce(bare, ice) : bare;
+    // The one place the ice sheet reaches the biome (colour, shader cover, plants); the meshes and what stands on them ask `world` directly.
+    const ground = bare && world.dress(bare);
     // The weather is the place at the screen centre's, set on every view change: the ground tiles read it each frame without being rebuilt.
     const centre = this.context.viewport as unknown as { longitude: number };
     this.state.weatherRef.current = weather && ground ? weatherFor(ground.precipAt(centre.longitude, latitude), latitude) : null;
-    const key = `${groundKey}|${seaLevel.toFixed(1)}|${detail ? 'g' : ''}${weather ? 'w' : ''}${lit ? 'l' : ''}${lake ? `|${lake.key}` : ''}${ice ? `|${ice.key}` : ''}`;
+    const key = `${groundKey}|${world.key}|${detail ? 'g' : ''}${weather ? 'w' : ''}${lit ? 'l' : ''}`;
     const mpp = metersPerPixel(zoom, latitude);
     const clearKey = trees && this.state.treeModule ? this.state.treeModule.clearingsKey(clearings) : '';
     return new TileLayer<TileData>(this.getSubLayerProps({ id: 'dem' }), {
@@ -500,7 +497,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
             // The colour pyramid's tile over this ground tile, when tiles are on (lib/terrainDetail.ts).
             const detailed = data.detail && ground.withDetail ? ground.withDetail(data.detail) : ground;
             const tileGround = withSnowLine(detailed, data);
-            const mesh = buildTerrainMesh(data.heights, bbox, seaLevel, tileGround, MESH_STEP, detail || weather, lake, ice, lit, detail);
+            const mesh = buildTerrainMesh(data.heights, bbox, world, tileGround, { step: MESH_STEP, cover: detail || weather, lit, paints: detail });
             b = {
               key,
               mesh,
@@ -546,7 +543,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
         if (rivers) {
           let r = riverBuilt.get(data);
           if (!r || r.key !== key) {
-            r = { key, paths: riversForTile(rivers, data.heights, bbox, seaLevel, ground, lake) };
+            r = { key, paths: riversForTile(rivers, data.heights, bbox, world, ground) };
             riverBuilt.set(data, r);
           }
           if (r.paths.length)
@@ -570,7 +567,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
           const { default: TreeLayer, treesForTile, clearedMask, TREE_MAPPING } = this.state.treeModule;
           let cached = treeBuilt.get(data);
           if (!cached || cached.key !== key) {
-            cached = { key, trees: treesForTile(data.heights, bbox, [x, y, z], seaLevel, withSnowLine(ground, data), lake), clearingsKey: '', rank: () => 0 };
+            cached = { key, trees: treesForTile(data.heights, bbox, [x, y, z], world, withSnowLine(ground, data)), clearingsKey: '', rank: () => 0 };
             treeBuilt.set(data, cached);
           }
           // Only the clearings that reach this tile count: panning changes the homes in view (and so the list) all the time, and
@@ -608,7 +605,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
           }) as unknown as typeof ground3d);
         }
         if (landHere) layers.push(...(this.landLayers(props.id, bbox, landHere, zoom, detail, weather, light) as unknown as typeof layers));
-        if (shelters.length) layers.push(...(this.shelterLayers(props.id, data.heights, bbox, shelters, seaLevel, mpp, zoom, light) as unknown as typeof layers));
+        if (shelters.length) layers.push(...(this.shelterLayers(props.id, data.heights, bbox, shelters, world, mpp, zoom, light) as unknown as typeof layers));
         return layers;
       },
     });

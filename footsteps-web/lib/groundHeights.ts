@@ -1,8 +1,10 @@
 // The close-up ground's heights, for what is not part of the close-up layer: the dwellings stand on a tile's height (layers/Close3DLayer.ts),
 // and the hearths' smoke and firelight (`?smoke=1`, lib/hearths.ts) are drawn above all the tiles (a tile's ground is drawn after the tiles before
 // it, so a layer inside one tile would be painted over by the next), but still keep off water. Close3DLayer calls `rememberGround` for each Terrarium
-// tile it loads; `wetAt` reads them back. Where no tile is loaded yet a place is not called wet.
+// tile it loads; `wetAt` reads them back and asks the year's world (lib/worldAt.ts) whether that ground is sea, past water or ice. Where no tile
+// is loaded yet a place is not called wet.
 import { EXAGGERATION, meshTop, type Bbox } from './close3d';
+import type { WorldAt } from './worldAt';
 
 /** The ground height under a point of a tile, metres (unexaggerated), or null outside the tile. The ground mesh has a vertex every MESH_STEP
  * pixels and slopes between them, so a pixel sample can sit under it on a hill: this is the highest of the four vertices round the point
@@ -52,10 +54,10 @@ export function heightAt(lon: number, lat: number): number | null {
   return null;
 }
 
-/** Whether the ground under a point is at or below `seaLevel` in a loaded tile (the newest tile covering it, which is the finest). */
-export function wetAt(lon: number, lat: number, seaLevel: number): boolean {
+/** Whether the ground under a point, in a loaded tile (the newest covering it, which is the finest), is sea, past water or ice in `world`. */
+export function wetAt(lon: number, lat: number, world: WorldAt): boolean {
   const h = heightAt(lon, lat);
-  return h !== null && h <= seaLevel;
+  return h !== null && world.wet(lon, lat, h);
 }
 
 /** Drawn heights by place (~10 m), for the current set of loaded tiles; emptied when a tile is added. */

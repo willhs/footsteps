@@ -152,7 +152,7 @@ export function terrariumHeights(rgba: Uint8ClampedArray): Float32Array {
   return out;
 }
 
-import type { LakePlane } from './pastWater';
+import { ICE, ICE_BIOME, LAKE, LAND, SEA, type WorldAt } from './worldAt';
 import { hash2 } from './rng';
 import type { DetailPixels } from './terrainDetail';
 
@@ -219,7 +219,7 @@ export function groundColour(
   const src = ground.colourAt(lon, lat);
   const c: Rgb = [src[0], src[1], src[2]];
   const biome = ground.biomeAt(lon, lat);
-  if (biome === 28) return mixIn(c, SNOW, 0.8);
+  if (biome === ICE_BIOME) return mixIn(c, SNOW, 0.8);
   if (shore) mixIn(c, SAND, clamp01(1 - (h - sea) / 6) * 0.85);
   mixIn(c, ROCK, clamp01((slope - 0.35) / 0.5) * 0.6);
   return mixIn(c, SNOW, snowMix(h, lon, lat, ground, base));
@@ -264,82 +264,12 @@ export const COVER_WET = -0.5;
  * `snow` is 0..1 (snowMix), `wet`: low, flat ground by water (see buildTerrainMesh). Nothing grows on ice,
  * snow or sand; wet ground keeps no trees. */
 export function coverFor(biome: number, snow: number, wet: boolean): Cover {
-  if (biome === 28 || snow >= 0.5) return { dryCold: 2, layer: 0 };
+  if (biome === ICE_BIOME || snow >= 0.5) return { dryCold: 2, layer: 0 };
   const desert = biome === 21 || biome === 27;
   const dryCold = desert ? 0 : 1;
   if (wet && biome !== 27) return { dryCold, layer: COVER_WET };
   const trees = biome >= 1 && biome <= 20 ? (VEGETATION[biome]?.density ?? 0) * (biome === 13 || biome === 14 ? 0.7 : 1) : 0;
   return { dryCold, layer: trees * (1 - snow) };
-}
-
-/** Below-sea vertices that count as open water: a connected patch that reaches the tile edge or
- * covers at least `minArea` vertices. Small inland dips (DEM noise, valley floors, polders) stay land. */
-export function openWater(below: Uint8Array, n: number, minArea = 60): Uint8Array {
-  const water = new Uint8Array(n * n);
-  const seen = new Uint8Array(n * n);
-  const stack: number[] = [];
-  const patch: number[] = [];
-  for (let start = 0; start < n * n; start++) {
-    if (!below[start] || seen[start]) continue;
-    patch.length = 0;
-    let edge = false;
-    stack.push(start);
-    seen[start] = 1;
-    while (stack.length) {
-      const v = stack.pop()!;
-      patch.push(v);
-      const i = v % n;
-      const j = (v - i) / n;
-      if (i === 0 || j === 0 || i === n - 1 || j === n - 1) edge = true;
-      for (const w of [i > 0 ? v - 1 : -1, i < n - 1 ? v + 1 : -1, j > 0 ? v - n : -1, j < n - 1 ? v + n : -1]) {
-        if (w >= 0 && below[w] && !seen[w]) {
-          seen[w] = 1;
-          stack.push(w);
-        }
-      }
-    }
-    if (edge || patch.length >= minArea) for (const v of patch) water[v] = 1;
-  }
-  return water;
-}
-
-/** Sea levels (m) within which a pixel of exactly 0 m counts as sea: around today's level, where it is the DEM's fill. */
-const ZERO_SEA_BAND = 2;
-
-/** Open water on a tile's vertex grid (`step` pixels apart): returns the grid size and the mask. A pixel of exactly 0 m is below the sea
- * too while the sea is within ZERO_SEA_BAND of today's: Terrarium has no bathymetry in some coastal tiles (the Bay of Naples at zoom 12
- * is all 0.0: SRTM's sea fill), which would otherwise draw the sea as land at 0 m. openWater still keeps only patches that reach the
- * tile edge or are large. */
-export function tileWater(heights: Float32Array, sea: number, step = 4): { n: number; water: Uint8Array } {
-  const size = 256;
-  const n = size / step + 1;
-  const below = new Uint8Array(n * n);
-  const zeroIsSea = Math.abs(sea) <= ZERO_SEA_BAND;
-  for (let j = 0; j < n; j++)
-    for (let i = 0; i < n; i++) {
-      const h = heights[Math.min(size - 1, j * step) * size + Math.min(size - 1, i * step)];
-      below[j * n + i] = h < sea || (zeroIsSea && h === 0) ? 1 : 0;
-    }
-  return { n, water: openWater(below, n) };
-}
-
-/** Per vertex of a tile's grid (`step` pixels apart, as tileWater), the level of past water standing there (`?pastwater=1`), NaN where there is none.
- * The epoch's rule decides (lib/pastWater.ts `LakePlane.levelAt`): Mega-Chad is water inside its mask AND below its 329 m plane (a vertex above
- * the plane in the mask is an island or the shore, one below it outside the mask a dry basin the lake never reached); a lake traced from
- * published outlines is water wherever its outline says, at its own level; a marine stage at the year's sea level. Levels are on the DEM's datum. */
-export function lakeVertices(heights: Float32Array, bbox: Bbox, lake: LakePlane, step = 4): Float32Array {
-  const size = 256;
-  const n = size / step + 1;
-  const out = new Float32Array(n * n).fill(NaN);
-  for (let j = 0; j < n; j++) {
-    const lat = bbox.north - ((bbox.north - bbox.south) * j) / (n - 1);
-    for (let i = 0; i < n; i++) {
-      const h = heights[Math.min(size - 1, j * step) * size + Math.min(size - 1, i * step)];
-      const level = lake.levelAt(bbox.west + ((bbox.east - bbox.west) * i) / (n - 1), lat, h);
-      if (level !== null) out[j * n + i] = level;
-    }
-  }
-  return out;
 }
 
 /** Per vertex, the level of past water within `reach` grid steps (the nearest such vertex's), NaN where there is none: the level its shore is
@@ -389,22 +319,6 @@ function nearWater(water: Uint8Array, n: number, reach = 2): Uint8Array {
   return near;
 }
 
-/** `?ice=1`: the dated ice sheet over the ground (lib/iceSheets.ts). `shareAt`: ice share 0..1 around a point; `key` changes with the epoch. */
-export type IceCover = { key: string; shareAt: (lon: number, lat: number) => number };
-/** Ground is ice where at least this share of the area around a vertex is (the mask's own edge, to a 2.5′ pixel). */
-export const ICE_EDGE_SHARE = 0.5;
-
-/** The ground with the ice sheet on it: under the ice the biome is ice (Krapp's 28), so the colour is snow white, the shader's cover is ice
- * and nothing grows; elsewhere the ground as it was. */
-export function withIce(ground: Ground, ice: IceCover): Ground {
-  const out: Ground = {
-    ...ground,
-    biomeAt: (lon, lat) => (ice.shareAt(lon, lat) >= ICE_EDGE_SHARE ? 28 : ground.biomeAt(lon, lat)),
-  };
-  if (ground.withDetail) out.withDetail = (tile) => withIce(ground.withDetail!(tile), ice);
-  return out;
-}
-
 export type TerrainMesh = {
   /** Offsets from the tile's south-west corner: [dlon, dlat, metres up] per vertex. The n × n grid comes first (row by row from
    * the north-west), then the skirt: the edge vertices again, lowered, once round the tile from the north-west corner. */
@@ -431,18 +345,23 @@ export function fitSlope(c: number, n: number, reach: number, at: (k: number) =>
   return den > 0 ? num / den : 0;
 }
 
-/** Ground mesh for one 256 × 256 Terrarium tile, `step` pixels between vertices. Open water
- * (openWater) is flat at the sea level; heights are exaggerated by EXAGGERATION. With `cover`, each vertex
- * also carries its Cover for the ground shader, and the coarse per-vertex mottling is left out when `paints` (default: with `cover`) says the shader
- * does it finer (`?ground=1`; with `?weather=1` alone the shader only needs the Cover, so the mottling stays and the ground looks as it did). With `lake`, the
- * past water's vertices (lakeVertices) are open water flat at its own level, and low ground by it is shore relative to that level, not the sea's. */
+/** How a ground mesh is built. `step`: Terrarium pixels between vertices. `cover`: each vertex also carries its Cover for the ground shader
+ * (`?ground=`, `?weather=`). `paints` (default: with `cover`): the shader paints the ground finer, so the coarse per-vertex mottling is left out
+ * (with `?weather=1` alone the shader only needs the Cover, so the mottling stays and the ground looks as it did). `lit` (`?sky=`): no baked
+ * hillshade, the shader lights it, and the open-water marker is carried even without `cover`. */
+export type MeshOptions = { step?: number; cover?: boolean; lit?: boolean; paints?: boolean };
+
+/** Ground mesh for one 256 × 256 Terrarium tile. The world (lib/worldAt.ts `tile`) says what each vertex is: open sea flat at the year's sea
+ * level; past water flat at its own level, with low ground by it shore relative to that level, not the sea's; ice (white, never sea or lake,
+ * flat at sea level where its bed is below the sea); or land. Heights are exaggerated by EXAGGERATION. `ground`: the year's ground as
+ * `world.dress` gives it, so its biome under the ice is ice. */
 export function buildTerrainMesh(
-  heights: Float32Array, bbox: Bbox, sea: number, ground: Ground, step = 4, cover = false, lake: LakePlane | null = null, ice: IceCover | null = null,
-  lit = false, paints = cover,
+  heights: Float32Array, bbox: Bbox, world: WorldAt, ground: Ground, { step = 4, cover = false, lit = false, paints = cover }: MeshOptions = {},
 ): TerrainMesh {
   const size = 256;
   const n = size / step + 1;
   const { west, south, east, north } = bbox;
+  const sea = world.seaLevel;
   const positions = new Float32Array(n * n * 3);
   const normals = new Float32Array(n * n * 3);
   const colors = new Float32Array(n * n * 3);
@@ -453,28 +372,26 @@ export function buildTerrainMesh(
   const dyM = ((north - south) / (n - 1)) * 110_540;
   const at = (px: number, py: number) => heights[Math.min(size - 1, Math.max(0, py)) * size + Math.min(size - 1, Math.max(0, px))];
   const base = meanHeight(heights);
-  // Heights per vertex, then which below-sea vertices are open water and which land is on its shore.
+  // Heights per vertex, then what each vertex is (sea, past water, ice or land) and which land is on the water's shore.
   const hv = new Float32Array(n * n);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) hv[j * n + i] = at(i * step, j * step);
-  const ocean = tileWater(heights, sea, step).water;
-  const lakeLevel = lake ? lakeVertices(heights, bbox, lake, step) : null;
-  // `?ice=1`: vertices under the ice sheet are ground (ice), never sea or past water, even where the ice is grounded below the year's sea.
-  const iced = ice ? new Uint8Array(n * n) : null;
-  if (ice && iced) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) iced[j * n + i] = ice.shareAt(west + ((east - west) * i) / (n - 1), north - ((north - south) * j) / (n - 1)) >= ICE_EDGE_SHARE ? 1 : 0;
-  if (lakeLevel && iced) for (let v = 0; v < n * n; v++) if (iced[v]) lakeLevel[v] = NaN;
-  const water = lakeLevel || iced ? ocean.map((w, v) => (iced?.[v] ? 0 : w || (lakeLevel && !Number.isNaN(lakeLevel[v])) ? 1 : 0)) : ocean;
+  const surface = world.tile(heights, bbox, step);
+  const water = surface.kind.map((k) => (k === SEA || k === LAKE ? 1 : 0));
   const shore = nearWater(water, n);
-  const nearLake = lakeLevel ? nearLevel(lakeLevel, n) : null;
-  // The drawn surface per vertex (water flat at its level), read 4 times more per vertex for the slope.
+  const nearLake = surface.lakes ? nearLevel(surface.level.map((l, v) => (surface.kind[v] === LAKE ? l : NaN)), n) : null;
+  // The drawn surface per vertex (water flat at its level, ice at least at the sea's), read 4 times more per vertex for the slope.
   const drawn = new Float32Array(n * n);
-  for (let v = 0; v < n * n; v++) drawn[v] = lakeLevel && !Number.isNaN(lakeLevel[v]) ? lakeLevel[v] : water[v] ? sea : iced?.[v] ? Math.max(hv[v], sea) : hv[v];
+  for (let v = 0; v < n * n; v++) {
+    const k = surface.kind[v];
+    drawn[v] = k === LAND ? hv[v] : k === ICE ? Math.max(hv[v], sea) : surface.level[v];
+  }
   const surfaceAt = (i: number, j: number) => drawn[(j < 0 ? 0 : j >= n ? n - 1 : j) * n + (i < 0 ? 0 : i >= n ? n - 1 : i)];
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const v = j * n + i;
       const h = hv[v];
       const wet = water[v] === 1;
-      const surface = surfaceAt(i, j);
+      const drawnHere = surfaceAt(i, j);
       // The level water stands at here: past water's own level at and beside it, else the year's sea.
       const level = nearLake && !Number.isNaN(nearLake[v]) ? nearLake[v] : sea;
       // Slope from neighbours, in metres per metre, on the drawn surface.
@@ -491,7 +408,7 @@ export function buildTerrainMesh(
       const lat = north - ((north - south) * j) / (n - 1);
       positions[v * 3] = lon - west;
       positions[v * 3 + 1] = lat - south;
-      positions[v * 3 + 2] = surface * EXAGGERATION;
+      positions[v * 3 + 2] = drawnHere * EXAGGERATION;
       const nx = -hx * EXAGGERATION;
       const ny = -hy * EXAGGERATION;
       const len = Math.hypot(nx, ny, 1);
@@ -561,23 +478,26 @@ export function buildTerrainMesh(
   return { positions: allPositions, normals: grow(normals, 3), colors: grow(colors, 3), indices, texCoords: texCoords && grow(texCoords, 2) };
 }
 
+/** Terrarium pixels between the vertices plantsForTile reads water and ice on. */
+const PLANT_STEP = 4;
+
 export type Plant = { position: [number, number, number]; kind: TreeKind; scale: number };
 
-/** Plants for one tile: `candidates` jittered spots, kept by their biome's density, never in
- * water, on ice or on very steep or snowy ground. Stable per tile index. */
+/** Plants for one tile: `candidates` jittered spots, kept by their biome's density, never where the mesh draws water or ice (the world's
+ * tile surface at the nearest vertex), on ice or on very steep or snowy ground. Stable per tile index. `ground` as `world.dress` gives it. */
 export function plantsForTile(
   heights: Float32Array,
   bbox: Bbox,
   tile: [number, number, number],
-  sea: number,
+  world: WorldAt,
   ground: Ground,
   candidates = 900,
 ): Plant[] {
   const size = 256;
   const out: Plant[] = [];
   const base = meanHeight(heights);
-  const { n, water } = tileWater(heights, sea);
-  const wetAt = (px: number, py: number) => water[Math.round(py / 4) * n + Math.round(px / 4)] === 1;
+  const { n, kind: surface } = world.tile(heights, bbox, PLANT_STEP);
+  const wetAt = (px: number, py: number) => surface[Math.round(py / PLANT_STEP) * n + Math.round(px / PLANT_STEP)] !== LAND;
   const [tx, ty, tz] = tile;
   const seed = Math.imul(tx, 73856093) ^ Math.imul(ty, 19349663) ^ Math.imul(tz, 83492791);
   for (let i = 0; i < candidates; i++) {

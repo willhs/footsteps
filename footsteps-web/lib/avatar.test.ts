@@ -8,6 +8,8 @@ const base: Person = {
   position: [31.2, 26.1],
   age: 30,
   ageStructure: 'forager',
+  home: [0, 0],
+  member: 0,
   female: true,
   role: 'farmer',
   groupKind: 1,

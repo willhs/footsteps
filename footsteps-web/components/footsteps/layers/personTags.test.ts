@@ -3,8 +3,10 @@ jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { UnitKind } from './units';
 import { peopleForGroups, type Person } from './people';
 import { epochHour, planDay } from '@/lib/routine';
-import { MAX_TAGS, MIN_TAG_SCALE, TAG_ZOOM, chooseTags, groundProjector, tagSizeFix, tagText, tagVisibility, type Project } from './personTags';
+import { MAX_TAGS, MIN_TAG_SCALE, TAG_GAP_PX, TAG_ZOOM, chooseTags, groundProjector, tagText, tagVisibility } from './personTags';
 import { WebMercatorViewport } from '@deck.gl/core';
+import type { ShownName } from '@/lib/nameBook';
+import { VILLAGE_ZOOM, chooseVillageLabels, labelParts, overlaps, villageVisibility, type MeasureText, type Project, type Village } from './mapLabels';
 
 const village = { lon: 31.131, lat: 30.8885, kind: UnitKind.Village, people: 150 };
 const people = peopleForGroups([village], 1500);
@@ -41,7 +43,7 @@ describe('tags', () => {
     // Boxes as the chooser draws them: starting 13 px right of the print, ~6.6 px a letter, 12 px tall.
     const boxes = tags.map((t) => {
       const { x, y } = project(t.position);
-      return { x0: x + 13, x1: x + 13 + t.text.length * 6.6, y0: y - 6, y1: y + 6 };
+      return { x0: x + 13, x1: x + 13 + t.parts.text.length * 6.6, y0: y - 6, y1: y + 6 };
     });
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++) {
@@ -70,7 +72,7 @@ describe('tags', () => {
     const all = choose();
     // Someone far from the centre who fits; pretend they were tagged last time and ask for one tag.
     const far = all[all.length - 1];
-    const next = choose({ max: 1, kept: new Set([far.person.id]) });
+    const next = choose({ max: 1, kept: new Set([far.key]) });
     expect(next[0].person.id).toBe(far.person.id);
   });
 
@@ -151,16 +153,72 @@ describe('tags on the close-up\'s raised ground', () => {
   });
 });
 
-test('tags keep their size when the lifted close-up camera stands back from the ground (zoom 20 drew them at half size)', () => {
-  const view = { longitude: 20, latitude: -24, zoom: 20, pitch: 0, bearing: 0, width: 1280, height: 900 };
-  const flat = new WebMercatorViewport(view);
-  const GROUND_M = 1600;
-  // Camera on its ground: no change.
-  const onGround = new WebMercatorViewport({ ...view, position: [0, 0, GROUND_M] });
-  expect(tagSizeFix(onGround, flat, [20, -24], GROUND_M)).toBeCloseTo(1, 3);
-  // Camera 100 m too high at zoom 20 (it stands ~93 m up): pixel sizes drawn at about half, so the tag is drawn about twice as big.
-  const tooHigh = new WebMercatorViewport({ ...view, position: [0, 0, GROUND_M + 100] });
-  const fix = tagSizeFix(tooHigh, flat, [20, -24], GROUND_M);
-  expect(fix).toBeGreaterThan(0.4);
-  expect(fix).toBeLessThan(0.55);
+const shown = (roman: string, script: ShownName['script'] = null): ShownName => ({ roman, script, claim: '', notes: [] });
+// Every character 10 px, a cuneiform sign 30: far from the Latin average the chooser once assumed.
+const measureText: MeasureText = (text, script) => [...text].length * (script === 'Xsux' ? 30 : 10);
+const anna = shown('Anna', { code: 'Xsux', text: '𒀭𒈾' });
+
+describe('tags with imagined names', () => {
+  it('read script form, name, then role and age; without a script form the Latin letters alone', () => {
+    const [tag] = choose({ max: 1, nameOf: () => anna, measureText });
+    expect(tag.parts).toEqual({ script: { code: 'Xsux', text: '𒀭𒈾' }, text: `Anna · ${tagText(tag.person)}` });
+    expect(labelParts(shown('Anna'), 'potter, 34')).toEqual({ script: null, text: 'Anna · potter, 34' });
+    expect(labelParts(null, 'potter, 34')).toEqual({ script: null, text: 'potter, 34' });
+  });
+
+  it('never overlap when the script signs are much wider than Latin letters', () => {
+    const tags = choose({ nameOf: () => anna, measureText });
+    expect(tags.length).toBeGreaterThan(2);
+    expect(tags.length).toBeLessThan(choose().length);
+    const boxes = tags.map(({ x, y, parts }) => ({
+      x0: x + TAG_GAP_PX,
+      x1: x + TAG_GAP_PX + 2 * 30 + measureText(parts.text, null),
+      y0: y - 6,
+      y1: y + 6,
+    }));
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+  });
+
+  it('keep out of the screen already taken by village names', () => {
+    const blocked = [{ x0: 0, y0: 0, x1: size.width / 2, y1: size.height }];
+    const tags = choose({ blocked });
+    expect(tags.length).toBeGreaterThan(0);
+    for (const t of tags) expect(t.x).toBeGreaterThan(size.width / 2 - TAG_GAP_PX);
+  });
+
+  it('are only named when they might fit', () => {
+    const nameOf = jest.fn(() => anna);
+    const tags = choose({ nameOf, measureText });
+    expect(nameOf.mock.calls.length).toBeLessThan(people.length);
+    expect(nameOf.mock.calls.length).toBeGreaterThanOrEqual(tags.length);
+  });
+});
+
+describe('village names', () => {
+  // A grid of villages 20 px apart, the first at the view centre: far closer than their names are wide.
+  const villages: Village[] = Array.from({ length: 400 }, (_, i) => {
+    const at: [number, number] = [village.lon + ((i % 20) * 7) / 109_000, village.lat - (Math.floor(i / 20) * 7) / 111_320];
+    return { home: at, position: at };
+  });
+  const names = (over: Partial<Parameters<typeof chooseVillageLabels>[0]> = {}) =>
+    chooseVillageLabels({ villages, project, size, nameOf: () => shown('Tulamun'), measureText, ...over });
+
+  it('are those nearest the centre that fit, capped, never overlapping', () => {
+    const labels = names();
+    expect(labels[0].village).toBe(villages[0]);
+    expect(labels.length).toBeGreaterThan(3);
+    labels.forEach((a, i) => labels.slice(i + 1).forEach((b) => expect(overlaps(a.box, b.box)).toBe(false)));
+    expect(names({ max: 2 })).toHaveLength(2);
+  });
+
+  it('keep the ones shown last time', () => {
+    const all = names();
+    const last = all[all.length - 1];
+    expect(names({ max: 1, kept: new Set([last.key]) })[0].village).toBe(last.village);
+  });
+
+  it('fade in once villages are far enough apart to say which is named', () => {
+    expect(villageVisibility(VILLAGE_ZOOM.from)).toBe(0);
+    expect(villageVisibility(VILLAGE_ZOOM.full)).toBe(1);
+  });
 });

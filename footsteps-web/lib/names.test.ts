@@ -117,7 +117,7 @@ describe('coverage', () => {
   const both = (lat: number, lon: number, year: number, id: string) => [at(lat, lon, year, id), at(lat, lon, year, id, 'village')];
 
   it('names people and villages in every script row, area and era of the research table', () => {
-    expect(data.sounds.rows).toHaveLength(68);
+    expect(data.sounds.rows).toHaveLength(69);
     const requests = data.sounds.rows.flatMap((row) =>
       row.boxes.flatMap((box) =>
         [row.from, Math.floor((row.from + row.to) / 2), row.to].flatMap((year) => {

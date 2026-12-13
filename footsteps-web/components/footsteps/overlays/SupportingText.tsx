@@ -20,6 +20,7 @@ interface Props {
   now: Date;
   year: number; // Current year being rendered
   close3d?: boolean; // the tilted 3D close-up is on screen
+  names?: boolean; // imagined names are on the map (tags or village names)
   /** `?pastwater=1`: what the past-water scenarios say at this date and mode (lib/pastWater.ts `pastWaterNote`); null when the flag is off. */
   pastWater?: { label: string; title: string } | null;
   /** `?ice=1`: the ice epoch drawn at this date and what the groups did (lib/iceSheets.ts `iceNote`); null when the flag is off. */
@@ -51,6 +52,7 @@ function SupportingText({
   pastWater = null,
   ice = null,
   spread = null,
+  names = false,
   now,
 }: Props) {
   const [groundOn, setGroundOn] = useState(false);
@@ -251,6 +253,15 @@ function SupportingText({
         {ice && (
           <div className="ov-note ov-tip mt-0.5" data-testid="ice-note" title={ice.title}>
             {ice.label}
+          </div>
+        )}
+        {names && (
+          <div
+            className="ov-note ov-tip mt-0.5"
+            data-testid="names-note"
+            title="Every name on the map is made up, from the sounds of a language of that place and time. Where a script is shown it was in use there then; the spelling is ours. Click a person for details."
+          >
+            Names imagined
           </div>
         )}
         {close3d && (

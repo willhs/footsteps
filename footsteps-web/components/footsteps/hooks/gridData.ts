@@ -1,30 +1,17 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
 import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION, TARGET_YEARS } from '@/lib/constants';
-import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
-import { citiesBy } from '@/lib/firstCities';
-import { CROPS, HERDS, domesticatesBits, gateEra } from '@/lib/domesticatesGate';
-import { unsettledCells } from '@/lib/firstSettlement';
-import { farmerSettledCells } from '@/lib/farmerIslands';
-import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import { createSiteRanker, type SiteRanker, type SiteTerrain } from '../layers/siteRanking';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
-import { seaLevelAt } from '@/lib/climate';
 import { loadPastWater, NO_EPOCHS, pastWaterEpochs, type Epochs, type PastWaterLayers } from '@/lib/pastWater';
 import { iceIds, iceLayers, loadIceAt, type IceLayers } from '@/lib/iceSheets';
-import { landSubcells, type TerrainSea } from './landSubcells';
+import type { TerrainSea } from './landSubcells';
+import { correctWorld, HYDE_WIDTH } from './correctWorld';
 import { adjustedGridUrl, adjustedSpreadYear, spreadTotalOk } from '@/lib/adjustedSpread';
-import { shareFactors } from '@/lib/holoceneShares';
-import { mergedScales, regionScales } from '@/lib/regionTotals';
 
-// Both must match grid_image.py: level 0 is "no people", level q > 0 is
-// expm1(q / LEVELS * log1p(MAX_PEOPLE)) people.
-const MAX_PEOPLE = 5_000_000;
-const LEVELS = 1023;
-const LOG_MAX = Math.log1p(MAX_PEOPLE);
 export type GridData = {
   length: number;
   positions: Float32Array;
@@ -60,16 +47,8 @@ export type DecodedYearGrid = YearGrid & { units: Units };
 /** HYDE images are 4320 × 2160 (5′ cells). The modelled pre-HYDE images are
  * 720 × 360 (0.5°); they are decoded as 6 × 6 blocks of 5′ cells so every year
  * shares one cell grid: unit ids and the year morph all
- * assume it. A block's people go to its land sub-cells (landSubcells.ts), equally. */
-const HYDE_WIDTH = 4320;
+ * assume it. A block's people go to its land sub-cells (landSubcells.ts, the `spread` step of correctWorld.ts). */
 const isModelled = (year: number) => year < TARGET_YEARS[0];
-
-/** Level of a cell holding 1/`parts` of the people at `level`; never 0 (0 means empty). */
-function sharedLevel(level: number, parts: number) {
-  if (level === 0 || parts === 1) return level;
-  const people = Math.expm1((level / LEVELS) * LOG_MAX) / parts;
-  return Math.min(LEVELS, Math.max(1, Math.round((Math.log1p(people) / LOG_MAX) * LEVELS)));
-}
 
 export function gridUrl(year: number, adjusted = false) {
   if (adjusted) return adjustedGridUrl(year);
@@ -252,128 +231,11 @@ function loadSiteRanker(pastWater: PastWaterLayers | null, ice: IceLayers | null
   return ranker;
 }
 
-/** The cells of one year from its decoded population image (and HYDE land use, when there is one).
- * A modelled block's people go only to its land sub-cells at the year's sea level when `sea` (the baked terrain) is given, so block
- * totals are exact and nobody starts in the sea; a block that is all sea at that level keeps them on every sub-cell
- * (`seaBlocks` counts those). Without `sea` each sub-cell takes an equal share. */
-export function gridDataFrom(year: number, { width: sw, height: sh, data: px }: Pixels, landUse: Pixels | null, sea: TerrainSea | null = null): GridData {
-  const scale = isModelled(year) ? Math.round(HYDE_WIDTH / sw) : 1;
-  const w = sw * scale;
-  const h = sh * scale;
-  const parts = scale * scale;
-  // Land use shares the population image's cells; a different size is a bad file.
-  const land = landUse?.width === w && landUse.height === h ? landUse : null;
-  if (landUse && !land) console.warn(`[grid] land use ${year} is ${landUse.width}×${landUse.height}, expected ${w}×${h}`);
-  const mask = scale > 1 ? sea : null;
-  // 13,000-4,000 BCE: continental totals set by lib/holoceneShares.ts (one multiplier per source cell), null otherwise.
-  const continentFactors = shareFactors(year, sw, sh);
-  const drop = Math.max(0, -seaLevelAt(year));
-  // Level of each source cell, then of each of its sub-cells (equal share), or its land sub-cells (mask).
-  const levels = new Uint16Array(sw * sh);
-  const slot = mask ? new Int32Array(sw * sh).fill(-1) : null; // source cell → its row in `keep`
-  let occupied = 0;
-  let seaBlocks = 0;
-  const keeps: Uint8Array[] = [];
-  const counts: number[] = [];
-  const scratch = new Uint8Array(parts);
-  // HYDE peoples islands before anyone reached them (Iceland, the Canaries, Galápagos...): those cells stay empty (lib/firstSettlement.ts).
-  // Real images only (HYDE's 5′, the model's 0.5°): the boxes are finer than a coarse test image's cells.
-  const unsettled = sw >= 720 ? unsettledCells(year, sw, sh) : null;
-  for (let i = 0; i < sw * sh; i++) {
-    const level = (px[i * 4] << 8) | px[i * 4 + 1];
-    if (!level || unsettled?.[i]) continue;
-    occupied++;
-    if (mask && slot) {
-      const { count, allSea } = landSubcells(mask, i % sw, Math.floor(i / sw), scale, w, drop, scratch);
-      slot[i] = keeps.length;
-      keeps.push(scratch.slice());
-      counts.push(count);
-      levels[i] = level;
-      if (allSea) seaBlocks++;
-    } else {
-      levels[i] = sharedLevel(level, parts);
-    }
-  }
-  // Islands HYDE leaves empty though people lived there (Tahiti, the Marquesas, Rapa Nui, the Azores): a rough count spread over
-  // their cells, only where the image has none (lib/missingIslands.ts).
-  if (sw === HYDE_WIDTH && !mask) {
-    for (const island of MISSING_ISLANDS) {
-      const n = islandPeopleAt(island, year);
-      const cells = islandCells(island, sw);
-      if (!(n >= 1) || cells.some((c) => levels[c])) continue;
-      const level = Math.min(LEVELS, Math.max(1, Math.round((Math.log1p(n / cells.length) / LOG_MAX) * LEVELS)));
-      for (const c of cells) levels[c] = level;
-      occupied += cells.length;
-    }
-  }
-  // Regions whose HYDE total is moved toward a published figure (lib/regionTotals.ts: Australia 400-1788 CE, the Congo rainforest 400-1400 CE, Samoa 1000 BCE-1300 CE). HYDE images only,
-  // whose cells are the output's cells one to one, so the walk below meets them in ascending order.
-  const regions = sw === HYDE_WIDTH && scale === 1
-    ? mergedScales(regionScales(year, sw, sh, (cell) => (levels[cell] ? Math.expm1((levels[cell] / LEVELS) * LOG_MAX) : 0)))
-    : null;
-  let nextRegionCell = 0;
-  const length = mask ? counts.reduce((a, b) => a + b, 0) : occupied * parts;
-  const positions = new Float32Array(length * 2);
-  const people = new Float32Array(length);
-  const cellIds = new Uint32Array(length);
-  const ways = new Uint8Array(length);
-  const cellDeg = 360 / w;
-  // Farming and herding only where a crop / herd animal had arrived (lib/domesticatesGate.ts); none in the modelled deep past.
-  const era = gateEra(year);
-  // Islands first settled by farmers are never foragers (lib/farmerIslands.ts); real images only, as for `unsettled`.
-  const farmerSettled = w >= 720 ? farmerSettledCells(w) : null;
-  let index = 0;
-  let total = 0;
-  let totalBeforeFactors = 0; // the image's own world total
-  for (let row = 0; row < h; row++) {
-    const blockRow = Math.floor(row / scale);
-    const sourceRow = blockRow * sw;
-    for (let col = 0; col < w; col++) {
-      const block = sourceRow + Math.floor(col / scale);
-      const value = levels[block];
-      if (!value) continue;
-      let population: number;
-      if (slot) {
-        const s = slot[block];
-        if (!keeps[s][(row % scale) * scale + (col % scale)]) continue;
-        population = Math.expm1((value / LEVELS) * LOG_MAX) / counts[s];
-      } else {
-        population = Math.expm1((value / LEVELS) * LOG_MAX);
-      }
-      totalBeforeFactors += population;
-      if (continentFactors) population *= continentFactors[block];
-      if (regions) {
-        while (nextRegionCell < regions.cells.length && regions.cells[nextRegionCell] < block) nextRegionCell++;
-        if (regions.cells[nextRegionCell] === block) population *= regions.factors[nextRegionCell];
-      }
-
-      positions[index * 2] = -180 + (col + 0.5) * cellDeg;
-      positions[index * 2 + 1] = 90 - (row + 0.5) * cellDeg;
-      people[index] = population;
-      cellIds[index] = row * w + col;
-      const px4 = (row * w + col) * 4;
-      const can = domesticatesBits(positions[index * 2], positions[index * 2 + 1], era);
-      const canFarm = (can & CROPS) !== 0;
-      const canHerd = (can & HERDS) !== 0;
-      // A city glow only where towns had begun (lib/firstCities.ts); checked only for cells full enough to be one.
-      const canCity = population < URBAN_MIN_CELL || citiesBy(positions[index * 2], positions[index * 2 + 1], year);
-      const farmers = farmerSettled?.[row * w + col] === 1;
-      ways[index] = land
-        ? classifyCell(population, land.data[px4] / 255, land.data[px4 + 1] / 255, canFarm, canHerd, canCity, farmers)
-        : classifyCell(population, 0, 0, canFarm, canHerd, canCity, farmers);
-      total += population;
-      index++;
-    }
-  }
-
-  // The multipliers keep the world total for the image they were fitted on (HYDE's or the model's); renormalise so any other
-  // image read for the year (the `?spread=1` one) keeps its own total too.
-  if (continentFactors && total > 0) {
-    const keepWorldTotal = totalBeforeFactors / total;
-    for (let i = 0; i < index; i++) people[i] *= keepWorldTotal;
-    total = totalBeforeFactors;
-  }
-  return { length, positions, people, cellIds, ways, cellDeg, total, seaBlocks };
+/** The cells of one year from its decoded population image (and HYDE land use, when there is one): the map's corrections and
+ * ways of life, run as named steps in order by correctWorld.ts. A modelled block's people go only to its land sub-cells at the
+ * year's sea level when `sea` (the baked terrain) is given; without it each sub-cell takes an equal share. */
+export function gridDataFrom(year: number, pixels: Pixels, landUse: Pixels | null, sea: TerrainSea | null = null): GridData {
+  return correctWorld(year, pixels, landUse, sea);
 }
 
 /** `?spread=1`: the year's cells from the climate-adjusted image, or null (with a warning) when it cannot be read or does not keep

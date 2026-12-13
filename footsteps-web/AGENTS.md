@@ -81,7 +81,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   too (the atlas reaches back to 100,000 BCE); the day card then says "Speculative · modelled people" and why (`PersonDay`'s `modelled` prop).
   Copy `../data/tiles/prehistory/humans_*.webp` into `public/grid/` for local dev.
 - The WebPs are produced by `../footstep-generator/grid_image.py` from local HYDE 3.5
-  grids. Keep the log encoding, `LEVELS` and `MAX_PEOPLE` aligned with `gridData.ts`.
+  grids. Keep the log encoding, `LEVELS` and `MAX_PEOPLE` aligned with `lib/peopleLevels.ts` (`levelToPeople`, `peopleToLevel`).
 - `lib/constants.ts` defines the years: 30 HYDE ones (`TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
   ones before them and the `MODERN_YEARS` after (1950–2025).
 - The hover card is on by default (`?hover=0` hides it) (`overlays/HoverCard.tsx`): habitat, climate, people and way of life under the cursor.

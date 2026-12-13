@@ -2,7 +2,8 @@ import { decodeYearGrid, gridDataFrom, gridUrl } from './gridData';
 let mockEverythingDomesticated = false;
 jest.mock('../../../lib/domesticatesGate', () => {
   const actual = jest.requireActual('../../../lib/domesticatesGate');
-  return { ...actual, domesticatesBits: (lon: number, lat: number, era: number) => (mockEverythingDomesticated ? 3 : actual.domesticatesBits(lon, lat, era)) };
+  // The map reads the gate through cellGate (the `classify` step of correctWorld.ts).
+  return { ...actual, cellGate: (lon: number, lat: number, era: number, farmers: boolean) => (mockEverythingDomesticated ? 3 : actual.cellGate(lon, lat, era, farmers)) };
 });
 import { UnitKind } from '../layers/units';
 import { WayOfLife } from '@/lib/waysOfLife';

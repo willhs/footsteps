@@ -2,6 +2,8 @@ import { flags } from '@/lib/flags';
 import type { GroundingFacts } from '../layers/grounding';
 import EvidenceNearby from './EvidenceNearby';
 import PersonDay, { type DayRequest } from './PersonDay';
+import PersonName, { nameNotes } from './PersonName';
+import type { NameBook } from '@/lib/nameBook';
 import Portrait from './Portrait';
 import { AVATAR_3D } from './avatarLazy';
 import { FIGURE_NOTE, type CardFact, type Person, type PersonCard } from '../layers/people';
@@ -25,6 +27,7 @@ export default function GroundingPanel({
   place,
   pointed,
   knew = null,
+  names = null,
   onClose,
 }: {
   facts: GroundingFacts | null;
@@ -44,6 +47,8 @@ export default function GroundingPanel({
   pointed?: ReactNode;
   /** `?knew=1` (a trial): the rings drawn round the selected forager band. */
   knew?: WhoTheyKnew | null;
+  /** Imagined names (lib/nameBook.ts), once loaded; null when turned off. */
+  names?: NameBook | null;
   onClose: () => void;
 }) {
   const count = (n: number) => Math.round(n).toLocaleString();
@@ -59,6 +64,7 @@ export default function GroundingPanel({
         `Head count: ${modelled ? 'modelled' : wording.headCount}. Age, role and place in camp are drawn from a modelled age structure for their way of life.`,
         ...person.notes,
         ...(person.theirGroup?.notes ?? []),
+        ...(portrait ? nameNotes(names, portrait.person, portrait.year) : []),
         FIGURE_NOTE,
       ]
     : [];
@@ -80,6 +86,7 @@ export default function GroundingPanel({
             <div className="flex gap-3.5">
               {portrait && (Avatar ? <Avatar {...portrait} /> : <Portrait {...portrait} />)}
               <div className="min-w-0 pt-0.5">
+                {portrait && <PersonName book={names} person={portrait.person} year={portrait.year} />}
                 <div className="flex items-start justify-between gap-1">
                   <p className="ov-title text-[var(--ov-warm)]">{person.title}</p>
                   {personInfo.button}

@@ -32,7 +32,7 @@ export type Shelter = {
 };
 
 /** A group in view, as the unit morph has it at one endpoint. */
-export type ShelterGroup = { lon: number; lat: number; kind: number; people: number; society: number };
+export type ShelterGroup = { lon: number; lat: number; kind: number; people: number; society: number; home?: [number, number] };
 
 /** Typical size in metres (width, depth, height) per shape; a household's size and a hash vary it a little. */
 export const SHAPE_SIZE: Record<ShapeId, [number, number, number]> = {

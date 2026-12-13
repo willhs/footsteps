@@ -5,6 +5,8 @@ import { FactList } from './CardFacts';
 import { Icon } from '@/components/ui/Icon';
 import ClickOrTap from '@/components/ui/ClickOrTap';
 import { useState } from 'react';
+import type { NameBook } from '@/lib/nameBook';
+import PersonName from './PersonName';
 import Portrait from './Portrait';
 import { AVATAR_3D } from './avatarLazy';
 
@@ -16,11 +18,13 @@ export default function FeaturedPerson({
   person,
   year,
   routineMs,
+  names,
   onOpen,
 }: {
   person: Person;
   year: number;
   routineMs?: number;
+  names: NameBook | null;
   onOpen: () => void;
 }) {
   const { title, facts } = personCard(person, routineMs);
@@ -50,6 +54,7 @@ export default function FeaturedPerson({
             <Portrait {...portrait} />
           )}
           <div className="min-w-0">
+            <PersonName book={names} person={person} year={year} />
             <p className="ov-title text-[var(--ov-warm)]">{title}</p>
             <FactList facts={facts} className="mt-1.5" />
             <p className="ov-note mt-2 text-[var(--ov-text-3)]">

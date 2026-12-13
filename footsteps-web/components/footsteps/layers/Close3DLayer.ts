@@ -19,20 +19,17 @@ type TreeModule = typeof import('./TreeLayer');
 import type { LandPatch } from './fields';
 import { drapeLand, tileLandKey, type DrapedMesh } from './fieldsDrape';
 import { BLOCK_M } from './fields';
-import { groundAt, rememberGround } from '@/lib/groundHeights';
+import { groundAt, rememberGround, DEM_MAX_REQUESTS, DEM_TILE_URLS, demTile, fetchDemHeights } from '@/lib/demTiles';
 import { loadDetailManifest, loadDetailPixels, type DetailPixels } from '@/lib/terrainDetail';
 import { coarsenFar, type TileIndex } from '@/lib/demLod';
 import { cellHeightsFor, smoothSnowLine, type CellHeight } from '@/lib/snowLine';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
 import {
-  DEM_MAX_REQUESTS,
-  DEM_TILE_URLS,
   EXAGGERATION,
   MESH_STEP,
   buildTerrainMesh,
   meanHeight,
   metersPerPixel,
-  terrariumHeights,
   type Bbox,
   type Ground,
   type TerrainMesh,
@@ -182,19 +179,8 @@ function withSnowLine(ground: Ground, data: TileData): Ground {
   return data.cells ? { ...ground, snowLineAt: smoothSnowLine(ground, data.cells, meanHeight(data.heights)) } : ground;
 }
 
-/** A coarse elevation tile's heights for the snow line's cell means (lib/snowLine.ts), from the same bucket as the ground. */
-const coarseHeights = (z: number, x: number, y: number) =>
-  loadHeights(DEM_TILE_URLS[(x + y) % DEM_TILE_URLS.length].replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y))).then((d) => d.heights);
-
 async function loadHeights(url: string, signal?: AbortSignal): Promise<TileData> {
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error(`DEM ${r.status}`);
-  const bitmap = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  return { heights: terrariumHeights(ctx.getImageData(0, 0, canvas.width, canvas.height).data), detail: null };
+  return { heights: await fetchDemHeights(url, signal), detail: null };
 }
 
 /** Every dwelling inside a tile, lifted to the tile's ground height there; those the world calls sea, past water or ice are left out. */
@@ -473,7 +459,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
       ...(lit && groundTop > 0 ? { zRange: [0, groundTop * 1.2] as [number, number] } : {}),
       getTileData: async ({ url, signal, index: { x, y, z }, bbox }) => {
         const colour = colourTiles ? loadDetailManifest().then((m) => loadDetailPixels(m, z, x, y)).catch(() => null) : null;
-        const cells = 'west' in bbox ? cellHeightsFor(bbox as Bbox, coarseHeights).catch(() => undefined) : undefined;
+        const cells = 'west' in bbox ? cellHeightsFor(bbox as Bbox, demTile).catch(() => undefined) : undefined;
         const [data, tile, cellsOf] = await Promise.all([loadHeights(url!, signal), colour, cells]);
         if ('west' in bbox) rememberGround(`${z}/${x}/${y}`, bbox as Bbox, data.heights);
         return { ...data, detail: tile, cells: cellsOf };
@@ -506,7 +492,8 @@ export default class Close3DLayer extends CompositeLayer<Props> {
                   positions: { value: mesh.positions, size: 3 },
                   normals: { value: mesh.normals, size: 3 },
                   colors: { value: mesh.colors, size: 3 },
-                  // [dryCold, layer] per vertex for the GroundDetail shader (biome detail and wind); the layer marks open water for SkyLight.
+                  // [dryCold, layer] per vertex for the GroundDetail shader (biome detail and wind); the layer marks open water for SkyLight
+                  // (lib/groundCover.ts).
                   ...(mesh.texCoords ? { texCoords: { value: mesh.texCoords, size: 2 } } : {}),
                 },
                 indices: { value: mesh.indices, size: 1 },

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { WebMercatorViewport, type LayersList } from '@deck.gl/core';
 import { TextLayer } from '@deck.gl/layers';
 import { animClock } from '@/lib/gait';
-import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
+import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import { solarNowMs } from '@/lib/solarClock';
 import type { Person } from '../layers/people';
 import { TAG_CORNER_PX, TAG_FONT_PX, TAG_GAP_PX, TAG_PAD_PX, chooseTags, groundProjector, tagSizeFix, tagVisibility, type Tag } from '../layers/personTags';
@@ -35,7 +35,7 @@ export default function usePersonTags({
   peopleOpacity: number;
   /** The daily routine's plan hour (`epochHour`), or null when it is off: tags then follow people on their trips. */
   routineEpoch?: number | null;
-  /** The close-up 3D ground is drawn: the people stand on its drawn height (lib/groundHeights.ts drawnGroundZ), so their tags must too.
+  /** The close-up 3D ground is drawn: the people stand on its drawn height (lib/demTiles.ts drawnGroundZ), so their tags must too.
    * At z = 0 under raised ground a tag was drawn off to the side of its person (toward the view centre) and, zoomed in, so far below the
    * camera that it was judged too small and dropped. */
   onGround?: boolean;

@@ -63,6 +63,7 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | `?hover=0` | on | The hover card (habitat, climate, people, way of life under the cursor) | [habitat-lookup.md](habitat-lookup.md) | n/a (default) |
 | `?hints=0` | on | A new visitor's one-line hints (scrub time, zoom in, click someone), each gone once done | [first-visit.md](first-visit.md) | no |
 | `?tags=0` | on | Name tags on people at street zoom | [footsteps-web/AGENTS.md](../../footsteps-web/AGENTS.md) (no ops doc) | n/a (default) |
+| `?names=0` | on | Imagined names, in the script of their place and time, on person tags, villages and person cards | [names.md](names.md) | no |
 
 ## Choices
 

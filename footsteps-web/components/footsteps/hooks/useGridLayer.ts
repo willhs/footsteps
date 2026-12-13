@@ -10,6 +10,7 @@ import { sheltersForGroups, sheltersForTown, type Shelter, type ShelterGroup, ty
 import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
+import type { Village } from '../layers/mapLabels';
 import { hash2 } from '@/lib/rng';
 import { type GridData, type PointBuffers, type YearGrid } from './gridData';
 import { loadGrid, loadGridData, loadUnitMorph, loadViewMorph, prefetchUnitMorph, prefetchViewMorph } from './gridLoader';
@@ -43,6 +44,7 @@ export const UNITS_PREFETCH_ZOOMS = 0.8;
 
 const NO_PEOPLE: readonly Person[] = [];
 const NO_SHELTERS: readonly Shelter[] = [];
+const NO_VILLAGES: readonly Village[] = [];
 /** The groups and towns in view at one data year. */
 export type GroupsInView = { year: number; groups: ShelterGroup[]; towns: TownInView[] };
 const NO_HEARTHS: readonly Hearth[] = [];
@@ -93,7 +95,7 @@ export function groupsInView(
     if (kind[i] === UnitKind.Glow) towns.push({ lon, lat, people: count, society: society[i] });
     else {
       const [x, y] = sited(lon, lat, kind[i]);
-      groups.push({ lon: x, lat: y, kind: kind[i], people: count, society: society[i] });
+      groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], people: count, society: society[i] });
     }
   }
   for (const city of blendCities(scene.citiesFrom, scene.citiesTo, share))
@@ -128,6 +130,7 @@ export default function useGridLayer({
   onGround = false,
   fields = false,
   smoke = false,
+  nameVillages = false,
   setFeatureCount,
 }: {
   year: number;
@@ -152,6 +155,8 @@ export default function useGridLayer({
   fields?: boolean;
   /** `?smoke=1`: the hearths in view are returned as `hearths` (lib/hearths.ts). */
   smoke?: boolean;
+  /** Village names are wanted at this zoom: the villages in view are returned as `villages` (layers/mapLabels.ts). */
+  nameVillages?: boolean;
   setFeatureCount: (v: number) => void;
 }): {
   layers: LayersList;
@@ -161,15 +166,17 @@ export default function useGridLayer({
   blend: ViewBlend;
   /** Data years being fetched/decoded for what's on screen, or null when ready. */
   loading: [number, number] | null;
-  /** The people drawn at full strength (present at both data years): what name tags are for. */
+  /** The people on screen: those present at both data years, and those of the nearer year only. What name tags and the
+   * featured card are about. */
   people: readonly Person[];
-  scenePeople: readonly Person[];
   /** One dwelling per household in view, and roof clusters for towns, at the nearer data year (`?shelters=1`; else empty). */
   shelters: readonly Shelter[];
   /** The groups and towns in view at the nearer data year (`?shelters=1`, `?fields=1` or `?smoke=1`, people drawn); else null. */
   inView: GroupsInView | null;
   /** One hearth per household in view, where its dwelling would stand (`?smoke=1`; else empty). */
   hearths: readonly Hearth[];
+  /** The villages in view at the nearer data year, where they are drawn (with `nameVillages`; else empty). */
+  villages: readonly Village[];
   /** The groups of the continuous-time morph are drawn (the `first-groups` load mark). */
   groupsShown: boolean;
 } {
@@ -461,14 +468,15 @@ export default function useGridLayer({
       if (lon < west - pad || lon > east + pad || lat < south - pad || lat > north + pad) continue;
       if (from[i] > 0 || to[i] > 0) {
         const [x, y] = sited(lon, lat, kind[i]);
-        groups.push({ lon: x, lat: y, kind: kind[i], from: from[i], to: to[i], society: society[i] });
+        groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], from: from[i], to: to[i], society: society[i] });
       }
     }
     return peopleForMorph(groups, morphScene.y1, households ? 'households' : 'hearths');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peopleOn, morphScene, boundsKey, households, rivers]);
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
-  const scenePeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);
+  // Not just the steady ones: at an exact data year the pair runs from the year before, and everyone new that year is drawn.
+  const shownPeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);
   // The groups and towns in view, for the dwellings (`?shelters=1`), the land round them (`?fields=1`) and hearths (`?smoke=1`).
   // The land is built at the nearer data year (fields are costly, so rebuilt only when the snapped view box, the scene or the nearer
   // year changes). Dwellings and hearths follow the year in SCENE_STAGES steps per pair instead: each group's and town's head count
@@ -481,6 +489,21 @@ export default function useGridLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sceneWanted, morphScene, boundsKey, nearTo, rivers],
   );
+  // The villages in view, for their names: from the zoom where they are told apart, before the people appear. Where the
+  // people are drawn a village stands where they do (by its river), else at its mark.
+  const villageBox = useRef<Region | null>(null);
+  const villagesWanted = nameVillages && unitsContinuous && units > 0 && !!morphScene;
+  villageBox.current = villagesWanted ? stickyBox(villageBox.current, viewBounds(view, size.width, size.height)) : null;
+  const named = villageBox.current;
+  const namedKey = named ? [named.west, named.south, named.east, named.north].join() : '';
+  const villages = useMemo(() => {
+    if (!villagesWanted || !morphScene || !named) return NO_VILLAGES;
+    const at = peopleOn ? sited : (lon: number, lat: number): [number, number] => [lon, lat];
+    return groupsInView(morphScene, named, nearTo ? 1 : 0, nearTo ? morphScene.y1 : morphScene.y0, at)
+      .groups.filter((g) => g.kind === UnitKind.Village)
+      .map((g): Village => ({ home: g.home!, position: [g.lon, g.lat] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [villagesWanted, morphScene, namedKey, nearTo, peopleOn, rivers]);
   const stage = Math.round(morphProgress * SCENE_STAGES) / SCENE_STAGES;
   const staged = useMemo(
     () => ((dwellings || smoke) && sceneWanted ? groupsInView(morphScene!, bounds!, stage, nearTo ? morphScene!.y1 : morphScene!.y0, sited) : null),
@@ -618,11 +641,11 @@ export default function useGridLayer({
     unresolved: grid?.year === year ? grid.units.unresolved : undefined,
     blend: shownBlend,
     loading: unitsWaiting ? [y0, y1] : null,
-    people: people?.steady ?? NO_PEOPLE,
-    scenePeople,
+    people: shownPeople,
     shelters,
     inView,
     hearths,
+    villages,
     groupsShown: unitsContinuous && units > 0 && !!morphScene && morphScene.data.length > 0,
   };
 }

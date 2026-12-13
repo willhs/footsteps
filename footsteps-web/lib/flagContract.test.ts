@@ -60,6 +60,7 @@ const LEGACY: Record<string, [Legacy, string]> = {
   dwellings: ['raw', 'added with research 0023 (choice, lib/dwellingLook.ts)'],
   sheet: ['is-1', 'added for Steady 0647727c (opt-in)'],
   hints: ['not-0', 'added for Steady 64206dc6 (off switch, components/footsteps/FirstHints.tsx)'],
+  names: ['not-0', 'added for Steady dd9737d7 (off switch, components/footsteps/FootstepsViz.tsx)'],
 };
 
 // Absent, off, on, empty, other values, repeats (first wins in URLSearchParams.get), case, encoding.

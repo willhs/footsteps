@@ -53,6 +53,7 @@ export const ROW_SCRIPTS: Partial<Record<string, ScriptCode>> = {
 
 /** Rows where a script was in use that we cannot write, and why. */
 export const UNWRITTEN: Partial<Record<string, string>> = {
+  'proto-cuneiform': 'it did not spell sounds, so a made-up name cannot be written in it',
   kharosthi: 'no spelling rule written yet',
   sinhala: 'no spelling rule written yet',
   mongolian: 'written top to bottom; a sideways tag is a design question first',

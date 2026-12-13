@@ -30,7 +30,10 @@ import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
 
 import useGridLayer from '@/components/footsteps/hooks/useGridLayer';
 import usePresenceLayers from '@/components/footsteps/hooks/usePresenceLayers';
-import usePersonTags from '@/components/footsteps/hooks/usePersonTags';
+import useNameBook from '@/components/footsteps/hooks/useNameBook';
+import { VILLAGE_ZOOM, villageVisibility } from './layers/mapLabels';
+import { tagVisibility } from './layers/personTags';
+import MapLabels from './overlays/MapLabels';
 import GroundingPanel from './overlays/GroundingPanel';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
@@ -319,7 +322,13 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   }, [wantsGroups]);
   const screenSize =
     typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight };
-  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, groupsShown } = useGridLayer({
+  // Imagined names (lib/names.ts) on the map and the cards: ?names=0 turns them off.
+  const [namesOn, setNamesOn] = useState(false);
+  useEffect(() => setNamesOn(flags().enabled('names')), []);
+  // The library and its sound data load once a name is about to show: close enough for village names, or a person opened.
+  const names = useNameBook(namesOn && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
+  const nameVillages = namesOn && !is3DMode && viewState.zoom > VILLAGE_ZOOM.from;
+  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown } = useGridLayer({
     year,
     time,
     mode: renderMode,
@@ -329,6 +338,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     households: settlements,
     routineEpoch,
     ...closeUp.people,
+    nameVillages,
     setFeatureCount,
   });
 
@@ -428,15 +438,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     featuredKey.current = featured ? personKey(featured) : null;
     featuredPerson.current = featured;
   }, [featured]);
-  const tagLayers = usePersonTags({
-    people: taggedPeople,
-    view: deckViewState,
-    size: screenSize,
-    enabled: tagsOn && !is3DMode,
-    peopleOpacity: blend.people,
-    routineEpoch,
-    onGround: close3d,
-  });
+  const personTagOpacity = tagsOn && !is3DMode ? tagVisibility(deckViewState.zoom) * blend.people : 0;
+  const villageNameOpacity = villageVisibility(viewState.zoom) * blend.units;
 
   const { layers: presenceLayers, waiting: presenceWaiting } = usePresenceLayers({
     enabled: renderMode === 'auto',
@@ -504,7 +507,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     ...gridLayers,
     ...smokeLayers,
     ...presenceLayers,
-    ...tagLayers,
     ...otherHumans.above,
     ...(knewLayer ? [knewLayer] : []),
   ] as LayersList;
@@ -555,6 +557,22 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         }}
       />
 
+      {screenSize && (
+        <MapLabels
+          people={taggedPeople}
+          villages={villages}
+          view={deckViewState}
+          size={screenSize}
+          year={Math.round(time)}
+          book={names}
+          personOpacity={personTagOpacity}
+          villageOpacity={villageNameOpacity}
+          routineEpoch={routineEpoch}
+          onGround={close3d}
+          villagesOnGround={close3d && blend.people >= 0.5}
+        />
+      )}
+
       {fpsOn && <FrameRate />}
 
       {/* Data info overlay */}
@@ -568,6 +586,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         ice={iceOn && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
         spread={spreadOn ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null}
         year={Math.round(time)}
+        names={!!names && ((villageNameOpacity > 0 && villages.length > 0) || (personTagOpacity > 0 && taggedPeople.length > 0))}
         now={now}
       />
 
@@ -598,6 +617,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
               }
               person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups, { group: theirGroupOn, lived: livedOn }) : null}
               knew={knew}
+              names={names}
               portrait={
                 selectedPerson
                   ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }
@@ -650,6 +670,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
               person={featured}
               year={Math.round(time)}
               routineMs={routineOn ? now.getTime() : undefined}
+              names={names}
               onOpen={() => setSelection({ place: [featured.position[0], featured.position[1]], group: null, person: featured, mark: null })}
             />
           )}

@@ -31,6 +31,7 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'hover', kind: 'off-switch', on: '0', default: 'on', what: 'The hover card (habitat, climate, people, way of life under the cursor)', doc: 'habitat-lookup.md', reviewed: 'n/a (default)' },
   { name: 'hints', kind: 'off-switch', on: '0', default: 'on', what: "A new visitor's one-line hints (scrub time, zoom in, click someone), each gone once done", doc: 'first-visit.md', reviewed: 'no' },
   { name: 'tags', kind: 'off-switch', on: '0', default: 'on', what: 'Name tags on people at street zoom', doc: '../../footsteps-web/AGENTS.md (no ops doc)', reviewed: 'n/a (default)' },
+  { name: 'names', kind: 'off-switch', on: '0', default: 'on', what: 'Imagined names, in the script of their place and time, on person tags, villages and person cards', doc: 'names.md', reviewed: 'no' },
   // A value picks a look.
   { name: 'mode', kind: 'choice', default: 'units (people view chosen by zoom)', what: '`units` or `grid` forces one people look and shows the mode button', doc: 'grid-images.md', reviewed: 'n/a (debug)' },
   { name: 'bar', kind: 'choice', default: 'new time bar', what: '`old` shows the previous two-strip time navigator for comparison', doc: '../../footsteps-web/AGENTS.md (no ops doc)', reviewed: 'n/a (debug)' },

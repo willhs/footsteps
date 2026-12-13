@@ -4,6 +4,26 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-13] update | Imagined names on the map
+
+Person tags now read script form, name, role and age; villages are named from zoom 9.5; person cards give the name, what is
+claimed about writing and the sources ([names](ops/names.md#on-the-map)). `?names=0` turns it off.
+
+- Labels moved from a deck.gl `TextLayer` to HTML over the map: the layer draws glyph by glyph and breaks Arabic, Hebrew and
+  Indic names.
+- Where nobody wrote, Latin letters only. Will's choice between that and a marked imagined symbol set is still open (Steady
+  86a35ed3); this takes research 0031's recommendation until then.
+- The script table stopped at 1900, so modern places read as unwritten. Scripts still in everyday use now run to 2025; a later
+  gap says "not in our table". Hokkaido and northern Sami country were cut from the rows that claimed writing for them.
+- Uruk at 3000 BCE read "no writing known here then", which is false. Added a sourced `proto-cuneiform` row (3350-2901
+  BCE), shown as in use but not drawn, because it did not spell sounds.
+- `lib/names.ts` imported `rng` from a module that had stopped exporting it (after be3e7b8), so `main` failed
+  `next build` on the type check.
+- `pnpm visual` on `main` already differs from its baselines in all ten scenes. Only `rome-1000bce-person` differs
+  between `main` and this change, and only that baseline was updated.
+- Tags and the featured card skipped anyone whose group was new that data year (at an exact year the map blends from the
+  year before), so Rome at 1000 BCE had a village full of people and no tags. Everyone drawn can now be tagged.
+
 ## [2026-12-13] fix | Close-up fires rekindle at the routine's wake time
 
 Family fires were full from a fixed 05:30-06:30 sun hour everywhere. They now come back over the half hour before the

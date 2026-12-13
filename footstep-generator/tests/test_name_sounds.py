@@ -79,16 +79,16 @@ def test_build_keeps_groups_and_pools_the_common_sounds():
     assert asset["groups"] == ["branch00"]
     assert [l[7] for l in asset["languages"]] == [[0]] + [[]] * 9  # only l0 is in the branch
     assert [ipa[i] for i, _ in asset["pools"][0]["segments"]] == ["a", "m"]
-    assert "source" not in asset["rows"][0]
+    assert asset["rows"][0]["source"] == "s"  # the card cites it
     assert json.loads(ns.render(asset)) == asset
 
 
 def test_the_asset_is_in_step_with_the_rows_table():
-    assert ASSET["rows"] == ns.runtime_rows(TABLE), "rebuild: python footstep-generator/anthropology/name_sounds.py"
+    assert ASSET["rows"] == TABLE["rows"], "rebuild: python footstep-generator/anthropology/name_sounds.py"
 
 
 def test_the_asset_knows_every_group_a_row_or_expansion_names():
-    assert ASSET["groups"] == ns.wanted_groups(ns.runtime_rows(TABLE), EXPANSIONS), \
+    assert ASSET["groups"] == ns.wanted_groups(TABLE["rows"], EXPANSIONS), \
         "rebuild: python footstep-generator/anthropology/name_sounds.py"
 
 

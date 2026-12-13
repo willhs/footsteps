@@ -99,13 +99,15 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   `public/ground/` holds the WebPs and `index.json`; only listed scenes show). See docs/ops/ground-view.md.
 - Featured person: at street zoom (people at least half faded in, flat map or close-up), the left column shows someone in frame without a click (`overlays/FeaturedPerson.tsx`, picked by `lib/featuredPerson.ts`: kept while well inside the frame, else the one nearest the middle, so zooming in narrows the choice; keyed by place, never by `Person.id`, which counts people in view). It replaces the place hover card there; clicking it opens the full person panel. Portraits are seeded by the person's spot (`Person.gait`), not `id`, so a person keeps their look as the view moves. The panel shows the 3D person (docs/ops/avatar.md).
 - Name tags (Marauder's Map): from zoom ~16.6 (full at 17.4), flat map only, each of up to 150 people nearest the view centre
-  gets a tag "role, age" ("potter, 34") beside their newest footprint. Imagined, like the people (the person card says so).
+  gets a tag "script name · role, age" ("𒀭𒈾 Anna · potter, 34") beside their newest footprint. Imagined, like the people (the person card says so).
+  Village names show from zoom 9.5 ([docs/ops/names.md](../docs/ops/names.md) "On the map").
   The tag follows the walker because `lib/gait.ts` is a TS port of the footprint shader's `gait` GLSL in `layers/people.ts`:
   **change one, change the other** (`lib/gait.test.ts` pins values). The one thing they do not share is the hash `h`: GPU `sin` of a
   big number differs between cards, so `gaitSeed` computes it in TS (`Person.gait`) and the shader reads it as an attribute.
   `layers/personTags.ts` picks the tags (pure; skips overlaps in screen space, prefers people tagged last time, drops tags that a
-  tilted view draws smaller than `MIN_TAG_SCALE`); `hooks/usePersonTags.ts` re-runs it every 200 ms and rewrites positions only
-  (the TextLayer keeps its text while the same people are tagged). Only people present at both data years get tags. `?tags=0`
+  tilted view draws smaller than `MIN_TAG_SCALE`) and `layers/mapLabels.ts` the village names; `overlays/MapLabels.tsx` draws both
+  as HTML over the canvas (the browser must shape Arabic and Indic names; deck.gl's `TextLayer` cannot) and re-runs every 200 ms
+  while people are tagged. Everyone drawn at the nearer data year can be tagged. `?tags=0`
   turns them off (compare frame rates; measured ~140 fps both ways at zoom 17.5, flat and 3D, in a 1500 CE village on an M-series Mac).
 - Daily routine (on by default, `?routine=0` off; `lib/routine.ts`, docs/ops/routine.md): each person at street zoom is asleep, at the hearth,
   playing (children 5-12) or away on a trip (gathering, hunting, fishing, fields, herding, water and wood, visiting another camp) by the *local sun time*

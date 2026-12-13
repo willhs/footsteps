@@ -1,18 +1,22 @@
 """The map's cited corrections to HYDE and the forager model, applied to a whole-world population image in Python.
 
-The app corrects the people it draws in `gridDataFrom` (footsteps-web/components/footsteps/hooks/gridData.ts): islands
-emptied before their first settlers and ice-age abandonments (lib/firstSettlement.ts), islands HYDE misses
-(lib/missingIslands.ts), continental shares across the hand-over to HYDE (lib/holoceneShares.ts) and regional totals moved
-toward published figures (lib/regionTotals.ts). Its way of life also needs a crop or herd animal to have arrived
-(lib/domesticatesGate.ts). The anthropology atlas behind the person cards (anthropology/build.py, deep.py) reads the same
-images, so it applies the same steps here, from the same tables, and the card and the map describe one world.
+The app corrects the people it draws in named steps, run in a fixed order (CORRECTION_STEPS in
+footsteps-web/components/footsteps/hooks/correctWorld.ts): islands emptied before their first settlers and ice-age
+abandonments (lib/firstSettlement.ts), islands HYDE misses (lib/missingIslands.ts), the forager model's blocks spread to their
+land, regional totals moved toward published figures (lib/regionTotals.ts), continental shares across the hand-over to HYDE
+(lib/holoceneShares.ts), each cell's way of life (classifyCell, with the domesticates gate of lib/domesticatesGate.ts), and the
+world total kept after the shares. The anthropology atlas behind the person cards (anthropology/build.py, deep.py) reads the
+same images, so it runs the same steps here (`correct_world`, CORRECTION_STEPS), from the same tables, and the card and the
+map describe one world.
 
 Tables, all in footsteps-web/lib/ (one source of truth):
-    firstSettlement.json    islands and their first-settlement years
-    holoceneShares.json     continent boxes and multipliers, 13,000-4,000 BCE (holocene_shares.py)
-    domesticatesGate.json   first era any crop / herd animal reached each 1 degree cell (food/gate.py)
-    worldCorrections.json   abandonments, missing islands, region totals: exported from the TS tables by
-                            lib/worldCorrections.test.ts, with answers the TS gives (tests/test_world_corrections.py checks them)
+    firstSettlement.json        islands and their first-settlement years
+    holoceneShares.json         continent boxes and multipliers, 13,000-4,000 BCE (holocene_shares.py)
+    domesticatesGate.json       first era any crop / herd animal reached each 1 degree cell (food/gate.py)
+    worldCorrections.json       abandonments, missing islands, region totals: exported from the TS tables by
+                                lib/worldCorrections.test.ts, with answers the TS gives (tests/test_world_corrections.py checks them)
+    worldCorrectionsCheck.json  classifyCell's thresholds and the first cities, and what the map draws for small synthetic
+                                worlds, cell for cell (lib/worldCorrectionsCheck.test.ts; the same test file compares)
 
 Grids are whole-world, north-up, column 0 at 180 W, as grid_image.py writes them: HYDE's 5' (4320 x 2160) or the forager
 model's 0.5 degree (720 x 360).
@@ -21,10 +25,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+
+import grid_image  # the image's people levels (quantise, dequantise)
 
 LIB = Path(__file__).resolve().parents[1] / "footsteps-web" / "lib"
 
@@ -196,61 +204,32 @@ def in_region(region: dict, lon: float, lat: float) -> bool:
     return any(west <= lon < east and south <= lat < north for west, south, east, north in region["boxes"])
 
 
-def region_factors(year: int, people: np.ndarray) -> np.ndarray | None:
-    """Per-cell multipliers that move each weighted region's total toward its target, or None when no region applies."""
-    height, width = people.shape
+def region_factors(year: int, cells: np.ndarray, people: np.ndarray, height: int, width: int) -> np.ndarray | None:
+    """A multiplier per listed cell (flat indices of a whole-world grid, with their people) that moves each weighted region's
+    total toward its target, or None when no region applies (`regionScales`, `mergedScales`). A cell in two regions takes the
+    first one's, as the app's merged scales do (no two regions overlap today)."""
     factors = None
+    claimed = np.zeros(len(cells), dtype=bool)
+    deg = 360 / width
+    lat = 90 - (cells // width + 0.5) * deg
+    lon = -180 + (cells % width + 0.5) * deg
     for region in corrections()["region_totals"]:
         weight = region_weight_at(region, year)
         if weight == 0:
             continue
-        inside = np.zeros((height, width), dtype=bool)
+        inside = np.zeros(len(cells), dtype=bool)
         for west, south, east, north in region["boxes"]:
-            inside |= _inside_half_open(height, width, west, south, east, north)
+            inside |= (lon >= west) & (lon < east) & (lat >= south) & (lat < north)
         inside &= people > 0
         total = float(people[inside].sum())
         if total <= 0:
             continue
         target = total + weight * (region_target_at(region, year) - total)
         if factors is None:
-            factors = np.ones((height, width), dtype=np.float64)
-        factors[inside] = target / total
+            factors = np.ones(len(cells), dtype=np.float64)
+        factors[inside & ~claimed] = target / total
+        claimed |= inside
     return factors
-
-
-# --- the people, as the map draws them (gridDataFrom) ------------------------------------------------------------------
-
-def corrected_people(people: np.ndarray, year: int) -> np.ndarray:
-    """A whole-world population image with the map's corrections, in gridDataFrom's order: unsettled cells emptied,
-    missing islands filled (HYDE's grid only), then region totals (measured on the image after those two steps, HYDE's
-    grid only) and continental shares, which are then scaled back to the world total they started from. The two
-    multipliers never apply in the same year."""
-    height, width = people.shape
-    out = people.astype(np.float64, copy=True)
-    if width < MIN_WORLD_WIDTH:
-        return out
-
-    out[unsettled_mask(year, height, width)] = 0
-
-    if width == HYDE_WIDTH:
-        flat = out.reshape(-1)
-        for island in corrections()["missing_islands"]:
-            n = island_people_at(island, year)
-            cells = island_cells(island, width)
-            if n >= 1 and not flat[cells].any():
-                flat[cells] = n / len(cells)
-        if (regions := region_factors(year, out)) is not None:
-            out *= regions
-
-    if (shares := share_factors(year, height, width)) is not None:
-        # gridDataFrom: the multipliers keep the world total of the image they were fitted on, so scale back to the total
-        # before them (the unsettled cells and missing islands already applied). Cells in no continent box keep their 1.
-        total_before_shares = float(out.sum())
-        out *= shares
-        total_after_shares = float(out.sum())
-        if total_after_shares > 0:
-            out *= total_before_shares / total_after_shares
-    return out
 
 
 # --- farming and herding only where a domesticate had arrived (lib/domesticatesGate.ts) --------------------------------
@@ -320,15 +299,6 @@ def gate_masks(year: int, height: int, width: int) -> tuple[np.ndarray, np.ndarr
     return crops, herds
 
 
-def settled_people(people: np.ndarray, year: int) -> np.ndarray:
-    """Of a corrected whole-world image, the people the map draws as farmers or townspeople whatever their land use: those
-    in cells of at least `settled_min_cell` where a crop had arrived, and everyone on an island first settled by farmers
-    (`classifyCell`, waysOfLife.ts)."""
-    crops, _ = gate_masks(year, *people.shape)
-    settled = (people >= corrections()["settled_min_cell"]) | farmer_settled_mask(*people.shape)
-    return np.where(crops & settled, people, 0)
-
-
 def gated_landuse(landuse: np.ndarray, year: int) -> np.ndarray:
     """HYDE's land-use shares (H, W, 3) with cropland and irrigation cleared where no crop had arrived, and grazing where
     no herd animal had: HYDE allocates land use from population, so it has grazing in Australia before 1788 and cropland
@@ -340,3 +310,222 @@ def gated_landuse(landuse: np.ndarray, year: int) -> np.ndarray:
     out[..., IRRIGATED] = np.where(crops, out[..., IRRIGATED], 0)
     out[..., GRAZING] = np.where(herds, out[..., GRAZING], 0)
     return out
+
+
+# --- ways of life (lib/waysOfLife.ts classifyCell, lib/firstCities.ts) -------------------------------------------------
+
+FORAGER, FARMER, HERDER, URBAN = 0, 1, 2, 3  # WayOfLife
+
+
+def classification() -> dict:
+    """classifyCell's thresholds and the first-cities table, exported from the TS by lib/worldCorrectionsCheck.test.ts.
+    Not in tables_digest(): the atlas reads only settled_min_cell, from worldCorrections.json."""
+    return _table("worldCorrectionsCheck.json")["classification"]
+
+
+def first_city_years(lat: np.ndarray, lon: np.ndarray) -> np.ndarray:
+    """The first year a cell centred at each (lat, lon) may be a town (`firstCityYear`): the first box holding it, edges
+    included, else first_cities_elsewhere."""
+    rules = classification()
+    years = np.full(lat.shape, float(rules["first_cities_elsewhere"]))
+    decided = np.zeros(lat.shape, dtype=bool)
+    for city in rules["first_cities"]:
+        west, east, south, north = city["box"]
+        inside = (lon >= west) & (lon <= east) & (lat >= south) & (lat <= north) & ~decided
+        years[inside] = city["year"]
+        decided |= inside
+    return years
+
+
+def classify_cells(people: np.ndarray, crop: np.ndarray, grazing: np.ndarray, can_farm: np.ndarray, can_herd: np.ndarray,
+                   can_city: np.ndarray, farmer_settled: np.ndarray) -> np.ndarray:
+    """`classifyCell` for arrays of cells, its rules in its order (the first that holds decides)."""
+    rules = classification()
+    crops = can_farm | farmer_settled
+    c = np.where(crops, crop, 0.0)
+    g = np.where(can_herd, grazing, 0.0)
+    herd_or_mixed = np.where(crops & (people >= rules["pastoral_max_cell"]), FARMER, HERDER)
+    settled = np.where(crops, FARMER, np.where(g > 0, HERDER, FORAGER))
+    return np.select(
+        [
+            (people >= rules["urban_min_cell"]) & crops & can_city,
+            c >= rules["farmer_crop_share"],
+            g >= rules["herder_grazing_share"],
+            people >= rules["settled_min_cell"],
+            g >= rules["light_grazing_share"],
+            farmer_settled | (c >= rules["light_crop_share"]),
+        ],
+        [URBAN, FARMER, herd_or_mixed, settled, herd_or_mixed, FARMER],
+        FORAGER,
+    ).astype(np.uint8)
+
+
+# --- the steps, as the map runs them (components/footsteps/hooks/correctWorld.ts) ---------------------------------------
+
+# A 0.5 degree block's 5' sub-cell is land when under this share of it is sea at the year's level (landSubcells.ts WET_EDGE).
+WET_EDGE = 0.5
+
+
+@dataclass
+class World:
+    """One year on its way through the steps. Before `spread` the people are the source image's grid; from it on they are
+    the drawn cells: flat indices into a `width` x `width / 2` grid, ascending, with their people (and, from `classify`,
+    their way of life)."""
+    year: int
+    source: np.ndarray  # people per source cell, (H, W)
+    landuse: np.ndarray | None = None  # HYDE land-use shares (H, W, >= 2) on the drawn grid, or None
+    sea_share: Callable[[np.ndarray], np.ndarray] | None = None  # drawn cell ids -> share that is sea at the year's level
+    scale: int = 1  # drawn cells across a source cell: 6 for the forager model's 0.5 degree blocks with the terrain
+    width: int = 0  # drawn grid
+    cells: np.ndarray | None = None
+    people: np.ndarray | None = None
+    total_before_shares: float | None = None
+    classified: np.ndarray | None = None  # the people `classify` read: before `renormalise`, as the map
+    crops: np.ndarray | None = None  # per drawn cell: a crop had arrived (the gate, or farmer settlers)
+    farmer_settled: np.ndarray | None = None
+    ways: np.ndarray | None = None
+    steps_run: list[str] = field(default_factory=list)
+
+    def dense(self, values: np.ndarray | None = None) -> np.ndarray:
+        """Drawn-cell values (default: the people) as a whole (width / 2, width) grid."""
+        out = np.zeros(self.width * (self.width // 2))
+        out[self.cells] = self.people if values is None else values
+        return out.reshape(self.width // 2, self.width)
+
+
+def empty_unsettled(world: World) -> None:
+    """Islands before their first settlers and ice-age abandonments are emptied (lib/firstSettlement.ts)."""
+    height, width = world.source.shape
+    if width >= MIN_WORLD_WIDTH:
+        world.source[unsettled_mask(world.year, height, width)] = 0
+
+
+def fill_missing_islands(world: World) -> None:
+    """Islands HYDE leaves empty get a rough count over their cells, only where the image has none (lib/missingIslands.ts),
+    stored as the image stores people (one level), HYDE's grid only."""
+    if world.source.shape[1] != HYDE_WIDTH:
+        return
+    flat = world.source.reshape(-1)
+    for island in corrections()["missing_islands"]:
+        n = island_people_at(island, world.year)
+        cells = island_cells(island, HYDE_WIDTH)
+        if n >= 1 and not flat[cells].any():
+            flat[cells] = grid_image.dequantise(grid_image.quantise(np.array(n / len(cells))))
+
+
+def spread(world: World) -> None:
+    """The drawn cells. HYDE's (from its first year, the gate's first era) are its own cells. A forager-model block's people go to its land sub-cells at the year's sea
+    level (under WET_EDGE sea), else to those with some land, else to all, equally (landSubcells.ts). Without the terrain the
+    blocks stay whole: the atlas counts per block, and the map's spread keeps each block's total."""
+    height, width = world.source.shape
+    flat = world.source.reshape(-1)
+    blocks = np.flatnonzero(flat)
+    if world.sea_share is None or width >= HYDE_WIDTH or world.year >= _table("domesticatesGate.json")["eras"][0]:
+        world.scale, world.width = 1, width
+        world.cells, world.people = blocks, flat[blocks].copy()
+        return
+    scale = HYDE_WIDTH // width
+    world.scale, world.width = scale, HYDE_WIDTH
+    k = np.arange(scale * scale)
+    rows = (blocks // width)[:, None] * scale + k // scale
+    cols = (blocks % width)[:, None] * scale + k % scale
+    ids = rows * HYDE_WIDTH + cols  # (blocks, sub-cells)
+    share = world.sea_share(ids)
+    land, some = share < WET_EDGE, share < 1
+    keep = np.where(land.any(axis=1)[:, None], land, np.where(some.any(axis=1)[:, None], some, True))
+    people = np.broadcast_to((flat[blocks] / keep.sum(axis=1))[:, None], ids.shape)
+    order = np.argsort(ids[keep], kind="stable")
+    world.cells, world.people = ids[keep][order], people[keep][order]
+
+
+def scale_region_totals(world: World) -> None:
+    """Regions moved toward a published figure (lib/regionTotals.ts), measured on the cells after the steps above. HYDE's
+    grid only."""
+    if world.width != HYDE_WIDTH or world.scale != 1:
+        return
+    if (factors := region_factors(world.year, world.cells, world.people, HYDE_WIDTH // 2, HYDE_WIDTH)) is not None:
+        world.people = world.people * factors
+
+
+def scale_continental_shares(world: World) -> None:
+    """13,000-4,000 BCE: each continent's total set by one multiplier per source cell (lib/holoceneShares.ts)."""
+    height, width = world.source.shape
+    if (shares := share_factors(world.year, height, width)) is None:
+        return
+    rows, cols = divmod(world.cells, world.width)
+    world.total_before_shares = float(world.people.sum())
+    world.people = world.people * shares[rows // world.scale, cols // world.scale]
+
+
+def classify(world: World) -> None:
+    """Each drawn cell's way of life (`classifyCell`): its people now, HYDE land use, the domesticates gate at its centre
+    (nothing before HYDE's first year), crops brought by farmer settlers, and whether towns had begun."""
+    height = world.width // 2
+    lat = 90 - (world.cells // world.width + 0.5) * (360 / world.width)
+    lon = -180 + (world.cells % world.width + 0.5) * (360 / world.width)
+    era = gate_era(world.year)
+    if era < 0:
+        can_farm = can_herd = np.zeros(len(world.cells), dtype=bool)
+    else:
+        rows = np.clip(np.floor(90 - lat).astype(int), 0, GATE_ROWS - 1)
+        cols = np.clip(np.floor(lon + 180).astype(int), 0, GATE_COLS - 1)
+        can_farm = _gate_grid("crop")[rows, cols] <= era
+        can_herd = _gate_grid("herd")[rows, cols] <= era
+    farmers = farmer_settled_mask(height, world.width).reshape(-1)[world.cells]
+    if world.landuse is not None:
+        use = world.landuse.reshape(-1, world.landuse.shape[-1])[world.cells]
+        crop, grazing = use[:, CROPLAND], use[:, GRAZING]
+    else:
+        crop = grazing = np.zeros(len(world.cells))
+    people = world.people
+    can_city = (people < classification()["urban_min_cell"]) | (world.year >= first_city_years(lat, lon))
+    world.classified = people.copy()
+    world.crops = can_farm | farmers
+    world.farmer_settled = farmers
+    world.ways = classify_cells(people, crop, grazing, can_farm, can_herd, can_city, farmers)
+
+
+def renormalise(world: World) -> None:
+    """The continental multipliers keep the world total of the image they were fitted on; scale back so any image keeps its
+    own. After `classify`, as the map: the way of life reads the people before this near-1 world-wide constant."""
+    if world.total_before_shares is None:
+        return
+    after = float(world.people.sum())
+    if after > 0:
+        world.people = world.people * (world.total_before_shares / after)
+
+
+# The map's order (correctWorld.ts CORRECTION_STEPS): worldCorrectionsCheck.json lists it and a test compares.
+CORRECTION_STEPS: tuple[tuple[str, Callable[[World], None]], ...] = (
+    ("unsettled", empty_unsettled),
+    ("missingIslands", fill_missing_islands),
+    ("spread", spread),
+    ("regionTotals", scale_region_totals),
+    ("continentalShares", scale_continental_shares),
+    ("classify", classify),
+    ("renormalise", renormalise),
+)
+
+
+def correct_world(people: np.ndarray, year: int, landuse: np.ndarray | None = None,
+                  sea_share: Callable[[np.ndarray], np.ndarray] | None = None) -> World:
+    """A whole-world population image (people per cell) through every step, in order. Each step skips what it does not
+    apply to, as the map's do: the tables' boxes are finer than a grid coarser than the forager model's 0.5 degrees."""
+    world = World(year=year, source=people.astype(np.float64, copy=True), landuse=landuse, sea_share=sea_share)
+    for name, step in CORRECTION_STEPS:
+        step(world)
+        world.steps_run.append(name)
+    return world
+
+
+def corrected_people(people: np.ndarray, year: int) -> np.ndarray:
+    """The people the map draws, on the image's own grid (a forager-model block whole: the map's spread keeps its total)."""
+    return correct_world(people, year).dense()
+
+
+def settled_people(world: World) -> np.ndarray:
+    """On the image's grid, the people the map draws as farmers or townspeople whatever their land use: in cells where a crop
+    had arrived that held at least `settled_min_cell` when classified, and everyone on an island first settled by farmers
+    (`classifyCell`, waysOfLife.ts)."""
+    settled = world.crops & ((world.classified >= corrections()["settled_min_cell"]) | world.farmer_settled)
+    return world.dense(np.where(settled, world.people, 0.0))

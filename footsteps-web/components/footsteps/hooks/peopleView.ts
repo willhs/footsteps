@@ -6,6 +6,8 @@ import { WORLD, type Region } from './unitRegion';
  * others are debug overrides reached with `?mode=`. */
 export type PeopleMode = 'auto' | 'units' | 'grid';
 export const PEOPLE_MODES: PeopleMode[] = ['auto', 'units', 'grid'];
+/** The look draws groups and people (the zoom-chosen view, or `units`), not one dot per cell (`grid`). */
+export const showsGroups = (mode: PeopleMode): boolean => mode === 'auto' || mode === 'units';
 
 /** Everything zoom decides about the people layers; all continuous in zoom,
  * so zooming changes uniforms and opacities, never the uploaded marks. */

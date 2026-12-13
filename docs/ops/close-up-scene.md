@@ -17,7 +17,7 @@ the ground, the sky's light, homes, fields and hearths, and what stands on the g
 `components/footsteps/hooks/useCloseUp.ts` builds the one `Close3DLayer` with all of it: `useCloseUp` (before the people are built, and
 saying what `useGridLayer` must build) and `useCloseUpScene` (the finished background, shaded by night). The year's ground, past water
 and ice come from `hooks/useCloseUpGround.ts`; the flat Earth under it from `hooks/useTerrainLayers.ts`. A new thing on the ground goes
-in these, not as a clone of the layer elsewhere. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
+in these, not as a clone of the layer elsewhere. The camera (lift, far plane, pitch cap) is `views/MapCamera.tsx` (`useMapCamera`, pure rules in `lib/mapCamera.ts`); smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
 With the sky's light the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
@@ -26,7 +26,7 @@ slid the whole view by up to a few hundred pixels over mountains (the Alps at zo
 the ground after the map stopped, `views/liftAnchor.ts`, only ran with the tilt-with-zoom and was deleted with it.)
 `hooks/useGroundLift.ts` still gives the starting lift for a view set from the URL, and raises the camera whenever it would
 stand less than its clearance above the ground under it (that one move is visible).
-Drags and zooms grab the map on the lifted plane, not sea level (`lib/groundController.ts`, used by `views/DeckGLView.tsx`): deck.gl's
+Drags and zooms grab the map on the lifted plane, not sea level (`lib/groundController.ts`, used by `views/MapCamera.tsx` `MapCanvas`): deck.gl's
 MapController grabs at sea level, so over hills at zoom 20 (camera ~100 m above ground, ~900 m above sea level) a drag moved the map
 ~9x further than the cursor (fixed 2026-12-10).
 
@@ -115,9 +115,9 @@ the sun stands where the local sun clock puts it; the light's colour, haze, sky 
 | Light colours | one table over the sun's altitude (−90…90°): direct light, sky fill (ambient), zenith and horizon colour, glint strength, interpolated. Low sun warm, night a moon opposite the sun 35° up with a blue-grey floor so the hearths carry the scene | `lib/sky.ts` `KEYS` |
 | Relief light | the mesh is built without the baked hillshade (`buildTerrainMesh(..., lit)`); the shader lights it: `albedo × (0.7 ambient + 0.8 direct × max(n·sun, 0))`, then a little more saturation | `layers/skyLight.ts` |
 | Haze | `1 − exp(−d / 60 km)` in the horizon colour, ramped to full between 55% and 97% of deck.gl's far clipping plane depth (read from the projection matrix), so the ground meets the sky with no edge | `layers/skyLight.ts` |
-| Draw distance | the far plane at 5 camera distances (`SKY_FAR_DISTANCES`; deck.gl's own is 10 once the horizon is in frame), set per tilt as the MapView's `farZMultiplier`; the haze ramp follows it. It also culls tiles: Rome 1000 BCE at zoom 12, 1728 × 1080 @2x, 112 elevation tiles instead of 138, 59 fps panning instead of 53 (2026-11-24, one run each) | `lib/close3d.ts` `farMultiplier`, `FootstepsViz.tsx` |
+| Draw distance | the far plane at 5 camera distances (`SKY_FAR_DISTANCES`; deck.gl's own is 10 once the horizon is in frame), set per tilt as the MapView's `farZMultiplier`; the haze ramp follows it. It also culls tiles: Rome 1000 BCE at zoom 12, 1728 × 1080 @2x, 112 elevation tiles instead of 138, 59 fps panning instead of 53 (2026-11-24, one run each) | `lib/close3d.ts` `farMultiplier`, `lib/mapCamera.ts` `farPlane` |
 | Haze | `1 − exp(−d · density / 45 km)`, density the air's mean along the line of sight (thinning over 8 km of height), so zooming out does not fog the view: before 2026-11-24 it counted distance only (`1 − exp(−d / 60 km)`) and whited the view out from zoom ~11.5 down (the camera is ~150 km from the ground at zoom 9, nearly all through thin air). The fade into the sky at the far plane applies only where the far plane cuts the ground short of the screen's top (`farFade`) | `layers/skyLight.ts` |
-| Sky | a CSS gradient behind the deck canvas (zenith → horizon colour at the horizon row): it shows wherever nothing is drawn, above the horizon and past the far plane | `lib/sky.ts` `skyBackdrop`, `views/DeckGLView.tsx` `backdrop` |
+| Sky | a CSS gradient behind the deck canvas (zenith → horizon colour at the horizon row): it shows wherever nothing is drawn, above the horizon and past the far plane | `lib/sky.ts` `skyBackdrop`, `views/MapCamera.tsx` `MapCanvas` |
 | Tilt | by hand only (right-drag). 55° is 16.6° short of the horizon (deck.gl's 36.9° field of view), so with the sky the cap is raised to 80° (`SKY_MAX_PITCH`); at 74° (`SKY_PITCH`) the horizon sits ~7% below the top | `lib/close3d.ts` |
 | Camera lift | deck.gl measures the camera from sea level; at 74° and zoom 13 it is ~2.2 km up, inside the Alps' drawn (×1.6) summits. The flag lifts the whole camera (`viewState.position[2]`) to the drawn ground height at the view centre, or more if the ground under the camera needs it, from one zoom-10 Terrarium tile; the elevation `TileLayer` gets the same height as `zRange` so it picks the foreground tiles | `hooks/useGroundLift.ts`, `lib/sky.ts` `cameraLift`, `Close3DLayer` `groundTop` |
 | Things on the ground | fields, trees and shelters take the same light and haze (`SkyTint`): their daylight colours times the light on flat ground now over noon's (`lib/sky.ts` `overlayTint`, 1 by day, moonlit blue at night), then the ground's distance haze. Before 2026-11-28 they stayed noon-bright over a night-dark ground and stood out unhazed at the horizon; the painted ground under grazed land (`land-paint`) takes the ground's own extensions | `layers/skyLight.ts` `SkyTint`, `Close3DLayer.ts` |

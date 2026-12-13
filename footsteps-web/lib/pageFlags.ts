@@ -28,6 +28,8 @@ export type PageFlags = Readonly<{
   sheet: boolean;
   humans: boolean;
   tags: boolean;
+  /** Imagined names on person tags, villages and person cards (lib/names.ts); `?names=0` turns them off. */
+  names: boolean;
   theirgroup: boolean;
   lived: boolean;
   knew: boolean;
@@ -55,6 +57,7 @@ export const FIRST_RENDER_FLAGS: PageFlags = Object.freeze({
   sheet: false,
   humans: true,
   tags: true,
+  names: false,
   theirgroup: false,
   lived: false,
   knew: false,
@@ -84,6 +87,7 @@ export function readPageFlags(page: FlagSnapshot): PageFlags {
     sheet: page.enabled('sheet'),
     humans: page.enabled('humans'),
     tags: page.enabled('tags'),
+    names: page.enabled('names'),
     theirgroup: page.enabled('theirgroup'),
     lived: page.enabled('lived'),
     knew: page.enabled('knew'),

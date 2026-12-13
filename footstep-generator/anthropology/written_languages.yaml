@@ -5,7 +5,15 @@
 #   boxes: [south, west, north, east] degrees, half-open. from/to: CE years (negative BCE), both inclusive.
 #   wrote: the language the script wrote here and the Glottolog groups to take living relatives from, nearest first.
 #          Absent: the sounds come from the languages spreading or documented nearby.
+#   to 2025 (the last year on the map): still in everyday use there. A row ending 1900 is one whose use today is small or
+#   gone; after 1900 a place with no row is a gap in this table, not a place without writing (lib/nameBook.ts).
 rows:
+- id: proto-cuneiform
+  name: "Proto-cuneiform"
+  boxes: [[30,43.5,33.5,47]]
+  from: -3350
+  to: -2901
+  source: "Wikipedia \"Proto-cuneiform\" rev 1384311369: southern Mesopotamia, c. 3350-3000 BC, mostly Uruk; it kept accounts and was not meant to record a language"
 - id: cuneiform-mesopotamia
   name: "Cuneiform"
   boxes: [[29,40,37.5,49]]
@@ -85,7 +93,7 @@ rows:
   name: "Hebrew"
   boxes: [[29.5,34,33.5,36]]
   from: -150
-  to: 1900
+  to: 2025
   wrote: {language: "Hebrew and Aramaic", groups: [semi1276]}
   source: "Wikipedia \"Hebrew alphabet\" rev 1386026809: 2nd-1st century BCE to present"
 - id: syriac
@@ -99,7 +107,7 @@ rows:
   name: "Greek"
   boxes: [[35,19,42,30]]
   from: -800
-  to: 1900
+  to: 2025
   wrote: {language: "Greek", groups: [gree1276]}
   source: "Wikipedia \"Greek alphabet\" rev 1390320276: c. 800 BC - present"
 - id: greek-hellenistic
@@ -112,56 +120,56 @@ rows:
   name: "Latin"
   boxes: [[37,7,46.5,19]]
   from: -700
-  to: 1900
+  to: 2025
   wrote: {language: "Latin", groups: [roma1334]}
   source: "Wikipedia \"Latin alphabet\" rev 1390298088: c. 700 BC - present"
 - id: latin-west
   name: "Latin"
   boxes: [[36,-10,44,4],[42,-5,51,8],[50,-6,56,2]]
   from: 1
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Roman Britain\" rev 1390504275: 43 - c. 410 AD; Wikipedia \"Roman Gaul\" rev 1387006929: 1st century BC to 5th century AD; Wikipedia \"Spread of the Latin script\" rev 1383018831: spread with the Roman Empire to Iberia and western Europe"
 - id: latin-central-north
   name: "Latin"
-  boxes: [[45,6,55,25],[55,5,71,31]]
+  boxes: [[45,6,55,25],[55,5,65,31]]
   from: 1000
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Christianization of Poland\" rev 1377515705: 966; Wikipedia \"History of Christianity in Hungary\" rev 1374568990: King Stephen, 997-1038; Wikipedia \"Christianization of Scandinavia\" rev 1388062189: 11th-12th century"
 - id: latin-mexico
   name: "Latin"
   boxes: [[14,-106,24,-86]]
   from: 1520
-  to: 1900
+  to: 2025
   source: "arrival year from the cited expansions table (public/languages/expansions.json)"
 - id: latin-andes-brazil
   name: "Latin"
   boxes: [[-20,-80,0,-65],[-25,-50,-3,-34]]
   from: 1532
-  to: 1900
+  to: 2025
   source: "arrival year from the cited expansions table (public/languages/expansions.json)"
 - id: latin-philippines
   name: "Latin"
   boxes: [[5,117,19,127]]
   from: 1593
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Doctrina Christiana\" rev 1384359043: printed in Manila, 1593"
 - id: latin-north-america
   name: "Latin"
   boxes: [[30,-85,47,-65]]
   from: 1607
-  to: 1900
+  to: 2025
   source: "arrival year from the cited expansions table (public/languages/expansions.json)"
 - id: latin-australia
   name: "Latin"
   boxes: [[-40,140,-25,154]]
   from: 1788
-  to: 1900
+  to: 2025
   source: "arrival year from the cited expansions table (public/languages/expansions.json)"
 - id: latin-new-zealand
   name: "Latin"
   boxes: [[-47,166,-34,179]]
   from: 1840
-  to: 1900
+  to: 2025
   source: "arrival year from the cited expansions table (public/languages/expansions.json)"
 - id: runes
   name: "Runes (Elder Futhark)"
@@ -181,19 +189,19 @@ rows:
   name: "Cyrillic"
   boxes: [[41,22,45,29],[45,25,62,60]]
   from: 893
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Early Cyrillic alphabet\" rev 1388263059: from c. 893 in Bulgaria"
 - id: georgian
   name: "Georgian"
   boxes: [[41,40,43.6,46.7]]
   from: 430
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Georgian scripts\" rev 1389435325: AD 430 - present"
 - id: armenian
   name: "Armenian"
   boxes: [[38.5,43,41.3,46.6]]
   from: 405
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Armenian alphabet\" rev 1389744474: AD 405 to present"
 - id: brahmi
   name: "Brahmi"
@@ -212,34 +220,34 @@ rows:
   name: "Devanagari"
   boxes: [[20,68,31,86]]
   from: 1000
-  to: 1900
+  to: 2025
   wrote: {language: "Indo-Aryan languages", groups: [indo1321]}
   source: "Wikipedia \"Devanagari\" rev 1390271973: 11th century to present"
 - id: bengali
   name: "Bengali"
   boxes: [[21,86,27,93]]
   from: 1100
-  to: 1900
+  to: 2025
   wrote: {language: "Bengali and Assamese", groups: [indo1321]}
   source: "Wikipedia \"Bengali-Assamese script\" rev 1389887932: c. 1100 - present"
 - id: tamil
   name: "Tamil"
   boxes: [[8,76,14,81]]
   from: 650
-  to: 1900
+  to: 2025
   wrote: {language: "Tamil", groups: [drav1251]}
   source: "Wikipedia \"Tamil script\" rev 1391072201: c. 7th century CE - present"
 - id: sinhala
   name: "Sinhala"
   boxes: [[5.5,79.5,10,82]]
   from: 750
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Sinhala script\" rev 1390972970: 8th century CE - present"
 - id: tibetan
   name: "Tibetan"
   boxes: [[27,78,36,100]]
   from: 640
-  to: 1900
+  to: 2025
   wrote: {language: "Tibetan", groups: [sino1245]}
   source: "Wikipedia \"Tibetan script\" rev 1374011349: c. 640 - present"
 - id: han-core
@@ -253,7 +261,7 @@ rows:
   name: "Chinese characters"
   boxes: [[20,98,42,125]]
   from: -221
-  to: 1900
+  to: 2025
   wrote: {language: "Chinese", groups: [sini1245]}
   source: "Wikipedia \"Chinese characters\" rev 1386170335: c. 13th century BCE - present; Wikipedia \"Oracle bone script\" rev 1387651602: c. 1250 - 1050 BC; Wikipedia \"Qin dynasty\" rev 1385759621: unification 221 BC"
 - id: han-korea
@@ -267,21 +275,21 @@ rows:
   name: "Hangul"
   boxes: [[33,124,43,131]]
   from: 1443
-  to: 1900
+  to: 2025
   wrote: {language: "Korean", groups: [kore1284]}
   source: "Wikipedia \"Hangul\" rev 1386945327: 1443 or 1444 to present"
 - id: han-japan
   name: "Chinese characters (man'yogana)"
-  boxes: [[30,129,46,146]]
+  boxes: [[30,129,34.7,132],[32.5,132,37.7,141],[37.7,136,41.5,142.1]]
   from: 650
   to: 1900
   wrote: {language: "Old Japanese", groups: [japo1237]}
   source: "Wikipedia \"Man'yōgana\" rev 1382797243: c. 650 CE to Meiji era"
 - id: kana
   name: "Hiragana"
-  boxes: [[30,129,46,146]]
+  boxes: [[30,129,34.7,132],[32.5,132,37.7,141],[37.7,136,41.5,142.1]]
   from: 800
-  to: 1900
+  to: 2025
   wrote: {language: "Japanese", groups: [japo1237]}
   source: "Wikipedia \"Hiragana\" rev 1390228741: c. 800 - present"
 - id: chu-nom
@@ -294,7 +302,7 @@ rows:
   name: "Mongolian"
   boxes: [[41,87,53,120]]
   from: 1204
-  to: 1900
+  to: 1941
   source: "Wikipedia \"Mongolian script\" rev 1389854485: c. 1204 - 1941 (common use)"
 - id: old-turkic
   name: "Old Turkic"
@@ -306,19 +314,19 @@ rows:
   name: "Khmer"
   boxes: [[10,102,15,108]]
   from: 611
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Khmer script\" rev 1389671709: c. 611 - present"
 - id: burmese
   name: "Burmese"
   boxes: [[10,92,28,101]]
   from: 1035
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Burmese alphabet\" rev 1387328803: c. 984 or 1035 - present"
 - id: thai
   name: "Thai"
   boxes: [[6,97,20,106]]
   from: 1283
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Thai script\" rev 1389583464: 1283 - present"
 - id: kawi
   name: "Kawi (Old Javanese)"
@@ -336,7 +344,7 @@ rows:
   name: "Ge'ez"
   boxes: [[3,33,18,44]]
   from: 100
-  to: 1900
+  to: 2025
   wrote: {language: "Ge'ez", groups: [ethi1244, semi1276]}
   source: "Wikipedia \"Geʽez script\" rev 1390304250: c. 1st century CE to present (an abjad first; spelled here as the later abugida)"
 - id: meroitic
@@ -356,27 +364,27 @@ rows:
   name: "Tifinagh"
   boxes: [[15,-5,27,12]]
   from: 600
-  to: 1900
+  to: 2025
   wrote: {language: "Tuareg (Berber)", groups: [berb1260]}
   source: "Wikipedia \"Tifinagh\" rev 1390203414: 6th century BCE (start); Tuareg use to the present (summary)"
 - id: arabic-arabia
   name: "Arabic"
   boxes: [[16,39,32,60],[12,42.5,16,60]]
   from: 300
-  to: 1900
+  to: 2025
   wrote: {language: "Arabic", groups: [semi1276]}
   source: "Wikipedia \"Arabic alphabet\" rev 1389903055: 3rd century CE - present"
 - id: arabic-conquests
   name: "Arabic"
   boxes: [[22,25,38,50],[25,44,40,63]]
   from: 640
-  to: 1900
+  to: 2025
   source: "Wikipedia \"Early Muslim conquests\" rev 1389392416: Syria 634-641, Mesopotamia and Persia 633-651; Wikipedia \"Muslim conquest of Egypt\" rev 1386924749: 639 - 642"
 - id: arabic-maghreb
   name: "Arabic"
   boxes: [[27,-10,37,12]]
   from: 670
-  to: 1900
+  to: 2025
   source: "Maghreb 670 from the cited expansions table (public/languages/expansions.json)"
 - id: arabic-al-andalus
   name: "Arabic"
@@ -388,7 +396,7 @@ rows:
   name: "Arabic script"
   boxes: [[35,55,45,75],[36,26,42,45]]
   from: 1071
-  to: 1900
+  to: 1928
   source: "Wikipedia \"Ottoman Turkish alphabet\" rev 1381657753: 1299-1928; Anatolia 1071 and Central Asia from the cited expansions table (Turkic rows)"
 - id: ajami-sahel
   name: "Arabic script (Ajami)"

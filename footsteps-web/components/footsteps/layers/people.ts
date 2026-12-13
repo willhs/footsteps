@@ -40,6 +40,10 @@ export type Person = {
   householdSize?: number;
   /** The analog society their group was drawn from, as `Units.society` (settlement model only; lib/theirGroup.ts). */
   society?: number;
+  /** Their group's own spot, where its unit mark is (never moved by river siting or layout), and their index in it.
+   * Together they say who this is across zooms and pans, which `id` and `position` do not (lib/nameBook.ts). */
+  home: [number, number];
+  member: number;
   /** Another kind of human (lib/otherHumans.ts); unset for Homo sapiens. Their band is a guess. */
   kindOfHuman?: OtherHuman['id'];
 };
@@ -55,6 +59,8 @@ export type GroupInView = {
   people: number;
   /** The analog society the settlement model drew the group from (`Units.society`); `NO_SOCIETY` or unset for none. */
   society?: number;
+  /** The group's own spot when `lon`, `lat` have been moved from it (river siting); else they are it. */
+  home?: [number, number];
   /** Override the age structure the group's people are drawn from; by default it follows the group's kind, place and year. */
   ageStructure?: AgeStructureId;
 };
@@ -105,6 +111,7 @@ export type MorphGroupInView = {
   from: number;
   to: number;
   society?: number;
+  home?: [number, number];
 };
 
 /** How many individuals a group of `people` is drawn as (none for a glow or a sparse cell). */
@@ -140,7 +147,7 @@ export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: 
     const n = Math.max(nFrom, nTo);
     if (!n) continue;
     const bucket = (i: number) => (i < nFrom && i < nTo ? steady : i < nFrom ? leaving : entering);
-    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society };
+    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home };
     for (const person of generate(group, n, id, year, layout)) {
       if (drawn >= MAX_PEOPLE) return { steady, leaving, entering };
       bucket(person.id - id).push(person);
@@ -223,6 +230,8 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
     const position: [number, number] = [g.lon + x / mPerDegLon, g.lat + y / mPerDegLat];
     yield {
       id: firstId + i,
+      home: g.home ?? [g.lon, g.lat],
+      member: i,
       position,
       gait: gaitSeed(position[0], position[1]),
       age,

@@ -14,7 +14,7 @@ const registryDefault = (name: string) => FLAGS.find((f) => f.name === name)?.de
 
 it('reads every boolean flag at its registry default from a bare address', () => {
   const page = readPageFlags(parseFlags(''));
-  for (const name of ['settlements', 'hover', 'routine', 'pastwater', 'ice', 'spread', 'explain', 'fps', 'avatar', 'sheet', 'humans', 'tags', 'theirgroup', 'lived', 'knew'] as const)
+  for (const name of ['settlements', 'hover', 'routine', 'pastwater', 'ice', 'spread', 'explain', 'fps', 'avatar', 'sheet', 'humans', 'tags', 'names', 'theirgroup', 'lived', 'knew'] as const)
     expect([name, page[name]]).toEqual([name, registryDefault(name)]);
   for (const [name, on] of Object.entries(page.closeUp)) expect([name, on]).toEqual([name, registryDefault(name)]);
   expect(page.renderMode).toBe('auto');
@@ -24,8 +24,8 @@ it('reads every boolean flag at its registry default from a bare address', () =>
 });
 
 it('turns off-switches off, opt-ins on, and reads the value flags', () => {
-  const page = readPageFlags(parseFlags('?pastwater=0&ice=0&spread=0&sky=0&knew=1&explain=1&mode=grid&dpr=1.5&dwellings=big,yard'));
-  expect([page.pastwater, page.ice, page.spread, page.closeUp.sky]).toEqual([false, false, false, false]);
+  const page = readPageFlags(parseFlags('?pastwater=0&ice=0&spread=0&sky=0&names=0&knew=1&explain=1&mode=grid&dpr=1.5&dwellings=big,yard'));
+  expect([page.pastwater, page.ice, page.spread, page.closeUp.sky, page.names]).toEqual([false, false, false, false, false]);
   expect([page.knew, page.explain]).toEqual([true, true]);
   expect(page.renderMode).toBe('grid');
   expect(page.debugModes).toBe(true);

@@ -2,7 +2,7 @@
 // the left column says so (FootstepsViz.tsx). Counts cells whose centre is inside the view box, plus half a cell, so a
 // group just past the edge still counts.
 import type { Region } from '@/components/footsteps/hooks/unitRegion';
-import type { CountSource } from './countSource';
+import type { Source } from './provenance';
 
 type Cells = { length: number; positions: Float32Array; people: Float32Array; cellDeg: number };
 
@@ -40,10 +40,8 @@ export function bandsInView(bands: readonly { position: [number, number] }[], bo
   return n;
 }
 
-/** Whose people are on screen: the year's counts (lib/countSource.ts), or HYDE's climate-adjusted spread (`?spread=1`, lib/adjustedSpread.ts). */
-export type PeopleSource = CountSource | 'adjusted';
-
-const NOBODY: Record<PeopleSource, { here: string; inView: string }> = {
+/** What an empty view says, by whose people are on screen (lib/provenance.ts `yearSource`). */
+const NOBODY: Record<Source, { here: string; inView: string }> = {
   model: { here: 'None of our species here at this date in the model.', inView: 'the model puts no people in view' },
   hyde: { here: 'HYDE has no people here at this date.', inView: 'HYDE has no people in view' },
   blend: { here: 'The rough 1950–1970 map has no people here at this date.', inView: 'the rough 1950–1970 map has no people in view' },
@@ -52,7 +50,7 @@ const NOBODY: Record<PeopleSource, { here: string; inView: string }> = {
 };
 
 /** The note for an empty view, or null when someone is there. */
-export function emptyViewNote(people: number, otherBands: number, source: PeopleSource): string | null {
+export function emptyViewNote(people: number, otherBands: number, source: Source): string | null {
   // Any people at all: a thinly peopled cell (a fraction of a person on average, as on the Ice Age edges) still gets a group drawn
   // (layers/settlementUnits.ts), so "no one here" would contradict the fires on screen.
   if (people > 0) return null;

@@ -12,7 +12,7 @@ import { KNEW_LABEL, KNEW_NOTES, knewLines, type WhoTheyKnew } from '@/lib/whoTh
 import { CloseIcon } from '@/components/ui/icons';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
-import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
+import { provenance } from '@/lib/provenance';
 import { useState, type ReactNode } from 'react';
 
 export default function GroundingPanel({
@@ -52,9 +52,8 @@ export default function GroundingPanel({
   const Avatar = useLazy(AVATAR_3D, avatar3d && !!portrait)?.default;
   const personInfo = useInfoNotes('How this person is imagined');
   const cellInfo = useInfoNotes('How these counts are estimated');
-  // Whose counts these are, by the data year they were read from (lib/countSource.ts).
-  const source = countSourceAt(facts?.year ?? place?.year ?? 0);
-  const wording = COUNT_SOURCE[source === 'model' ? 'hyde' : source]; // `modelled` words its own lines
+  // Whose counts these are, by the data year they were read from (lib/provenance.ts). `modelled` words its own lines.
+  const wording = provenance(facts?.year ?? place?.year ?? 0);
   const personNotes = person
     ? [
         `Head count: ${modelled ? 'modelled' : wording.headCount}. Age, role and place in camp are drawn from a modelled age structure for their way of life.`,

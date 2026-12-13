@@ -6,7 +6,7 @@ import { seaLevelLabel } from './climate';
 import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 import type { BiomeNote } from './biomeNotes';
 import type { FoodItem } from './food';
-import type { Evidence } from './time';
+import { SOURCE_TIER, type Source, type Tier } from './provenance';
 import type { LargestSettlement } from './rankSize';
 import type { IconName } from './icons';
 import { LANGUAGES_FROM, languageLine, type LanguageBlock } from './languages';
@@ -18,8 +18,8 @@ export type CardRow = {
   icon?: IconName;
   text: string;
   detail?: string;
-  /** Measured = counted or observed; modelled = reconstructed by a model. (No row is imagined yet.) */
-  evidence: Evidence;
+  /** Measured = counted or observed; modelled = reconstructed by a model; imagined = drawn to look plausible. (No row is imagined yet.) */
+  evidence: Tier;
 };
 
 export type HoverCardInput = {
@@ -35,9 +35,9 @@ export type HoverCardInput = {
   expansions?: ExpansionRow[] | null;
   /** The same cell at 0 BP, for "vs today". */
   today: HabitatCell | null;
-  /** Head counts from the decoded population grid; null while it loads. */
-  /** `way`: the cell's way of life as the map draws it (lib/waysOfLife.ts `classifyCell`), so the card and the marks agree. */
-  people: { count: number; evidence: Evidence; cellDeg: number; adjusted?: boolean; way?: WayOfLifeValue | null } | null;
+  /** Head counts from the decoded population grid; null while it loads. `source`: whose counts they are (lib/provenance.ts).
+   * `way`: the cell's way of life as the map draws it (lib/waysOfLife.ts `classifyCell`), so the card and the marks agree. */
+  people: { count: number; source: Source; cellDeg: number; way?: WayOfLifeValue | null } | null;
   /** HYDE land use for the same cell, only for HYDE years. */
   landUse: LandUse | null;
   /** `?settlements=1` only: the modelled regional group this cell belongs to (lib/regionalGroup.ts), people in it. */
@@ -102,20 +102,28 @@ function climateRow(h: HabitatCell, today: HabitatCell | null): CardRow | null {
   };
 }
 
+/** What the people row says for an empty cell, by whose counts they are. */
+const NO_ONE: Record<Source, string> = {
+  model: 'No one modelled',
+  hyde: 'No one counted',
+  adjusted: 'No one in the adjusted spread',
+  blend: 'No one counted',
+  ghs: 'No one counted',
+};
+
 function peopleRow(p: NonNullable<HoverCardInput['people']>): CardRow {
   const km = p.cellDeg <= 0.1 ? 10 : 55;
-  const cell = `in this ~${km} km ${p.evidence === 'modelled' ? 'block' : 'cell'}`;
-  // `?spread=1`: the count is the adjusted spread, a model on HYDE's (lib/adjustedSpread.ts), so the row says so and is not "measured".
-  const detail = p.adjusted ? `${cell} · adjusted spread (modelled on HYDE)` : cell;
-  const evidence = p.adjusted ? 'modelled' : p.evidence;
-  const noOne = p.adjusted ? 'No one in the adjusted spread' : p.evidence === 'modelled' ? 'No one modelled' : 'No one counted';
+  const cell = `in this ~${km} km ${p.source === 'model' ? 'block' : 'cell'}`;
+  // The adjusted spread is a model on HYDE's (lib/adjustedSpread.ts), so the row says so and its tier is not "measured".
+  const detail = p.source === 'adjusted' ? `${cell} · adjusted spread (modelled on HYDE)` : cell;
   const count = p.count < 1 ? 'Under 1 person' : `≈ ${p.count < 10 ? Math.round(p.count) : twoFigures(p.count)} people`;
-  return { id: 'people', text: p.count <= 0 ? noOne : count, detail, evidence };
+  return { id: 'people', text: p.count <= 0 ? NO_ONE[p.source] : count, detail, evidence: SOURCE_TIER[p.source] };
 }
 
-/** HYDE's way of life, only where it counted people living here. Null before HYDE and where no one lives. */
+/** HYDE's way of life, only where it counted people living here (the adjusted spread keeps HYDE's land use). Null before HYDE and
+ * where no one lives. */
 export function settledUse(i: Pick<HoverCardInput, 'people' | 'landUse'>): LandUse | null {
-  return i.people && i.people.evidence === 'measured' && i.people.count > 0 ? i.landUse : null;
+  return i.people && i.people.source !== 'model' && i.people.count > 0 ? i.landUse : null;
 }
 
 export function settledLife(i: Pick<HoverCardInput, 'people' | 'landUse'>): LifeKind | null {

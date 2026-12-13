@@ -8,12 +8,13 @@ import { unsettledAt } from './firstSettlement';
 import { FIRST_CITIES, citiesBy } from './firstCities';
 import { MISSING_ISLANDS, islandPeopleAt } from './missingIslands';
 import { REGION_TOTALS, inRegion, regionWeightAt } from './regionTotals';
-import { HYDE_MIN, dataStatus, calendarLabel, nearestDataYear, populationRangeAt, populationRangeLabel, populationLabel } from './time';
-import { countSourceAt } from './countSource';
+import { dataStatus, calendarLabel, nearestDataYear, populationRangeAt, populationRangeLabel, populationLabel } from './time';
+import { provenance, yearSource, type Tier } from './provenance';
 import type { IconName } from './icons';
 
-/** How far to trust a line: sources agree closely / roughly / differ several-fold / nobody measured it. */
-export type Confidence = 'fair' | 'rough' | 'very rough' | 'imagined';
+/** How far to trust a line: sources agree closely / roughly / differ several-fold; or not a trust at all but the imagined tier
+ * (lib/provenance.ts): nobody estimated it, it is drawn to look plausible. */
+export type Confidence = 'fair' | 'rough' | 'very rough' | Extract<Tier, 'imagined'>;
 
 export type EstimateLine = {
   id: 'people' | 'continents' | 'between' | 'spread' | 'life' | 'groups' | 'land' | 'climate';
@@ -106,11 +107,12 @@ export function caveatsAt(lon: number, lat: number, time: number): PlaceCaveat[]
 }
 
 function peopleLine(time: number): EstimateLine {
-  if (time < HYDE_MIN) {
+  const { source, label } = provenance(time);
+  if (source === 'model') {
     return {
       id: 'people',
       shapes: 'People',
-      cite: 'Footsteps’ forager model',
+      cite: label,
       source: 'Footsteps’ own model (research 0002): plant productivity from Beyer et al. 2020 climate, Tallavaara et al. 2018’s forager density fit, a table of first arrivals, scaled to published world totals',
       method: 'Puts a forager population of a published size where plants would feed it best. Nobody has counted these people: no census, no ground truth.',
       confidence: 'very rough',
@@ -119,12 +121,11 @@ function peopleLine(time: number): EstimateLine {
   }
   const spread = worldSpreadAt(time);
   const conf = spread ? agreement(spread.low, spread.high) : 'rough';
-  const source = countSourceAt(time);
   if (source === 'blend' || source === 'ghs') {
     return {
       id: 'people',
       shapes: 'People',
-      cite: source === 'ghs' ? 'GHS-POP' : 'HYDE ↔ GHS-POP',
+      cite: label,
       source:
         source === 'ghs'
           ? 'GHS-POP R2023A (European Commission Joint Research Centre), scaled per region to UN World Population Prospects 2024'
@@ -140,7 +141,7 @@ function peopleLine(time: number): EstimateLine {
   return {
     id: 'people',
     shapes: 'People',
-    cite: 'HYDE 3.5',
+    cite: label,
     source: 'HYDE 3.5 (Klein Goldewijk et al.), the standard reconstruction of historical population and land use',
     method:
       'Historians’ estimates for each country and era, shared out over its land by soil, climate, water and where people live today. Each map cell is about 10 km.',
@@ -153,7 +154,7 @@ function peopleLine(time: number): EstimateLine {
 
 function spreadLine(time: number, adjusted: boolean): EstimateLine | null {
   // Before HYDE the model places people itself; after it, the people line says how they were placed.
-  if (time < HYDE_MIN || countSourceAt(time) !== 'hyde') return null;
+  if (yearSource(time) !== 'hyde') return null;
   const spread = worldSpreadAt(time);
   const world = spread ? agreement(spread.low, spread.high) : 'rough';
   if (adjusted) {
@@ -201,7 +202,8 @@ function betweenLine(time: number): EstimateLine | null {
 }
 
 function lifeLine(time: number): EstimateLine {
-  if (time < HYDE_MIN) {
+  const source = yearSource(time);
+  if (source === 'model') {
     return {
       id: 'life',
       shapes: 'Way of life',
@@ -212,7 +214,7 @@ function lifeLine(time: number): EstimateLine {
       why: 'Domestication starts after 10,000 BCE in every record.',
     };
   }
-  if (countSourceAt(time) !== 'hyde') {
+  if (source !== 'hyde') {
     return {
       id: 'life',
       shapes: 'Way of life',
@@ -305,7 +307,7 @@ export function correctionsAt(lon: number, lat: number, time: number): PlaceCave
         : { text: `Left empty: ${empty.name.toLowerCase()}.`, source: empty.source },
     );
   }
-  if (time >= HYDE_MIN && !citiesBy(lon, lat, time)) {
+  if (yearSource(time) !== 'model' && !citiesBy(lon, lat, time)) {
     const region = FIRST_CITIES.find(({ box: [w, e, s, n] }) => lon >= w && lon <= e && lat >= s && lat <= n);
     if (region) out.push({ text: `No towns yet: first towns here ${calendarLabel(region.year)}.`, source: region.source });
   }

@@ -1,6 +1,7 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
-import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION, TARGET_YEARS } from '@/lib/constants';
+import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION } from '@/lib/constants';
+import { yearSource } from '@/lib/provenance';
 import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
 import { CROPS, HERDS, domesticatesBits, gateEra } from '@/lib/domesticatesGate';
@@ -62,7 +63,7 @@ export type DecodedYearGrid = YearGrid & { units: Units };
  * shares one cell grid: unit ids and the year morph all
  * assume it. A block's people go to its land sub-cells (landSubcells.ts), equally. */
 const HYDE_WIDTH = 4320;
-const isModelled = (year: number) => year < TARGET_YEARS[0];
+const isModelled = (year: number) => yearSource(year) === 'model';
 
 /** Level of a cell holding 1/`parts` of the people at `level`; never 0 (0 means empty). */
 function sharedLevel(level: number, parts: number) {

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cropsAround, herdsAround } from '@/lib/food';
 import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
-import { HYDE_MIN } from '@/lib/time';
+import { hasLandUse } from '@/lib/provenance';
 import type { LandSet } from '../layers/Close3DLayer';
 // layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
 import { UnitKind } from '../layers/units';
@@ -95,7 +95,7 @@ export default function useLand({ enabled, inView, grid }: { enabled: boolean; i
   }, [enabled]);
   // HYDE land use of the year at 5′ (the image the grid worker classes ways of life by; the browser has it cached), not the hover card's 0.5°
   // average, which blurs a river valley's fields into the desert beside it.
-  const useYear = enabled && inView && inView.year >= HYDE_MIN ? inView.year : null;
+  const useYear = enabled && inView && hasLandUse(inView.year) ? inView.year : null;
   const [landUse, setLandUse] = useState<{ year: number; img: GridImage } | null>(null);
   useEffect(() => {
     if (useYear === null) return;

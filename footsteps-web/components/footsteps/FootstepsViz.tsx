@@ -22,8 +22,8 @@ import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
 import { personCard, type Person } from '@/components/footsteps/layers/people';
-import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
-import { COUNT_SOURCE, countSourceAt } from '@/lib/countSource';
+import { clampTime, nearestDataYear, populationAt } from '@/lib/time';
+import { provenance, tierAt } from '@/lib/provenance';
 import { seaLevelAt } from '@/lib/climate';
 import { SKY_MAX_PITCH, farMultiplier } from '@/lib/close3d';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
@@ -67,7 +67,7 @@ import FirstHints from './FirstHints';
 import { pastWaterNote } from '@/lib/pastWater';
 import { iceNote } from '@/lib/iceSheets';
 import useScenariosInView from './hooks/useScenariosInView';
-import { ADJUSTED_SPREAD_LABEL, spreadNote } from '@/lib/adjustedSpread';
+import { spreadNote } from '@/lib/adjustedSpread';
 import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
 import FeaturesMenu from '@/components/ui/FeaturesMenu';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
@@ -469,11 +469,11 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const scenariosInView = useScenariosInView(year, viewState, screenSize, is3DMode, pastWaterOn, iceOn);
   const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
-  // From 10,000 BCE people are measured (HYDE, later GHS-POP: lib/countSource.ts); before that they are the model's.
-  const modelled = evidenceAt(Math.round(time)) === 'modelled';
-  const countSource = countSourceAt(year);
+  // From 10,000 BCE people are measured (HYDE, later GHS-POP); before that they are the model's (lib/provenance.ts).
+  const modelled = tierAt(Math.round(time)) === 'modelled';
   // `?spread=1`: the grid on screen came from the adjusted image (gridData.ts); the labels follow what is drawn, not the flag.
-  const adjusted = grid?.adjusted === true;
+  const counted = provenance(year, { adjusted: grid?.adjusted === true });
+  const adjusted = counted.source === 'adjusted';
 
   // An empty view reads as "still loading": say when no one is on screen (zoomed in, flat map, data loaded).
   // Checked 400 ms after the view settles, not every frame.
@@ -495,10 +495,10 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         height: window.innerHeight,
       }).getBounds();
       const box = { west, south: Math.max(-90, south), east, north: Math.min(90, north) };
-      setEmptyNote(emptyViewNote(peopleInView(emptyCheck, box), bandsInView(otherHumans.bands, box), modelled ? 'model' : emptyCheck.adjusted ? 'adjusted' : countSource));
+      setEmptyNote(emptyViewNote(peopleInView(emptyCheck, box), bandsInView(otherHumans.bands, box), modelled ? 'model' : counted.source));
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [emptyCheck, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, otherHumans.bands, modelled, countSource]);
+  }, [emptyCheck, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, otherHumans.bands, modelled, counted.source]);
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
@@ -688,7 +688,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
                 data-testid="notes-toggle"
               >
                 {modelled && <strong className="mr-1 font-semibold text-[var(--ov-amber)]">Modelled, not measured.</strong>}
-                {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{ADJUSTED_SPREAD_LABEL}.</strong>}
+                {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{counted.label}.</strong>}
                 {notesOpen ? 'Hide notes ▴' : 'About the data ▾'}
               </button>
               {!notesOpen ? null : modelled ? (
@@ -703,10 +703,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
                 </p>
               ) : (
               <p className="ov-note mt-1.5" data-testid="count-note">
-                {adjusted
-                  ? "Head counts are HYDE's, moved within continent-scale regions toward where the climate then let people live (the Green Sahara, the dry shelves), each region keeping HYDE's total; moved people sit in ~55 km blocks. "
-                  : `${COUNT_SOURCE[countSource === 'model' ? 'hyde' : countSource].counts} Cells are ~10 km. `}
-                {COUNT_SOURCE[countSource === 'model' ? 'hyde' : countSource].wayOfLife}{' '}
+                {adjusted ? `${counted.counts} ` : `${counted.counts} Cells are ~10 km. `}
+                {counted.wayOfLife}{' '}
                 Where its bands, villages and camps sit inside the cell is
                 illustrative.
               </p>

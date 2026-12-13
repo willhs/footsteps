@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import { MOMENTS, type Moment } from '@/lib/moments';
-import { HYDE_MIN, NOW, TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, evidenceAt, populationAt } from '@/lib/time';
+import { NOW, TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, populationAt } from '@/lib/time';
+import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import TimeReadout from './TimeReadout';
 
 /**
@@ -73,7 +74,7 @@ function popHeight(t: number, bar: number) {
 }
 
 /** Bars are paler where people are modelled, solid where measured. */
-const peopleColor = (t: number) => (evidenceAt(t) === 'modelled' ? COLORS.modelled : COLORS.people);
+const peopleColor = (t: number) => (tierAt(t) === 'modelled' ? COLORS.modelled : COLORS.people);
 
 /** A round step (1, 2 or 5 × 10^k years) giving roughly `px` pixels between ticks. */
 function niceStep(yearsPerPx: number, px: number) {

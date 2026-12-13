@@ -58,7 +58,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 - `pnpm visual` is the screenshot regression: ten fixed scenes (globe, Units, Grid, close-up 3D, empty view, other humans, hover card, a selected person, phone) on real data and GPU, compared with `e2e/visual/*.webp`. **Run it after `pnpm build` and before committing any change that can move pixels**; a diff sheet (`visual-out/<scene>.diff.png`) shows what moved, and `pnpm visual --update --scenes <ids>` re-baselines on purpose. `?still=1` stops the time-based animation for it (`lib/still.ts`). Not in CI (no GPU, no data). `docs/ops/visual-regression.md`.
 - First visit ([docs/ops/first-visit.md](../docs/ops/first-visit.md)): the opening view (`OPENING`, `lib/constants.ts`), one-line hints
   (`lib/hints.ts`, `?hints=0`), `/about` (rows in `lib/datasets.ts`; **every `docs/ops/*.md` needs a `datasets:` frontmatter line**,
-  tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are: `lib/countSource.ts` (never "HYDE" past 1900).
+  tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are, and what kind of claim: `lib/provenance.ts` (`yearSource`, `provenance`; never "HYDE" past 1900).
   `node scripts/verify-first-visit.mjs <dir>` drives it.
 - URL flags: [docs/ops/flags.md](../docs/ops/flags.md) lists every query parameter the app reads (default, what it does, its ops doc, reviewed or not), pinned by `lib/flags.test.ts` against the source (add a flag to `scripts/flags-lib.mjs` `FLAGS` and that page, or the test fails).
   `node scripts/verify-flags.mjs` loads six scenes with no flags, each flag alone, and every opt-in flag together (~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
@@ -76,13 +76,13 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   launch with `channel: 'chromium'` and read a blank page first, as `scripts/phone-check.mjs` does (`docs/ops/mobile.md`).
 - The 90 modelled pre-HYDE images (100,000–11,000 BCE, 0.5°) come from `../footstep-generator/prehistory_population.py`
   and load through the same path (`/grid/humans_{year}.webp`); `gridData.ts` decodes each as 6 × 6 cells of HYDE's grid so ids, glow
-  and the year morph line up. `lib/time.ts` splits people into `evidenceAt(time)`: `'measured'` (HYDE, from 10,000 BCE) or `'modelled'`;
+  and the year morph line up. `lib/provenance.ts` splits people by `yearSource(year)` (model, HYDE, adjusted spread, the 1950–1970 blend, GHS-POP) into a tier, `tierAt(time)`: `'measured'` (HYDE, from 10,000 BCE) or `'modelled'` (`'imagined'` is the third tier, for what is drawn to look plausible); no other file compares a year with HYDE's edges;
   modelled screens say so (counter range, legend, grounding panel, timeline). 'Imagine their day' and the portrait work for them
   too (the atlas reaches back to 100,000 BCE); the day card then says "Speculative · modelled people" and why (`PersonDay`'s `modelled` prop).
   Copy `../data/tiles/prehistory/humans_*.webp` into `public/grid/` for local dev.
 - The WebPs are produced by `../footstep-generator/grid_image.py` from local HYDE 3.5
   grids. Keep the log encoding, `LEVELS` and `MAX_PEOPLE` aligned with `gridData.ts`.
-- `lib/constants.ts` defines the years: 30 HYDE ones (`TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
+- `lib/constants.ts` defines the years: 30 HYDE ones (`HYDE_YEARS`, alias `TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
   ones before them and the `MODERN_YEARS` after (1950–2025).
 - The hover card is on by default (`?hover=0` hides it) (`overlays/HoverCard.tsx`): habitat, climate, people and way of life under the cursor.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel

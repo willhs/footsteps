@@ -4,8 +4,10 @@
 
 import type { Person } from '@/components/footsteps/layers/people';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
+import { WAY_OF_KIND, type UnitKindValue } from '@/components/footsteps/layers/units';
 import type { State } from './routine';
 import { OTHER_HUMANS } from './otherHumans';
+import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
 import { rng } from './rng';
 import { pieceFiles, regionOf, rowIsFirm, wardrobeFor, type HairDo, type Material, type Ornament, type Outfit, type Way } from './wardrobe';
@@ -95,7 +97,18 @@ export type SpecContext = {
   state?: State | null;
 };
 
-const WAY: Record<number, Way> = { 0: 'forager', 1: 'farmer', 2: 'herder' };
+/** The wardrobe's way of life for each of the map's. The table has no town rows, so town people wear the farmers' (woven cloth). */
+const WARDROBE_WAY: Record<WayOfLifeValue, Way> = {
+  [WayOfLife.Forager]: 'forager',
+  [WayOfLife.Farmer]: 'farmer',
+  [WayOfLife.Herder]: 'herder',
+  [WayOfLife.Urban]: 'farmer',
+};
+
+/** The wardrobe's way of life for a person's kind of group (`Person.groupKind`, a UnitKind), through the map's way of life. */
+export function wardrobeWay(groupKind: number): Way {
+  return WARDROBE_WAY[WAY_OF_KIND[groupKind as UnitKindValue]] ?? 'forager';
+}
 
 /** The 3D figure for a person. Deterministic: its draws come from its own generator, so the SVG's are untouched. */
 export function avatarSpec(person: Person, looks: Looks, { year, rec = null, state = null }: SpecContext): AvatarSpec {
@@ -113,7 +126,7 @@ export function avatarSpec(person: Person, looks: Looks, { year, rec = null, sta
 
   // What they wear.
   const dress = wardrobeFor(
-    { year, lat, lon, way: WAY[person.groupKind] ?? 'forager', female: person.female, age: person.age, otherHuman: !!person.kindOfHuman, roll: r() },
+    { year, lat, lon, way: wardrobeWay(person.groupKind), female: person.female, age: person.age, otherHuman: !!person.kindOfHuman, roll: r() },
     rec,
   );
   const { outfit } = dress;

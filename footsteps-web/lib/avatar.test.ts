@@ -1,5 +1,7 @@
 import { GREY_HAIR, personSeed, portraitLooks, SKIN_DEEP, SKIN_LIGHT } from './avatar';
-import { avatarSpec } from './avatarSpec';
+import { avatarSpec, wardrobeWay } from './avatarSpec';
+import { rowFor } from './wardrobe';
+import { UnitKind } from '@/components/footsteps/layers/units';
 import type { Person } from '@/components/footsteps/layers/people';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
@@ -147,6 +149,21 @@ describe('avatarSpec', () => {
     const neanderthal = spec(person({ position: [-3, 43.3], groupKind: 0, role: 'toolmaker', kindOfHuman: 'neanderthals' }), -60000, 43.3);
     expect(neanderthal.wardrobeRow).toBe('other-human');
     expect(neanderthal.loop).toBe('knap');
+  });
+
+  it('dresses each kind of group by its way of life (towns as farmers: the wardrobe has no town rows)', () => {
+    expect(wardrobeWay(UnitKind.Band)).toBe('forager');
+    expect(wardrobeWay(UnitKind.Village)).toBe('farmer');
+    expect(wardrobeWay(UnitKind.Glow)).toBe('farmer');
+    expect(wardrobeWay(UnitKind.Camp)).toBe('herder');
+    // South Africa, 1500 CE, mild: foragers and herders have different rows there, so a camp must not dress as a band.
+    const at = { year: 1500, lat: -30, lon: 25, otherHuman: false };
+    const herderRow = rowFor({ ...at, way: 'herder' }).id;
+    expect(herderRow).not.toBe(rowFor({ ...at, way: 'forager' }).id);
+    const dressed = (groupKind: number) => spec(person({ position: [at.lon, at.lat], groupKind }), at.year, at.lat).wardrobeRow;
+    expect(dressed(UnitKind.Camp)).toBe(herderRow);
+    expect(dressed(UnitKind.Band)).toBe(rowFor({ ...at, way: 'forager' }).id);
+    expect(dressed(UnitKind.Glow)).toBe(dressed(UnitKind.Village));
   });
 
   it('follows the routine state when given one', () => {

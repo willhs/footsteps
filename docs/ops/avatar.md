@@ -117,6 +117,8 @@ specific match wins (other kind of human, then region, climate, way), the narrow
   east-asia, mesoamerica, andes, americas, africa, oceania), first match wins. **Climate** from latitude as
   `lib/footwear.ts` does, colder in the glacial: cold at |lat| ≥ 50, or ≥ 40 before 10,000 BCE; hot below 23. These are `FIGURES.coldLatitude`, `glacialColdLatitude`, `glacialEnd` and
   `hotLatitude`, each named and marked `unverified` (Wales 2012 predicts coverage from coldest-month temperature, wind and rain, not latitude).
+- **Way of life** is the person's group's, through the map's (`WAY_OF_KIND` in `layers/units.ts`, `wardrobeWay` in `lib/avatarSpec.ts`): bands
+  forage, villages farm, camps herd. The table has no town rows, so people of a town (glow) wear the farmers' rows.
 - **Sources**: every row cites at least one; each source is `checked` (re-read 2026-12-10: the DOI resolves, and the abstract, or the
   open full text where the note says so, states the claim and any figure in the cite) or `unverified` with why. Checked: Toups 2011 (lice,
   clothing at least 83 ka, possibly 170 ka), Collard 2016 (full text: Neanderthal capes, eyed needles 37-40 ka) and Wales 2012

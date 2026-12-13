@@ -14,6 +14,7 @@ import { BANDS_URL, bandStepKa, bandsAt, type Band, type BandsFile } from '@/lib
 import { populationAt } from '@/lib/time';
 import FireLayer, { FIRE_BLEND, fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
+import type { ViewContext } from './viewContext';
 import { PeopleLayer, footprintData, peopleForGroups, routineProps, type Person } from '../layers/people';
 import { UnitKind } from '../layers/units';
 
@@ -82,22 +83,16 @@ export function walkersOf(
 export default function useOtherHumansLayer({
   enabled,
   time,
-  zoom,
-  globe = false,
-  view,
-  size,
-  routineEpoch = null,
+  ctx,
 }: {
   enabled: boolean;
   time: number;
-  zoom: number;
-  globe?: boolean;
-  /** The flat map's view and screen size: which bands' people to walk at street zoom. */
-  view?: { longitude: number; latitude: number; zoom: number };
-  size?: { width: number; height: number };
-  /** The daily routine's plan hour, or null (`?routine=1`; see useGridLayer). */
-  routineEpoch?: number | null;
+  /** The view (its zoom, and on the flat map which bands' people to walk at street zoom), the screen, the globe and the
+   * routine's plan hour (viewContext.ts). */
+  ctx: ViewContext;
 }) {
+  const { view, size, globe, routineEpoch } = ctx;
+  const zoom = view.zoom;
   const [hover, setHover] = useState<OtherHumansHover | null>(null);
   const year = Math.round(time);
   // Rebuild only when someone's presence changes, not every slider frame.
@@ -195,9 +190,9 @@ export default function useOtherHumansLayer({
   );
 
   // Street zoom: each band in view becomes its people, as ours do (useGridLayer).
-  const walkersOn = !globe && blend.people > 0 && !!view && !!size && data.bands.length > 0;
+  const walkersOn = !globe && blend.people > 0 && !!size && data.bands.length > 0;
   const snap = (v: number) => Math.round(v / 0.02) * 0.02;
-  const box = walkersOn ? viewBounds(view!, size!.width, size!.height) : null;
+  const box = walkersOn ? viewBounds(view, size!.width, size!.height) : null;
   const boxKey = box ? [box.west, box.south, box.east, box.north].map(snap).join() : '';
   const walkers = useMemo(
     () => (box ? walkersOf(data.bands, box, year) : []),

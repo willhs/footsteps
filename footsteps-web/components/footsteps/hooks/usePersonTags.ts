@@ -5,9 +5,9 @@ import { animClock } from '@/lib/gait';
 import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
 import { solarNowMs } from '@/lib/solarClock';
 import type { Person } from '../layers/people';
+import type { ViewContext } from './viewContext';
 import { TAG_CORNER_PX, TAG_FONT_PX, TAG_GAP_PX, TAG_PAD_PX, chooseTags, groundProjector, tagSizeFix, tagVisibility, type Tag } from '../layers/personTags';
 
-type View = { longitude: number; latitude: number; zoom: number; pitch?: number; bearing?: number; position?: [number, number, number] };
 
 /** How often tags follow their walkers. A walker moves ~1.4 m/s: ~4 px/s at the closest zoom, so
  * this is well under a pixel of lag. Only positions are rewritten; the text is laid out once. */
@@ -21,25 +21,20 @@ const CHARACTERS = "abcdefghijklmnopqrstuvwxyz0123456789,- '";
  * timer) until the zoom is near enough. `peopleOpacity` is the people layers' own fade. */
 export default function usePersonTags({
   people,
-  view,
-  size,
+  ctx,
   enabled,
   peopleOpacity,
-  routineEpoch = null,
-  onGround = false,
 }: {
   people: readonly Person[];
-  view: View;
-  size: { width: number; height: number } | undefined;
+  /** Tags are projected through the drawn camera (`ctx.camera`, the lifted eye in the close-up) onto the screen. With a routine
+   * hour they follow people on their trips. With the close-up ground (`ctx.onGround`) the people stand on its drawn height
+   * (lib/groundHeights.ts drawnGroundZ), so their tags must too: at z = 0 under raised ground a tag was drawn off to the side of its
+   * person (toward the view centre) and, zoomed in, so far below the camera that it was judged too small and dropped. */
+  ctx: ViewContext;
   enabled: boolean;
   peopleOpacity: number;
-  /** The daily routine's plan hour (`epochHour`), or null when it is off: tags then follow people on their trips. */
-  routineEpoch?: number | null;
-  /** The close-up 3D ground is drawn: the people stand on its drawn height (lib/groundHeights.ts drawnGroundZ), so their tags must too.
-   * At z = 0 under raised ground a tag was drawn off to the side of its person (toward the view centre) and, zoomed in, so far below the
-   * camera that it was judged too small and dropped. */
-  onGround?: boolean;
 }): LayersList {
+  const { camera: view, size, routineEpoch, onGround } = ctx;
   const opacity = enabled ? tagVisibility(view.zoom) * peopleOpacity : 0;
   const active = opacity > 0 && people.length > 0 && !!size;
 

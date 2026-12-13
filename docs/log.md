@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-13] fix | Sami reindeer on the eastern Kola Peninsula
+
+The herd gate had no herd animal on the Kola Peninsula east of 35°E (Lovozero, the Tersky coast, Ponoi): the Fennoscandia
+reindeer claim stopped at 35°E and the Nenets claim starts at 43°E. Added a reindeer claim for that strip from ~1450 CE
+(`EAST_KOLA`; [food](ops/food.md)), regenerated the gate and the atlas. Atlas cells 65,35 and 65,40 read herding again in 1900.
+The source (Istomin 2023) gives small transport herds "for centuries" but no first date; ~1450 is recalled.
+
 ## [2026-12-12] update | Time bar slides to a clicked or typed year
 
 A click, key step or typed year now slides the time there over 450 ms instead of jumping (dragging felt smooth, clicking

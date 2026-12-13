@@ -95,7 +95,9 @@ dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-180
 runs from there to 66°N, short of the Tersky coast (research 0029; herding boxes only, crops unchanged). Only western Norway
 (Hjelle et al. 2006), Hawaii (NPS) and the Dhar Tichitt neighbour date are read; the rest are low-confidence fronts. Still without a
 herd animal where herding was real (1900 HYDE people with grazing, measured by reading the live images): Yunnan, Sichuan, Tibet
-(no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, the Kola coast.
+(no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles.
+The Kola Peninsula east of 35°E (`EAST_KOLA` box) has Sami reindeer from ~1450 CE: Istomin 2023 (doi:10.1186/s13570-023-00273-9, read)
+has small transport herds there "for centuries" before Komi-Izhma and Nenets herders arrived in 1884; the date itself is recalled.
 After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDATE_WORLD_CORRECTIONS=1 pnpm --dir footsteps-web exec jest lib/worldCorrections.test.ts`,
 `poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
 
@@ -119,7 +121,7 @@ After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDAT
   and a rough plant weight, not a diet. They use the Krapp biome of the era (so ice-age Europe is steppe-tundra), not
   Binford's effective temperature.
 - **Gaps in the animal and crop list**: oats, rye, teff, finger millet, olive, grape, date palm, coconut, quinoa, cotton and
-  the other fibre crops; yak, reindeer, ducks and geese, cat, silkworm, honeybee. See research 0008.
+  the other fibre crops; yak, ducks and geese, cat, silkworm, honeybee. See research 0008.
 - **Licences.** The cited table is facts and short citations. Derived cells use HYDE 3.5 (CC BY 3.0) and Krapp 2021
   (CC BY 4.0); credit both if shown.
 

@@ -50,6 +50,13 @@ def _era(taxa, lon, lat):
     return None if i is None else gate.ERAS[i]
 
 
+def test_sami_reindeer_on_the_eastern_kola_peninsula():
+    herds = [t for t in gate.ANIMALS if t.id in gate.HERD_IDS]
+    # Lovozero, Varzuga on the Tersky coast, Ponoi: the Sami kept reindeer, so HYDE's grazing is kept there.
+    for lon, lat in [(35.0, 68.0), (36.6, 66.4), (41.1, 67.1)]:
+        assert _era(herds, lon, lat) == 1500
+
+
 def test_second_pass_africa_americas_and_southeast_asia():
     crops = [t for t in gate.CROPS if t.kind == "crop"]
     herds = [t for t in gate.ANIMALS if t.id in gate.HERD_IDS]

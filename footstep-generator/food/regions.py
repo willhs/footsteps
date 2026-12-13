@@ -125,6 +125,7 @@ HORN_SOMALIA: Box = (45, 55, -2, 12)  # Somalia east of the Ethiopian box (ETHIO
 SOUTH_CAUCASUS: Box = (38, 50, 38, 42)  # herding only: CAUCASUS also takes in the Kuban, Kalmykia and Mangyshlak (research 0029)
 FATYANOVO_VOLGA: Box = (35, 65, 44, 60)  # herding only: RUSSIA_VOLGA_URALS stops at 60 N, about where Fatyanovo-Balanovo did (recalled)
 RUSSIA_NORTH: Box = (35, 65, 60, 66)  # Vologda, Arkhangelsk and the Komi lands, north of FATYANOVO_VOLGA; south of the Tersky coast
+EAST_KOLA: Box = (35, 43, 66, 70)  # the Kola Peninsula east of N_FENNOSCANDIA; to 43 E, where the Nenets reindeer claim starts
 WEST_NORWAY: Box = (4, 10, 58, 66)  # the coast from Rogaland to Trondelag, west of N_FENNOSCANDIA (which starts at 10 E)
 LOW_COUNTRIES: Box = (2, 8, 50, 56)  # the Dutch and Flemish coast, between BRITAIN_IRELAND (to 2 E) and CENTRAL_EUROPE (from 5 E); the Wadden coast north of 55 N is Danish
 NW_RUSSIA_BALTIC: Box = (20, 40, 55, 62)  # the Baltic states, Pskov, Novgorod and Tver, the strip west of RUSSIA_VOLGA_URALS (which starts at 35 E)

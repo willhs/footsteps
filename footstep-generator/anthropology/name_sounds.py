@@ -10,7 +10,7 @@ Everything that can be worked out ahead is: the browser gets no WALS table, no G
     segments:   [ipa, base, share]   base: one of ~45 coarse sounds; share: of all kept languages that have the segment
     languages:  [name, family, lat, lon, macroarea, syllable shape, segment indexes, group indexes]
     pools:      per macroarea, the segments at least POOL_SHARE of its languages have (for years no language can be named)
-    rows:       written_languages.yaml without its sources
+    rows:       written_languages.yaml as it is (the card cites a row's `source`)
 """
 from __future__ import annotations
 
@@ -190,13 +190,9 @@ def wanted_groups(rows: list[dict], expansions: dict) -> list[str]:
     return sorted(named | {r["glottocode"] for r in expansions["rows"]})
 
 
-def runtime_rows(table: dict) -> list[dict]:
-    return [{k: v for k, v in row.items() if k != "source"} for row in table["rows"]]
-
-
 def build(languages: list[dict], segments_by_language: dict[str, list[str]], shapes: list[dict],
           parent: dict[str, str], table: dict, expansions: dict) -> dict:
-    rows = runtime_rows(table)
+    rows = table["rows"]
     groups = wanted_groups(rows, expansions)
     for group in groups:
         if group not in parent:

@@ -1,13 +1,13 @@
 ---
 id: name-scripts
-datasets: []
+datasets: [noto]
 type: reference
 purpose: "The library that writes an imagined name in a script of its place and year: what it claims, how to call it, how to rebuild its tables and fonts, how to check it, and its limits"
 ---
 
 # Names in their era's script
 
-A library, not yet on the map: it writes a name from [`imaginedName`](names.md) in the script of its place and year.
+Writes a name from [`imaginedName`](names.md) in the script of its place and year; [on the map](names.md#on-the-map).
 The method and its sources are [research 0031](../research/0031-imagined-names-and-scripts/research.md).
 
 ## Calling it
@@ -79,16 +79,16 @@ by the range, so there the reference comes from the same range and the sign is d
 
 ## Limits
 
-- **Boxes are rough** ([names](names.md)). Some claim writing for people who had none (Hokkaido in the Japanese rows,
-  northern Sami country in the northern Latin row). Check them before the tags go on the map.
+- **Boxes are rough** ([names](names.md)). Some may claim writing for people who had none. Hokkaido and northern Sami
+  country were cut from the Japanese and northern Latin rows before names went on the map.
+- **After 1900** only the scripts still in everyday use run on to 2025 (and Mongolian to 1941, Central Asian Arabic to 1928).
+  A later place with no row is a gap in the table: the card says "script not in our table", never "no writing".
 - **Not written:** Kharosthi, Sinhala, Mongolian, Old Turkic, Khmer, Burmese, Thai, Kawi, Meroitic, Vai (no rule yet);
   Maya, Zapotec, Isthmian, Indus (not in Unicode).
 - A sound with no sign takes the nearest one, or is left out; Linear B, Cree and Baybayin drop closing consonants.
 - Retroflex consonants are not in the romanisation, so the Indic scripts never write them.
 - A font that fails to load is not retried until reload.
-- The fonts are SIL OFL 1.1 (`OFL.txt` beside them). Add a Noto credit to `lib/datasets.ts` when the map draws them.
-- **For the map:** deck.gl's `TextLayer` draws on its own canvas. Await `loadScriptForm` before adding a script line, and
-  measure tag widths per script (`CHAR_PX` in `personTags.ts` assumes Latin).
+- The fonts are SIL OFL 1.1 (`OFL.txt` beside them), credited on the About page.
 
 ## What differs from the research prototype
 

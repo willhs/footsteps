@@ -3,7 +3,7 @@
 An interactive globe of historical human population. Prioritise clear quantitative
 storytelling: pixels should communicate data, not decoration. The current data
 covers 10,000 BCE–1900 CE (30 years, measured: HYDE) and 1980–2025 (GHS-POP, `footstep-generator/modern_population.py`, research 0021; 1950–1970 a rough blend); the slider and terrain reach back to 100,000 BCE,
-and before HYDE (`HYDE_MIN` in `lib/time.ts`) the people are a labelled MODEL (`evidenceAt` is `'modelled'`,
+and before HYDE (`HYDE_MIN` in `lib/provenance.ts`) the people are a labelled MODEL (`tierAt` is `'modelled'`,
 the counter shows a low–high range). The present is aspirational.
 Read [docs/philosophy/vision.md](docs/philosophy/vision.md) first: it is the one
 current vision (measured vs modelled vs imagined, and what Footsteps is not).
@@ -119,7 +119,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   (`data/evidence/aadr_samples.json.gz`). See its README and research 0010.
   `model_vs_evidence.py` compares the modelled pre-HYDE people with the p3k14c sites per region (research 0009: box-order bugs in `arrivals.yaml`, west Europe glacial-maximum shape, proposals).
   `regions.py` loads the same `arrivals.yaml` boxes for p3k14c and AADR (one source of truth); `arrival_check.py` tabulates modelled arrival against the earliest p3k14c and direct AADR dates per region (research 0010).
-- `footsteps-web/lib/constants.ts`: authoritative `TARGET_YEARS` and `TERRAIN_YEARS`.
+- `footsteps-web/lib/constants.ts`: authoritative `HYDE_YEARS` (alias `TARGET_YEARS`, the generators' name) and `TERRAIN_YEARS`.
 - `deploy/budgie/`: Caddy + Docker Compose, static app and data images,
   bound to `127.0.0.1:5090` on budgie behind the Cloudflare Tunnel.
 - Deploy: green CI on `main` builds the web and API images (`.github/workflows/deploy-budgie.yml`, GHCR);

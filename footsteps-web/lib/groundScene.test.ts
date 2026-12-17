@@ -76,12 +76,12 @@ test('the way-of-life classes keep their words', () => {
 
 test('settledLife is HYDE land use only where people are counted', () => {
   const use = { crop: 0.4, grazing: 0 };
-  expect(settledLife({ people: { count: 10, evidence: 'measured', cellDeg: 0.08 }, landUse: use })).toBe('farming');
-  expect(settledLife({ people: { count: 0, evidence: 'measured', cellDeg: 0.08 }, landUse: use })).toBeNull();
-  expect(settledLife({ people: { count: 10, evidence: 'modelled', cellDeg: 0.5 }, landUse: use })).toBeNull();
+  expect(settledLife({ people: { count: 10, source: 'hyde', cellDeg: 0.08 }, landUse: use })).toBe('farming');
+  expect(settledLife({ people: { count: 0, source: 'hyde', cellDeg: 0.08 }, landUse: use })).toBeNull();
+  expect(settledLife({ people: { count: 10, source: 'model', cellDeg: 0.5 }, landUse: use })).toBeNull();
   expect(settledLife({ people: null, landUse: use })).toBeNull();
   // The map's class wins over bare land use: farmers on an island HYDE records no cropland for.
   const bare = { crop: 0, grazing: 0 };
-  expect(settledLife({ people: { count: 100, evidence: 'measured', cellDeg: 0.08, way: WayOfLife.Farmer }, landUse: bare })).toBe('farming');
-  expect(settledLife({ people: { count: 100, evidence: 'measured', cellDeg: 0.08, way: WayOfLife.Forager }, landUse: bare })).toBe('foraging');
+  expect(settledLife({ people: { count: 100, source: 'hyde', cellDeg: 0.08, way: WayOfLife.Farmer }, landUse: bare })).toBe('farming');
+  expect(settledLife({ people: { count: 100, source: 'hyde', cellDeg: 0.08, way: WayOfLife.Forager }, landUse: bare })).toBe('foraging');
 });

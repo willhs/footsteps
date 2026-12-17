@@ -18,7 +18,7 @@
 // only matter 13,000-4,000 BCE, for cells near a classification line (research 0030). The Python port (footstep-generator/world_corrections.py, the person cards' atlas) runs the
 // same steps in the same order, and does the same; lib/worldCorrectionsCheck.test.ts exports this pipeline's output on small
 // synthetic worlds, and footstep-generator/tests/test_world_corrections.py compares the port with it cell for cell.
-import { TARGET_YEARS } from '@/lib/constants';
+import { yearSource } from '@/lib/provenance';
 import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
 import { CROPS, HERDS, cellGate, gateEra } from '@/lib/domesticatesGate';
@@ -38,7 +38,7 @@ export const HYDE_WIDTH = 4320;
  * to images at least as fine as the forager model's 0.5° (720 wide); a smaller test image is drawn as it is. */
 const MIN_WORLD_WIDTH = 720;
 
-const isModelled = (year: number) => year < TARGET_YEARS[0];
+const isModelled = (year: number) => yearSource(year) === 'model';
 
 /** The source image's cells, as the steps before `spread` change them. */
 type Source = {

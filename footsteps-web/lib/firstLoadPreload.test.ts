@@ -1,6 +1,7 @@
 import { PRELOAD_TABLES, firstLoadUrls, preloadScript } from './firstLoadPreload';
 import { bracket, bracketIn, clampTime, terrainBracket } from './time';
-import { DEFAULT_TIME, HYDE_GRID_VERSION, MODELLED_GRID_VERSION, TARGET_YEARS, TERRAIN_VERSION } from './constants';
+import { DEFAULT_TIME, HYDE_GRID_VERSION, MODELLED_GRID_VERSION, TERRAIN_VERSION } from './constants';
+import { hasLandUse } from './provenance';
 import { gridUrl, landUseUrl } from '@/components/footsteps/hooks/gridData';
 import { adjustedSpreadYear } from './adjustedSpread';
 import { pastWaterTerrainYear } from './pastWater';
@@ -13,7 +14,7 @@ function appFetches(time: number, { spread = true, pastWater = true } = {}): str
   const p = bracket(time);
   const e = terrainBracket(time);
   const grid = (y: number) => gridUrl(y, spread && adjustedSpreadYear(y));
-  const people = [...new Set([p.y0, p.y1])].flatMap((y) => (y >= TARGET_YEARS[0] ? [grid(y), landUseUrl(y)] : [grid(y)]));
+  const people = [...new Set([p.y0, p.y1])].flatMap((y) => (hasLandUse(y) ? [grid(y), landUseUrl(y)] : [grid(y)]));
   const earth = [...new Set([e.y0, e.y1])].filter((y) => !(pastWater && pastWaterTerrainYear(y))).map((y) => `/terrain/earth_${y}.webp?v=${TERRAIN_VERSION}`);
   return [...earth, ...people];
 }

@@ -1,14 +1,12 @@
 // The climate-adjusted HYDE spread (`?spread=1`, off by default until Will has reviewed it): HYDE's people for 10,000–4,000 BCE
 // moved within continent-scale regions by climate then vs today (Green Sahara, exposed shelves), regional totals kept.
 // Baked by footstep-generator/hyde_climate_spread.py into data/tiles/grid_adjusted/, served at /grid/adjusted/ in the same
-// encoding as /grid/. This file owns the flag, its years and its words. See docs/ops/hyde-climate-spread.md.
+// encoding as /grid/. This file owns the images, their check and the counter's note; which years have them and what the people are
+// called is lib/provenance.ts's (`yearSource`). See docs/ops/hyde-climate-spread.md.
 import { HYDE_TOTALS } from './time';
+import { ADJUSTED_SPREAD_LABEL, ADJUSTED_SPREAD_YEARS, yearSource } from './provenance';
 
-/** Years with an adjusted image: the generator's default YEARS (hyde_climate_spread.py). Every other year reads HYDE's image. */
-export const ADJUSTED_SPREAD_YEARS: readonly number[] = [-10000, -9000, -8000, -7000, -6000, -5000, -4000];
-
-/** What every screen showing these people says in place of "measured". */
-export const ADJUSTED_SPREAD_LABEL = 'Adjusted spread (modelled on HYDE)';
+export { ADJUSTED_SPREAD_LABEL, ADJUSTED_SPREAD_YEARS };
 
 /** The adjusted image must keep HYDE's world total. HYDE_TOTALS is rounded to 3 significant figures (≤ 0.5%) and the generator keeps
  * totals to grid_image.TOTAL_RTOL (3e-4), so a miss beyond 1% is a wrong file, never rounding. */
@@ -19,8 +17,9 @@ const METHOD =
   + '(the Green Sahara, Doggerland, Sundaland, Beringia, the Sahul shelf), keeping each region’s total, so the world total is HYDE’s. '
   + 'A model on top of a model: new people sit in ~55 km blocks.';
 
+/** Does this year read the adjusted image with the flag on? */
 export function adjustedSpreadYear(year: number): boolean {
-  return ADJUSTED_SPREAD_YEARS.includes(year);
+  return yearSource(year, { spread: true }) === 'adjusted';
 }
 
 /** Bump when the adjusted images change. The edge also kept 404s for the bare URLs from before they were published

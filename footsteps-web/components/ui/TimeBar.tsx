@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MOMENTS, type Moment } from '@/lib/moments';
-import { HYDE_MIN, TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, evidenceAt } from '@/lib/time';
+import { TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime } from '@/lib/time';
+import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import {
   BAR_LABELS,
   WHEEL_GAIN,
@@ -158,7 +159,7 @@ function draw(
     ctx.fillStyle = COLORS.hover;
     ctx.fillRect(Math.round(hoverX) - 0.5, TOP, 1, BAR);
     const at = timeAt(hoverX / w);
-    const text = `${calendarLabel(at)}${at < HYDE_MIN ? ' · modelled' : ''}`;
+    const text = `${calendarLabel(at)}${tierAt(at) === 'modelled' ? ' · modelled' : ''}`;
     const tw = ctx.measureText(text).width;
     const left = Math.min(w - tw, Math.max(0, hoverX - tw / 2));
     ctx.fillStyle = COLORS.hoverText;
@@ -405,7 +406,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
         aria-valuemin={TIME_MIN}
         aria-valuemax={TIME_MAX}
         aria-valuenow={Math.round(time)}
-        aria-valuetext={`${agoLabel(time)}, ${calendarLabel(time)}${evidenceAt(Math.round(time)) === 'modelled' ? ', modelled' : ''}`}
+        aria-valuetext={`${agoLabel(time)}, ${calendarLabel(time)}${tierAt(Math.round(time)) === 'modelled' ? ', modelled' : ''}`}
         aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight PageUp PageDown Home End Enter"
         onKeyDown={onKeyDown}
         className="relative rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ov-data)]"

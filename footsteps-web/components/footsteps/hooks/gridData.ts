@@ -1,6 +1,7 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
-import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION, TARGET_YEARS } from '@/lib/constants';
+import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION } from '@/lib/constants';
+import { yearSource } from '@/lib/provenance';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
@@ -49,7 +50,7 @@ export type DecodedYearGrid = YearGrid & { units: Units };
  * 720 × 360 (0.5°); they are decoded as 6 × 6 blocks of 5′ cells so every year
  * shares one cell grid: unit ids and the year morph all
  * assume it. A block's people go to its land sub-cells (landSubcells.ts, the `spread` step of correctWorld.ts). */
-const isModelled = (year: number) => year < TARGET_YEARS[0];
+const isModelled = (year: number) => yearSource(year) === 'model';
 
 export function gridUrl(year: number, adjusted = false) {
   if (adjusted) return adjustedGridUrl(year);

@@ -20,7 +20,7 @@ import { readHabitat, readLandUse } from '@/lib/habitat';
 import { gameAnimals, notableAnimals } from '@/lib/fauna';
 import { formatPlace, hoverCardRows, settledLife, type CardRow } from '@/lib/hoverCard';
 import { groundImageUrl, groundView, type GroundView } from '@/lib/groundScene';
-import { HYDE_MIN } from '@/lib/time';
+import { hasLandUse } from '@/lib/provenance';
 import useIceAt from '../hooks/useIceAt';
 import type { LargestSettlement } from '@/lib/rankSize';
 
@@ -83,7 +83,7 @@ export default function HoverCard({
   year: number;
   grid: GridData | null;
 }) {
-  const lookups = useHabitatLookups(point !== null, time, year >= HYDE_MIN ? year : null);
+  const lookups = useHabitatLookups(point !== null, time, hasLandUse(year) ? year : null);
   const food = useFood(point !== null);
   const fauna = useFauna(point, time);
   const languages = useLanguages(point, time);
@@ -97,7 +97,7 @@ export default function HoverCard({
       time,
       habitat: lookups.step ? readHabitat(lookups.step, point.lon, point.lat) : null,
       today: lookups.today ? readHabitat(lookups.today, point.lon, point.lat) : null,
-      people: facts && { count: facts.people, evidence: facts.evidence, cellDeg: facts.cellDeg, adjusted: facts.adjusted === true, way: facts.way },
+      people: facts && { count: facts.people, source: facts.source, cellDeg: facts.cellDeg, way: facts.way },
       // Read as farming or herding only where a crop / herd animal had arrived: the map's gate for the 5′ cell (lib/domesticatesGate.ts cellGate).
       landUse: lookups.landUse ? gatedLandUse(readLandUse(lookups.landUse, point.lon, point.lat), point.lon, point.lat, year) : null,
       animals: fauna ? notableAnimals(fauna.species, fauna.ids) : null,
@@ -114,13 +114,13 @@ export default function HoverCard({
       }),
       // In HYDE years the way of life picks the scene, so wait for it rather than flash the wrong picture.
       view:
-        year >= HYDE_MIN && !(input.landUse && input.people)
+        hasLandUse(year) && !(input.landUse && input.people)
           ? null
           : groundView({
               time,
               habitat: input.habitat,
               life: settledLife(input),
-              peopleModelled: input.people?.evidence === 'modelled' && input.people.count > 0,
+              peopleModelled: input.people?.source === 'model' && input.people.count > 0,
             }),
     };
   }, [point, time, year, grid, lookups.step, lookups.today, lookups.landUse, fauna, food, languages, ice, expansionData, region, largest]);

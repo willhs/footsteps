@@ -3,15 +3,17 @@
 // self-contained: no imports or outside names inside them. The tables they need are passed in as JSON.
 import { FLAGS } from './flagRegistry';
 import { flags, parseFlags, type FlagSnapshot } from './flags';
-import { DEFAULT_TIME, HYDE_GRID_VERSION, MODELLED_GRID_VERSION, PEOPLE_YEARS, TARGET_YEARS, TERRAIN_VERSION, TERRAIN_YEARS } from './constants';
-import { ADJUSTED_SPREAD_YEARS, ADJUSTED_VERSION } from './adjustedSpread';
+import { DEFAULT_TIME, HYDE_GRID_VERSION, MODELLED_GRID_VERSION, PEOPLE_YEARS, TERRAIN_VERSION, TERRAIN_YEARS } from './constants';
+import { ADJUSTED_VERSION } from './adjustedSpread';
+import { ADJUSTED_SPREAD_YEARS, HYDE_MIN } from './provenance';
 import { PAST_WATER_SCENARIOS } from './pastWater';
 import { TIME_MAX, TIME_MIN, bracketIn } from './time';
 
 export type PreloadTables = {
   peopleYears: readonly number[];
   terrainYears: readonly number[];
-  /** First HYDE year: land use exists from here (gridData.ts `readLandUse`). */
+  /** First HYDE year: land use exists from here (gridData.ts `readLandUse`). The head script cannot import lib/provenance.ts, so it
+   * compares years with this copy of its edge; firstLoadPreload.test.ts checks the two agree. */
   hydeMin: number;
   timeMin: number;
   timeMax: number;
@@ -31,7 +33,7 @@ export type PreloadTables = {
 export const PRELOAD_TABLES: PreloadTables = {
   peopleYears: PEOPLE_YEARS,
   terrainYears: TERRAIN_YEARS,
-  hydeMin: TARGET_YEARS[0],
+  hydeMin: HYDE_MIN,
   timeMin: TIME_MIN,
   timeMax: TIME_MAX,
   defaultTime: DEFAULT_TIME,

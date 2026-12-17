@@ -1,5 +1,6 @@
 // The words of the About page (app/about). The kinds table is docs/philosophy/vision.md's, copied; lib/datasets.test.ts
 // fails when the two differ.
+import { TIERS, TIER_LABEL, type Tier } from './provenance';
 
 /** What this is, in five short lines. */
 export const ABOUT_LINES: readonly string[] = [
@@ -10,13 +11,16 @@ export const ABOUT_LINES: readonly string[] = [
   'A personal project for exploring, not a research tool: cite the sources below, not this map.',
 ];
 
-export type Kind = { kind: 'Measured' | 'Modelled' | 'Imagined'; examples: string; looks: string };
+/** One row per tier (lib/provenance.ts), in its order. */
+export type Kind = { tier: Tier; kind: (typeof TIER_LABEL)[Tier]; examples: string; looks: string };
 
-export const KINDS: readonly Kind[] = [
-  { kind: 'Measured', examples: 'HYDE head counts per cell, land use', looks: 'The glow and density of people on the map' },
-  { kind: 'Modelled', examples: 'Unit type (band, village, city), positions within a cell, way of life', looks: 'Drawn on the map like measured data; explained in the legend' },
-  { kind: 'Imagined', examples: 'AI-written days, portraits', looks: 'Always labelled "speculative" where it appears' },
-];
+const ROWS: Record<Tier, Pick<Kind, 'examples' | 'looks'>> = {
+  measured: { examples: 'HYDE head counts per cell, land use', looks: 'The glow and density of people on the map' },
+  modelled: { examples: 'Unit type (band, village, city), positions within a cell, way of life', looks: 'Drawn on the map like measured data; explained in the legend' },
+  imagined: { examples: 'AI-written days, portraits', looks: 'Always labelled "speculative" where it appears' },
+};
+
+export const KINDS: readonly Kind[] = TIERS.map((tier) => ({ tier, kind: TIER_LABEL[tier], ...ROWS[tier] }));
 
 /** What "measured" leaves out, said under the table. */
 export const KINDS_NOTE =

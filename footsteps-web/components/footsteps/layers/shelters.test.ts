@@ -5,6 +5,7 @@ import { HEARTH_FROM_HOME_M, householdsOf, HOUSEHOLD_SPACING_M, offsetByMetres, 
 import { groupSeed, peopleForGroups } from './people';
 import { shelterMeshes, sheltersForGroups, sheltersForTown, townRadius, townRoofs, SHAPE_SIZE } from './shelters';
 import { UnitKind } from './units';
+import { inTheWay, townPlan } from '@/lib/townPlan';
 
 const file: DwellingFile = {
   version: 1,
@@ -122,6 +123,46 @@ describe('town roofs', () => {
     const tiled = roofs.filter((r) => r.spec.material === 'tile').length / roofs.length;
     expect(tiled).toBeGreaterThan(0.55);
     expect(tiled).toBeLessThan(0.75);
+  });
+
+  // Metres east, north of the town's spot: offsetByMetres undone.
+  const toMetres = (p: [number, number], t: { lon: number; lat: number }): [number, number] => {
+    const k = 111_320;
+    return [(p[0] - t.lon) * k * Math.max(0.2, Math.cos((t.lat * Math.PI) / 180)), (p[1] - t.lat) * k];
+  };
+  const towns = [
+    town,
+    { lon: 35.2, lat: 31.8, people: 3000 },
+    { lon: 116.4, lat: 39.9, people: 20_000 },
+    { lon: -99.1, lat: 19.4, people: 120_000, society: 0 },
+    { lon: 0.1, lat: 51.5, people: 600 },
+  ];
+
+  it.each(towns)('keeps every roof out of the market square and off the lanes (%#)', (t) => {
+    const plan = townPlan(t.lon, t.lat, t.people);
+    const roofs = sheltersForTown(t, 100, table);
+    for (const r of roofs) {
+      const [x, y] = toMetres(r.position, t);
+      // Its own half size (the longer side), less a hair for the lon/lat round trip.
+      const half = Math.max(r.size[0], r.size[1]) / 2;
+      expect(inTheWay(plan, x, y, half - 0.05)).toBe(false);
+    }
+  });
+
+  it('keeps the roof count, order, types and sizes when it clears the lanes, and stays deterministic', () => {
+    for (const t of towns) {
+      const roofs = sheltersForTown(t, 100, table);
+      expect(roofs.length).toBe(townRoofs(t.people));
+      expect(sheltersForTown(t, 100, table)).toEqual(roofs);
+    }
+    // Most roofs never stood in the way and have not moved from the sunflower: the cluster is the same town.
+    const roofs = sheltersForTown(town, 100, table);
+    const plan = townPlan(town.lon, town.lat, town.people);
+    const moved = roofs.filter((r) => {
+      const [x, y] = toMetres(r.position, town);
+      return Math.hypot(x, y) < plan.market;
+    });
+    expect(moved.length).toBe(0);
   });
 
   it('follows the society of a glow cell of the settlement model when it has one', () => {

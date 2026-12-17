@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
+import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import type { LayersList } from '@deck.gl/core';
 import { blendCities, type AllocatedCity } from '@/lib/settlements';
 import type { DwellingTable } from '@/lib/dwellings';
@@ -149,7 +149,7 @@ export default function useGridLayer({
   /** The close-up draws 3D dwellings (`?shelters=1`): the households' flat house icons are left out, so the two are not drawn on top
    * of each other (the icons, blended additively, made a cream pancake of every village at zoom 12-14). */
   homes3d?: boolean;
-  /** The close-up 3D ground is drawn: people stand on its drawn height (lib/groundHeights.ts drawnGroundZ), where the dwellings and fields are. */
+  /** The close-up 3D ground is drawn: people stand on its drawn height (lib/demTiles.ts drawnGroundZ), where the dwellings and fields are. */
   onGround?: boolean;
   /** `?fields=1`: return the groups in view as `inView` for the land round them (layers/fields.ts). */
   fields?: boolean;

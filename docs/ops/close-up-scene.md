@@ -17,7 +17,10 @@ the ground, the sky's light, homes, fields and hearths, and what stands on the g
 `components/footsteps/hooks/useCloseUp.ts` builds the one `Close3DLayer` with all of it: `useCloseUp` (before the people are built, and
 saying what `useGridLayer` must build) and `useCloseUpScene` (the finished background, shaded by night). The year's ground, past water
 and ice come from `hooks/useCloseUpGround.ts`; the flat Earth under it from `hooks/useTerrainLayers.ts`. A new thing on the ground goes
-in these, not as a clone of the layer elsewhere. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
+in these, not as a clone of the layer elsewhere. `Close3DLayer` itself only loads the elevation tiles (`lib/demTiles.ts`) and meshes the
+ground; what stands or lies on a tile (rivers, trees, fields, dwellings) is a `TileFeature` (`layers/close3d/tileFeature.ts`: its own
+triggers, per-tile build cached under its own key, and sublayers) over one shared context (world, ground, light, weather, view), listed in
+draw order in `layers/close3d/features.ts`. A new feature is added there, with no new prop or key on the layer. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
 With the sky's light the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
@@ -72,7 +75,8 @@ the GPU interpolates, so both are smooth axes, never a class id.
 
 - `dryCold`: 0 desert sand, 1 grass, 2 ice or snow. Grass sits in the middle, so a blend across a biome edge passes through a
   natural neighbour.
-- `layer`: below -0.75 open water (no detail), -0.5 wet low ground, 0 bare of trees, up to 1 closed tree canopy.
+- `layer`: below -0.75 open water (no detail), -0.5 wet low ground, 0 bare of trees, up to 1 closed tree canopy. The numbers and the
+  shoreline threshold are defined once in `lib/groundCover.ts`, whose shader module the ground and sky shaders read.
 
 | Biome (Krapp code) | Cover |
 |---|---|
@@ -281,7 +285,7 @@ one hash per corner, the same runs showed 65-90 fps at z13 and long tasks up to 
 
 Two limits added 2026-11-24, after `?sky=1` (74° tilt, far more tiles in view) made fields a steady cost while panning: a new patch set in view
 re-drapes a tile only when the patches touching that tile changed (`tileLandKey`, a content hash; a place always gets the same patches), and a
-tile where a 150 m field block is under 1.5 screen pixels is not draped at all (`LAND_MIN_PX` in `Close3DLayer.ts`), the haze and the ground's
+tile where a 150 m field block is under 1.5 screen pixels is not draped at all (`LAND_MIN_PX` in `layers/close3d/landFeature.ts`), the haze and the ground's
 own colour standing in. Rome 1000 BCE at zoom 12 with sky: `drapeLand` went from ~1.2 s to ~0.3 s of CPU in a 4 s pan and wheel.
 
 Headless Chromium on the same machine was throttled to ~14 fps for both (frames stuck at 133 ms), so measure headed.
@@ -378,7 +382,7 @@ the wind blows. The settlement note says so.
 - **Height**: the layers are drawn at z = 0, where the people's footprints are, above all the ground tiles. The brief asked for the ground height, but the close-up ground is raised
   by its height × 1.6 and the camera looks at sea level, so on high ground at close zoom the ground (and `?shelters=1` roofs) sit far up the screen from the people: at Madrid (1,076 m)
   at zoom 15 about 600 px. A hearth on the ground would be off-screen from its own people. (A layer inside a Close3D tile also cannot do it: the next tile's ground paints over it.)
-  The close-up's loaded tile heights (`lib/groundHeights.ts`) are still used to drop hearths over water or ice (ground the year's `WorldAt` calls sea, past water or ice). The fix that would let everything stand on the ground is the camera
+  The close-up's loaded tile heights (`lib/demTiles.ts`) are still used to drop hearths over water or ice (ground the year's `WorldAt` calls sea, past water or ice). The fix that would let everything stand on the ground is the camera
   and the people following the ground height; it is not part of this flag.
 - **Flat map** (`?close3d=0`, or zoom under 7.5): same layers at z = 0. Smoke and light fade in over zoom 11.5-13 (`smokeOpacity`). Globe view: none.
 
@@ -393,7 +397,7 @@ north of 62°N burned seal oil in a soapstone lamp, not wood (Hough 1898): `lamp
 
 ## People's footprints on the close-up ground (2026-11-28)
 
-In the close-up the footprints (PeopleLayer) and hearths (smoke) stand on the drawn 3D ground (`drawnGroundZ` in `lib/groundHeights.ts`: height × EXAGGERATION, cached, refreshed when tiles arrive), not at sea level. At sea level a tilted view slid them away from their huts, and the additive prints read as a cream "pancake" beside each village. The prints also shrink further out (`radiusScale` 0.35–1 below zoom 16), and when 3D dwellings are drawn the flat house icons in the people dots (`homes` uniform in MorphScatterplotLayer) are switched off so the village isn't drawn twice.
+In the close-up the footprints (PeopleLayer) and hearths (smoke) stand on the drawn 3D ground (`drawnGroundZ` in `lib/demTiles.ts`: height × EXAGGERATION, cached, refreshed when tiles arrive), not at sea level. At sea level a tilted view slid them away from their huts, and the additive prints read as a cream "pancake" beside each village. The prints also shrink further out (`radiusScale` 0.35–1 below zoom 16), and when 3D dwellings are drawn the flat house icons in the people dots (`homes` uniform in MorphScatterplotLayer) are switched off so the village isn't drawn twice.
 
 ## Snow line, crevasses and the far plain (2026-11-28)
 

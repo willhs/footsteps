@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { WebMercatorViewport } from '@deck.gl/core';
 import { animClock } from '@/lib/gait';
-import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
+import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import type { NameBook } from '@/lib/nameBook';
 import { personNamed } from '@/lib/nameId';
 import { scriptFontStack } from '@/lib/scriptFonts';
@@ -91,7 +91,7 @@ export default function MapLabels({
   villageOpacity: number;
   /** The daily routine's plan hour (`epochHour`), or null when it is off: tags then follow people on their trips. */
   routineEpoch: number | null;
-  /** The close-up 3D ground is drawn: the people stand on its drawn height (lib/groundHeights.ts drawnGroundZ), so their tags must too. */
+  /** The close-up 3D ground is drawn: the people stand on its drawn height (lib/demTiles.ts drawnGroundZ), so their tags must too. */
   onGround: boolean;
   /** Village marks are drawn at sea level until the people and dwellings (on the ground) take over from them. */
   villagesOnGround: boolean;

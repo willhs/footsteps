@@ -4,7 +4,7 @@
 import type { Layer } from '@deck.gl/core';
 import type { Ground } from '@/lib/close3d';
 import { worldFrom, type WorldAt } from '@/lib/worldAt';
-import Close3DLayer from './Close3DLayer';
+import Close3DLayer, { closeUpFeatures } from './Close3DLayer';
 import type { Shelter } from './shelters';
 
 jest.mock('@mapbox/tiny-sdf', () => class {});
@@ -43,10 +43,12 @@ const ON_ICE = 31.09;
 /** The shelter and hearth sublayers of one tile at street zoom, ground at GROUND_M (above the sea, below the lake's plane). */
 function standing(world: WorldAt): { shelters: number[]; hearths: number[] } {
   jest.spyOn(performance, 'now').mockReturnValue(0); // never over the build budget
-  const layer = new Close3DLayer({ id: 'close3d', ground, groundKey: 'g', world, shelters: [shelterAt(IN_LAKE), shelterAt(ON_LAND), shelterAt(ON_ICE)] });
+  const layer = new Close3DLayer({
+    id: 'close3d', ground, groundKey: 'g', world, features: closeUpFeatures({ rivers: false, trees: false, shelters: [shelterAt(IN_LAKE), shelterAt(ON_LAND), shelterAt(ON_ICE)] }),
+  });
   Object.assign(layer, {
     context: { viewport: { zoom: 17, latitude: 30.05, longitude: 31.05, project: ([lon, lat]: number[]) => [lon * 1e5, lat * 1e5] } },
-    state: { buildTick: 0, rebuildQueued: false, weatherRef: { current: null }, treeModule: null, rivers: null },
+    state: { buildTick: 0, rebuildQueued: false, weatherRef: { current: null } },
   });
   const tiles = layer.renderLayers()!;
   const layers = tiles.props.renderSubLayers({
@@ -68,4 +70,10 @@ test('a shelter and its hearth in a past lake or on the ice are not drawn standi
 test('without past water or ice all three stand, and in the sea none does', () => {
   expect(standing(worldFrom({ seaLevel: 0 })).shelters).toEqual([IN_LAKE, ON_LAND, ON_ICE]);
   expect(standing(worldFrom({ seaLevel: GROUND_M })).shelters).toEqual([]);
+});
+
+test('the close-up draws its features in one order: rivers, trees, fields, then dwellings; those switched off are left out', () => {
+  const all = closeUpFeatures({ rivers: true, trees: true, land: { key: 'l', patches: [] }, shelters: [shelterAt(ON_LAND)] });
+  expect(all.map((f) => f.id)).toEqual(['rivers', 'trees', 'land', 'shelters']);
+  expect(closeUpFeatures({ rivers: false, trees: true, shelters: [] }).map((f) => f.id)).toEqual(['trees']);
 });

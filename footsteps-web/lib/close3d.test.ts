@@ -3,8 +3,6 @@ import {
   farMultiplier,
   fitSlope,
   SKY_FAR_DISTANCES,
-  COVER_WATER,
-  COVER_WET,
   EXAGGERATION,
   MESH_STEP,
   buildTerrainMesh,
@@ -13,10 +11,10 @@ import {
   groundColour,
   plantsForTile,
   snowLine,
-  terrariumHeights,
   type Ground,
 } from './close3d';
 import { openWater, worldFrom } from './worldAt';
+import { COVER_WATER, COVER_WET } from './groundCover';
 
 const flat = (biome = 4, temp = 10): Ground => ({
   colourAt: () => [100, 120, 80],
@@ -74,12 +72,6 @@ test("a DEM with no bathymetry (sea filled with exactly 0 m) is sea, lit or not,
   const plants = plantsForTile(filled, bbox, [1, 2, 10], worldFrom({ seaLevel: -0.4 }), flat(4));
   expect(plants.length).toBeGreaterThan(0);
   expect(plants.every((p) => p.position[0] >= (bbox.east * 126) / 256)).toBe(true);
-});
-
-test('Terrarium pixels decode to metres', () => {
-  // 32768 + 1000.5 m = 131 * 256 + 232 + 128 / 256
-  const h = terrariumHeights(Uint8ClampedArray.of(131, 232, 128, 255));
-  expect(h[0]).toBeCloseTo(1000.5);
 });
 
 test('water is flat at the sea level and land keeps its height', () => {

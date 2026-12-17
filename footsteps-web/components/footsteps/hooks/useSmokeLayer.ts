@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { drawnGroundZ, groundVersion, subscribeGround, wetAt } from '@/lib/groundHeights';
+import { drawnGroundZ, groundVersion, subscribeGround, wetAt } from '@/lib/demTiles';
 import { lazy, useLazy } from '@/lib/lazyModule';
 import { smokeCloseFade, smokeOpacity, type Hearth } from '@/lib/hearths';
 import type { WorldAt } from '@/lib/worldAt';
@@ -8,10 +8,10 @@ import type { WorldAt } from '@/lib/worldAt';
 const SMOKE_MODULE = lazy(() => import('../layers/SmokeLayer'));
 
 /** Smoke and firelight where the people (footprints) are drawn: on the close-up ground's drawn height in the close-up (`onGround`,
- * lib/groundHeights.ts drawnGroundZ), at z = 0 on the flat map (lib/hearths.ts). Before 2026-11-28 they were at z = 0 in the close-up too. They are top-level layers drawn
+ * lib/demTiles.ts drawnGroundZ), at z = 0 on the flat map (lib/hearths.ts). Before 2026-11-28 they were at z = 0 in the close-up too. They are top-level layers drawn
  * after the ground tiles (a tile layer inside one tile would be painted over by the next tile's ground). The close-up ground is raised above sea level by its height
  * and the camera looks at sea level, so a hearth standing on that ground would be hundreds of pixels from its people on high ground at close zoom. Hearths over
- * sea, past water or ice (the close-up's loaded tiles and the year's `world` say so, lib/groundHeights.ts wetAt) are left out. The motion is on the GPU: the data is built when the hearths in view
+ * sea, past water or ice (the close-up's loaded tiles and the year's `world` say so, lib/demTiles.ts wetAt) are left out. The motion is on the GPU: the data is built when the hearths in view
  * (or the loaded ground) change, and a zoom changes only the opacity. Firelight shows only where the sun clock (the time-of-day dial) has the sun down. */
 export default function useSmokeLayer({ enabled, hearths, zoom, world, onGround = false }: { enabled: boolean; hearths: readonly Hearth[]; zoom: number; world: WorldAt; onGround?: boolean }) {
   const layers = useLazy(SMOKE_MODULE, enabled);

@@ -48,7 +48,7 @@ land-use grids (no population downloads needed for land-use generation):
 ```bash
 mkdir -p data/raw/hyde-3.5
 rsync -az --include='cropland*.asc' --include='grazing*.asc' --include='tot_irri*.asc' --exclude='*' admin@192.168.69.217:/volume2/deep-footsteps/data/raw/hyde-3.5/ data/raw/hyde-3.5/
-YEARS=$(sed -n '/TARGET_YEARS = \[/,/\];/p' footsteps-web/lib/constants.ts | grep -v '//' | grep -oE -- '-?[0-9]+')
+YEARS=$(sed -n '/HYDE_YEARS = \[/,/\];/p' footsteps-web/lib/constants.ts | grep -v '//' | grep -oE -- '-?[0-9]+')
 python3 footstep-generator/grid_image.py --landuse $YEARS
 python3 footstep-generator/grid_image.py --landuse --verify $YEARS
 # Population images (needs popd_*.asc too):

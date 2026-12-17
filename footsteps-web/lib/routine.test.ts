@@ -6,6 +6,7 @@ import { peopleForGroups, type Person } from '@/components/footsteps/layers/peop
 import { UnitKind } from '@/components/footsteps/layers/units';
 import {
   FOOD_GETTING_HOURS,
+  TOWN_FIELDS_KM,
   TRIPS,
   WALK_MS,
   describeState,
@@ -16,6 +17,7 @@ import {
   routineLine,
   stateAt,
   styleOf,
+  laneTrip,
   type DayPlan,
   type State,
 } from './routine';
@@ -249,4 +251,105 @@ describe('time_use.yaml', () => {
     expect(tu.ways_of_life.foraging.figures.food_getting.range).toEqual([...FOOD_GETTING_HOURS.foraging]);
     expect(tu.ways_of_life.farming.figures.food_getting.range).toEqual([...FOOD_GETTING_HOURS.farming]);
   });
+});
+
+describe('a town', () => {
+  // Five towns of 40,000 by the Nile: everyone lives beside a lane (lib/townPlan.ts) and walks it.
+  const towns: Person[] = [];
+  for (let i = 0; i < 5; i++) towns.push(...peopleForGroups([{ lon: 31.2 + i * 0.05, lat: 26.1, kind: UnitKind.Glow, people: 40_000 }], 1500));
+  const tripOf = (p: Person) => {
+    const a = planFor(p).away;
+    return a?.kind === 'trip' ? a : null;
+  };
+  // The angle between two bearings, 0 to π.
+  const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+  it('runs every trip along the lane the person lives on, in toward the market or out toward the fields', () => {
+    const trips = towns.filter((p) => tripOf(p));
+    expect(trips.length).toBeGreaterThan(1000);
+    for (const p of trips) {
+      const t = tripOf(p)!;
+      expect(Math.min(turn(t.bearing, p.lane!.bearing), turn(t.bearing, p.lane!.bearing + Math.PI))).toBeLessThan(1e-9);
+    }
+  });
+
+  it('takes a market trip back down the lane to the market and stands there', () => {
+    const goers = towns.filter((p) => ['going to market', 'working at the market'].includes(tripOf(p)?.trip ?? ''));
+    expect(goers.length).toBeGreaterThan(200);
+    for (const p of goers) {
+      const t = tripOf(p)!;
+      expect(turn(t.bearing, p.lane!.bearing + Math.PI)).toBeLessThan(1e-9);
+      expect(t.dist).toBeCloseTo(p.lane!.along, 9);
+      // Where they end up: their doorstep's offset from the lane, in the market square.
+      const plan = planFor(p);
+      const there = stateAt(plan, (plan.from + plan.to) / 2);
+      expect(there.activity === 'trip' && there.leg).toBe('there');
+      const endX = p.lane!.along * Math.cos(p.lane!.bearing) + t.dist * Math.cos(t.bearing);
+      const endY = p.lane!.along * Math.sin(p.lane!.bearing) + t.dist * Math.sin(t.bearing);
+      expect(Math.hypot(endX, endY)).toBeLessThan(1e-6);
+      expect(describeState(p, there, (plan.from + plan.to) / 2)).toMatch(/^(at the market|working at the market)$/);
+    }
+    const p = goers[0];
+    const plan = planFor(p);
+    expect(describeState(p, stateAt(plan, plan.from + 0.001), plan.from + 0.001)).toMatch(/^walking to the market, about .* from home$/);
+    expect(describeState(p, stateAt(plan, plan.wake - 2), plan.wake - 2)).toBe('asleep in the town');
+  });
+
+  it('takes a farmer out along the lane past the town\'s edge to the fields', () => {
+    const fielders = towns.filter((p) => tripOf(p)?.trip === 'working the fields');
+    expect(fielders.length).toBeGreaterThan(200);
+    for (const p of fielders) {
+      const t = tripOf(p)!;
+      expect(turn(t.bearing, p.lane!.bearing)).toBeLessThan(1e-9);
+      const past = p.lane!.along + t.dist - p.lane!.edge;
+      expect(past).toBeGreaterThanOrEqual(TOWN_FIELDS_KM[0] * 1000 - 1e-6);
+      expect(past).toBeLessThanOrEqual(TOWN_FIELDS_KM[1] * 1000 + 1e-6);
+    }
+  });
+
+  it('keeps visits to the neighbours on the lane, between the market and the edge', () => {
+    const lane = { bearing: 1, along: 300, edge: 1000, market: 40, length: 1400 };
+    for (let k = 0; k < 50; k++) {
+      const { dist, bearing } = laneTrip('visiting neighbours', lane, k / 50, (k % 7) / 7);
+      const end = lane.along + dist * Math.cos(bearing - lane.bearing);
+      expect(end).toBeGreaterThanOrEqual(lane.market - 20);
+      expect(end).toBeLessThanOrEqual(lane.edge + 1e-6);
+    }
+  });
+
+  it('has busier streets than a camp: more adults go out on a given day; children play', () => {
+    const goesOut = (ps: Person[]) => adults(ps).filter((p) => tripOf(p)).length / adults(ps).length;
+    expect(goesOut(towns)).toBeGreaterThan(goesOut(steppe) + 0.05);
+    expect(goesOut(towns)).toBeGreaterThan(0.65);
+    const kids = towns.filter((p) => p.age >= 5 && p.age < 13);
+    expect(share(kids, 10, (s) => s.activity === 'playing')).toBe(1);
+    // A day that fits, like everyone's.
+    for (const p of towns) {
+      const plan = planFor(p);
+      if (plan.away?.kind !== 'trip') continue;
+      expect(plan.to - plan.from).toBeGreaterThanOrEqual(2 * (plan.away.dist / WALK_MS / 3600) + 0.25 - 1e-9);
+      expect(plan.to).toBeLessThanOrEqual(plan.bed - 0.75 + 1e-9);
+    }
+  });
+
+  it('tilts the trips to the roles: traders to the market, farmers to the fields, water carriers to water', () => {
+    const kinds = (role: string) => {
+      const count: Record<string, number> = {};
+      for (const p of adults(towns).filter((q) => q.role === role)) {
+        const t = tripOf(p);
+        if (t) count[t.trip] = (count[t.trip] ?? 0) + 1;
+      }
+      return count;
+    };
+    const traders = kinds('trader');
+    expect(traders['working at the market']).toBeGreaterThan((traders['fetching water'] ?? 0) * 5);
+    const farmers = kinds('farmer');
+    expect(farmers['working the fields']).toBeGreaterThan((farmers['going to market'] ?? 0) * 4);
+    const carriers = kinds('water-carrier');
+    expect(carriers['fetching water']).toBeGreaterThan((carriers['going to market'] ?? 0) * 5);
+    // No one in a town hunts, herds or visits another camp.
+    const all = new Set(towns.map((p) => tripOf(p)?.trip).filter(Boolean));
+    for (const k of ['hunting', 'herding', 'gathering', 'visiting another camp']) expect(all).not.toContain(k);
+  });
+
 });

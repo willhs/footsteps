@@ -102,7 +102,13 @@ function tripWork(trip: TripKind, q: WorkQuery): Work {
     case 'herding':
       return { tool: 'crook', loop: 'herd' };
     case 'visiting another camp':
+    case 'visiting neighbours':
       return { tool: 'none', loop: 'talk' };
+    case 'fetching water':
+      return { tool: q.year >= potteryFrom(q.region) ? 'pot' : 'basket', loop: 'carry' };
+    case 'going to market':
+    case 'working at the market':
+      return { tool: 'basket', loop: 'carry' };
   }
 }
 

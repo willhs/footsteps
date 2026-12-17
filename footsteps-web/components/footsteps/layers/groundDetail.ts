@@ -1,5 +1,5 @@
 // Procedural surface detail for the close-up 3D ground (`?ground=1`): a deck.gl extension that paints the biome on the
-// ground mesh in the fragment shader, with no texture download. The mesh carries two numbers per vertex (lib/close3d.ts
+// ground mesh in the fragment shader, with no texture download. The mesh carries two numbers per vertex (lib/groundCover.ts
 // `Cover`, in texCoords); the shader turns them into grass tone and tufts, a lumpy closed canopy, sand ripples and dunes,
 // cracked ice, reed and pool tint on wet low ground, and strata on steep rock. The pattern is imagined: only the biome
 // that picks it is data.
@@ -14,6 +14,7 @@
 import { LayerExtension } from '@deck.gl/core';
 import { advanceWeather, newWeatherClock, type Weather, type WeatherClock } from '@/lib/weather';
 import { animSeconds, stillOn } from '@/lib/still';
+import { COVER_SHADER_MODULE } from '@/lib/groundCover';
 
 /** The weather a ground tile's layer draws: `Close3DLayer` sets `current` each time the view moves (the place at the screen centre),
  * and the same object goes to every tile so a pan costs no new props. */
@@ -55,6 +56,24 @@ const originOf = (layer: Drawn) => {
   return patternOrigin(v?.longitude ?? 0, v?.latitude ?? 0);
 };
 
+/** The weather uniforms of a ground or field layer for this frame: the page's one clock advanced to the frame's time, toward the place's
+ * weather (`weatherRef`, none: the weather part is off); `biome` turns the ground's biome painting on. */
+function setWeatherUniforms(layer: Drawn, weatherRef: WeatherRef | null, biome: boolean) {
+  const target = weatherRef?.current ?? null;
+  if (target) advanceWeather(clock, target, animSeconds(1e9), stillOn());
+  layer.state.model?.shaderInputs.setProps({
+    weather: {
+      on: target ? 1 : 0,
+      biome: biome ? 1 : 0,
+      cover: clock.cover,
+      wind: target?.wind ?? [1, 0],
+      cloud: clock.cloud,
+      gust: clock.gust,
+      origin: originOf(layer),
+    },
+  });
+}
+
 const VS_DECL = `out vec4 vGround;`;
 // Ground position in degrees from the pattern origin (patternOrigin; the corner's difference is exact, so it keeps the offset's
 // precision), the mesh normal's up part (steepness) and the drawn height (strata).
@@ -95,6 +114,19 @@ float gDune(float t) {
 float gFade(float lam, float mpp) {
   return 1.0 - smoothstep(0.14, 0.4, mpp / lam);
 }
+
+// The weather's cloud shadow on colour c at m metres (mpp metres per pixel): soft patches a kilometre or two across, more of them the
+// cloudier the place. The cutoff 0.71 - 0.58 cover puts about that share of the noise above it, and the shadow is a little cool as well
+// as dark. One function for the ground and the fields, so a shadow crosses a field's edge unbroken.
+vec3 gCloudShadow(vec3 c, vec2 m, float mpp) {
+  float thr = 0.71 - 0.58 * weather.cover;
+  // Softer edges further out: from high up the shadows' hard edges read as camouflage blotches (on white ice above all).
+  float cloud = smoothstep(thr, thr + 0.16 + clamp(mpp / 600.0, 0.0, 0.25), gFbm(m - weather.cloud + 8000.0, 1100.0, mpp));
+  // ...and fade out in overview views (mpp 20 to 60: zoom ~10.5 to ~9): there a cloud is a 5-20 pixel blotch, which reads as
+  // camouflage on white ice and as blocky mottle on water, not as weather.
+  cloud *= 1.0 - smoothstep(20.0, 60.0, mpp);
+  return mix(c, c * vec3(0.9, 0.95, 1.04), 0.6 * cloud) * (1.0 - 0.3 * cloud);
+}
 `;
 
 const FS_DECL = `in vec4 vGround;
@@ -105,14 +137,14 @@ const FS_FILTER_COLOR = `
   float gmpp = max(max(fwidth(gm.x), fwidth(gm.y)) * 0.5, 0.01);
   float gHeightRate = fwidth(vGround.w);
   float gLayer = geometry.uv.y;
-  if (gLayer > -0.75 && weather.biome > 0.5) {
+  if (coverIsLand(gLayer) && weather.biome > 0.5) {
     vec3 c = color.rgb;
     float dc = geometry.uv.x;
     float wDesert = clamp(1.0 - dc, 0.0, 1.0);
     float wGrass = clamp(1.0 - abs(dc - 1.0), 0.0, 1.0);
     float wIce = clamp(dc - 1.0, 0.0, 1.0);
     float canopy = clamp(gLayer, 0.0, 1.0);
-    float wet = clamp(-gLayer * 2.0, 0.0, 1.0);
+    float wet = coverWet(gLayer);
     vec2 wind = vec2(0.8, 0.6);
     float along = dot(gm, wind);
     float across = dot(gm, vec2(-wind.y, wind.x));
@@ -210,28 +242,21 @@ const FS_WEATHER = `
     // Wind: grass, reeds and crops (the green axis, open or wet, thinned by tree cover) brighten and dim as gusts travel through.
     // Patches of gust a few hundred metres across. (Until 2026-11-28 close-in ripples 13 m apart also ran with the wind inside a gust;
     // at street zoom they read as stripes sliding across the screen, so they were removed.)
-    if (gLayer > -0.75) {
+    if (coverIsLand(gLayer)) {
       float sway = clamp(1.0 - abs(geometry.uv.x - 1.0), 0.0, 1.0) * (1.0 - 0.85 * clamp(gLayer, 0.0, 1.0));
       if (sway > 0.01) {
         float gust = gFbm(gm - weather.gust, 90.0, gmpp);
         w *= 1.0 + sway * 0.5 * (gust - 0.5);
       }
     }
-    // Cloud shadows: soft patches a kilometre or two across, more of them the cloudier the place; over land and water alike.
-    // The cutoff 0.71 - 0.58 cover puts about that share of the noise above it, and the shadow is a little cool as well as dark.
-    float thr = 0.71 - 0.58 * weather.cover;
-    // Softer edges further out: from high up the shadows' hard edges read as camouflage blotches (on white ice above all).
-    float cloud = smoothstep(thr, thr + 0.16 + clamp(gmpp / 600.0, 0.0, 0.25), gFbm(gm - weather.cloud + 8000.0, 1100.0, gmpp));
-    // ...and fade out in overview views (gmpp 20 to 60: zoom ~10.5 to ~9): there a cloud is a 5-20 pixel blotch, which reads as
-    // camouflage on white ice and as blocky mottle on water, not as weather.
-    cloud *= 1.0 - smoothstep(20.0, 60.0, gmpp);
-    w = mix(w, w * vec3(0.9, 0.95, 1.04), 0.6 * cloud) * (1.0 - 0.3 * cloud);
+    // Cloud shadows over land and water alike.
+    w = gCloudShadow(w, gm, gmpp);
     color.rgb = clamp(w, 0.0, 1.0);
   }
 `;
 
 /** Add to the ground mesh's SimpleMeshLayer: `extensions: [new GroundDetail()]`. It reads the mesh's texCoords as
- * lib/close3d.ts `Cover` (dryCold, layer), so only a mesh built with `cover` should get it.
+ * lib/groundCover.ts `Cover` (dryCold, layer), so only a mesh built with `cover` should get it.
  * Layer props (declared below): `groundBiome` (default true) paints the biome; `weatherRef` (default none) draws the weather. */
 export default class GroundDetail extends LayerExtension {
   static extensionName = 'GroundDetail';
@@ -242,24 +267,12 @@ export default class GroundDetail extends LayerExtension {
 
   draw(this: Drawn) {
     const { groundBiome, weatherRef } = this.props as { groundBiome: boolean; weatherRef: WeatherRef | null };
-    const target = weatherRef?.current ?? null;
-    if (target) advanceWeather(clock, target, animSeconds(1e9), stillOn());
-    this.state.model?.shaderInputs.setProps({
-      weather: {
-        on: target ? 1 : 0,
-        biome: groundBiome ? 1 : 0,
-        cover: clock.cover,
-        wind: target?.wind ?? [1, 0],
-        cloud: clock.cloud,
-        gust: clock.gust,
-        origin: originOf(this),
-      },
-    });
+    setWeatherUniforms(this, weatherRef, groundBiome);
   }
 
   getShaders() {
     return {
-      modules: [WEATHER_MODULE],
+      modules: [WEATHER_MODULE, COVER_SHADER_MODULE],
       inject: {
         'vs:#decl': VS_DECL,
         'vs:#main-end': VS_MAIN_END,
@@ -341,9 +354,7 @@ const FIELD_FS_FILTER_COLOR = `
         float gust = gFbm(fm - weather.gust, 90.0, fmpp);
         c *= 1.0 + (kind < 0.5 ? 0.8 : 0.6) * 0.5 * (gust - 0.5);
       }
-      float thr = 0.71 - 0.58 * weather.cover;
-      float cloud = smoothstep(thr, thr + 0.16 + clamp(fmpp / 600.0, 0.0, 0.25), gFbm(fm - weather.cloud + 8000.0, 1100.0, fmpp)) * (1.0 - smoothstep(20.0, 60.0, fmpp));
-      c = mix(c, c * vec3(0.9, 0.95, 1.04), 0.6 * cloud) * (1.0 - 0.3 * cloud);
+      c = gCloudShadow(c, fm, fmpp);
     }
     color.rgb = clamp(c, 0.0, 1.0);
   }
@@ -357,11 +368,7 @@ export class FieldDetail extends LayerExtension {
 
   draw(this: Drawn) {
     const { weatherRef } = this.props as { weatherRef: WeatherRef | null };
-    const target = weatherRef?.current ?? null;
-    if (target) advanceWeather(clock, target, animSeconds(1e9), stillOn());
-    this.state.model?.shaderInputs.setProps({
-      weather: { on: target ? 1 : 0, biome: 0, cover: clock.cover, wind: target?.wind ?? [1, 0], cloud: clock.cloud, gust: clock.gust, origin: originOf(this) },
-    });
+    setWeatherUniforms(this, weatherRef, false);
   }
 
   getShaders() {

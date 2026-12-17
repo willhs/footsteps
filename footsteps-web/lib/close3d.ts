@@ -135,25 +135,9 @@ export function meshTop(heights: Float32Array, px: number, py: number): number {
   return top;
 }
 
-/** AWS Terrarium elevation tiles. The bucket answers on two hostnames with the same bytes; both serve HTTP/1.1 only, so the
- * browser opens six connections to each. deck.gl's TileLayer spreads tiles over the templates by tile id (stable per tile,
- * so the HTTP cache still hits), which doubles how many tiles are in flight from a far-away (NZ to us-east-1) bucket. */
-export const DEM_TILE_URLS = [
-  'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
-  'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png',
-];
-/** Requests in flight per elevation TileLayer: six per hostname. */
-export const DEM_MAX_REQUESTS = 6 * DEM_TILE_URLS.length;
-
-/** Terrarium PNG pixels to metres. */
-export function terrariumHeights(rgba: Uint8ClampedArray): Float32Array {
-  const out = new Float32Array(rgba.length / 4);
-  for (let i = 0; i < out.length; i++) out[i] = rgba[i * 4] * 256 + rgba[i * 4 + 1] + rgba[i * 4 + 2] / 256 - 32768;
-  return out;
-}
-
 import { ICE, ICE_BIOME, LAKE, LAND, SEA, type WorldAt } from './worldAt';
 import { hash2 } from './rng';
+import { COVER_GRASS, COVER_WATER, COVER_WET, LIT_LAND, type Cover } from './groundCover';
 import type { DetailPixels } from './terrainDetail';
 
 export type Bbox = { west: number; south: number; east: number; north: number };
@@ -243,22 +227,7 @@ function snowLineOf(lon: number, lat: number, ground: Ground, base: number): num
   return ground.snowLineAt ? ground.snowLineAt(lon, lat) : snowLine(ground.tempAt(lon, lat), lat, base);
 }
 
-/** What the fragment shader paints on a point of ground (`?ground=1`), as the two numbers a vertex
- * carries (they are interpolated across a triangle, so each is a smooth axis, never a class id):
- * - `dryCold`: 0 desert sand, 1 grass, 2 ice or snow. Grass sits between, so a blend across a
- *   biome edge passes through a natural neighbour (steppe between desert and tundra).
- * - `layer`: below -0.75 open water (no detail); -0.5 wet low ground (reeds, pools), fading to 0
- *   (bare of trees) and up to 1 (closed tree canopy: the share of the ground under crowns). */
-export type Cover = { dryCold: number; layer: number };
-
-/** `layer` of open water. */
-export const COVER_WATER = -1;
-/** Cover of land in a mesh built `lit` without `cover`: only the water/land split is read (layers/skyLight.ts). */
-const LIT_LAND: Cover = { dryCold: 1, layer: 0 };
-/** `layer` of wet low ground. */
-export const COVER_WET = -0.5;
-
-/** The cover of land, from its Krapp biome (lib/habitat.ts BIOMES; 0 unknown) and the ground it stands on.
+/** The cover of land (lib/groundCover.ts), from its Krapp biome (lib/habitat.ts BIOMES; 0 unknown) and the ground it stands on.
  * Forest, woodland and savanna get their tree share from VEGETATION (the same table the trees are placed by),
  * ice sheets and ground above the snow line are ice, desert and barren are sand, the rest is grass.
  * `snow` is 0..1 (snowMix), `wet`: low, flat ground by water (see buildTerrainMesh). Nothing grows on ice,
@@ -266,7 +235,7 @@ export const COVER_WET = -0.5;
 export function coverFor(biome: number, snow: number, wet: boolean): Cover {
   if (biome === ICE_BIOME || snow >= 0.5) return { dryCold: 2, layer: 0 };
   const desert = biome === 21 || biome === 27;
-  const dryCold = desert ? 0 : 1;
+  const dryCold = desert ? 0 : COVER_GRASS;
   if (wet && biome !== 27) return { dryCold, layer: COVER_WET };
   const trees = biome >= 1 && biome <= 20 ? (VEGETATION[biome]?.density ?? 0) * (biome === 13 || biome === 14 ? 0.7 : 1) : 0;
   return { dryCold, layer: trees * (1 - snow) };
@@ -419,7 +388,7 @@ export function buildTerrainMesh(
       const c = groundColour(h, slope, level, lon, lat, ground, base, wet, shore[v] === 1);
       if (texCoords) {
         let cv: Cover;
-        if (wet) cv = { dryCold: 1, layer: COVER_WATER };
+        if (wet) cv = { dryCold: COVER_GRASS, layer: COVER_WATER };
         else if (!cover) cv = LIT_LAND;
         else {
           const biome = ground.biomeAt(lon, lat);

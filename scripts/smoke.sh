@@ -10,7 +10,8 @@ if [[ "${1:-}" == "--quick" ]]; then QUICK=1; shift; fi
 BASE="${1:-https://footsteps.willhs.me}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 years_of() { sed -n "/$1 = \\[/,/\\];/p" "$ROOT/footsteps-web/lib/constants.ts" | grep -v '//' | grep -oE -- '-?[0-9]+'; }
-YEARS=$(years_of TARGET_YEARS)
+YEARS=$(years_of HYDE_YEARS)
+[[ -n "$YEARS" ]] || { echo "FAIL setup: no HYDE_YEARS list in footsteps-web/lib/constants.ts"; exit 1; }
 # Modelled pre-HYDE people: MODELLED_YEARS in constants.ts (every 1,000 years, 100,000 to 11,000 BCE).
 MODELLED_YEARS=$(seq -100000 1000 -11000)
 HABITAT_LAST_BP=102

@@ -112,10 +112,9 @@ export function townRoofs(people: number): number {
   return Math.max(8, Math.min(900, Math.round(Math.sqrt(Math.max(0, people)) * 2.2)));
 }
 
-/** How far a town's roofs spread from its spot, metres. */
-export function townRadius(people: number): number {
-  return Math.min(3000, Math.max(60, Math.sqrt(Math.max(0, people)) * 12));
-}
+/** How far a town's roofs spread from its spot, metres (lib/townPlan.ts, shared with the town's lanes and people). */
+import { townRadius } from '@/lib/townPlan';
+export { townRadius };
 
 const GOLDEN_ANGLE = 2.399963229728653;
 

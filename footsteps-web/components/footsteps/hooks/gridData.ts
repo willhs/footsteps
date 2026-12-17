@@ -1,6 +1,7 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
-import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION, TARGET_YEARS } from '@/lib/constants';
+import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION } from '@/lib/constants';
+import { yearSource } from '@/lib/provenance';
 import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
 import { citiesBy } from '@/lib/firstCities';
 import { CROPS, HERDS, domesticatesBits, gateEra } from '@/lib/domesticatesGate';
@@ -13,8 +14,9 @@ import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import { createSiteRanker, type SiteRanker, type SiteTerrain } from '../layers/siteRanking';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
 import { seaLevelAt } from '@/lib/climate';
-import { loadPastWater, NO_EPOCHS, pastWaterEpochs, type Epochs, type PastWaterLayers } from '@/lib/pastWater';
-import { iceIds, iceLayers, loadIceAt, type IceLayers } from '@/lib/iceSheets';
+import { loadPastWater, NO_EPOCHS, type Epochs, type PastWaterLayers } from '@/lib/pastWater';
+import { iceLayers, loadIceAt, type IceLayers } from '@/lib/iceSheets';
+import { exclusionsAt } from '@/lib/worldAt';
 import { landSubcells, type TerrainSea } from './landSubcells';
 import { adjustedGridUrl, adjustedSpreadYear, spreadTotalOk } from '@/lib/adjustedSpread';
 import { shareFactors } from '@/lib/holoceneShares';
@@ -62,7 +64,7 @@ export type DecodedYearGrid = YearGrid & { units: Units };
  * shares one cell grid: unit ids and the year morph all
  * assume it. A block's people go to its land sub-cells (landSubcells.ts), equally. */
 const HYDE_WIDTH = 4320;
-const isModelled = (year: number) => year < TARGET_YEARS[0];
+const isModelled = (year: number) => yearSource(year) === 'model';
 
 /** Level of a cell holding 1/`parts` of the people at `level`; never 0 (0 means empty). */
 function sharedLevel(level: number, parts: number) {
@@ -431,7 +433,7 @@ export function readYearGrid(year: number, settlements = false, sites = true, pa
         // A failed fetch in a HYDE year only keeps far foragers on their regional mix.
         habitat: habitatRead ? await habitatRead.then((px) => px.data, (error) => { if (isModelled(year)) throw error; return null; }) : null,
         sites: sites ? await loadSiteRanker(lake, iceOn ? iceLayers : null) : null,
-        epochs: lake || iceOn ? [...(lake ? pastWaterEpochs(year) : []), ...(iceOn ? iceIds(year) : [])] : NO_EPOCHS,
+        epochs: exclusionsAt(year, { pastWater: lake !== null, ice: iceOn }),
         dwellings: await dwellingsRead,
       },
     };

@@ -1,6 +1,7 @@
 // Generation and draping only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { MESH_STEP } from '@/lib/close3d';
+import { worldFrom } from '@/lib/worldAt';
 import { cropsAround, herdsAround, type FoodData } from '@/lib/food';
 import {
   CROP_LOOK,
@@ -197,23 +198,23 @@ test('nothing is draped on water: pieces over the sea are left out', () => {
   // West half below sea level, east half dry land at 20 m.
   const heights = tile((x) => (x < 128 ? -5 : 20));
   const patches = [square(31.02, 30.05, 0.01), square(31.05, 30.05, 0.01), square(31.08, 30.05, 0.01)];
-  const land = drapeLand(heights, bbox, 12, patches, 0);
+  const land = drapeLand(heights, bbox, 12, patches, worldFrom({ seaLevel: 0 }));
   const lons = usedLons(land.solid);
   expect(lons.length).toBeGreaterThan(0);
   // A piece needs all four ground vertices round each corner dry: the first dry column is at 128 px.
   expect(Math.min(...lons)).toBeGreaterThanOrEqual(31.0 + 0.1 * (128 - MESH_STEP) / 256);
   // All water: nothing.
-  expect(drapeLand(tile(() => -1), bbox, 12, patches, 0).pieces).toBe(0);
+  expect(drapeLand(tile(() => -1), bbox, 12, patches, worldFrom({ seaLevel: 0 })).pieces).toBe(0);
 });
 
 test('nothing is draped on ice', () => {
   const ice = { key: 'i', shareAt: (lon: number) => (lon < 31.05 ? 1 : 0) };
-  const land = drapeLand(tile(() => 100), bbox, 12, [square(31.02, 30.05, 0.01), square(31.08, 30.05, 0.01)], 0, null, ice);
+  const land = drapeLand(tile(() => 100), bbox, 12, [square(31.02, 30.05, 0.01), square(31.08, 30.05, 0.01)], worldFrom({ seaLevel: 0, ice }));
   expect(Math.min(...usedLons(land.solid))).toBeGreaterThan(31.045);
 });
 
 test('a patch on flat ground lies on it, a little lifted; a wash is painted into the ground vertices inside it, never on water', () => {
-  const land = drapeLand(tile(() => 50), bbox, 12, [square(31.05, 30.05, 0.005), { ...square(31.03, 30.03, 0.005, 'grazed'), wash: true }], 0);
+  const land = drapeLand(tile(() => 50), bbox, 12, [square(31.05, 30.05, 0.005), { ...square(31.03, 30.03, 0.005, 'grazed'), wash: true }], worldFrom({ seaLevel: 0 }));
   const z = [...land.solid!.indices].map((i) => land.solid!.positions[i * 3 + 2]);
   expect(Math.min(...z)).toBeGreaterThan(50 * 1.6);
   expect(Math.max(...z)).toBeLessThan(50 * 1.6 + 8);
@@ -221,7 +222,7 @@ test('a patch on flat ground lies on it, a little lifted; a wash is painted into
   const painted = [...land.paint!.weight].filter((w) => w > 0).length;
   expect(painted).toBeGreaterThan(100);
   expect(painted).toBeLessThan(250);
-  const wet = drapeLand(tile(() => -5), bbox, 12, [{ ...square(31.03, 30.03, 0.005, 'grazed'), wash: true }], 0);
+  const wet = drapeLand(tile(() => -5), bbox, 12, [{ ...square(31.03, 30.03, 0.005, 'grazed'), wash: true }], worldFrom({ seaLevel: 0 }));
   expect(wet.paint).toBeNull();
 });
 
@@ -230,9 +231,9 @@ test('steep farmland is terraced along the contour; very steep is not farmed', (
   const pxM = (0.1 * 111_320 * Math.cos((30.05 * Math.PI) / 180)) / 256;
   const ramp = (deg: number) => tile((x) => 100 + x * pxM * Math.tan((deg * Math.PI) / 180));
   const patch = square(31.05, 30.05, 0.003);
-  const flat = drapeLand(ramp(2), bbox, 12, [patch], 0);
-  const terraced = drapeLand(ramp((TERRACE_FROM_DEG + NOT_FARMED_FROM_DEG) / 2), bbox, 12, [patch], 0);
-  const cliff = drapeLand(ramp(NOT_FARMED_FROM_DEG + 10), bbox, 12, [patch], 0);
+  const flat = drapeLand(ramp(2), bbox, 12, [patch], worldFrom({ seaLevel: 0 }));
+  const terraced = drapeLand(ramp((TERRACE_FROM_DEG + NOT_FARMED_FROM_DEG) / 2), bbox, 12, [patch], worldFrom({ seaLevel: 0 }));
+  const cliff = drapeLand(ramp(NOT_FARMED_FROM_DEG + 10), bbox, 12, [patch], worldFrom({ seaLevel: 0 }));
   expect(flat.pieces).toBeGreaterThan(0);
   expect(terraced.pieces).toBeGreaterThan(0);
   expect(cliff.pieces).toBe(0);
@@ -282,7 +283,7 @@ describe('tileLandKey', () => {
 test('a big field on bumpy ground stands clear of every ground vertex under each of its pieces', () => {
   // Gentle bumps (under the terracing slope) a few cells across; a field 0.03° wide spans about 38 ground cells each way, more than the cuts.
   const height = (x: number, y: number) => 100 + 4 * Math.sin(x / 3) * Math.cos(y / 4);
-  const land = drapeLand(tile(height), bbox, 12, [square(31.05, 30.05, 0.015)], 0);
+  const land = drapeLand(tile(height), bbox, 12, [square(31.05, 30.05, 0.015)], worldFrom({ seaLevel: 0 }));
   const m = land.solid!;
   const last = 256 / MESH_STEP;
   for (let t = 0; t < m.indices.length; t += 3) {

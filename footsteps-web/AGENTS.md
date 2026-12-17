@@ -39,6 +39,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   its random draw order is the SVG's, so do not reorder draws (the `rome-1000bce-person` visual scene catches it).
 - The close-up scene is built in one place: rules in `lib/closeUp.ts`, the finished `Close3DLayer` in
   `components/footsteps/hooks/useCloseUp.ts` (ground data in `useCloseUpGround.ts`). Add new close-up props and flag combinations there;
+  a new thing on each ground tile is a `TileFeature` in `layers/close3d/features.ts` (the list is the draw order), not a new `Close3DLayer` prop;
   do not clone the layer by id or combine its flags in `FootstepsViz`.
 - The 3D person (on by default, `?avatar=0` off; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`, `avatarScene.ts`,
   three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
@@ -47,8 +48,8 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 - `?mode=units|grid` is a debug override and shows the mode button.
 - Every image on the map is a `layers/ViewBitmapLayer.ts`, not a plain `BitmapLayer`: a plain one keeps its flat-map mesh on the globe and vanishes.
 - Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map, seen from straight above (it never tilts by itself; a right-drag tilts it), `layers/Close3DLayer.ts`
-  (elevation tiles one zoom coarser at `MESH_STEP` 2, over both S3 hostnames `DEM_TILE_URLS`, far tiles merged by `lib/demLod.ts`, meshed a frame's budget at a time; `docs/ops/close-up-scene.md` "How the ground streams in")
-  draws a 3D landscape per Terrarium elevation tile: relief ×1.6, water flat at `seaLevelAt`, colour from the era
+  (elevation tiles one zoom coarser at `MESH_STEP` 2, over both S3 hostnames `DEM_TILE_URLS`; every elevation tile is loaded, decoded and cached by `lib/demTiles.ts`, which also answers `heightAt` for the drawn tiles, far tiles merged by `lib/demLod.ts`, meshed a frame's budget at a time; `docs/ops/close-up-scene.md` "How the ground streams in")
+  draws a 3D landscape per Terrarium elevation tile: relief ×1.6, water flat at the year's sea level (sea, past water and ice for a year come from one `WorldAt`, `lib/worldAt.ts`: a point query, a tile mask and one key; ask it rather than combining them), colour from the era
   image with a baked hillshade, sand, rock and snow, and biome trees (`layers/TreeLayer.ts`, `?trees=0` off; placement invented and
   the screen says so). Biome surface detail in the ground's fragment shader (on by default, `?ground=0` off;
   `layers/groundDetail.ts`, a deck.gl extension reading two numbers per vertex from `lib/close3d.ts` `coverFor`; `docs/ops/close-up-scene.md`). Weather (`?weather=0` off) adds cloud shadows (cover from the place's Beyer rainfall) and gusts in grass and reeds through the same extension (`lib/weather.ts`, uniforms only; `?still=1` freezes it; `scripts/weather-shots.mjs`). All deck.gl packages must resolve to the same build
@@ -58,7 +59,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 - `pnpm visual` is the screenshot regression: ten fixed scenes (globe, Units, Grid, close-up 3D, empty view, other humans, hover card, a selected person, phone) on real data and GPU, compared with `e2e/visual/*.webp`. **Run it after `pnpm build` and before committing any change that can move pixels**; a diff sheet (`visual-out/<scene>.diff.png`) shows what moved, and `pnpm visual --update --scenes <ids>` re-baselines on purpose. `?still=1` stops the time-based animation for it (`lib/still.ts`). Not in CI (no GPU, no data). `docs/ops/visual-regression.md`.
 - First visit ([docs/ops/first-visit.md](../docs/ops/first-visit.md)): the opening view (`OPENING`, `lib/constants.ts`), one-line hints
   (`lib/hints.ts`, `?hints=0`), `/about` (rows in `lib/datasets.ts`; **every `docs/ops/*.md` needs a `datasets:` frontmatter line**,
-  tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are: `lib/countSource.ts` (never "HYDE" past 1900).
+  tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are, and what kind of claim: `lib/provenance.ts` (`yearSource`, `provenance`; never "HYDE" past 1900).
   `node scripts/verify-first-visit.mjs <dir>` drives it.
 - URL flags: [docs/ops/flags.md](../docs/ops/flags.md) lists every query parameter the app reads (default, what it does, its ops doc, reviewed or not), pinned by `lib/flags.test.ts` against the source (add a flag to `scripts/flags-lib.mjs` `FLAGS` and that page, or the test fails).
   `node scripts/verify-flags.mjs` loads six scenes with no flags, each flag alone, and every opt-in flag together (~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
@@ -76,13 +77,13 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   launch with `channel: 'chromium'` and read a blank page first, as `scripts/phone-check.mjs` does (`docs/ops/mobile.md`).
 - The 90 modelled pre-HYDE images (100,000–11,000 BCE, 0.5°) come from `../footstep-generator/prehistory_population.py`
   and load through the same path (`/grid/humans_{year}.webp`); `gridData.ts` decodes each as 6 × 6 cells of HYDE's grid so ids, glow
-  and the year morph line up. `lib/time.ts` splits people into `evidenceAt(time)`: `'measured'` (HYDE, from 10,000 BCE) or `'modelled'`;
+  and the year morph line up. `lib/provenance.ts` splits people by `yearSource(year)` (model, HYDE, adjusted spread, the 1950–1970 blend, GHS-POP) into a tier, `tierAt(time)`: `'measured'` (HYDE, from 10,000 BCE) or `'modelled'` (`'imagined'` is the third tier, for what is drawn to look plausible); no other file compares a year with HYDE's edges;
   modelled screens say so (counter range, legend, grounding panel, timeline). 'Imagine their day' and the portrait work for them
   too (the atlas reaches back to 100,000 BCE); the day card then says "Speculative · modelled people" and why (`PersonDay`'s `modelled` prop).
   Copy `../data/tiles/prehistory/humans_*.webp` into `public/grid/` for local dev.
 - The WebPs are produced by `../footstep-generator/grid_image.py` from local HYDE 3.5
   grids. Keep the log encoding, `LEVELS` and `MAX_PEOPLE` aligned with `gridData.ts`.
-- `lib/constants.ts` defines the years: 30 HYDE ones (`TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
+- `lib/constants.ts` defines the years: 30 HYDE ones (`HYDE_YEARS`, alias `TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
   ones before them and the `MODERN_YEARS` after (1950–2025).
 - The hover card is on by default (`?hover=0` hides it) (`overlays/HoverCard.tsx`): habitat, climate, people and way of life under the cursor.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
@@ -157,4 +158,4 @@ which is not in git.
 
 ## Hearth smoke and firelight
 
-- On by default, `?smoke=0` off (`lib/hearths.ts`, `layers/SmokeLayer.ts`, `hooks/useSmokeLayer.ts`): one hearth per household in view (same places as the dwellings, from `useGridLayer`'s `hearths`), a GPU-animated smoke plume and, by the local sun clock, a flickering pool of light. Top-level (not inside a Close3D tile); in the close-up the hearths, like the people, stand on the drawn ground (`drawnGroundZ` in `lib/groundHeights.ts`, which also drops hearths over water). `scripts/smoke-shots.mjs` takes the proof shots. See `docs/ops/close-up-scene.md`.
+- On by default, `?smoke=0` off (`lib/hearths.ts`, `layers/SmokeLayer.ts`, `hooks/useSmokeLayer.ts`): one hearth per household in view (same places as the dwellings, from `useGridLayer`'s `hearths`), a GPU-animated smoke plume and, by the local sun clock, a flickering pool of light. Top-level (not inside a Close3D tile); in the close-up the hearths, like the people, stand on the drawn ground (`drawnGroundZ` in `lib/demTiles.ts`, which with the year's `WorldAt`, `lib/worldAt.ts`, also drops hearths over sea, past water or ice). `scripts/smoke-shots.mjs` takes the proof shots. See `docs/ops/close-up-scene.md`.

@@ -1,10 +1,11 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import DataLegend, { TerrainPanel, useLegendNotes } from './DataLegend';
+import { provenance } from '@/lib/provenance';
 
 // The real module draws with deck.gl layers, which Jest cannot load; the legend only needs the dot colour.
 jest.mock('../hooks/useOtherHumansLayer', () => ({ OTHER_HUMANS_RGB: [200, 170, 255] }));
 
-const BASE = { modelled: false, adjusted: false, countSource: 'hyde' as const, glow: false, pickable: true, dwellings: false, otherHumans: false, terrainTiles: false };
+const BASE = { modelled: false, counted: provenance(1900), glow: false, pickable: true, dwellings: false, otherHumans: false, terrainTiles: false };
 
 afterEach(() => window.localStorage.clear());
 
@@ -31,7 +32,7 @@ it('starts open when the notes were left open', () => {
 });
 
 it('labels the adjusted spread and the model', () => {
-  render(<Legend adjusted />);
+  render(<Legend counted={provenance(-8000, { adjusted: true })} />);
   expect(screen.getByTestId('spread-label')).toBeInTheDocument();
   render(<Legend modelled />);
   expect(screen.getByText('Modelled, not measured.')).toBeInTheDocument();

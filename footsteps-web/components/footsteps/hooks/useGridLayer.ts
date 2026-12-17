@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
+import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import type { LayersList } from '@deck.gl/core';
 import { blendCities, type AllocatedCity } from '@/lib/settlements';
 import type { DwellingTable } from '@/lib/dwellings';
@@ -134,7 +134,7 @@ export default function useGridLayer({
   time?: number;
   mode?: GridMode;
   /** The view, screen, globe, routine hour and whether the close-up ground is drawn (viewContext.ts). With the close-up ground,
-   * people stand on its drawn height (lib/groundHeights.ts drawnGroundZ), where the dwellings and fields are. */
+   * people stand on its drawn height (lib/demTiles.ts drawnGroundZ), where the dwellings and fields are. */
   ctx?: ViewContext;
   /** The settlement model: people stand in households of about 4-5 round their group's spot (layers/households.ts). */
   households?: boolean;

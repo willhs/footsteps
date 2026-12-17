@@ -21,7 +21,7 @@ export type ViewContext = Readonly<{
   globe: boolean;
   /** The daily routine's plan hour (lib/routine.ts `epochHour`), or null when the routine is off. */
   routineEpoch: number | null;
-  /** The close-up 3D ground is drawn: people, tags and smoke stand on its drawn height (lib/groundHeights.ts). */
+  /** The close-up 3D ground is drawn: people, tags and smoke stand on its drawn height (lib/demTiles.ts). */
   onGround: boolean;
 }>;
 

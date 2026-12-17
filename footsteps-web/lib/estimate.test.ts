@@ -93,3 +93,27 @@ describe('estimate panel words', () => {
     expect(samoa(-600)).toBe(false); // the map draws -1000, which has no raise
   });
 });
+
+describe('the people line names its source as lib/provenance.ts labels it', () => {
+  it.each([
+    [-50000, 'Footsteps’ forager model'],
+    [-10000, 'HYDE 3.5'],
+    [1900, 'HYDE 3.5'],
+    [1950, 'HYDE ↔ GHS-POP'],
+    [2025, 'GHS-POP'],
+  ])('%p: %s', (time, cite) => {
+    expect(estimateLines({ time }).find((l) => l.id === 'people')!.cite).toBe(cite);
+  });
+
+  it('has a spread line only in HYDE years, and a way-of-life line worded by source', () => {
+    const lineAt = (time: number, id: string) => estimateLines({ time }).find((l) => l.id === id);
+    expect(lineAt(-10001, 'spread')).toBeUndefined();
+    expect(lineAt(-10000, 'spread')?.cite).toBe('HYDE 3.5 weights');
+    expect(lineAt(-8000, 'spread')).toBeDefined();
+    expect(estimateLines({ time: -8000, adjusted: true }).find((l) => l.id === 'spread')?.cite).toBe('HYDE + past climate');
+    expect(lineAt(1950, 'spread')).toBeUndefined();
+    expect(lineAt(-10001, 'life')?.cite).toBe('all foragers');
+    expect(lineAt(-10000, 'life')?.cite).toBe('HYDE land use');
+    expect(lineAt(1950, 'life')?.cite).toBe('HYDE land use, 1900');
+  });
+});

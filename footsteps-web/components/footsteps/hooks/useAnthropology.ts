@@ -5,6 +5,7 @@
 // Portraits appear as the visitor moves about, so the lookup passes `fill=0`
 // and never starts one. One record per 5-degree cell x era, cached by that key.
 import { useEffect, useState } from 'react';
+import type { Tier } from '@/lib/provenance';
 
 type Field<T> = { value: T | null; source: string; note?: string };
 
@@ -27,7 +28,8 @@ export type AtlasRecord = {
     [name: string]: Field<unknown> | undefined;
   };
   confidence?: { value: string };
-  evidence?: 'measured' | 'modelled';
+  /** The record's tier (lib/provenance.ts): the API says measured or modelled, never imagined. */
+  evidence?: Exclude<Tier, 'imagined'>;
 };
 
 // The atlas reaches back to the start of the modelled population (100,000 BCE); before 10,000 BCE

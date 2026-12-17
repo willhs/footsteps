@@ -12,7 +12,7 @@ describe('hover card rows', () => {
       time: -80_000,
       habitat: land('Tropical savanna', 24.4, 812),
       today: land('Tropical savanna', 26.1, 1000),
-      people: { count: 3.4, evidence: 'modelled', cellDeg: 0.5 },
+      people: { count: 3.4, source: 'model', cellDeg: 0.5 },
       landUse: null,
     });
     expect(ids(rows)).toEqual(['habitat', 'climate', 'people']);
@@ -28,7 +28,7 @@ describe('hover card rows', () => {
       time: 1500,
       habitat: land('Temperate deciduous forest', 9.5, 640),
       today: land('Temperate deciduous forest', 9.5, 640),
-      people: { count: 1234, evidence: 'measured', cellDeg: 360 / 4320 },
+      people: { count: 1234, source: 'hyde', cellDeg: 360 / 4320 },
       landUse: { crop: 0.31, grazing: 0.002 },
     });
     expect(ids(rows)).toEqual(['habitat', 'climate', 'people', 'life']);
@@ -42,7 +42,7 @@ describe('hover card rows', () => {
       time: -8000,
       habitat: land('Tropical savanna', 24, 400),
       today: land('Desert', 25, 20),
-      people: { count: 42, evidence: 'measured', cellDeg: 360 / 4320, adjusted: true },
+      people: { count: 42, source: 'adjusted', cellDeg: 360 / 4320 },
       landUse: { crop: 0, grazing: 0 },
     });
     expect(rows.find((r) => r.id === 'people')).toMatchObject({ text: '≈ 42 people', detail: 'in this ~10 km cell · adjusted spread (modelled on HYDE)', evidence: 'modelled' });
@@ -54,7 +54,7 @@ describe('hover card rows', () => {
       time: -20_000,
       habitat: sea,
       today: sea,
-      people: { count: 0, evidence: 'modelled', cellDeg: 0.5 },
+      people: { count: 0, source: 'model', cellDeg: 0.5 },
       landUse: null,
     });
     expect(ids(rows)).toEqual(['habitat']);
@@ -66,7 +66,7 @@ describe('hover card rows', () => {
       time: -20_000,
       habitat: ice,
       today: land('Dwarf shrub tundra', -8, 300),
-      people: { count: 0, evidence: 'modelled', cellDeg: 0.5 },
+      people: { count: 0, source: 'model', cellDeg: 0.5 },
       landUse: null,
     });
     expect(rows.map((r) => r.text)).toEqual(['Land ice', '−22.5 °C · 140 mm rain a year', 'No one modelled']);
@@ -77,7 +77,7 @@ describe('hover card rows', () => {
       time: 1000,
       habitat: null,
       today: null,
-      people: { count: 0, evidence: 'measured', cellDeg: 360 / 4320 },
+      people: { count: 0, source: 'hyde', cellDeg: 360 / 4320 },
       landUse: null,
     });
     expect(rows).toEqual([expect.objectContaining({ id: 'people', text: 'No one counted' })]);
@@ -88,7 +88,7 @@ describe('hover card rows', () => {
       time: 1000,
       habitat: land('Desert', 20, 30),
       today: null,
-      people: { count: 0, evidence: 'measured', cellDeg: 0.08 },
+      people: { count: 0, source: 'hyde', cellDeg: 0.08 },
       landUse: { crop: 0, grazing: 0 },
     });
     expect(ids(rows)).toEqual(['habitat', 'climate', 'people']);
@@ -98,6 +98,25 @@ describe('hover card rows', () => {
 test('place is rough lat/lon', () => {
   expect(formatPlace(-60.04, -3.2)).toBe('3.2°S 60.0°W');
   expect(formatPlace(30.26, 10.01)).toBe('10.0°N 30.3°E');
+});
+
+describe('the people row by source (lib/provenance.ts)', () => {
+  const peopleRow = (source: 'model' | 'hyde' | 'adjusted' | 'blend' | 'ghs', count: number) =>
+    hoverCardRows({
+      time: -5000, habitat: null, today: null, landUse: null,
+      people: { count, source, cellDeg: source === 'model' ? 0.5 : 360 / 4320 },
+    }).find((r) => r.id === 'people');
+
+  it.each([
+    ['model', 'No one modelled', 'in this ~55 km block', 'modelled'],
+    ['hyde', 'No one counted', 'in this ~10 km cell', 'measured'],
+    ['adjusted', 'No one in the adjusted spread', 'in this ~10 km cell · adjusted spread (modelled on HYDE)', 'modelled'],
+    ['blend', 'No one counted', 'in this ~10 km cell', 'measured'],
+    ['ghs', 'No one counted', 'in this ~10 km cell', 'measured'],
+  ] as const)('%s: "%s", "%s", %s', (source, empty, detail, evidence) => {
+    expect(peopleRow(source, 0)).toMatchObject({ text: empty, detail, evidence });
+    expect(peopleRow(source, 42)).toMatchObject({ text: '≈ 42 people', detail, evidence });
+  });
 });
 
 describe('lonLatAt', () => {

@@ -1,7 +1,7 @@
 // Close-up light, haze and water (`?sky=1`; lib/sky.ts, docs/ops/close-up-scene.md): a deck.gl extension on the ground mesh
 // that lights the relief with the sun clock's sun (or the imagined moon), draws open water with moving ripples, a sun glint, a lighter
 // shallow band and a soft foam line at the shore, and fades everything into the sky's horizon colour with distance. The mesh is built
-// unshaded for it (`buildTerrainMesh(..., lit)`), with open water marked in texCoords.y (lib/close3d.ts COVER_WATER). Imagined
+// unshaded for it (`buildTerrainMesh(..., lit)`), with open water marked in texCoords.y (lib/groundCover.ts COVER_WATER). Imagined
 // presentation: no part of it is data.
 //
 // Haze: `1 − exp(−d · density / HAZE_M)`, where density is the air's mean along the line of sight (exp(−z / HAZE_SCALE_M), thinner up
@@ -15,6 +15,7 @@ import type { SceneLight } from '@/lib/sky';
 import { farMultiplier } from '@/lib/close3d';
 import { patternOrigin } from './groundDetail';
 import { overlayTint } from '@/lib/sky';
+import { COVER_SHADER_MODULE } from '@/lib/groundCover';
 
 type SkyProps = { skyLight: SceneLight | null };
 
@@ -75,6 +76,7 @@ const VS_MAIN_END = `vSkyNormal = normals; vSkyPos = instancePositions.xy + posi
 const VS_GL_POSITION = `vSkyEye = project.cameraPosition - geometry.position.xyz; vSkyW = position.w; vSkyZ = geometry.position.z;`;
 
 const FS_DECL = `
+const float SHORE_SOFT = 0.05;
 in vec3 vSkyNormal;
 in vec2 vSkyPos;
 in vec3 vSkyEye;
@@ -121,10 +123,11 @@ const FS_FILTER_COLOR = `
     vec3 c = albedo * (0.7 * sky.ambient + 0.8 * sky.direct * max(dot(n, sky.sun), 0.0));
     // A little more colour than the era image's muted tones: the close-up should read as a place in daylight.
     c = max(mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 1.18), 0.0);
-    // Open water: the cover layer is -1 at water vertices, 0 (or more) on land; the shoreline is where it crosses -0.75.
+    // Open water: the cover layer is COVER_WATER at water vertices, 0 (or more) on land; the shoreline is where it crosses COVER_SHORE
+    // (lib/groundCover.ts), softened over SHORE_SOFT either side and wobbled so it is not the mesh's straight edges.
     float wLayer = geometry.uv.y;
     float wobble = (sNoise(m / max(70.0, 4.0 * mpp)) - 0.5) * 0.1;
-    float water = smoothstep(-0.7 + wobble, -0.8 + wobble, wLayer);
+    float water = smoothstep(COVER_SHORE + SHORE_SOFT + wobble, COVER_SHORE - SHORE_SOFT + wobble, wLayer);
     if (water > 0.001) {
       float t = sky.time;
       // How much the ripple lattice was coarsened to stay over ~3 pixels: the real ripples are that much finer than drawn, so far out
@@ -132,7 +135,7 @@ const FS_FILTER_COLOR = `
       // which read as static over a big lake.
       float rough = max(1.0, 4.0 * mpp / 9.0);
       vec3 wn = normalize(vec3(-0.3 * sRipple(m, mpp, t) / rough, 1.0));
-      float offshore = clamp((-0.75 - wLayer) / 0.25, 0.0, 1.0); // 0 at the shore, 1 a vertex out
+      float offshore = coverOffshore(wLayer); // 0 at the shore, 1 a vertex out
       // A lighter, greener band in the shallows.
       vec3 base = mix(albedo * vec3(1.3, 1.45, 1.25) + vec3(0.04, 0.07, 0.05), albedo, smoothstep(0.0, 0.9, offshore));
       float sunH = max(sky.sun.z, 0.0);
@@ -166,7 +169,7 @@ export default class SkyLight extends LayerExtension {
 
   getShaders() {
     return {
-      modules: [sky],
+      modules: [sky, COVER_SHADER_MODULE],
       inject: {
         'vs:#decl': VS_DECL,
         'vs:#main-end': VS_MAIN_END,

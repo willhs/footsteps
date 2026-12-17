@@ -108,7 +108,7 @@ historical estimates, not a land-suitability spread, and are not adjusted.
 ## In the app
 
 On by default since 2026-11-28 (`?spread=0` off). The grid worker reads `/grid/adjusted/humans_{year}.webp` instead of `/grid/humans_{year}.webp`
-for the seven years above (`ADJUSTED_SPREAD_YEARS` in `footsteps-web/lib/adjustedSpread.ts`, which owns the flag, years and words).
+for the seven years above (`ADJUSTED_SPREAD_YEARS` in `footsteps-web/lib/provenance.ts`, whose `yearSource` decides when a year's people are the adjusted spread and holds its label; `lib/adjustedSpread.ts` owns the images and the counter's note).
 Everything downstream of the decoded grid follows: Units, Grid, the year cross-fade and unit morph, the hover card and the
 empty-view note. Every other year, and every year with `?spread=0`, shows HYDE's own images.
 

@@ -2,8 +2,14 @@
 // with everything on it, and each sublayer's polygon offset is worked out as the GPU gets it. (Fields vanished at the Nile with trees on.)
 import type { Layer } from '@deck.gl/core';
 import type { Ground } from '@/lib/close3d';
+import { worldFrom } from '@/lib/worldAt';
 import { decodeRivers } from '@/lib/rivers';
 import Close3DLayer from './Close3DLayer';
+import { landFeature } from './close3d/landFeature';
+import { riverFeature } from './close3d/riverFeature';
+import { shelterFeature } from './close3d/shelterFeature';
+import { treeFeature } from './close3d/treeFeature';
+import type { TileFeature } from './close3d/tileFeature';
 import * as treeModule from './TreeLayer';
 import type { AreaPatch } from './fields';
 import type { Shelter } from './shelters';
@@ -42,16 +48,20 @@ const shelter = {
 /** The sublayers of one flat dry tile at street zoom, with trees, fields, a grazed wash, a dwelling with a hearth and a river. */
 function tileSublayers(): Layer[] {
   jest.spyOn(performance, 'now').mockReturnValue(0); // never over the build budget
+  const rivers = decodeRivers({ version: 1, scale: 10000, rivers: [[1, 310500, 299000, 0, 1000, 0, 1000, 0, 1000]] });
   const layer = new Close3DLayer({
-    id: 'close3d', ground, groundKey: 'g', seaLevel: 0, trees: true, shelters: [shelter],
-    land: { key: 'l', patches: [patch(31.05, 30.05, 'field'), patch(31.02, 30.02, 'grazed', true)] },
+    id: 'close3d', ground, groundKey: 'g', world: worldFrom({ seaLevel: 0 }),
+    // closeUpFeatures' list and order, with the lazily loaded parts handed in.
+    features: [
+      riverFeature(rivers),
+      treeFeature([], treeModule),
+      landFeature({ key: 'l', patches: [patch(31.05, 30.05, 'field'), patch(31.02, 30.02, 'grazed', true)] }),
+      shelterFeature([shelter]),
+    ] as TileFeature[],
   });
   Object.assign(layer, {
     context: { viewport: { zoom: 17, latitude: 30.05, longitude: 31.05, project: ([lon, lat]: number[]) => [lon * 1e5, lat * 1e5] } },
-    state: {
-      buildTick: 0, rebuildQueued: false, weatherRef: { current: null }, treeModule,
-      rivers: decodeRivers({ version: 1, scale: 10000, rivers: [[1, 310500, 299000, 0, 1000, 0, 1000, 0, 1000]] }),
-    },
+    state: { buildTick: 0, rebuildQueued: false, weatherRef: { current: null } },
   });
   const tiles = layer.renderLayers()!;
   return tiles.props.renderSubLayers({

@@ -2,9 +2,10 @@
 // labelled points along it, not stops. Everything between them is an
 // estimate (geometric interpolation, since populations grow multiplicatively).
 // From 10,000 BCE the people are HYDE's (measured); before that they are the
-// MODEL in footstep-generator/prehistory_population.py, and say so.
+// MODEL in footstep-generator/prehistory_population.py, and say so (lib/provenance.ts).
 import prehistory from '../public/prehistory_totals.json';
-import { PEOPLE_YEARS, TARGET_YEARS, TERRAIN_YEARS } from './constants';
+import { PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
+import { HYDE_MIN, tierAt, type Tier } from './provenance';
 
 /** Reference "now" for years-ago labels. */
 export const NOW = 2025;
@@ -12,12 +13,13 @@ export const NOW = 2025;
 export const TIME_MIN = TERRAIN_YEARS[0];
 /** ...and forward to the last people image (today). */
 export const TIME_MAX = PEOPLE_YEARS[PEOPLE_YEARS.length - 1];
-/** ...HYDE population data starts here; before it people are modelled. */
-export const HYDE_MIN = TARGET_YEARS[0];
+/** ...HYDE population data starts here; before it people are modelled (lib/provenance.ts decides). */
+export { HYDE_MIN };
 
-/** Where a year's people come from: HYDE head counts, or the pre-HYDE model. */
-export type Evidence = 'modelled' | 'measured';
-export const evidenceAt = (time: number): Evidence => (time < HYDE_MIN ? 'modelled' : 'measured');
+/** @deprecated The tier of a year's people is lib/provenance.ts's `tierAt`; kept for imports on other branches. */
+export type Evidence = Exclude<Tier, 'imagined'>;
+/** @deprecated Use `tierAt` (lib/provenance.ts); this only forwards to it. */
+export const evidenceAt = (time: number): Evidence => tierAt(time);
 
 /** World totals per data year from the population images (grid_image.py). */
 export const HYDE_TOTALS: Record<number, number> = {

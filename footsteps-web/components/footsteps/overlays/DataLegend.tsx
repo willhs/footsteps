@@ -4,8 +4,7 @@
 import { useEffect, useState } from 'react';
 import ClickOrTap from '@/components/ui/ClickOrTap';
 import { MODEL_NOTES_URL } from '@/lib/constants';
-import { ADJUSTED_SPREAD_LABEL } from '@/lib/adjustedSpread';
-import { COUNT_SOURCE, type CountSource } from '@/lib/countSource';
+import type { Provenance } from '@/lib/provenance';
 import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { OTHER_HUMANS_RGB } from '../hooks/useOtherHumansLayer';
 import WaySign from './WaySign';
@@ -35,12 +34,11 @@ export function useLegendNotes(): [boolean, (open: boolean) => void] {
 
 interface DataLegendProps {
   notes: [boolean, (open: boolean) => void];
-  /** Before HYDE: the people are the model's (lib/time.ts evidenceAt). */
+  /** Before HYDE: the people are the model's (lib/provenance.ts tierAt). */
   modelled: boolean;
-  /** The grid on screen came from the adjusted-spread image (gridData.ts): the labels follow what is drawn, not the flag. */
-  adjusted: boolean;
-  /** Where the year's head counts come from (lib/countSource.ts). */
-  countSource: CountSource;
+  /** Whose the head counts on screen are and how to word them (lib/provenance.ts). Its source is 'adjusted' when the grid on screen
+   * came from the adjusted-spread image (gridData.ts): the labels follow what is drawn, not the flag. */
+  counted: Provenance;
   /** Far out, the glow: the legend leaves out what a mark looks like close in. */
   glow: boolean;
   /** Group marks can be clicked at this zoom. */
@@ -53,7 +51,8 @@ interface DataLegendProps {
   terrainTiles: boolean;
 }
 
-export default function DataLegend({ notes: [notesOpen, setNotesOpen], modelled, adjusted, countSource, glow: showGlowLegend, pickable, dwellings, otherHumans, terrainTiles }: DataLegendProps) {
+export default function DataLegend({ notes: [notesOpen, setNotesOpen], modelled, counted, glow: showGlowLegend, pickable, dwellings, otherHumans, terrainTiles }: DataLegendProps) {
+  const adjusted = counted.source === 'adjusted';
   return (
     <div className="ov-panel shrink-0 px-3.5 py-3">
       <ul className="ov-body flex flex-wrap gap-x-4 gap-y-1">
@@ -85,7 +84,7 @@ export default function DataLegend({ notes: [notesOpen, setNotesOpen], modelled,
         data-testid="notes-toggle"
       >
         {modelled && <strong className="mr-1 font-semibold text-[var(--ov-amber)]">Modelled, not measured.</strong>}
-        {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{ADJUSTED_SPREAD_LABEL}.</strong>}
+        {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{counted.label}.</strong>}
         {notesOpen ? 'Hide notes ▴' : 'About the data ▾'}
       </button>
       {!notesOpen ? null : modelled ? (
@@ -100,10 +99,8 @@ export default function DataLegend({ notes: [notesOpen, setNotesOpen], modelled,
         </p>
       ) : (
       <p className="ov-note mt-1.5" data-testid="count-note">
-        {adjusted
-          ? "Head counts are HYDE's, moved within continent-scale regions toward where the climate then let people live (the Green Sahara, the dry shelves), each region keeping HYDE's total; moved people sit in ~55 km blocks. "
-          : `${COUNT_SOURCE[countSource === 'model' ? 'hyde' : countSource].counts} Cells are ~10 km. `}
-        {COUNT_SOURCE[countSource === 'model' ? 'hyde' : countSource].wayOfLife}{' '}
+        {adjusted ? `${counted.counts} ` : `${counted.counts} Cells are ~10 km. `}
+        {counted.wayOfLife}{' '}
         Where its bands, villages and camps sit inside the cell is
         illustrative.
       </p>

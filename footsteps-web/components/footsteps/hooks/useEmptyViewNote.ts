@@ -3,7 +3,8 @@
 // An empty view reads as "still loading": say when no one is on screen (zoomed in, flat map, data loaded; lib/emptyView.ts).
 // Checked 400 ms after the view settles, not every frame.
 import { useEffect, useState } from 'react';
-import { bandsInView, emptyViewNote, peopleInView, type PeopleSource } from '@/lib/emptyView';
+import { bandsInView, emptyViewNote, peopleInView } from '@/lib/emptyView';
+import type { Source } from '@/lib/provenance';
 import type { GridData } from './gridData';
 import { screenBox, type ViewContext } from './viewContext';
 
@@ -17,7 +18,7 @@ export default function useEmptyViewNote(
   grid: GridData | null,
   ctx: ViewContext,
   bands: readonly { position: [number, number] }[],
-  source: PeopleSource,
+  source: Source,
 ): string | null {
   const [emptyNote, setEmptyNote] = useState<string | null>(null);
   const { camera, globe } = ctx;

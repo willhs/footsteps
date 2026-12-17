@@ -3,7 +3,8 @@
 import { flags } from '@/lib/flags';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { evidenceAt, populationRangeAt, populationRangeLabel } from '@/lib/time';
+import { populationRangeAt, populationRangeLabel } from '@/lib/time';
+import { tierAt } from '@/lib/provenance';
 import { formatPopulation, formatYear } from '@/lib/format';
 import { sunTimeLabel } from '@/lib/sunTime';
 import { Icon } from '@/components/ui/Icon';
@@ -195,7 +196,7 @@ function SupportingText({
   }, [displayDotCount]);
 
   // Before HYDE the total is the model's range, never a single figure.
-  const modelled = evidenceAt(year) === 'modelled';
+  const modelled = tierAt(year) === 'modelled';
   return (
     <div
       ref={panelRef}

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { WebMercatorViewport } from '@deck.gl/core';
 import { animClock } from '@/lib/gait';
-import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/groundHeights';
+import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import type { NameBook } from '@/lib/nameBook';
 import { personNamed } from '@/lib/nameId';
 import { scriptFontStack } from '@/lib/scriptFonts';
@@ -80,7 +80,7 @@ export default function MapLabels({
   villages: readonly Village[];
   /** Labels are projected through the drawn camera (`ctx.camera`, the lifted eye in the close-up) onto the screen (`ctx.size`; no
    * labels without it). With a routine hour (`ctx.routineEpoch`) tags follow people on their trips. With the close-up ground
-   * (`ctx.onGround`) the people stand on its drawn height (lib/groundHeights.ts drawnGroundZ), so their tags must too. */
+   * (`ctx.onGround`) the people stand on its drawn height (lib/demTiles.ts drawnGroundZ), so their tags must too. */
   ctx: ViewContext;
   year: number;
   /** Names; null until loaded or when turned off, and then tags read role and age only. */

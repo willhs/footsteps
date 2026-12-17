@@ -1,6 +1,7 @@
 import { flags } from '@/lib/flags';
 import { treesForTile, clearedMask, clearingsKey, treeLodShare, TREE_HEIGHT, type TreeClearing, type TreeInstance } from './trees';
-import { withIce, type Ground } from './close3d';
+import type { Ground } from './close3d';
+import { worldFrom } from './worldAt';
 
 const outsideClearings = (trees: TreeInstance[], clearings: TreeClearing[]) => {
   const mask = clearedMask(trees, clearings);
@@ -10,7 +11,7 @@ const outsideClearings = (trees: TreeInstance[], clearings: TreeClearing[]) => {
 const bbox = { west: 10, east: 10.02, south: 45, north: 45.02 };
 const heights = new Float32Array(256 * 256).fill(100);
 const ground = (biome = 4): Ground => ({ colourAt: () => [80, 100, 60], biomeAt: () => biome, tempAt: () => 18, precipAt: () => 800 });
-const make = (g = ground(), h = heights) => treesForTile(h, bbox, [100, 100, 13], 0, g);
+const make = (g = ground(), h = heights) => treesForTile(h, bbox, [100, 100, 13], worldFrom({ seaLevel: 0 }), g);
 
 test('flag is on unless ?trees=0, and deterministic trees have real positive sizes and atlas variants', () => {
   expect(flags('').enabled('trees')).toBe(true);
@@ -24,8 +25,9 @@ test('flag is on unless ?trees=0, and deterministic trees have real positive siz
 
 test('no tree in ocean, ice, dated lake or the wet half of a coast', () => {
   expect(make(ground(), new Float32Array(65536).fill(-10))).toHaveLength(0);
-  expect(make(withIce(ground(), { key: 'ice', shareAt: () => 1 }))).toHaveLength(0);
-  expect(treesForTile(heights, bbox, [100, 100, 13], 0, ground(), { key: 'lake', levelAt: () => 200 })).toHaveLength(0);
+  const iced = worldFrom({ seaLevel: 0, ice: { key: 'ice', shareAt: () => 1 } });
+  expect(treesForTile(heights, bbox, [100, 100, 13], iced, iced.dress(ground()))).toHaveLength(0);
+  expect(treesForTile(heights, bbox, [100, 100, 13], worldFrom({ seaLevel: 0, lake: { key: 'lake', levelAt: () => 200 } }), ground())).toHaveLength(0);
   const coast = heights.slice();
   for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) coast[y * 256 + x] = -10;
   expect(make(ground(), coast).every(t => t.position[0] >= 10.01)).toBe(true);

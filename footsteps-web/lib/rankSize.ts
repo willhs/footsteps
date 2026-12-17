@@ -16,6 +16,7 @@
 import type { GridData } from '@/components/footsteps/hooks/gridData';
 import { distanceKm, gridCellOf } from './geo';
 import { WayOfLife } from './waysOfLife';
+import { yearSource } from './provenance';
 import { blockOf, forEachCellInBlock } from './regionalGroup';
 import { cityNameAt, cityPopulation, layoutOfPattern, profileAt, type Layout, type SettlementCatalog, type SettlementProfile } from './settlements';
 
@@ -75,7 +76,7 @@ export const TOWN_CEILING = 5000;
 export function largestSettlementAt(
   grid: GridData, catalog: SettlementCatalog, lon: number, lat: number, year: number,
 ): LargestSettlement | null {
-  if (year < -10000 || !Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
+  if (yearSource(year) === 'model' || !Number.isFinite(lon) || !Number.isFinite(lat) || lat < -90 || lat > 90) return null;
   const { width, col, row } = gridCellOf(grid.cellDeg, lon, lat);
   const block = blockOf(row, col, SETTLEMENT_BLOCK_LEVEL, grid.cellDeg);
   let settled = 0;

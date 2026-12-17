@@ -16,9 +16,8 @@ import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
 import { personCard } from '@/components/footsteps/layers/people';
-import { clampTime, evidenceAt, nearestDataYear, populationAt } from '@/lib/time';
-import { countSourceAt } from '@/lib/countSource';
-import { seaLevelAt } from '@/lib/climate';
+import { nearestDataYear, populationAt } from '@/lib/time';
+import { provenance, tierAt } from '@/lib/provenance';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
 
 import useGridLayer from '@/components/footsteps/hooks/useGridLayer';
@@ -188,7 +187,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     [grid, knewAt?.[0], knewAt?.[1]]);
   const knewLayer = useMemo(() => knewRingsLayer(knew), [knew]);
 
-  const { layers: sceneBackground, light, shelterHover } = useCloseUpScene({
+  const { layers: sceneBackground, light, shelterHover, world } = useCloseUpScene({
     closeUp,
     time,
     backdrop: terrain.layers,
@@ -202,7 +201,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     grid,
   });
 
-  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, ctx, seaLevel: seaLevelAt(clampTime(time)) });
+  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, ctx, world });
 
   // The regional group (the level above a camp, the settlement model only): a hover-card line for the group under the cursor. Close in,
   // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a
@@ -279,14 +278,14 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const scenariosInView = useScenariosInView(year, ctx, page.pastwater, page.ice);
   const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
-  // From 10,000 BCE people are measured (HYDE, later GHS-POP: lib/countSource.ts); before that they are the model's.
-  const modelled = evidenceAt(Math.round(time)) === 'modelled';
-  const countSource = countSourceAt(year);
+  // From 10,000 BCE people are measured (HYDE, later GHS-POP); before that they are the model's (lib/provenance.ts).
+  const modelled = tierAt(Math.round(time)) === 'modelled';
   // `?spread=1`: the grid on screen came from the adjusted image (gridData.ts); the labels follow what is drawn, not the flag.
-  const adjusted = grid?.adjusted === true;
+  const counted = provenance(year, { adjusted: grid?.adjusted === true });
+  const adjusted = counted.source === 'adjusted';
 
   // An empty view reads as "still loading": say when no one is on screen (hooks/useEmptyViewNote.ts).
-  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : adjusted ? 'adjusted' : countSource);
+  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source);
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
@@ -430,8 +429,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
               <DataLegend
                 notes={legendNotes}
                 modelled={modelled}
-                adjusted={adjusted}
-                countSource={countSource}
+                counted={counted}
                 glow={showGlowLegend}
                 pickable={blend.pickable}
                 dwellings={closeUp.flags.shelters && shelters.length > 0}

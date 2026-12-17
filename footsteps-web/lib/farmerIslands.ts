@@ -24,22 +24,34 @@ const ISLANDS = MISSING_ISLANDS.filter((i) => i.settledByFarmers);
 
 const cache = new Map<number, Uint8Array>();
 
-/** 1 on the farmer-settled cells of a whole-world image `width` cells wide (row 0 north, column 0 at 180° W). */
+/** 1 on the farmer-settled cells of a whole-world image `width` cells wide (row 0 north, column 0 at 180° W): a cell whose centre
+ * is in a flagged box, edges included, or one of a flagged missing island's cells. */
 export function farmerSettledCells(width: number): Uint8Array {
   let cells = cache.get(width);
   if (!cells) {
     cells = new Uint8Array(width * (width / 2));
     markBoxes(cells, BOXES, width, width / 2);
-    for (const island of ISLANDS) for (const c of islandCells(island, width)) cells[c] = 1;
+    for (const c of islandCellSet(width)) cells[c] = 1;
     cache.set(width, cells);
   }
   return cells;
 }
 
-/** Whether a point is on a farmer-settled island. */
-export function farmerSettledAt(lon: number, lat: number): boolean {
-  return (
-    BOXES.some(([west, east, south, north]) => lon >= west && lon <= east && lat >= south && lat <= north) ||
-    ISLANDS.some((i) => i.centres.some(([x, y]) => (lon - x) ** 2 + (lat - y) ** 2 <= i.radiusDeg ** 2))
-  );
+const islandSets = new Map<number, Set<number>>();
+function islandCellSet(width: number): Set<number> {
+  let set = islandSets.get(width);
+  if (!set) {
+    set = new Set(ISLANDS.flatMap((island) => islandCells(island, width)));
+    islandSets.set(width, set);
+  }
+  return set;
+}
+
+/** `farmerSettledCells(width)[cell] === 1`, for one cell without building the world's array (the hover card asks of one place). */
+export function farmerSettledCell(cell: number, width: number): boolean {
+  const deg = 360 / width;
+  const row = Math.floor(cell / width);
+  const lat = 90 - (row + 0.5) * deg; // the centre, as markBoxes reads it
+  const lon = -180 + (cell - row * width + 0.5) * deg;
+  return BOXES.some(([west, east, south, north]) => lon >= west && lon <= east && lat >= south && lat <= north) || islandCellSet(width).has(cell);
 }

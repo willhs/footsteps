@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "footstep-generator"))
 import atlas  # noqa: E402
 import build  # noqa: E402
 import day_api  # noqa: E402
+import grid_image  # noqa: E402
 import world_corrections  # noqa: E402
 
 REAL = atlas.Atlas.load(API / "anthropology.json.gz")
@@ -197,7 +198,9 @@ def test_islands_the_map_fills_get_an_atlas_cell_though_hyde_leaves_them_empty(m
     cells = build.hyde_cells(WorldWithOnlyParis())
     assert paris_key in cells and island_keys <= set(cells)
     people_1700 = sum(cells[key][1][0] for key in island_keys)
-    assert people_1700 == pytest.approx(world_corrections.island_people_at(tahiti, 1700), abs=len(island_keys))
+    # The map stores the island's count as the image stores people (one level a cell): within half a level, then rounded.
+    half_level = np.expm1(grid_image.STEP / 2)
+    assert people_1700 == pytest.approx(world_corrections.island_people_at(tahiti, 1700), rel=half_level, abs=len(island_keys))
     assert all(cells[key][0][0] > 0 for key in island_keys)  # 1500: people, as the map draws them
     assert not any(key in cells for key in (atlas.cell_of(0, -160), atlas.cell_of(60, -150)))  # open ocean stays out
 

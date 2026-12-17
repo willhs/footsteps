@@ -127,8 +127,8 @@ hens into foragers.
 
 Rows flagged `settled_by_farmers` (`firstSettlement.json`) or `settledByFarmers` (`missingIslands.ts`): Iceland, the Faroes,
 Hawaii, the Canaries, Vanuatu, New Caledonia, Fiji, Tonga, Samoa, Madeira, Cape Verde, Bermuda, St Helena, Seychelles, the
-Society Islands, the Marquesas, Rapa Nui and the Azores. On their cells `classifyCell` (the map) and
-`world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
+Society Islands, the Marquesas, Rapa Nui and the Azores. On their cells `classifyCell` (the map; the hover card's land use
+reads the same gate, `cellGate`) and `world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
 farmer; HYDE grazing still reads as herding. The flag stands in for the crop gate too, because the food table's boxes miss
 some of these islands (no Polynesian crop claim reaches Rapa Nui, so its gate opened only in 1500; Cape Verde's never does).
 `lib/farmerIslands.ts` builds the cells; the hover card's ground picture follows the map's class.

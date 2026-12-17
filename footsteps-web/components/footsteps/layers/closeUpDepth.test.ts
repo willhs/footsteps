@@ -2,6 +2,7 @@
 // with everything on it, and each sublayer's polygon offset is worked out as the GPU gets it. (Fields vanished at the Nile with trees on.)
 import type { Layer } from '@deck.gl/core';
 import type { Ground } from '@/lib/close3d';
+import { worldFrom } from '@/lib/worldAt';
 import { decodeRivers } from '@/lib/rivers';
 import Close3DLayer from './Close3DLayer';
 import * as treeModule from './TreeLayer';
@@ -43,7 +44,7 @@ const shelter = {
 function tileSublayers(): Layer[] {
   jest.spyOn(performance, 'now').mockReturnValue(0); // never over the build budget
   const layer = new Close3DLayer({
-    id: 'close3d', ground, groundKey: 'g', seaLevel: 0, trees: true, shelters: [shelter],
+    id: 'close3d', ground, groundKey: 'g', world: worldFrom({ seaLevel: 0 }), trees: true, shelters: [shelter],
     land: { key: 'l', patches: [patch(31.05, 30.05, 'field'), patch(31.02, 30.02, 'grazed', true)] },
   });
   Object.assign(layer, {

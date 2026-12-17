@@ -22,9 +22,8 @@ import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
 import { personCard, type Person } from '@/components/footsteps/layers/people';
-import { clampTime, nearestDataYear, populationAt } from '@/lib/time';
+import { nearestDataYear, populationAt } from '@/lib/time';
 import { provenance, tierAt } from '@/lib/provenance';
-import { seaLevelAt } from '@/lib/climate';
 import { SKY_MAX_PITCH, farMultiplier } from '@/lib/close3d';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
@@ -356,7 +355,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     [grid, knewAt?.[0], knewAt?.[1]]);
   const knewLayer = useMemo(() => knewRingsLayer(knew), [knew]);
 
-  const { layers: sceneBackground, light, shelterHover } = useCloseUpScene({
+  const { layers: sceneBackground, light, shelterHover, world } = useCloseUpScene({
     closeUp,
     time,
     backdrop: terrain.layers,
@@ -370,7 +369,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     grid,
   });
 
-  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, zoom: viewState.zoom, seaLevel: seaLevelAt(clampTime(time)), onGround: close3d });
+  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, zoom: viewState.zoom, world, onGround: close3d });
 
   // The regional group (the level above a camp, ?settlements=1 only): a hover-card line for the group under the cursor. Close in,
   // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a

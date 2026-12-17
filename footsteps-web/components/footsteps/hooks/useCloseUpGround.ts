@@ -1,18 +1,17 @@
 'use client';
 
 // The close-up's ground for the year (part of useCloseUp.ts): the era images' colours with the habitat lookup's biomes and
-// climate, the sea level, the past water and the ice. Nothing is fetched or decoded until the 3D ground is on screen.
+// climate, and the year's world (lib/worldAt.ts: sea level, past water and ice). Nothing is fetched or decoded until the 3D ground is on screen.
 import { useEffect, useMemo, useState } from 'react';
 import { flags } from '@/lib/flags';
 import { biomeCorrectionKey, withBiomeCorrections } from '@/lib/biomeNotes';
 import { clampTime } from '@/lib/time';
-import { seaLevelAt } from '@/lib/climate';
-import type { Ground, IceCover } from '@/lib/close3d';
+import type { Ground } from '@/lib/close3d';
 import { makeGround } from '@/lib/eraGround';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
 import { loadLookup } from '@/lib/habitatImages';
-import { lakePlaneFor, loadPastWater, pastWaterEpochs, type LakePlane, type PastWaterLayers } from '@/lib/pastWater';
-import { iceShareAt } from '@/lib/iceSheets';
+import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
+import { closeUpSeaLevel, worldAt, type WorldAt } from '@/lib/worldAt';
 import type { TerrainEra } from './useTerrainLayers';
 
 // Era images as pixels, for the ground's colours (decoded only when it is on).
@@ -33,11 +32,8 @@ export type CloseUpGround = {
   ground: Ground | null;
   /** Changes when `ground` describes a different year. */
   groundKey: string;
-  seaLevel: number;
-  /** `?pastwater=`, in a scenario's epoch. */
-  lake: LakePlane | null;
-  /** `?ice=`: the dated ice sheet of the epoch. */
-  ice: IceCover | null;
+  /** The year's sea, past water (`?pastwater=`) and ice (`?ice=`): where water and ice are, for everything in the close-up. Never null. */
+  world: WorldAt;
 };
 
 /** `era`: the terrain on screen (useTerrainLayers), null until its images are decoded. */
@@ -65,20 +61,17 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
       live = false;
     };
   }, [on]);
+  // The one rounding of the year's sea level for the close-up (lib/worldAt.ts SEA_LEVEL_STEP): the world, the ground and the meshes share it.
+  const sea = closeUpSeaLevel(clampTime(time));
   const epochs = pastWaterEpochs(clampTime(time)).join(',');
-  const lakeSea = Math.round(seaLevelAt(clampTime(time)) * 10) / 10;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the water depends on the active epochs (and the sea, for marine ones), not on every tick of `time`
-  const lake = useMemo(() => lakePlaneFor(lakeLayers, clampTime(time), lakeSea), [lakeLayers, epochs, lakeSea]);
-
   const iceShown = era?.ice ?? null;
-  const ice = useMemo(() => (iceShown ? { key: `ice${iceShown.bp}`, shareAt: (lon: number, lat: number) => iceShareAt(iceShown.masks, lon, lat) } : null), [iceShown]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the world depends on the sea level, the active epochs and the ice epoch, not on every tick of `time`
+  const world = useMemo(() => worldAt(clampTime(time), { pastWater: lakeLayers, ice: iceShown }), [lakeLayers, epochs, sea, iceShown]);
 
   const shown = era?.shown ?? null;
   const refPixels = era?.refPixels ?? null;
   // Blend weight quantised so the 3D ground is rebuilt at most ~20 times across a terrain step.
   const fq = shown ? Math.round(Math.min(1, Math.max(0, (clampTime(time) - shown.y0) / Math.max(1, shown.y1 - shown.y0))) * 20) / 20 : 0;
-  // Sea level to 0.5 m: it only gates the shelf rule in `recolour`, so the ground is not rebuilt every frame of a scrub.
-  const seaQ = Math.round(seaLevelAt(clampTime(time)) * 2) / 2;
   // The biome corrections change at a few fixed dates: rebuild the ground when the set that holds changes, not per frame. Any year with
   // the same key gives the same corrections, so the memo may keep the year it was built at.
   const biomeKey = biomeCorrectionKey(clampTime(time));
@@ -89,12 +82,13 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
     const lo = eraPixels(y0, era.lower);
     const hi = eraPixels(y1, era.upper);
     return {
-      key: `${y0}-${y1}-${fq}-${habitat.ka}-${biomeKey}-${refPixels ? `d${seaQ}` : ''}`,
+      // The sea level gates the shelf rule in `recolour`: the close-up's rounded level, so the ground is rebuilt with the meshes, not every frame.
+      key: `${y0}-${y1}-${fq}-${habitat.ka}-${biomeKey}-${refPixels ? `d${sea}` : ''}`,
       // Known biases of the biome model (the Green Sahara, the Sahel, the prairie, the mammoth steppe) corrected for the trees and ground cover.
-      ground: withBiomeCorrections(makeGround(lo, hi, era.lower.width, era.lower.height, fq, habitat.rgba, refPixels, seaQ), biomeYear),
+      ground: withBiomeCorrections(makeGround(lo, hi, era.lower.width, era.lower.height, fq, habitat.rgba, refPixels, sea), biomeYear),
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `era` is a new object each render, its images change with `shown`; biomeYear matters only through biomeKey
-  }, [on, shown, habitat, fq, refPixels, seaQ, biomeKey]);
+  }, [on, shown, habitat, fq, refPixels, sea, biomeKey]);
 
-  return { ground: built?.ground ?? null, groundKey: built?.key ?? '', seaLevel: seaLevelAt(clampTime(time)), lake, ice };
+  return { ground: built?.ground ?? null, groundKey: built?.key ?? '', world };
 }

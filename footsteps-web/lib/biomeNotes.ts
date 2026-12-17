@@ -83,7 +83,7 @@ export function biomeCorrectionKey(time: number): string {
   return [sahara, sahel, prairie, steppe].map((b) => (b ? 1 : 0)).join('');
 }
 
-/** The close-up ground with `correctedBiome` applied, as `withIce` applies the ice. */
+/** The close-up ground with `correctedBiome` applied, as `WorldAt.dress` (lib/worldAt.ts) applies the ice. */
 export function withBiomeCorrections(ground: Ground, time: number): Ground {
   const out: Ground = { ...ground, biomeAt: (lon, lat) => correctedBiome(lon, lat, time, ground.biomeAt(lon, lat)) };
   if (ground.withDetail) out.withDetail = (tile) => withBiomeCorrections(ground.withDetail!(tile), time);

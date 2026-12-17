@@ -48,7 +48,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 - Every image on the map is a `layers/ViewBitmapLayer.ts`, not a plain `BitmapLayer`: a plain one keeps its flat-map mesh on the globe and vanishes.
 - Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map, seen from straight above (it never tilts by itself; a right-drag tilts it), `layers/Close3DLayer.ts`
   (elevation tiles one zoom coarser at `MESH_STEP` 2, over both S3 hostnames `DEM_TILE_URLS`, far tiles merged by `lib/demLod.ts`, meshed a frame's budget at a time; `docs/ops/close-up-scene.md` "How the ground streams in")
-  draws a 3D landscape per Terrarium elevation tile: relief ×1.6, water flat at `seaLevelAt`, colour from the era
+  draws a 3D landscape per Terrarium elevation tile: relief ×1.6, water flat at the year's sea level (sea, past water and ice for a year come from one `WorldAt`, `lib/worldAt.ts`: a point query, a tile mask and one key; ask it rather than combining them), colour from the era
   image with a baked hillshade, sand, rock and snow, and biome trees (`layers/TreeLayer.ts`, `?trees=0` off; placement invented and
   the screen says so). Biome surface detail in the ground's fragment shader (on by default, `?ground=0` off;
   `layers/groundDetail.ts`, a deck.gl extension reading two numbers per vertex from `lib/close3d.ts` `coverFor`; `docs/ops/close-up-scene.md`). Weather (`?weather=0` off) adds cloud shadows (cover from the place's Beyer rainfall) and gusts in grass and reeds through the same extension (`lib/weather.ts`, uniforms only; `?still=1` freezes it; `scripts/weather-shots.mjs`). All deck.gl packages must resolve to the same build
@@ -157,4 +157,4 @@ which is not in git.
 
 ## Hearth smoke and firelight
 
-- On by default, `?smoke=0` off (`lib/hearths.ts`, `layers/SmokeLayer.ts`, `hooks/useSmokeLayer.ts`): one hearth per household in view (same places as the dwellings, from `useGridLayer`'s `hearths`), a GPU-animated smoke plume and, by the local sun clock, a flickering pool of light. Top-level (not inside a Close3D tile); in the close-up the hearths, like the people, stand on the drawn ground (`drawnGroundZ` in `lib/groundHeights.ts`, which also drops hearths over water). `scripts/smoke-shots.mjs` takes the proof shots. See `docs/ops/close-up-scene.md`.
+- On by default, `?smoke=0` off (`lib/hearths.ts`, `layers/SmokeLayer.ts`, `hooks/useSmokeLayer.ts`): one hearth per household in view (same places as the dwellings, from `useGridLayer`'s `hearths`), a GPU-animated smoke plume and, by the local sun clock, a flickering pool of light. Top-level (not inside a Close3D tile); in the close-up the hearths, like the people, stand on the drawn ground (`drawnGroundZ` in `lib/groundHeights.ts`, which with the year's `WorldAt`, `lib/worldAt.ts`, also drops hearths over sea, past water or ice). `scripts/smoke-shots.mjs` takes the proof shots. See `docs/ops/close-up-scene.md`.

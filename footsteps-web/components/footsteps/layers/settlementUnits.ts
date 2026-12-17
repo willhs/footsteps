@@ -4,8 +4,8 @@ import { WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { yearSource } from '@/lib/provenance';
 import { rng } from '@/lib/rng';
 import { foragerUsesClimate, layoutOfPattern, profileAt, type Layout, type SettlementCatalog } from '@/lib/settlements';
-import { seaLevelAt } from '@/lib/climate';
-import { CAUSE_ICE, CAUSE_WATER, type SiteRanker } from './siteRanking';
+import { rasterWorldAt } from '@/lib/worldAt';
+import { CAUSE_ICE, CAUSE_WATER, sitesAt, type SiteRanker } from './siteRanking';
 import { DISPERSE_POOL, layGroups } from './settlementLayout';
 import { NO_SOCIETY, type DwellingTable } from '@/lib/dwellings';
 import { NO_EPOCHS, type Epochs } from '@/lib/pastWater';
@@ -19,13 +19,14 @@ const limits = [20, 4, 1, 4];
  * Fixed positions and existing ID slots preserve the year morph's contract.
  * With `sites`, a cell's groups sit on its ranked spots (siteRanking.ts: flat, near fresh water, near the year's coast, never in
  * the sea), and a farming cell's groups follow the settlement pattern of the analog each was drawn from (settlementLayout.ts:
- * scattered farmsteads, a tight hamlet, or villages apart); without `sites`, at invented positions that ignore land and water. */
+ * scattered farmsteads, a tight hamlet, or villages apart); without `sites`, at invented positions that ignore land and water. `epochs`: the
+ * exclusions the ranker was loaded with that hold this year (lib/worldAt.ts `exclusionsAt`); the year's raster world says the rest. */
 export function buildSettlementUnits(
   data: GridData, catalog: SettlementCatalog, year: number, habitat: Uint8ClampedArray | null, sites?: SiteRanker | null,
   dwellings?: DwellingTable | null,
   epochs: Epochs = NO_EPOCHS,
 ): Units {
-  const seaLevel = seaLevelAt(year);
+  const here = sites ? sitesAt(sites, rasterWorldAt(year, epochs)) : null;
   // By cause too: a cell under both ice and modelled water counts in each, so each note says only what its own layer did.
   const unresolved = { groups: 0, people: 0, ice: { groups: 0, people: 0 }, water: { groups: 0, people: 0 } };
   const per = new Uint8Array(data.length);
@@ -63,7 +64,7 @@ export function buildSettlementUnits(
     const size = weight ? components.reduce((sum, c) => sum + c.size * c.weight, 0) / weight : Infinity;
     per[i] = Math.min(limits[kind], Math.max(1, Math.round(data.people[i] / size)));
     // A cell that modelled past water or ice leaves with no usable ground: its people stay in the totals, its groups are not drawn (and counted here).
-    const spots = epochs.length && sites?.inScenario(data.cellIds[i]) ? sites.spotsFor(data.cellIds[i], seaLevel, 1, epochs) : null;
+    const spots = here?.excluded(data.cellIds[i]) ? here.spotsFor(data.cellIds[i], 1) : null;
     if (spots?.unresolved) {
       unresolved.groups += per[i];
       unresolved.people += data.people[i];
@@ -110,12 +111,12 @@ export function buildSettlementUnits(
     }
     const sum = sizes.reduce((a, b) => a + b, 0);
     let assigned = 0;
-    const spots = sites && kind !== UnitKind.Glow ? sites.spotsFor(data.cellIds[i], seaLevel, kind === UnitKind.Village ? Math.max(count, DISPERSE_POOL) : count, epochs) : null;
+    const spots = here && kind !== UnitKind.Glow ? here.spotsFor(data.cellIds[i], kind === UnitKind.Village ? Math.max(count, DISPERSE_POOL) : count) : null;
     // A city's glow is the cell, so it stays on the cell centre unless the centre is under water.
-    const glowSpot = sites && kind === UnitKind.Glow && sites.isWet(data.cellIds[i], 0, 0, seaLevel, epochs) ? sites.spotsFor(data.cellIds[i], seaLevel, 1, epochs) : null;
+    const glowSpot = here && kind === UnitKind.Glow && here.isWet(data.cellIds[i], 0, 0) ? here.spotsFor(data.cellIds[i], 1) : null;
     // Only farmers have a layout: bands and camps keep one ranked spot each (every group 'nucleated' is exactly that).
     const laid = spots && kind === UnitKind.Village
-      ? layGroups(layouts, spots, (x, y) => sites!.isWet(data.cellIds[i], x, y, seaLevel, epochs), data.cellIds[i], laidInto) : null;
+      ? layGroups(layouts, spots, (x, y) => here!.isWet(data.cellIds[i], x, y), data.cellIds[i], laidInto) : null;
     for (let c = 0; c < count; c++) {
       if (laid) {
         out.positions[j * 2] = data.positions[i * 2] + laid.x[c] * data.cellDeg;

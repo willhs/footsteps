@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-13] fix | Main CI green again: names.ts imports rng from ./rng
+
+The /simplify job moved `rng` from lib/avatar.ts to lib/rng.ts, but lib/names.ts still imported it from ./avatar, so CI's type check failed on main from be3e7b8 and every deploy since was skipped. names.ts now imports from ./rng. Steady task b0c3641a.
+
 ## [2026-12-13] update | Imagined names on the map
 
 Person tags now read script form, name, role and age; villages are named from zoom 9.5; person cards give the name, what is

@@ -188,7 +188,7 @@ def hyde_cells(images: Images | None = None) -> dict[str, list]:
 
     Which cells have land comes from the land use as published and the people the map draws, so islands HYDE leaves empty
     (Tahiti, the Marquesas, Rapa Nui, the Azores) have a cell; the rows from the people and land use the map draws
-    (world_corrections.corrected_people, gated_landuse)."""
+    (world_corrections.correct_world, gated_landuse)."""
     images = images or Images()
     g = grid_image.GLOBAL_GRID
     cell_px = round(anth.CELL_DEG / g["cellsize"])
@@ -199,9 +199,10 @@ def hyde_cells(images: Images | None = None) -> dict[str, list]:
     per_era = []
     for year in anth.ERAS:
         people, landuse = images.people(year), images.landuse(year)
-        corrected = world_corrections.corrected_people(people, year)
+        world = world_corrections.correct_world(people, year)
+        corrected = world.dense()
         per_era.append(aggregate_cells(corrected, world_corrections.gated_landuse(landuse, year), land, pixel_km2, cell_px,
-                                       world_corrections.settled_people(corrected, year)))
+                                       world_corrections.settled_people(world)))
         print(f"HYDE {year}: {people.sum() / 1e6:,.1f}M people, {corrected.sum() / 1e6:,.1f}M as the map draws them", flush=True)
     stack = np.stack(per_era)  # (eras, rows, cols, 7)
     cells = {}

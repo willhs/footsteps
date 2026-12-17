@@ -2,10 +2,12 @@
 // from the food table's dated claims (footstep-generator/food/gate.py; research 0008). HYDE's land use is allocated from
 // population by per-capita rules, so it has grazing land in Australia before 1788 and cropland in the Americas at 10,000 BCE;
 // lib/waysOfLife.ts uses this gate so a cell is not called farmers before a crop, or herders before a herd animal, is there.
+// The map (the `classify` step of components/footsteps/hooks/correctWorld.ts) and the hover card read it for a 5′ cell through
+// one function, `cellGate`.
 // The anthropology atlas behind the person cards applies the same gate (footstep-generator/world_corrections.py); after a change,
 // rebuild its counts (lib/worldCorrections.test.ts says how).
 import gate from './domesticatesGate.json';
-import { farmerSettledAt } from './farmerIslands';
+import { farmerSettledCell } from './farmerIslands';
 
 type Gate = { version: number; eras: number[]; crop: string[]; herd: string[] };
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij';
@@ -64,11 +66,26 @@ export function domesticatesAt(lon: number, lat: number, era: number): { crops: 
   return { crops: (bits & CROPS) !== 0, herds: (bits & HERDS) !== 0 };
 }
 
-/** HYDE's land use as farming and herding: cropland where no crop had arrived, or grazing where no herd animal had, reads as
- * none (the hover card's way of life; the map's is `classifyCell`). */
+/** `CROPS | HERDS` for a 5′ cell centred at (lon, lat) by an era (`gateEra`): the map's gate (correctWorld.ts `classify`). Crops
+ * count as arrived wherever the first settlers brought them (`farmerSettled`, lib/farmerIslands.ts). */
+export function cellGate(lon: number, lat: number, era: number, farmerSettled: boolean): number {
+  const bits = domesticatesBits(lon, lat, era);
+  return farmerSettled ? bits | CROPS : bits;
+}
+
+/** HYDE's 5′ grid, as the map draws every year. */
+const CELLS_ACROSS = 4320;
+const CELL_DEG = 360 / CELLS_ACROSS;
+
+/** HYDE's land use at a point as farming and herding, through the map's gate for the 5′ cell holding it (`cellGate`): cropland
+ * where no crop had arrived, or grazing where no herd animal had, reads as none (the hover card's way of life). */
 export function gatedLandUse<T extends { crop: number; grazing: number }>(use: T, lon: number, lat: number, year: number): T {
-  let bits = domesticatesBits(lon, lat, gateEra(year));
-  if (farmerSettledAt(lon, lat)) bits |= CROPS; // the settlers brought them, as on the map (classifyCell)
-  if (bits === (CROPS | HERDS)) return use;
-  return { ...use, crop: bits & CROPS ? use.crop : 0, grazing: bits & HERDS ? use.grazing : 0 };
+  const row = Math.min(CELLS_ACROSS / 2 - 1, Math.max(0, Math.floor((90 - lat) / CELL_DEG)));
+  const col = Math.min(CELLS_ACROSS - 1, Math.max(0, Math.floor((lon + 180) / CELL_DEG)));
+  // The cell's centre as the map holds it (float32), so both read the same 1° gate cell.
+  const centreLon = Math.fround(-180 + (col + 0.5) * CELL_DEG);
+  const centreLat = Math.fround(90 - (row + 0.5) * CELL_DEG);
+  const can = cellGate(centreLon, centreLat, gateEra(year), farmerSettledCell(row * CELLS_ACROSS + col, CELLS_ACROSS));
+  if (can === (CROPS | HERDS)) return use;
+  return { ...use, crop: can & CROPS ? use.crop : 0, grazing: can & HERDS ? use.grazing : 0 };
 }

@@ -41,9 +41,11 @@ The task notes called D-PLACE CC-BY; the current D-PLACE datasets are CC BY-NC.
 ## How the rules use the data
 
 - **The map's corrections first** (`footstep-generator/world_corrections.py`): before any rule below, the people and land use
-  get the same cited corrections the map draws with (`gridDataFrom`): islands empty before their first settlers and the
-  ice-age abandonments, the islands HYDE misses, Australia and the Congo moved toward published totals, the continental
-  shares of 13,000-4,000 BCE, and no cropland or grazing before a crop or herd animal had arrived. The tables are the app's
+  get the same cited corrections the map draws with, as the same named steps in the same order (`correct_world`,
+  `CORRECTION_STEPS` in `correctWorld.ts`): islands empty before their first settlers and the ice-age abandonments, the
+  islands HYDE misses, Australia and the Congo moved toward published totals, the continental shares of 13,000-4,000 BCE,
+  and no cropland or grazing before a crop or herd animal had arrived. A cell counts as settled on the people the map
+  classifies, before the shares' world total is scaled back. The tables are the app's
   own (`footsteps-web/lib/`; `worldCorrections.json` is exported from the TS ones), so the person card's way of life and
   head count agree with the map. The atlas stores a digest of those tables and a test fails when they change without a
   rebuild. After changing one, refresh the counts without the D-PLACE or Seshat downloads:

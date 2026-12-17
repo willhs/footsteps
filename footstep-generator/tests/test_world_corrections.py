@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import grid_image  # noqa: E402
 import world_corrections as wc  # noqa: E402
 
 CASES = wc.corrections()["cases"]
@@ -76,7 +77,9 @@ def test_tahiti_gets_people_where_hyde_has_none():
     people = np.zeros((HEIGHT, WIDTH))
     tahiti = next(i for i in wc.corrections()["missing_islands"] if i["name"].startswith("Society"))
     out = wc.corrected_people(people, 1600)
-    assert out.reshape(-1)[wc.island_cells(tahiti, WIDTH)].sum() == pytest.approx(wc.island_people_at(tahiti, 1600))
+    # Stored as the image stores people, as the map does: within half a level of the count.
+    half_level = np.expm1(grid_image.STEP / 2)
+    assert out.reshape(-1)[wc.island_cells(tahiti, WIDTH)].sum() == pytest.approx(wc.island_people_at(tahiti, 1600), rel=half_level)
 
 
 def test_australia_moves_to_its_target_and_the_rest_stays():
@@ -131,8 +134,9 @@ def test_only_crowded_cells_where_crops_had_arrived_count_as_settled():
     paris, outback = cell(2.35, 48.85), cell(133.9, -23.7)
     people[paris], people[outback] = full, full * 10
     people[cell(2.5, 48.85)] = full - 1
-    out = wc.settled_people(people, 1700)
-    assert out[paris] == full and out.sum() == full  # the emptier neighbour and pre-1788 Australia do not count
+    out = wc.settled_people(wc.correct_world(people, 1700))
+    assert out[paris] == full  # the emptier neighbour and pre-1788 Australia do not count
+    assert out[cell(2.5, 48.85)] == 0 and out[outback] == 0
 
 
 @pytest.mark.parametrize("case", CASES["farmer_settled_cells"], ids=lambda c: str(c["width"]))
@@ -146,8 +150,8 @@ def test_everyone_on_an_island_first_settled_by_farmers_is_settled_however_thin(
     people = np.zeros((HEIGHT, WIDTH))
     rapa_nui, south_island = cell(-109.35, -27.12), cell(170.5, -44.0)
     people[rapa_nui], people[south_island] = 80, 80
-    out = wc.settled_people(people, 1200)
-    assert out[rapa_nui] == 80 and out.sum() == 80  # Māori in the South Island foraged: not flagged
+    out = wc.settled_people(wc.correct_world(people, 1200))
+    assert out[rapa_nui] == 80 and out[south_island] == 0  # Māori in the South Island foraged: not flagged
     landuse = np.full((HEIGHT, WIDTH, 3), 0.5, dtype=np.float32)
     assert wc.gated_landuse(landuse, 1200)[rapa_nui][wc.CROPLAND] == 0.5
 
@@ -168,3 +172,59 @@ def test_the_committed_atlas_was_built_with_these_tables():
     atlas_path = Path(__file__).resolve().parents[2] / "deploy" / "budgie" / "api" / "anthropology.json.gz"
     atlas = json.loads(gzip.decompress(atlas_path.read_bytes()))
     assert atlas.get("corrections") == wc.tables_digest()
+
+
+# --- whole small worlds, cell for cell (lib/worldCorrectionsCheck.test.ts) ----------------------------------------------
+
+CHECK = wc._table("worldCorrectionsCheck.json")
+CHECK_RTOL = 1e-6  # the map draws float32 people and holds its multipliers as float32
+
+
+def check_world(case: dict) -> wc.World:
+    """The synthetic world's images as the TS built them, through the port's steps."""
+    width = case["width"]
+    levels = np.zeros(width * (width // 2), dtype=np.uint16)
+    landuse = np.zeros((width * (width // 2), 2)) if width == wc.HYDE_WIDTH else None  # no land use before HYDE
+    for cell_id, level, crop, grazing in case["cells"]:
+        levels[cell_id] = level
+        if landuse is not None:
+            landuse[cell_id] = (crop / 255, grazing / 255)
+    people = grid_image.dequantise(levels).reshape(width // 2, width)
+    sea = np.array(case["sea_sub_cells"], dtype=np.int64)
+    modelled = width < wc.HYDE_WIDTH
+    return wc.correct_world(
+        people,
+        case["year"],
+        landuse=None if landuse is None else landuse.reshape(width // 2, width, 2),
+        sea_share=(lambda ids: np.isin(ids, sea).astype(float)) if modelled else None,
+    )
+
+
+def test_the_port_runs_the_maps_steps_in_the_maps_order():
+    assert [name for name, _ in wc.CORRECTION_STEPS] == CHECK["steps"]
+    assert check_world(CHECK["worlds"][0]).steps_run == CHECK["steps"]
+
+
+@pytest.mark.parametrize("case", CHECK["worlds"], ids=lambda c: str(c["year"]))
+def test_the_port_draws_the_maps_world_cell_for_cell(case):
+    world = check_world(case)
+    cells, people, ways = (np.array(column) for column in zip(*case["drawn"]))
+    labels = {int(k): v for k, v in case["labels"].items()}
+    assert world.width == wc.HYDE_WIDTH  # every year is drawn on HYDE's 5' cells
+    assert world.cells.tolist() == cells.tolist()
+    assert world.people == pytest.approx(people, rel=CHECK_RTOL)
+    wrong = [(labels.get(int(c) // world.scale ** 2, int(c)), int(mine), int(theirs))
+             for c, mine, theirs in zip(cells, world.ways, ways) if mine != theirs]
+    assert wrong == [], "way of life differs (place, port, map)"
+    assert float(world.people.sum()) == pytest.approx(case["total"], rel=CHECK_RTOL)
+
+
+def test_the_way_of_life_reads_the_people_before_the_renormalisation():
+    """The map classifies, then scales the world back to its total: a cell just under the settled line before that reads as
+    foragers even where the renormalisation lifts it over (-8000 in the check worlds, research 0030)."""
+    case = next(c for c in CHECK["worlds"] if c["year"] == -8000)
+    world = check_world(case)
+    line = wc.classification()["settled_min_cell"]
+    crossed = (world.classified < line) & (world.people >= line)
+    assert crossed.any()
+    assert (world.ways[crossed] == wc.FORAGER).all()

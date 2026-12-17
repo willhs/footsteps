@@ -14,6 +14,7 @@ import type { GridData } from '../hooks/gridData';
 import { rng } from '@/lib/rng';
 import { animSeconds } from '@/lib/still';
 import { LOOKS, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { MAX_PEOPLE } from '@/lib/peopleLevels';
 
 export type FireMarks = {
   year: number;
@@ -37,7 +38,7 @@ export function fireBudget(total: number) {
   return Math.max(1, Math.round(Math.min(total, FIRE_BUDGET * Math.sqrt(Math.min(1, total / FULL_PEOPLE)))));
 }
 const MAX_PER_CELL = 12;
-const LOG_MAX = Math.log1p(5_000_000);
+const LOG_MAX = Math.log1p(MAX_PEOPLE); // a cell's people on the images' log scale (lib/peopleLevels.ts)
 /** Fire colour per WayOfLife value. */
 const FIRE_RGBA = ([0, 1, 2, 3] as WayOfLifeValue[]).map((way) => Uint8ClampedArray.of(...LOOKS[way].rgb, 255));
 

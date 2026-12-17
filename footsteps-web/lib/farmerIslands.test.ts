@@ -1,4 +1,4 @@
-import { farmerSettledAt } from './farmerIslands';
+import { farmerSettledCell, farmerSettledCells } from './farmerIslands';
 import { gatedLandUse } from './domesticatesGate';
 import { WayOfLife } from './waysOfLife';
 import { gridDataFrom } from '@/components/footsteps/hooks/gridData';
@@ -47,8 +47,22 @@ describe('islands first settled by farmers', () => {
   });
 
   it('counts the settlers\' crops as arrived for the hover card\'s land use too', () => {
-    expect(farmerSettledAt(-109.35, -27.12)).toBe(true);
-    expect(farmerSettledAt(170.5, -44)).toBe(false);
+    const cell = (lon: number, lat: number) => Math.floor((90 - lat) * 12) * W + Math.floor((lon + 180) * 12);
+    expect(farmerSettledCell(cell(-109.35, -27.12), W)).toBe(true);
+    expect(farmerSettledCell(cell(170.5, -44), W)).toBe(false);
     expect(gatedLandUse({ crop: 0.1, grazing: 0 }, -109.35, -27.12, 1200).crop).toBe(0.1);
+  });
+
+  it('answers for one cell exactly as the whole-world cells do', () => {
+    const all = farmerSettledCells(W);
+    const flagged = all.reduce((n, v) => n + v, 0);
+    let found = 0;
+    for (let c = 0; c < all.length; c++) {
+      if (all[c]) found++;
+      // Every flagged cell, and a sample of the rest.
+      if (all[c] || c % 9973 === 0) expect(farmerSettledCell(c, W)).toBe(all[c] === 1);
+    }
+    expect(found).toBe(flagged);
+    expect(flagged).toBeGreaterThan(0);
   });
 });

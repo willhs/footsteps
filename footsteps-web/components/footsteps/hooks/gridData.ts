@@ -13,8 +13,9 @@ import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import { createSiteRanker, type SiteRanker, type SiteTerrain } from '../layers/siteRanking';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
 import { seaLevelAt } from '@/lib/climate';
-import { loadPastWater, NO_EPOCHS, pastWaterEpochs, type Epochs, type PastWaterLayers } from '@/lib/pastWater';
-import { iceIds, iceLayers, loadIceAt, type IceLayers } from '@/lib/iceSheets';
+import { loadPastWater, NO_EPOCHS, type Epochs, type PastWaterLayers } from '@/lib/pastWater';
+import { iceLayers, loadIceAt, type IceLayers } from '@/lib/iceSheets';
+import { exclusionsAt } from '@/lib/worldAt';
 import { landSubcells, type TerrainSea } from './landSubcells';
 import { adjustedGridUrl, adjustedSpreadYear, spreadTotalOk } from '@/lib/adjustedSpread';
 import { shareFactors } from '@/lib/holoceneShares';
@@ -431,7 +432,7 @@ export function readYearGrid(year: number, settlements = false, sites = true, pa
         // A failed fetch in a HYDE year only keeps far foragers on their regional mix.
         habitat: habitatRead ? await habitatRead.then((px) => px.data, (error) => { if (isModelled(year)) throw error; return null; }) : null,
         sites: sites ? await loadSiteRanker(lake, iceOn ? iceLayers : null) : null,
-        epochs: lake || iceOn ? [...(lake ? pastWaterEpochs(year) : []), ...(iceOn ? iceIds(year) : [])] : NO_EPOCHS,
+        epochs: exclusionsAt(year, { pastWater: lake !== null, ice: iceOn }),
         dwellings: await dwellingsRead,
       },
     };

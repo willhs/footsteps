@@ -140,5 +140,5 @@ export function useCloseUpScene({
       }),
     );
   }
-  return { layers, light, shelterHover };
+  return { layers, light, shelterHover, world: ground.world };
 }

@@ -1,0 +1,3 @@
+## [2026-12-17] update | Towns and cities: lanes, a market and walking people
+
+Towns (glow cells) and named cities used to draw roofs and no people. Each now has an imagined plan (`lib/townPlan.ts`): a market square and 4-8 lanes out to the fields, roofs kept off them, lanes drawn as worn paths. A thinned crowd of up to 3,000 people lives along the lanes and walks them to the market, the fields and water (`people.ts`, `routine.ts` town way); the card says how many of how many are drawn. Will chose the thinned crowd and simple lanes. See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17).

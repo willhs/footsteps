@@ -5,17 +5,18 @@ import { iceEpochAt, loadIceAt, type IceMask } from '@/lib/iceSheets';
 import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
 import { globeWindow, maskInBox, maskOnGlobe, showingOnGlobe, showingOnMap } from '@/lib/inView';
 import { padRegion, viewBounds } from './peopleView';
+import type { ViewContext } from './viewContext';
 
 /** No margin beyond the screen: how much shows is measured, so what is off screen must not count (Greenland, from Eurasia). */
 const NEAR_MARGIN = 0;
 
-type View = Parameters<typeof viewBounds>[0];
 type Mask = Parameters<typeof maskInBox>[0];
 
 /** Which past-water epochs and whether the year's ice show enough on screen to be seen. Nothing until their masks load. */
 export default function useScenariosInView(
-  year: number, view: View, size: { width: number; height: number } | null | undefined, globe: boolean, waterOn: boolean, iceOn: boolean,
+  year: number, ctx: ViewContext, waterOn: boolean, iceOn: boolean,
 ): { water: number[]; ice: boolean } {
+  const { view, size, globe } = ctx;
   const [lakes, setLakes] = useState<PastWaterLayers | null>(null);
   const needLakes = waterOn && pastWaterEpochs(year).length > 0;
   useEffect(() => {

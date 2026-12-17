@@ -1,4 +1,4 @@
-// `?sky=1`: how high to lift the close-up camera so it stands above the ground it looks at (lib/sky.ts cameraLift). Reads one coarse
+// The lit close-up (`?sky=0` turns it off): how high to lift the close-up camera so it stands above the ground it looks at (lib/sky.ts cameraLift). Reads one coarse
 // (zoom 10, ~150 m pixels) Terrarium tile for the view centre and the point under the camera; a few small cached fetches, nothing per frame.
 import { useEffect, useState } from 'react';
 import { EXAGGERATION } from '@/lib/close3d';
@@ -13,7 +13,7 @@ const LIFT_REACH_PX = 2;
 const groundAt = (lon: number, lat: number) => highestNear(lon, lat, LIFT_TILE_ZOOM, LIFT_REACH_PX);
 
 /** Drawn metres to lift the camera, 0 when `on` is false: `full` puts the view centre on the ground as well (a view's starting lift), `min`
- * only keeps the camera clear of the ground under it (all a view the map has moved needs; FootstepsViz keeps its lift otherwise, so the
+ * only keeps the camera clear of the ground under it (all a view the map has moved needs; views/MapCamera.tsx keeps its lift otherwise, so the
  * camera does not jump). Inputs are rounded so panning refetches only when it moves ~1 km. */
 export type Lift = { full: number; min: number };
 const NO_LIFT: Lift = { full: 0, min: 0 };

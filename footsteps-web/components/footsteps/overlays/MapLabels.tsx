@@ -15,8 +15,7 @@ import { TAG_CORNER_PX, TAG_FONT_PX, TAG_PAD_PX, TAG_WEIGHT } from '../layers/la
 import { VILLAGE_LIFT_PX, chooseVillageLabels, type LabelParts, type MeasureText, type Village } from '../layers/mapLabels';
 import { TAG_GAP_PX, chooseTags, groundProjector } from '../layers/personTags';
 import type { Person } from '../layers/people';
-
-type View = { longitude: number; latitude: number; zoom: number; pitch?: number; bearing?: number; position?: [number, number, number] };
+import type { ViewContext } from '../hooks/viewContext';
 
 /** How often tags follow their walkers. A walker moves ~1.4 m/s: ~4 px/s at the closest zoom, so
  * this is well under a pixel of lag. */
@@ -70,33 +69,29 @@ function Words({ parts }: { parts: LabelParts }) {
 export default function MapLabels({
   people,
   villages,
-  view,
-  size,
+  ctx,
   year,
   book,
   personOpacity,
   villageOpacity,
-  routineEpoch,
-  onGround,
   villagesOnGround,
 }: {
   people: readonly Person[];
   villages: readonly Village[];
-  view: View;
-  size: { width: number; height: number };
+  /** Labels are projected through the drawn camera (`ctx.camera`, the lifted eye in the close-up) onto the screen (`ctx.size`; no
+   * labels without it). With a routine hour (`ctx.routineEpoch`) tags follow people on their trips. With the close-up ground
+   * (`ctx.onGround`) the people stand on its drawn height (lib/demTiles.ts drawnGroundZ), so their tags must too. */
+  ctx: ViewContext;
   year: number;
   /** Names; null until loaded or when turned off, and then tags read role and age only. */
   book: NameBook | null;
   personOpacity: number;
   villageOpacity: number;
-  /** The daily routine's plan hour (`epochHour`), or null when it is off: tags then follow people on their trips. */
-  routineEpoch: number | null;
-  /** The close-up 3D ground is drawn: the people stand on its drawn height (lib/demTiles.ts drawnGroundZ), so their tags must too. */
-  onGround: boolean;
   /** Village marks are drawn at sea level until the people and dwellings (on the ground) take over from them. */
   villagesOnGround: boolean;
 }) {
-  const tagging = personOpacity > 0 && people.length > 0;
+  const { camera: view, size, routineEpoch, onGround } = ctx;
+  const tagging = personOpacity > 0 && people.length > 0 && !!size;
   const [, setFrame] = useState(0);
   useEffect(() => {
     if (!tagging) return;
@@ -108,8 +103,8 @@ export default function MapLabels({
 
   const keptTags = useRef(new Set<string>());
   const keptVillages = useRef(new Set<string>());
-  const naming = villageOpacity > 0 && villages.length > 0 && !!book;
-  if (!tagging && !naming) return null;
+  const naming = villageOpacity > 0 && villages.length > 0 && !!book && !!size;
+  if (!size || (!tagging && !naming)) return null;
 
   const { longitude, latitude, zoom, pitch = 0, bearing = 0, position: eye } = view;
   const viewport = new WebMercatorViewport({ longitude, latitude, zoom, pitch, bearing, ...size, ...(eye ? { position: eye } : {}) });

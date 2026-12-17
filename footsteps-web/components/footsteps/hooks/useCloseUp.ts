@@ -3,16 +3,15 @@
 // The close-up scene (what you would see standing there), built in one place: the 3D ground of the year, the sky's light, the
 // dwellings, the clearings the trees leave, and the fields, as one finished Close3DLayer. The rules are in lib/closeUp.ts.
 // Two hooks, because the people (useGridLayer) are built between them:
-//   `useCloseUp`       view + flags → what is on, and what useGridLayer must build for it
+//   `useCloseUp`       view + the page's flags → what is on, and what useGridLayer must build for it
 //   `useCloseUpScene`  → the finished background: the flat Earth, or the 3D ground with everything standing on it
 // The smoke is not part of the layer: it is drawn over every ground tile (useSmokeLayer.ts).
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Layer, PickingInfo } from '@deck.gl/core';
-import { flags } from '@/lib/flags';
 import { lazy, prefetchAfterFirstPeople, useLazy } from '@/lib/lazyModule';
-import { closeUpRules, NO_CLOSE_UP_FLAGS, standingOnGround, type CloseUpFlags } from '@/lib/closeUp';
+import { closeUpRules, standingOnGround, type CloseUpFlags } from '@/lib/closeUp';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
-import { parseDwellingLook, PLAIN_LOOK } from '@/lib/dwellingLook';
+import type { DwellingLook } from '@/lib/dwellingLook';
 import { sceneLight } from '@/lib/sky';
 import { sunPosition } from '@/lib/sunTime';
 import NightExtension from '../layers/NightExtension';
@@ -27,32 +26,17 @@ import type { TerrainEra } from './useTerrainLayers';
 const CLOSE3D_MODULE = lazy(() => import('../layers/Close3DLayer'));
 const NIGHT = new NightExtension();
 
-/** The page's close-up flags, read after mount so the first client render matches the static HTML. */
-function useCloseUpFlags(): CloseUpFlags {
-  const [read, setRead] = useState(NO_CLOSE_UP_FLAGS);
-  useEffect(() => {
-    const page = flags();
-    setRead({
-      close3d: page.enabled('close3d'),
-      sky: page.enabled('sky'),
-      shelters: page.enabled('shelters'),
-      trees: page.enabled('trees'),
-      fields: page.enabled('fields'),
-      smoke: page.enabled('smoke'),
-      ground: page.enabled('ground'),
-      weather: page.enabled('weather'),
-      rivers: page.enabled('rivers'),
-      terrain_tiles: page.enabled('terrain_tiles'),
-    });
-  }, []);
-  return read;
-}
-
-export function useCloseUp({ zoom, globe, settlements }: { zoom: number; globe: boolean; settlements: boolean }) {
-  const on = useCloseUpFlags();
-  const [dwellingLook, setDwellingLook] = useState(PLAIN_LOOK);
-  useEffect(() => setDwellingLook(parseDwellingLook(flags().value('dwellings'))), []);
+/** `flags` and `dwellingLook` are the page's (usePageFlags.ts, read after mount so the first client render matches the static HTML). */
+export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }: {
+  flags: CloseUpFlags;
+  dwellingLook: DwellingLook;
+  zoom: number;
+  globe: boolean;
+  settlements: boolean;
+}) {
   const rules = closeUpRules(on, { zoom, globe, settlements });
+  /** The same rules at another zoom (the camera asks whether a view it is moved to will be lit). */
+  const rulesAt = useCallback((at: number) => closeUpRules(on, { zoom: at, globe, settlements }), [on, globe, settlements]);
   // The close-up's code is not in the first load; fetch it once the first people are drawn, so zooming in does not wait.
   useEffect(() => (on.close3d ? prefetchAfterFirstPeople(CLOSE3D_MODULE) : undefined), [on.close3d]);
   const [dwellings, setDwellings] = useState<DwellingTable | null>(null);
@@ -62,6 +46,7 @@ export function useCloseUp({ zoom, globe, settlements }: { zoom: number; globe: 
   return {
     flags: on,
     rules,
+    rulesAt,
     /** `?dwellings=` preview options (lib/dwellingLook.ts). */
     dwellingLook,
     /** The dwelling table (for the hover card's words), once loaded. */
@@ -70,7 +55,6 @@ export function useCloseUp({ zoom, globe, settlements }: { zoom: number; globe: 
     people: {
       dwellings: rules.dwellings ? dwellings : null,
       homes3d: rules.homes3d && !!dwellings,
-      onGround: rules.on,
       fields: rules.fields,
       smoke: rules.hearths,
     },
@@ -90,7 +74,7 @@ export function useCloseUpScene({
   /** Where the light is worked out: one for the view, so round it to keep panning from changing it every frame. */
   longitude: number;
   latitude: number;
-  /** Drawn metres the camera is lifted by (useGroundLift.ts). */
+  /** Drawn metres the camera is lifted by (views/MapCamera.tsx). */
   lift: number;
   /** From useGridLayer: the dwellings in view, and the groups and towns for the land round them. */
   shelters: readonly Shelter[];

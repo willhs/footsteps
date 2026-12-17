@@ -17,7 +17,10 @@ the ground, the sky's light, homes, fields and hearths, and what stands on the g
 `components/footsteps/hooks/useCloseUp.ts` builds the one `Close3DLayer` with all of it: `useCloseUp` (before the people are built, and
 saying what `useGridLayer` must build) and `useCloseUpScene` (the finished background, shaded by night). The year's ground, past water
 and ice come from `hooks/useCloseUpGround.ts`; the flat Earth under it from `hooks/useTerrainLayers.ts`. A new thing on the ground goes
-in these, not as a clone of the layer elsewhere. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
+in these, not as a clone of the layer elsewhere. `Close3DLayer` itself only loads the elevation tiles (`lib/demTiles.ts`) and meshes the
+ground; what stands or lies on a tile (rivers, trees, fields, dwellings) is a `TileFeature` (`layers/close3d/tileFeature.ts`: its own
+triggers, per-tile build cached under its own key, and sublayers) over one shared context (world, ground, light, weather, view), listed in
+draw order in `layers/close3d/features.ts`. A new feature is added there, with no new prop or key on the layer. The camera (lift, far plane) stays in `FootstepsViz.tsx`; smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
 With the sky's light the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
@@ -72,7 +75,8 @@ the GPU interpolates, so both are smooth axes, never a class id.
 
 - `dryCold`: 0 desert sand, 1 grass, 2 ice or snow. Grass sits in the middle, so a blend across a biome edge passes through a
   natural neighbour.
-- `layer`: below -0.75 open water (no detail), -0.5 wet low ground, 0 bare of trees, up to 1 closed tree canopy.
+- `layer`: below -0.75 open water (no detail), -0.5 wet low ground, 0 bare of trees, up to 1 closed tree canopy. The numbers and the
+  shoreline threshold are defined once in `lib/groundCover.ts`, whose shader module the ground and sky shaders read.
 
 | Biome (Krapp code) | Cover |
 |---|---|
@@ -122,7 +126,7 @@ the sun stands where the local sun clock puts it; the light's colour, haze, sky 
 | Camera lift | deck.gl measures the camera from sea level; at 74° and zoom 13 it is ~2.2 km up, inside the Alps' drawn (×1.6) summits. The flag lifts the whole camera (`viewState.position[2]`) to the drawn ground height at the view centre, or more if the ground under the camera needs it, from one zoom-10 Terrarium tile; the elevation `TileLayer` gets the same height as `zRange` so it picks the foreground tiles | `hooks/useGroundLift.ts`, `lib/sky.ts` `cameraLift`, `Close3DLayer` `groundTop` |
 | Things on the ground | fields, trees and shelters take the same light and haze (`SkyTint`): their daylight colours times the light on flat ground now over noon's (`lib/sky.ts` `overlayTint`, 1 by day, moonlit blue at night), then the ground's distance haze. Before 2026-11-28 they stayed noon-bright over a night-dark ground and stood out unhazed at the horizon; the painted ground under grazed land (`land-paint`) takes the ground's own extensions | `layers/skyLight.ts` `SkyTint`, `Close3DLayer.ts` |
 | Water | wherever the mesh's cover layer says open water (sea, `?pastwater=1` lakes; `?ice=1` has no meltwater of its own, so water by the ice is sea or a past-water lake): two drifting noise layers as ripple normals (lattice ≥ 4 px so they do not shimmer), sky reflection by Fresnel, a specular glint toward the sun or moon, a lighter greener band in the shallows next to the shore, and a broken foam line where the layer crosses the shoreline (−0.75), pulsing with the shader clock | `layers/skyLight.ts` |
-| Sea with no bathymetry | Terrarium is exactly 0 m over some coastal seas (the Bay of Naples at zoom 12: SRTM's fill), which would draw as land. An exact 0 m patch that reaches the tile edge (or is large) counts as sea while the sea level is within 2 m of today's, lit or not (so with `?sky=0` too), and for where plants and trees may stand | `lib/close3d.ts` `tileWater` |
+| Sea with no bathymetry | Terrarium is exactly 0 m over some coastal seas (the Bay of Naples at zoom 12: SRTM's fill), which would draw as land. An exact 0 m patch that reaches the tile edge (or is large) counts as sea while the sea level is within 2 m of today's, lit or not (so with `?sky=0` too), and for where plants and trees may stand | `lib/worldAt.ts` `tileWater` |
 
 The light changes with the sun clock (every 20 s, or every second with `?utc=`/`?warp=`); the water moves with the shader clock, which
 `?still=1` stops. Flag off: the mesh, tilt, camera and backdrop are exactly as before (`pnpm visual` passes, 2026-11-24).
@@ -281,7 +285,7 @@ one hash per corner, the same runs showed 65-90 fps at z13 and long tasks up to 
 
 Two limits added 2026-11-24, after `?sky=1` (74° tilt, far more tiles in view) made fields a steady cost while panning: a new patch set in view
 re-drapes a tile only when the patches touching that tile changed (`tileLandKey`, a content hash; a place always gets the same patches), and a
-tile where a 150 m field block is under 1.5 screen pixels is not draped at all (`LAND_MIN_PX` in `Close3DLayer.ts`), the haze and the ground's
+tile where a 150 m field block is under 1.5 screen pixels is not draped at all (`LAND_MIN_PX` in `layers/close3d/landFeature.ts`), the haze and the ground's
 own colour standing in. Rome 1000 BCE at zoom 12 with sky: `drapeLand` went from ~1.2 s to ~0.3 s of CPU in a 4 s pan and wheel.
 
 Headless Chromium on the same machine was throttled to ~14 fps for both (frames stuck at 133 ms), so measure headed.
@@ -329,7 +333,7 @@ On by default since 2026-11-28 (`?trees=0` off). The old `plants=1` marks mentio
 
 Shaded, alpha-tested camera-facing impostors start at zoom 11. `TreeLayer` loads only when requested in the close-up. Its atlas has three variants each of conifer, broadleaf, palm, acacia, shrub and dead trees. Regenerate without a paid service with `cd footsteps-web && node scripts/tree-atlas.mjs` (seeded procedural SVG: each crown is a few ellipsoid lumps of small leaf clusters, each cluster lit as a point on its lump's sphere by an upper-left sun and drawn back to front over a dark interior, so tops are lit, undersides shaded and edges ragged; supersampled for soft alpha; about 55 KB).
 
-`lib/trees.ts` reuses `plantsForTile` for biome density, snowline and sea eligibility, at up to 18,000 candidates per DEM tile. It also excludes below-sea terrain, dated lake surfaces and ice (through the same `withIce` ground). Forest biome densities are much higher than savanna/grassland; these are imagined representative stems, not measured forest inventories. Household spots are computed even when roofs are hidden; each gets an 18 m minimum clearing plus crown radius. Atlas type, scale, tint and wind phase are stable per spot. Dead snags are an imagined 2.5%; palms a small fraction of tropical forest, not inferred species ranges.
+`lib/trees.ts` reuses `plantsForTile` for biome density, snowline and sea eligibility, at up to 18,000 candidates per DEM tile. It also excludes below-sea terrain, dated lake surfaces and ice (the year's `WorldAt`, `lib/worldAt.ts`). Forest biome densities are much higher than savanna/grassland; these are imagined representative stems, not measured forest inventories. Household spots are computed even when roofs are hidden; each gets an 18 m minimum clearing plus crown radius. Atlas type, scale, tint and wind phase are stable per spot. Dead snags are an imagined 2.5%; palms a small fraction of tropical forest, not inferred species ranges.
 
 The roots stand above the highest surrounding Terrarium mesh vertices, like dwellings, so steep coarse meshes cannot bury them. Height is metres, not a pixel minimum. Distance LOD has two parts. Per tile, `treeLodShare` uses the screen pixels a typical 20 m tree spans at the tile's point nearest the camera to draw every tree from 3+ pixels, a random-order prefix below that, and none under one pixel; the ground's biome colour stands in for the canopy there. In the shader, sprites fade out between one and four projected pixels, so the switch never pops. Tiles cache candidates by era and water/ice key. The prefix and the household clearings are applied on the GPU (`TreeLayer`: a per-tree rank, hidden above the share uniform; trees in a clearing get rank 2), so a tile's instance buffers are built once: before 2026-11-24 every camera move or new clearings list rebuilt them, about 3 s of CPU in a 4 s pan at zoom 12. The clearings are compared by content (`clearingsKey`), since the scene hands over a fresh list on most renders. Wind is a small vertex displacement on the shared animation clock (`still=1` freezes it). The note says “trees imagined”.
 
@@ -378,7 +382,7 @@ the wind blows. The settlement note says so.
 - **Height**: the layers are drawn at z = 0, where the people's footprints are, above all the ground tiles. The brief asked for the ground height, but the close-up ground is raised
   by its height × 1.6 and the camera looks at sea level, so on high ground at close zoom the ground (and `?shelters=1` roofs) sit far up the screen from the people: at Madrid (1,076 m)
   at zoom 15 about 600 px. A hearth on the ground would be off-screen from its own people. (A layer inside a Close3D tile also cannot do it: the next tile's ground paints over it.)
-  The close-up's loaded tile heights (`lib/groundHeights.ts`) are still used to drop hearths over water (ground at or below the year's sea level). The fix that would let everything stand on the ground is the camera
+  The close-up's loaded tile heights (`lib/demTiles.ts`) are still used to drop hearths over water or ice (ground the year's `WorldAt` calls sea, past water or ice). The fix that would let everything stand on the ground is the camera
   and the people following the ground height; it is not part of this flag.
 - **Flat map** (`?close3d=0`, or zoom under 7.5): same layers at z = 0. Smoke and light fade in over zoom 11.5-13 (`smokeOpacity`). Globe view: none.
 
@@ -393,7 +397,7 @@ north of 62°N burned seal oil in a soapstone lamp, not wood (Hough 1898): `lamp
 
 ## People's footprints on the close-up ground (2026-11-28)
 
-In the close-up the footprints (PeopleLayer) and hearths (smoke) stand on the drawn 3D ground (`drawnGroundZ` in `lib/groundHeights.ts`: height × EXAGGERATION, cached, refreshed when tiles arrive), not at sea level. At sea level a tilted view slid them away from their huts, and the additive prints read as a cream "pancake" beside each village. The prints also shrink further out (`radiusScale` 0.35–1 below zoom 16), and when 3D dwellings are drawn the flat house icons in the people dots (`homes` uniform in MorphScatterplotLayer) are switched off so the village isn't drawn twice.
+In the close-up the footprints (PeopleLayer) and hearths (smoke) stand on the drawn 3D ground (`drawnGroundZ` in `lib/demTiles.ts`: height × EXAGGERATION, cached, refreshed when tiles arrive), not at sea level. At sea level a tilted view slid them away from their huts, and the additive prints read as a cream "pancake" beside each village. The prints also shrink further out (`radiusScale` 0.35–1 below zoom 16), and when 3D dwellings are drawn the flat house icons in the people dots (`homes` uniform in MorphScatterplotLayer) are switched off so the village isn't drawn twice.
 
 ## Snow line, crevasses and the far plain (2026-11-28)
 

@@ -88,12 +88,12 @@ reads the nearest epoch. While an epoch's pictures load, the ice last drawn stay
 
 - **Earth image** (`hooks/useTerrainLayers.ts`): one `BitmapLayer` per patch over the terrain relief: ice white (slightly translucent),
   a solid blue-grey 2-pixel edge drawn inside the margin, `magFilter: nearest` so the edge stays sharp. Not under the close-up (its ground is the ice).
-- **Close-up** (`lib/close3d.ts` `withIce`, `buildTerrainMesh(..., ice)`; `Close3DLayer` prop `ice`): a vertex whose bilinear ice share
-  is ≥ 0.5 is ice: Krapp biome 28 (snow white, the ground shader's ice cover, no plants), never sea or past water; where the bed is below the
-  year's sea (Barents, Baltic, Hudson Bay) the ice is drawn flat at sea level. **No ice-surface height**: PaleoMIST has thickness under
+- **Close-up** (`lib/worldAt.ts`: the year's `WorldAt` takes the epoch's masks, `dress` puts the ice on the ground and `tile`/`at` say where it is;
+  `Close3DLayer` prop `world`): a point or vertex whose bilinear ice share is ≥ 0.5 (`ICE_EDGE_SHARE`) is ice: Krapp biome 28 (snow white, the ground shader's ice cover, no plants), never sea or past water; where the bed is below the
+  year's sea (Barents, Baltic, Hudson Bay) the ice is drawn flat at sea level. Trees, rivers, fields, dwellings, hearths and their smoke keep off it (they ask the same `WorldAt`). **No ice-surface height**: PaleoMIST has thickness under
   CC BY 4.0, but this build keeps height out (follow-up).
-- **Groups** (`siteRanking.ts`): ice patches are extra exclusions in the same `epochs` list as past water (`gridData.ts` appends
-  `iceIds(year)` when `?ice=1`). A spot an ice pixel touches is never used; a cell the ice leaves with no usable spot is `unresolved` (its
+- **Groups** (`siteRanking.ts`): ice patches are extra exclusions in the same `epochs` list as past water (`lib/worldAt.ts` `exclusionsAt`
+  appends `iceIds(year)` when `?ice=1`; the ranker reads it through `siteRanking.ts` `sitesAt`). A spot an ice pixel touches is never used; a cell the ice leaves with no usable spot is `unresolved` (its
   people stay in the totals, its groups are not drawn, the note's hover text counts them). A cell that is all sea or today's lake anyway is not
   `unresolved`, even inside a patch's box. An ice patch and a past-water epoch can share a cell (LGM proglacial lakes):
   every matching exclusion is live and the per-cell cache key packs their ids. Masks load per epoch (`loadIceAt`) before the year's Units are built.

@@ -3,8 +3,8 @@
 // MESH_STEP pixels), so no piece dips under the ground, and are lifted a little, and any piece touching water, past water or ice is left out. Steep farmland turns into
 // terraces along the contour; too steep is not farmed. Wash patches (grazed grass) are not laid as shapes but painted into the ground's
 // own vertex colours (`paint`), so they are soft and follow every fold. Built once per tile and land set (Close3DLayer caches it), never per frame.
-import { EXAGGERATION, ICE_EDGE_SHARE, MESH_STEP, metersPerPixel, type Bbox, type IceCover } from '@/lib/close3d';
-import type { LakePlane } from '@/lib/pastWater';
+import { EXAGGERATION, MESH_STEP, metersPerPixel, type Bbox } from '@/lib/close3d';
+import type { WorldAt } from '@/lib/worldAt';
 import { offsetByMetres } from './households';
 import type { AreaPatch, Corner, LandPatch } from './fields';
 
@@ -97,10 +97,9 @@ class Builder {
   }
 }
 
-/** The patches of one ground tile, draped on its heights (a 256 × 256 Terrarium tile at zoom `z`). `sea`: the year's sea level (m). */
-export function drapeLand(
-  heights: Float32Array, bbox: Bbox, z: number, patches: readonly LandPatch[], sea: number, lake: LakePlane | null = null, ice: IceCover | null = null,
-): DrapedLand {
+/** The patches of one ground tile, draped on its heights (a 256 × 256 Terrarium tile at zoom `z`). `world`: the year's sea, past water and
+ * ice (lib/worldAt.ts). */
+export function drapeLand(heights: Float32Array, bbox: Bbox, z: number, patches: readonly LandPatch[], world: WorldAt): DrapedLand {
   const n = 256 / MESH_STEP + 1;
   const last = n - 1;
   const { west, south, east, north } = bbox;
@@ -111,14 +110,12 @@ export function drapeLand(
   const hv = (i: number, j: number) => heights[Math.min(255, j * MESH_STEP) * 256 + Math.min(255, i * MESH_STEP)];
   const lonOf = (fx: number) => west + (fx / last) * (east - west);
   const latOf = (fy: number) => north - (fy / last) * (north - south);
-  // Wet vertices, worked out on first use: sea (at or below the year's level), past water, or ice.
+  // Wet vertices, worked out on first use: sea (at or below the year's level), past water, or ice (the world's point query).
   const wetCache = new Int8Array(n * n).fill(-1);
   const wetVertex = (i: number, j: number) => {
     const v = j * n + i;
     if (wetCache[v] < 0) {
-      const h = hv(i, j);
-      const [lon, lat] = [lonOf(i), latOf(j)];
-      wetCache[v] = h <= sea || (lake && lake.levelAt(lon, lat, h) !== null) || (ice && ice.shareAt(lon, lat) >= ICE_EDGE_SHARE) ? 1 : 0;
+      wetCache[v] = world.wet(lonOf(i), latOf(j), hv(i, j)) ? 1 : 0;
     }
     return wetCache[v] === 1;
   };

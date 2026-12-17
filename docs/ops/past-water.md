@@ -103,7 +103,7 @@ table of window ends. **Epochs that hold at the same time never reach the same 5
 | Earth picture | `terrain_image.py --pastwater` paints every active epoch's mask at full strength, lakes in lake colour (over the frame's own water too), marine stages in sea colour only where the frame draws land: 15 frames (-24000…-18000, -9000…-3000, -2000; 188–224 KB each, 2.9 MB) in `data/tiles/terrain/pastwater/`; `useTerrainLayers.ts` swaps the URL for those years. Mega-Chad's frames are painted exactly as before |
 | Wet exclusion | `siteRanking.ts`: in a cell inside an active epoch's region, a terrain pixel in its mask is water. A spot it touches at all is never a "doubtful shore spot" |
 | Freshwater distance | `siteRanking.ts` `codeAt`: the epoch's patch inside its window, the static image elsewhere |
-| Close-up water | `lib/close3d.ts` `lakeVertices`: per vertex, the level `LakePlane.levelAt(lon, lat, h)` gives: Mega-Chad where its mask says lake **and** the DEM is below 329 m; an LGM lake wherever its outline is, at its own level; a Mesopotamian stage at the year's sea. Shore colour is measured from the nearest such level |
+| Close-up water | `lib/worldAt.ts` (`WorldAt.tile` for the mesh, `WorldAt.at` for what stands on it: trees, rivers, fields, dwellings, hearths and smoke keep out of it): per vertex or point, the level `LakePlane.levelAt(lon, lat, h)` gives: Mega-Chad where its mask says lake **and** the DEM is below 329 m; an LGM lake wherever its outline is, at its own level; a Mesopotamian stage at the year's sea. Shore colour is measured from the nearest such level |
 
 ### Caches
 

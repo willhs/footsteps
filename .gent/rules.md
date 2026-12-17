@@ -88,12 +88,12 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   `site_check.py` counts groups in the sea against Natural Earth's polygons. See `docs/ops/site-terrain.md`.
 - `footstep-generator/past_water.py`: a dated, basin-connected Lake Mega-Chad highstand (329 m, calendar BP 11.5–5 ka = app years -9550…-3050; Terrarium DEM flood-filled from Lake Chad, ~359,000 km²) → a 646 B lake mask,
   an 8 KB freshwater-distance patch and a manifest in `footsteps-web/public/pastwater/`; **one** geometry and epoch read by `terrain_image.py --pastwater`, the ranker's wet exclusion and distances (`siteRanking.ts`, epoch-keyed cache; groups
-  with no dry spot are counted `unresolved`, never forced in or dropped), and the close-up lake plane (`lib/close3d.ts` `lakeVertices`). On by default (`?pastwater=0` off); outside the window the
+  with no dry spot are counted `unresolved`, never forced in or dropped), and the close-up lake plane (`lib/worldAt.ts`, through `lakePlaneFor`). On by default (`?pastwater=0` off); outside the window the
   scenario is inactive: geography unknown, not dry. `past_water_check.py` is the independent placement check. See `docs/ops/past-water.md`.
 - `footstep-generator/ice_sheets.py`: PaleoMIST 1.0 ice margins (Gowan et al. 2021, PANGAEA doi:10.1594/PANGAEA.905800, CC BY 4.0; read by HTTP range from the 3.7 GB zip, sha256 pinned in
   `ice_sheets_sources.json`) for Eurasia (DATED-1 most-credible slices), North America and Patagonia → one lossless 2.5′ mask patch per (2.5 ka epoch, region), 0-80 ka, 99 patches, 353 KB,
   with `ice_sheets.json`, in `footsteps-web/public/ice/`. A year shows the NEAREST epoch, never interpolated; only the drawn overlay dissolves between epochs within 500 years of a window edge (`iceHandoverAt`); before 80 ka nothing. On by default (`?ice=0` off; `lib/iceSheets.ts`): a white
-  overlay with a blue-grey edge over the terrain, an ice surface in the close-up (`close3d.ts withIce`; no surface height), ice patches as extra exclusions in the ranker (`siteRanking.ts`,
+  overlay with a blue-grey edge over the terrain, an ice surface in the close-up (`lib/worldAt.ts` `dress`; no surface height), ice patches as extra exclusions in the ranker (`siteRanking.ts`,
   ids 101+ beside past-water epochs; cells all ice are counted `unresolved`), a hover row and a note. `ice.real.test.ts` checks no group on ice 25,000-10,000 BCE. See `docs/ops/ice-sheets.md`.
 - `footstep-generator/holocene_shares.py` → `footsteps-web/lib/holoceneShares.json` (+ `lib/holoceneShares.ts`, applied per cell in `gridDataFrom`, on by default):
   one multiplier per continent box per year, 13,000-4,000 BCE. HYDE 3.5's 10,000 BCE continental split is a shrunken modern one (Africa 5%, the just-settled
@@ -104,7 +104,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   by default (`?spread=0` off; `lib/adjustedSpread.ts`), labelled "Adjusted spread (modelled on HYDE)".
   See `docs/ops/hyde-climate-spread.md`.
 - `footsteps-web/lib/dwellings.ts` + `layers/shelters.ts` + `public/dwellings.json`: close-up shelters, on by default (`?shelters=0` off). One dwelling per household of a group in view
-  (and dense roof clusters for towns and cities), drawn by `Close3DLayer` as six low-poly instanced shapes standing on the Terrarium ground height, never on water. The TYPE is modelled from the house codes
+  (and dense roof clusters for towns and cities), drawn by `Close3DLayer` as six low-poly instanced shapes standing on the Terrarium ground height, never on sea, past water or ice (`lib/worldAt.ts`). The TYPE is modelled from the house codes
   (EA079 plan, EA081 walls, EA083 roof) of the analog society the settlement model drew the group from (`Units.society` indexes the 15 KB table; `settlements.py --dwellings` regenerates it), or from two cited
   dug types (mammoth-bone huts, Near East mud-brick); the PLACE is imagined (where its household stands); the hover line says both and "the ethnographic present is not the past". See `docs/ops/settlements.md` "Shelters in the close-up".
 - `footsteps-web/lib/demography.ts` + `lib/demography.json` + `lib/farmingOnset.json`: ages of people at street zoom, drawn from MODELLED life-course profiles (forager / early farmer / agrarian) chosen by way of life and regional crop onset, compiled from `footstep-generator/anthropology/demography.yaml` by `demography_asset.py`; the person card says "Modelled age structure; individual speculative". Herding camps keep a labelled generic structure. See `docs/ops/ages.md`, research 0006.

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { cropsAround, herdsAround } from '@/lib/food';
 import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
 import { HYDE_MIN } from '@/lib/time';
-import type { LandSet } from '../layers/Close3DLayer';
+import type { LandSet } from '../layers/close3d/landFeature';
 // layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
 import { UnitKind } from '../layers/units';
 import type { GroupsInView } from './useGridLayer';

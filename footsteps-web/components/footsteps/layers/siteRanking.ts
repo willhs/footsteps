@@ -8,6 +8,7 @@
 import terrainMeta from '../../../public/sites/site_terrain.json';
 import { NO_EPOCH, NO_EPOCHS, type Epochs, type LakeMask, type PastWaterLayers, type WaterPatch } from '@/lib/pastWater';
 import type { IceLayers } from '@/lib/iceSheets';
+import type { RasterWorld } from '@/lib/worldAt';
 
 /** Candidate spots per cell: a jittered 4 × 4 grid, so spots are spread and no two touch. A cell with more groups than dry spots stacks them. */
 export const CANDIDATES = 16;
@@ -66,6 +67,29 @@ export type SiteRanker = {
   /** How many cells have a cached list. */
   readonly size: number;
 };
+
+/** A ranker bound to one year's raster world (lib/worldAt.ts `rasterWorldAt`): the sea level and the exclusions in force come from the world,
+ * not from each caller. The calls are exactly the ranker's own with those two filled in. */
+export type YearSites = {
+  /** The cell's first `count` spots (SiteRanker.spotsFor). */
+  spotsFor(cellId: number, count?: number): CellSpots;
+  /** Whether a point in the cell is sea or lake (SiteRanker.isWet). */
+  isWet(cellId: number, x: number, y: number): boolean;
+  /** Whether an exclusion in force can change this cell: it lies inside (or just beside) one, and the world names one. */
+  excluded(cellId: number): boolean;
+  /** The world names some exclusion (past water or ice) in force. */
+  readonly anyExclusions: boolean;
+};
+
+/** The site ranker's adapter onto a year's world: the settlement model asks it, never seaLevelAt or the epoch lists. */
+export function sitesAt(ranker: SiteRanker, { seaLevelM, exclusions }: RasterWorld): YearSites {
+  return {
+    spotsFor: (cellId, count) => ranker.spotsFor(cellId, seaLevelM, count, exclusions),
+    isWet: (cellId, x, y) => ranker.isWet(cellId, x, y, seaLevelM, exclusions),
+    excluded: (cellId) => exclusions.length > 0 && ranker.inScenario(cellId),
+    anyExclusions: exclusions.length > 0,
+  };
+}
 
 const slopeDegrees = (() => {
   const upper: number[] = terrainMeta.slope_upper_deg;

@@ -103,6 +103,11 @@ export function useCloseUpScene({
   const land = useLand({ enabled: rules.fields, inView, grid });
   const light = useMemo(() => (rules.lit ? sceneLight(longitude, latitude, now.getTime()) : null), [rules.lit, longitude, latitude, now]);
   const { shelters, clearings } = useMemo(() => standingOnGround(on, inViewShelters), [on, inViewShelters]);
+  // What stands on the 3D ground, in draw order (layers/close3d/features.ts): kept while nothing in it changes, so a render costs nothing.
+  const features = useMemo(
+    () => code?.closeUpFeatures({ rivers: on.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook }) ?? null,
+    [code, on.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook],
+  );
   // The dwelling under the cursor is gone when the set changes (a pan, zoom out or scrub): drop its card rather than leave it stale.
   const [shelterHover, setShelterHover] = useState<ShelterHover | null>(null);
   useEffect(() => setShelterHover(null), [inViewShelters]);
@@ -117,7 +122,7 @@ export function useCloseUpScene({
   );
   // Until its code is in (a deep link straight to the close-up), the flat era images stand in, as while the ground decodes.
   // Mounted before the ground is ready, so the elevation tiles stream while the era pixels and habitat lookup decode.
-  if (rules.on && era && code) {
+  if (rules.on && era && code && features) {
     const Close3DLayer = code.default;
     layers.push(
       new Close3DLayer({
@@ -126,19 +131,14 @@ export function useCloseUpScene({
         extensions: [NIGHT],
         ...ground,
         colourTiles: on.terrain_tiles,
-        trees: on.trees,
-        rivers: on.rivers,
         detail: on.ground,
         weather: on.weather,
         light,
         groundTop: lift,
-        shelters,
-        dwellingLook: closeUp.dwellingLook,
-        clearings,
-        land,
+        features,
         onHover: (info: PickingInfo) => setShelterHover(shelterHoverOf(info)),
       }),
     );
   }
-  return { layers, light, shelterHover };
+  return { layers, light, shelterHover, world: ground.world };
 }

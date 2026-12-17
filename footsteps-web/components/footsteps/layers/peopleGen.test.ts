@@ -1,7 +1,8 @@
 // Generation only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, MAX_PER_GROUP, PRINTS } from './people';
+import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, allotDrawn, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
 import { UnitKind } from './units';
+import { TOWN_MAX_DRAWN, doorstepOf, nearestLane, townPeopleDrawn, townPlan } from '@/lib/townPlan';
 
 describe('people from head counts', () => {
   it('draws a thin cell\'s group as a typical band and includes an adult in every generated group', () => {
@@ -24,7 +25,7 @@ describe('people from head counts', () => {
     people: 2400,
   };
 
-  it('makes one person per head, capped per group, skipping city glows', () => {
+  it('makes one person per head, capped per group; a town is its own thinned crowd', () => {
     const people = peopleForGroups([
       band,
       village,
@@ -36,7 +37,7 @@ describe('people from head counts', () => {
     expect(people.filter((p) => p.groupKind === UnitKind.Village)).toHaveLength(
       MAX_PER_GROUP,
     );
-    expect(people.every((p) => p.groupKind !== UnitKind.Glow)).toBe(true);
+    expect(people.filter((p) => p.groupKind === UnitKind.Glow)).toHaveLength(townPeopleDrawn(50000));
   });
 
   it('is deterministic for the same group', () => {
@@ -198,5 +199,122 @@ describe('households (?settlements=1)', () => {
     const grow = peopleForMorph([{ lon: band.lon, lat: band.lat, kind: UnitKind.Band, from: 40, to: 100 }], 1500, 'households');
     expect([grow.steady.length, grow.leaving.length, grow.entering.length]).toEqual([40, 0, 60]);
     expect(grow.steady.map((p) => p.household)).toEqual(households({ ...band, people: 100 }).slice(0, 40).map((p) => p.household));
+  });
+});
+
+describe('towns', () => {
+  const nile = { lon: 31.25, lat: 30.05 };
+  const town = (people: number, at = nile): GroupInView => ({ ...at, kind: UnitKind.Glow, people });
+  const metres = (p: { position: [number, number] }, at = nile): [number, number] => {
+    const mLat = 111_320;
+    const mLon = mLat * Math.max(0.2, Math.cos((at.lat * Math.PI) / 180));
+    return [(p.position[0] - at.lon) * mLon, (p.position[1] - at.lat) * mLat];
+  };
+
+  it('draws townPeopleDrawn(people), never more than 3,000, everyone in a small town', () => {
+    for (const n of [3, 80, 159, 400, 2_000, 10_000, 62_500, 120_000, 1_000_000]) {
+      expect(peopleForGroups([town(n)])).toHaveLength(townPeopleDrawn(n));
+    }
+    expect(peopleForGroups([town(80)])).toHaveLength(80);
+    expect(peopleForGroups([town(1_000_000)])).toHaveLength(TOWN_MAX_DRAWN);
+    // A thin glow is its own few people, not a band's 30 (nominalPeople is for bands, camps and villages).
+    const thin = peopleForGroups([town(3)]);
+    expect(thin).toHaveLength(3);
+    expect(thin[0].groupPeople).toBe(3);
+  });
+
+  it('puts everyone on a doorstep beside a lane, and person i in the same place whatever the crowd', () => {
+    const people = peopleForGroups([town(40_000)]);
+    const plan = townPlan(nile.lon, nile.lat, 40_000);
+    people.forEach((p, i) => {
+      const d = doorstepOf(plan, i);
+      const [x, y] = metres(p);
+      expect(x).toBeCloseTo(d.x, 3);
+      expect(y).toBeCloseTo(d.y, 3);
+      expect(nearestLane(plan, x, y).across).toBeLessThan(8);
+      expect(p.lane!.bearing).toBe(plan.lanes[d.lane]);
+      expect(p.lane!.along).toBeCloseTo(d.along, 6);
+      expect(p.lane!.edge).toBe(plan.radius);
+    });
+    // Person i never depends on how many are drawn: thinned by the view's cap, the first 500 are the same people.
+    const key = (p: { position: [number, number]; age: number; female: boolean; role: string }) => `${p.position}|${p.age}|${p.female}|${p.role}`;
+    const fewer = peopleForMorph([{ ...nile, kind: UnitKind.Glow, from: 40_000, to: 40_000 }]).steady;
+    expect(fewer.slice(0, 500).map(key)).toEqual(people.slice(0, 500).map(key));
+  });
+
+  it('gives town roles, many of them farmers', () => {
+    const people = peopleForGroups([town(100_000)]);
+    const roles = new Set(people.map((p) => p.role));
+    for (const r of ['trader', 'farmer', 'porter', 'smith', 'water-carrier']) expect(roles).toContain(r);
+    const adults = people.filter((p) => p.age >= 13 && p.age < 55);
+    expect(adults.filter((p) => p.role === 'farmer').length / adults.length).toBeGreaterThan(0.15);
+    expect(people.every((p) => p.household === undefined)).toBe(true);
+  });
+
+  it('keeps who is there when a town grows: steady, then entering; shrinking, leaving', () => {
+    const count = (m: ReturnType<typeof peopleForMorph>) => [m.steady, m.leaving, m.entering].map((p) => p.length);
+    const [a, b] = [4_000, 40_000];
+    const na = townPeopleDrawn(a);
+    const nb = townPeopleDrawn(b);
+    const grow = peopleForMorph([{ ...nile, kind: UnitKind.Glow, from: a, to: b }]);
+    expect(count(grow)).toEqual([na, 0, nb - na]);
+    const shrink = peopleForMorph([{ ...nile, kind: UnitKind.Glow, from: b, to: a }]);
+    expect(count(shrink)).toEqual([na, nb - na, 0]);
+    const key = (p: { position: [number, number] }) => `${p.position}`;
+    expect(grow.steady.map(key)).toEqual(peopleForGroups([town(b)]).slice(0, na).map(key));
+    // A town that appears enters whole.
+    expect(count(peopleForMorph([{ ...nile, kind: UnitKind.Glow, from: 0, to: a }]))).toEqual([0, 0, na]);
+  });
+
+  it('says how many of how many on the card', () => {
+    const p = peopleForGroups([town(120_000)]).find((q) => q.age >= 18)!;
+    expect(p.groupPeople).toBe(120_000);
+    expect(p.groupShown).toBe(3000);
+    expect(describePerson(p).detail).toContain('in a town of about 120,000 people, 3,000 drawn.');
+    const card = personCard(p);
+    expect(card.facts.find((f) => f.label === 'Group')!.text).toBe('Town of 120,000, 3,000 drawn');
+    expect(card.notes).toContain(TOWN_NOTE);
+    // A small town is drawn whole: no "drawn".
+    const small = peopleForGroups([town(90)])[0];
+    expect(personCard(small).facts.find((f) => f.label === 'Group')!.text).toBe('Town of 90');
+    // A band's card is as it was.
+    expect(personCard(peopleForGroups([{ ...nile, kind: UnitKind.Band, people: 30 }])[0]).notes).not.toContain(TOWN_NOTE);
+  });
+
+  it('never drops bands or villages for town crowds: towns share what the cap leaves, each thinned alike', () => {
+    const villages: GroupInView[] = Array.from({ length: 200 }, (_, k) => ({ lon: 30 + k * 0.01, lat: 29, kind: UnitKind.Village, people: 300 }));
+    const towns: GroupInView[] = Array.from({ length: 20 }, (_, k) => town(100_000, { lon: 32 + k * 0.1, lat: 30 }));
+    // Towns first in the list, as a view's cells might come.
+    const people = peopleForGroups([...towns, ...villages]);
+    expect(people.length).toBeLessThanOrEqual(MAX_PEOPLE);
+    expect(people.filter((p) => p.groupKind === UnitKind.Village)).toHaveLength(200 * MAX_PER_GROUP);
+    const perTown = new Map<string, number>();
+    for (const p of people.filter((q) => q.groupKind === UnitKind.Glow)) perTown.set(`${p.home}`, (perTown.get(`${p.home}`) ?? 0) + 1);
+    expect(perTown.size).toBe(20);
+    const sizes = [...perTown.values()];
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+    expect(sizes[0]).toBe(Math.floor(((MAX_PEOPLE - 200 * MAX_PER_GROUP) / (20 * 3000)) * 3000));
+    // And the card says what is drawn.
+    expect(people.find((p) => p.groupKind === UnitKind.Glow)!.groupShown).toBe(sizes[0]);
+    // Under the cap, nothing is thinned.
+    expect(allotDrawn([[UnitKind.Glow, 3000, 3000], [UnitKind.Band, 30, 30]])).toEqual([[3000, 3000], [30, 30]]);
+  });
+
+  it('times peopleForMorph on 15 towns of 100,000 (reported, not asserted)', () => {
+    const groups = Array.from({ length: 15 }, (_, k) => ({ lon: 31 + k * 0.07, lat: 30 + (k % 3) * 0.05, kind: UnitKind.Glow, from: 95_000, to: 100_000 }));
+    peopleForMorph(groups.slice(0, 1)); // warm up
+    const t0 = performance.now();
+    const m = peopleForMorph(groups);
+    const ms = performance.now() - t0;
+    // eslint-disable-next-line no-console
+    console.log(`peopleForMorph, 15 towns of 100,000: ${m.steady.length + m.leaving.length + m.entering.length} people in ${ms.toFixed(0)} ms`);
+    // 45,000 wanted, so the view's cap thins all fifteen alike.
+    expect(m.steady.length + m.entering.length).toBe(15 * Math.floor((MAX_PEOPLE / (15 * 3000)) * 3000));
+    // The same head count of villages, for comparison.
+    const villages = Array.from({ length: 250 }, (_, k) => ({ lon: 31 + (k % 25) * 0.02, lat: 30 + Math.floor(k / 25) * 0.02, kind: UnitKind.Village, from: 300, to: 300 }));
+    const t1 = performance.now();
+    peopleForMorph(villages);
+    // eslint-disable-next-line no-console
+    console.log(`peopleForMorph, 250 villages (40,000 people): ${(performance.now() - t1).toFixed(0)} ms`);
   });
 });

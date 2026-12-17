@@ -143,3 +143,18 @@ export function doorstepOf(plan: TownPlan, i: number): { x: number; y: number; l
   const [x, y] = onLane(plan, lane, along, side);
   return { x, y, lane, along, side };
 }
+
+/** Where a town person lives against their lane, as the daily routine needs it to walk them along it (lib/routine.ts):
+ * the lane's bearing out of the market (radians anticlockwise from east), how far along it they live, where the roofs
+ * stop (the town's edge), the market's half side and the lane's length, all metres. */
+export type LaneHome = { bearing: number; along: number; edge: number; market: number; length: number };
+
+/** Person `i`'s doorstep and lane in a town plan: `doorstepOf`, plus the lane as `LaneHome`. */
+export function laneHomeOf(plan: TownPlan, i: number): { x: number; y: number; lane: LaneHome } {
+  const d = doorstepOf(plan, i);
+  return {
+    x: d.x,
+    y: d.y,
+    lane: { bearing: plan.lanes[d.lane], along: d.along, edge: plan.radius, market: plan.market, length: plan.laneLength },
+  };
+}

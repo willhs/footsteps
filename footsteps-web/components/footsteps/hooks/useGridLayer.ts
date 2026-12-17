@@ -67,6 +67,23 @@ export const SCENE_STAGES = 40;
 
 type SceneSource = { y0: number; y1: number; data: MorphPoints; citiesFrom: AllocatedCity[]; citiesTo: AllocatedCity[] };
 
+/** The named cities inside `bounds` (padded by `pad` degrees) as town groups for the people: `from` their people at the pair's
+ * first year, `to` at its second (zero where the city is not there). A city has no analog society. */
+export function cityTowns(citiesFrom: readonly AllocatedCity[], citiesTo: readonly AllocatedCity[], bounds: Region, pad = 0.05): MorphGroupInView[] {
+  const { west, south, east, north } = bounds;
+  const at = new Map<string, MorphGroupInView>();
+  const add = (city: AllocatedCity, end: 'from' | 'to') => {
+    const [lon, lat] = city.position;
+    if (lon < west - pad || lon > east + pad || lat < south - pad || lat > north + pad) return;
+    const g = at.get(city.id) ?? { lon, lat, kind: UnitKind.Glow, from: 0, to: 0 };
+    g[end] = Math.max(0, city.people);
+    at.set(city.id, g);
+  };
+  for (const city of citiesFrom) add(city, 'from');
+  for (const city of citiesTo) add(city, 'to');
+  return [...at.values()].filter((g) => g.from > 0 || g.to > 0);
+}
+
 /** The groups and towns inside `bounds` (padded), each with its people blended `share` (0..1) of the way from the pair's first year
  * to its second. A group or town at neither year is left out. `year` is the year the dwellings' kinds are read for. */
 export function groupsInView(
@@ -471,6 +488,9 @@ export default function useGridLayer({
         groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], from: from[i], to: to[i], society: society[i] });
       }
     }
+    // Named historical cities are towns too: their people at the pair's two years, standing along their lanes like a glow
+    // cell's (towns share what the view's cap leaves after the bands, camps and villages: people.ts `allotDrawn`).
+    groups.push(...cityTowns(morphScene.citiesFrom, morphScene.citiesTo, bounds, pad));
     return peopleForMorph(groups, morphScene.y1, households ? 'households' : 'hearths');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [peopleOn, morphScene, boundsKey, households, rivers]);

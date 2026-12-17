@@ -1,6 +1,7 @@
 import type { GridData } from '../hooks/gridData';
 import { UnitKind, KIND_OF_WAY, type Units, type UnitKindValue } from './units';
 import { WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { yearSource } from '@/lib/provenance';
 import { rng } from '@/lib/rng';
 import { foragerUsesClimate, layoutOfPattern, profileAt, type Layout, type SettlementCatalog } from '@/lib/settlements';
 import { rasterWorldAt } from '@/lib/worldAt';
@@ -49,8 +50,10 @@ export function buildSettlementUnits(
   // The first pass's components and their weight per cell, for the second (looked up once, not twice).
   const cellComponents: ReturnType<typeof profileAt>['components'][] = new Array(data.length);
   const cellWeights = new Float64Array(data.length);
+  // The pre-HYDE model has no land use: everyone forages.
+  const modelYear = yearSource(year) === 'model';
   for (let i = 0; i < data.length; i++) {
-    const way = year < -10000 ? WayOfLife.Forager : data.ways[i] as WayOfLifeValue;
+    const way = modelYear ? WayOfLife.Forager : data.ways[i] as WayOfLifeValue;
     const kind = KIND_OF_WAY[way];
     kinds[i] = kind;
     if (data.people[i] <= 0) continue;

@@ -2,6 +2,7 @@ import type { GridData } from '@/components/footsteps/hooks/gridData';
 import { distanceKm } from './geo';
 import { readHabitat } from './habitat';
 import { WayOfLife } from './waysOfLife';
+import { yearSource } from './provenance';
 
 export type SettlementComponent = {
   weight: number;
@@ -177,7 +178,7 @@ function climateProfile(catalog: SettlementCatalog, lon: number, lat: number, ha
 
 /** Whether a Holocene forager cell takes the climate mix (its region's forager analogs are far away). Needs no habitat. */
 export function foragerUsesClimate(catalog: SettlementCatalog, lon: number, lat: number, way: number, year: number): boolean {
-  if (year < -10000) return true;
+  if (yearSource(year) === 'model') return true;
   if (way !== WayOfLife.Forager) return false;
   return (regionalProfile(catalog, lon, lat, way).km ?? 0) > FAR_FORAGER_KM;
 }
@@ -192,7 +193,7 @@ export function profileAt(
   catalog: SettlementCatalog, lon: number, lat: number, way: number,
   year: number, habitat: Uint8ClampedArray | null,
 ): SettlementProfile {
-  if (year < -10000) {
+  if (yearSource(year) === 'model') {
     if (!habitat) throw new Error('Settlement model requires prehistory habitat');
     return climateProfile(catalog, lon, lat, habitat);
   }

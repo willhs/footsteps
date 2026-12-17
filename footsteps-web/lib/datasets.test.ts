@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { KINDS } from './aboutText';
+import { KINDS, KINDS_NOTE } from './aboutText';
+import { GHS_POP_FROM } from './constants';
+import { HYDE_MIN, TIERS } from './provenance';
+import { calendarLabel } from './time';
 import { DATASETS } from './datasets';
 
 const DOCS = path.resolve(__dirname, '../../docs');
@@ -44,5 +47,14 @@ describe('the About page’s sources', () => {
       .filter((line) => /^\| (Measured|Modelled|Imagined) \|/.test(line))
       .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
     expect(KINDS.map((k) => [k.kind, k.examples, k.looks])).toEqual(rows);
+    expect(KINDS.map((k) => k.tier)).toEqual(TIERS);
+  });
+
+  it('the note under the table names the data’s edges as lib/provenance.ts draws them', () => {
+    expect(KINDS_NOTE).toBe(
+      '“Measured” means read from a published population dataset, and those are estimates too, more so the further back. Before 10,000 BCE all the people are modelled; from 1980 the counts are GHS-POP’s.',
+    );
+    expect(KINDS_NOTE).toContain(`Before ${calendarLabel(HYDE_MIN)} all the people are modelled`);
+    expect(KINDS_NOTE).toContain(`from ${GHS_POP_FROM} the counts are GHS-POP’s`);
   });
 });

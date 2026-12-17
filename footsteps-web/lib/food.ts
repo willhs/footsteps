@@ -1,6 +1,6 @@
 import { fiveDegreeKey } from './geo';
 import type { HabitatCell } from './habitat';
-import { HYDE_MIN } from './time';
+import { yearSource } from './provenance';
 
 export type FoodItem = { name: string; confidence: 'low' | 'medium' | 'high'; checked: boolean };
 export type FoodData = {
@@ -19,7 +19,7 @@ const SIDE_CROPS = new Set(['squash', 'common_bean', 'ne_pulses', 'soybean', 'su
 const HERD_ANIMALS = new Set(['sheep', 'goat', 'cattle', 'zebu', 'horse', 'donkey', 'dromedary', 'bactrian', 'llama', 'water_buffalo']);
 
 function cellAt(data: FoodData, lon: number, lat: number, time: number) {
-  if (time < HYDE_MIN || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return null;
+  if (yearSource(time) === 'model' || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return null;
   const cell = data.cells[fiveDegreeKey(lon, lat)];
   if (!cell) return null;
   let era = 0;
@@ -55,7 +55,7 @@ export function foodHere(
   data: FoodData, lon: number, lat: number, time: number, habitat: HabitatCell | null, game?: string[] | null, foraging = false,
 ): FoodItem[] {
   if (habitat?.surface !== 'land' || !Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return [];
-  const at = time >= HYDE_MIN && !foraging ? cellAt(data, lon, lat, time) : null;
+  const at = yearSource(time) !== 'model' && !foraging ? cellAt(data, lon, lat, time) : null;
   if (at) {
     const { cell, era } = at;
     const available = data.taxa

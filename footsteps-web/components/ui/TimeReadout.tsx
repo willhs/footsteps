@@ -8,10 +8,10 @@ import {
   agoLabel,
   calendarLabel,
   dataStatus,
-  evidenceAt,
   populationRangeAt,
   populationRangeLabel,
 } from '@/lib/time';
+import { tierAt, yearSource } from '@/lib/provenance';
 
 interface Props {
   time: number;
@@ -26,7 +26,9 @@ interface Props {
  * note when the people are modelled or between data years, and a small dot while data loads (the bar's needle also
  * turns dashed). Everything else is on hover. */
 export default function TimeReadout({ time, loading, note, calendar }: Props) {
-  const modelled = evidenceAt(Math.round(time)) === 'modelled'; // as the calendar label rounds
+  const modelled = tierAt(Math.round(time)) === 'modelled'; // as the calendar label rounds
+  const rough = yearSource(Math.round(time)) === 'blend';
+  const afterHyde = yearSource(time) === 'blend' || yearSource(time) === 'ghs';
   const status = dataStatus(time);
   const sea = Math.round(seaLevelAt(time));
   return (
@@ -52,7 +54,7 @@ export default function TimeReadout({ time, loading, note, calendar }: Props) {
           >
             modelled
           </span>
-        ) : time > 1900.5 && time < GHS_POP_FROM - 0.5 ? (
+        ) : rough ? (
           <span
             className="ov-tip text-[12px] text-[var(--ov-text-3)]"
             title={`HYDE stops at 1900 and the GHS-POP maps start in 1975. Between them, each place's people are a rough blend of its 1900 and 1975 numbers, scaled to UN World Population Prospects totals: the totals are right, where people live is only rough. From ${GHS_POP_FROM}, GHS-POP (JRC) maps every 10 years.`}
@@ -63,7 +65,7 @@ export default function TimeReadout({ time, loading, note, calendar }: Props) {
           <span
             className="ov-tip text-[12px] text-[var(--ov-text-3)]"
             title={
-              time > 1900
+              afterHyde
                 ? `From ${GHS_POP_FROM}, people are GHS-POP (JRC) maps every 10 years and 2025, scaled to UN World Population Prospects totals. This year is estimated between ${calendarLabel(status.y0)} and ${calendarLabel(status.y1)}.`
                 : `HYDE gives data every 1,000 years before 1 CE and every 100 years after. This year is estimated between ${calendarLabel(status.y0)} and ${calendarLabel(status.y1)}.`
             }

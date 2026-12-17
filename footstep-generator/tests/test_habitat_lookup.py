@@ -37,7 +37,7 @@ def test_every_terrain_year_has_a_step():
 
 def test_hyde_years_are_the_target_years():
     ts = (ROOT / "footsteps-web/lib/constants.ts").read_text()
-    block = re.search(r"TARGET_YEARS = \[(.*?)\];", ts, re.S).group(1)
+    block = re.search(r"HYDE_YEARS = \[(.*?)\];", ts, re.S).group(1)
     assert [int(n) for n in re.findall(r"-?\d+", re.sub(r"//.*", "", block))] == hl.HYDE_YEARS
 
 

@@ -1,0 +1,82 @@
+[
+  {
+    "name": "changan-800-z13-preview",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=800&lat=34.26&lon=108.94&zoom=13",
+    "loaded": true,
+    "seconds": 167,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "changan-800-z13-live",
+    "url": "https://footsteps.willhs.me/?mode=units&year=800&lat=34.26&lon=108.94&zoom=13",
+    "loaded": true,
+    "seconds": 150,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 0,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "changan-800-z15-preview",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=800&lat=34.26&lon=108.94&zoom=15",
+    "loaded": true,
+    "seconds": 121,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": "34.3°N 108.9°E\n\nWarm mixed forest\n\nglobal sea ≈ today · modelled\n\n12.5 °C · 710 mm rain a year\n\nmodelled\n\n≈ 1,100 people\n\nin this ~10 km cell · measured\n\nSpreading: Sino-Tibetan (from about 4,200-7,800 years ago)\n\ncited · rough areas · modelled\n\nPart of a regional group of about 1,100 people\n\nits edge is imagined · modelled\n\nLargest settlement around here: Xian, about 600,000 people\n\na named city, population estimated · in a ~150 km block · modelled\n\nFood here: Foxtail and broomcorn millet (high, checked); Asian rice (japonica, then indica) (high, checked); Pig (high, checked); Sheep (medium, not verified)\n\npossible foods · 5° model, not a measured diet · modelled",
+    "errors": []
+  },
+  {
+    "name": "changan-800-z15-live",
+    "url": "https://footsteps.willhs.me/?mode=units&year=800&lat=34.26&lon=108.94&zoom=15",
+    "loaded": true,
+    "seconds": 72,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "changan-800-z17-preview",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=800&lat=34.26&lon=108.94&zoom=17",
+    "loaded": true,
+    "seconds": 96,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": "34.3°N 108.9°E\n\nWarm mixed forest\n\nglobal sea ≈ today · modelled\n\n12.5 °C · 710 mm rain a year\n\nmodelled\n\n≈ 1,100 people\n\nin this ~10 km cell · measured\n\nSpreading: Sino-Tibetan (from about 4,200-7,800 years ago)\n\ncited · rough areas · modelled\n\nPart of a regional group of about 1,100 people\n\nits edge is imagined · modelled\n\nLargest settlement around here: Xian, about 600,000 people\n\na named city, population estimated · in a ~150 km block · modelled\n\nFood here: Foxtail and broomcorn millet (high, checked); Asian rice (japonica, then indica) (high, checked); Pig (high, checked); Sheep (medium, not verified)\n\npossible foods · 5° model, not a measured diet · modelled",
+    "errors": []
+  },
+  {
+    "name": "rome-100-z15-preview",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15",
+    "loaded": true,
+    "seconds": 100,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "rome-100-z15-live",
+    "url": "https://footsteps.willhs.me/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15",
+    "loaded": true,
+    "seconds": 80,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "village-1500-z15.5-preview",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=1500&lat=25.656&lon=32.677&zoom=15.5",
+    "loaded": true,
+    "seconds": 71,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  }
+]

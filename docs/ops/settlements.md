@@ -185,6 +185,8 @@ bearing, running 400 m past the last roofs into the fields. Will chose this over
 Not done: one plan for every town, whatever the region or era (no Roman grid, no walls, no river front); a named city and a glow cell near it each draw their own lanes; people at home mill about up to 25 m and may cross roofs; the 3D avatar dresses town people as farmers (PR #202).
 Tests: `townPlan.test.ts`, `shelters.test.ts`, `fields.test.ts`, `peopleGen.test.ts`, `routine.test.ts`.
 
+- At street zoom (roof cells wider than about 6 px) the flat map's square grid of town roofs fades out, so the lanes, the 3D roofs and the people show; before, the grid ran straight across the lanes (seen in preview shots, 2026-12-18).
+
 ## What changes
 
 - **Named cities** (Reba et al. 2016, Chandler + Modelski, ≤1900 CE; from 1975 the GHS Urban Centre Database R2024A, see below) appear as cyan circles with

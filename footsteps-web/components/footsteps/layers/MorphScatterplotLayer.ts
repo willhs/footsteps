@@ -78,7 +78,10 @@ const shapesFs = /* glsl */ `
       float edge = 0.8 + 0.2 * hash12(cell * 0.41 + vSeed * 17.0);
       float roof = step(hash12(cell + vSeed * 91.0), 0.9 - 0.4 * rc) * (1.0 - step(edge, rc));
       float aaC = 2.4 / vCellPx;
-      float roofs = roof * boxMask(q, vec2(0.0), vec2(0.6), aaC) * smoothstep(6.0, 12.0, vCorePx) * morph.homes;
+      // At street zoom (a roof cell wider than ~6 px) the square grid of roofs gives way to the town's lanes, its 3D roofs and its
+      // people (lib/townPlan.ts): drawn on, a flat grid ran straight across the lanes and read as graph paper (seen 2026-12-18).
+      float street = 1.0 - smoothstep(5.0, 9.0, vCellPx);
+      float roofs = roof * boxMask(q, vec2(0.0), vec2(0.6), aaC) * smoothstep(6.0, 12.0, vCorePx) * morph.homes * street;
       float signW = (1.0 - morph.settle) * (1.0 - smoothstep(5.0, 10.0, vCorePx));
       float sign = townMask(geometry.uv / 0.55, aaUv / 0.55) * signW;
       a = max(max(glow, built), max(roofs * 0.95, sign));

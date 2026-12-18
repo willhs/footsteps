@@ -1,59 +1,49 @@
 [
   {
-    "name": "rome-100-z17-market-preview",
+    "name": "fix-rome-100-z15",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15",
+    "loaded": true,
+    "seconds": 44,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "fix-rome-100-z17",
     "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=17",
     "loaded": true,
-    "seconds": 83,
-    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 1,
-    "card": null,
-    "errors": []
-  },
-  {
-    "name": "rome-100-z16-preview",
-    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=16",
-    "loaded": true,
-    "seconds": 64,
+    "seconds": 73,
     "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "fps": 2,
     "card": null,
     "errors": []
   },
   {
-    "name": "constantinople-1000-z15-preview",
-    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=1000&lat=41.01&lon=28.97&zoom=15",
+    "name": "fix-rome-100-z13",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=13",
     "loaded": true,
-    "seconds": 69,
-    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 2,
-    "card": null,
-    "errors": []
-  },
-  {
-    "name": "constantinople-1000-z15-live",
-    "url": "https://footsteps.willhs.me/?mode=units&year=1000&lat=41.01&lon=28.97&zoom=15",
-    "loaded": true,
-    "seconds": 53,
+    "seconds": 79,
     "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "fps": 1,
     "card": null,
     "errors": []
   },
   {
-    "name": "changan-750-z12-preview",
-    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=750&lat=34.26&lon=108.94&zoom=12",
-    "loaded": true,
-    "seconds": 84,
-    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 0,
-    "card": null,
-    "errors": []
-  },
-  {
-    "name": "rome-100-z15-flat-preview",
+    "name": "fix-rome-100-z15-flat",
     "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15&close3d=0",
     "loaded": true,
-    "seconds": 46,
+    "seconds": 44,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 2,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "fix-constantinople-1000-z16",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=1000&lat=41.01&lon=28.97&zoom=16",
+    "loaded": true,
+    "seconds": 43,
     "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "fps": 2,
     "card": null,

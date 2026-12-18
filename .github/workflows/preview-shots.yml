@@ -7,7 +7,7 @@ on:
     paths: ['.github/shots/**', '.github/workflows/preview-shots.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -31,3 +31,11 @@ jobs:
         with:
           name: shots
           path: ${{ runner.temp }}/shots
+      # Also commit the shots to the shots/** branch itself, so they can be read through the GitHub API.
+      - name: Commit shots to this branch
+        if: always() && startsWith(github.ref_name, 'shots/')
+        run: |
+          rm -rf shots-out && mkdir shots-out && cp -r "$RUNNER_TEMP/shots/." shots-out/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add shots-out && git commit -m "Shots from run ${{ github.run_id }}" && git push

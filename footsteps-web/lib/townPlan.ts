@@ -131,6 +131,44 @@ export function clearOfLanes(plan: TownPlan, x: number, y: number, margin: numbe
   return [px, py];
 }
 
+/** Share of a town's roofs packed round the market; the rest line its lanes (`townRoofSpot`). */
+export const TOWN_CORE_SHARE = 0.45;
+/** Ground per roof in the packed middle, square metres: about 25 m apart, house and yard (imagined). */
+const CORE_M2_PER_ROOF = 625;
+
+/** The packed middle's radius, metres, for a town of `roofs` roofs: wide enough for its share at `CORE_M2_PER_ROOF` each, at
+ * least twice the market's half side, never past the town's edge. */
+export function townCoreRadius(plan: TownPlan, roofs: number): number {
+  const core = Math.round(roofs * TOWN_CORE_SHARE);
+  return Math.min(plan.radius, Math.max(plan.market * 2, Math.sqrt((core * CORE_M2_PER_ROOF) / Math.PI)));
+}
+
+/** Where roof `i` of `roofs` stands, metres east and north of the market, before it is moved off the lanes: the first
+ * `TOWN_CORE_SHARE` in a sunflower round the market (the packed middle), the rest in rows along both sides of the lanes out to
+ * the town's edge, evenly spaced, so the town reads as a dense middle with houses along the roads out (imagined; Will chose
+ * "simple lanes from a central market", 2026-12-17). Before 2026-12-18 all roofs were a sunflower over the whole radius: a
+ * city of 450,000 had one roof per ~3 ha and read as woodland at street zoom. `jitter` is two uniform draws in [0, 1). */
+export function townRoofSpot(plan: TownPlan, roofs: number, i: number, jitter: [number, number]): [number, number] {
+  const core = Math.round(roofs * TOWN_CORE_SHARE);
+  const rc = townCoreRadius(plan, roofs);
+  if (i < core) {
+    const spacing = Math.sqrt(CORE_M2_PER_ROOF);
+    const r = rc * Math.sqrt((i + 0.5) / core);
+    const a = i * 2.399963229728653 + ((townSeed(plan.lon, plan.lat) >>> 0) % 1000) * 0.0062832;
+    return [Math.cos(a) * r + (jitter[0] - 0.5) * spacing * 0.35, Math.sin(a) * r + (jitter[1] - 0.5) * spacing * 0.35];
+  }
+  const j = i - core;
+  const rows = plan.lanes.length * 2;
+  const perRow = Math.max(1, Math.ceil((roofs - core) / rows));
+  const row = j % rows;
+  const k = Math.floor(j / rows);
+  const lane = row >> 1;
+  const side = row & 1 ? 1 : -1;
+  const span = Math.max(0, plan.radius - rc);
+  const along = rc + ((k + 0.5) / perRow) * span + (jitter[0] - 0.5) * (span / perRow) * 0.4;
+  return onLane(plan, lane, along, side * (LANE_HALF_WIDTH_M + 4 + jitter[1] * 4));
+}
+
 /** Where person `i` of a town lives: beside a lane, at a doorstep. Lane i mod lanes, a seeded share of the way from the market's
  * edge to the town's edge (so person i's place never depends on how many are drawn), on a seeded side, just off the lane.
  * Returns metres east, north of the market, the lane, how far along it they live, and which side. */

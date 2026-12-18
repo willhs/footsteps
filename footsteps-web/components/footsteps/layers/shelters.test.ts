@@ -104,16 +104,16 @@ describe('town roofs', () => {
   it('scales the roof count with the town and caps a city at a few hundred', () => {
     expect(townRoofs(0)).toBe(8);
     expect(townRoofs(5000)).toBeGreaterThan(townRoofs(500));
-    expect(townRoofs(450_000)).toBe(900);
+    expect(townRoofs(450_000)).toBe(2400);
     expect(townRadius(450_000)).toBe(3000);
   });
 
   it('packs the roofs inside the town’s radius, each standing for an equal share of the households', () => {
     const roofs = sheltersForTown(town, 100, table);
-    expect(roofs.length).toBe(900);
+    expect(roofs.length).toBe(townRoofs(town.people));
     const radius = townRadius(town.people);
     for (const r of roofs) expect(metres(r.position, [town.lon, town.lat])).toBeLessThan(radius * 1.2);
-    const homes = town.people / 4.5 / 900;
+    const homes = town.people / 4.5 / roofs.length;
     expect(roofs.every((r) => Math.abs(r.homes - homes) < 1e-9)).toBe(true);
   });
 

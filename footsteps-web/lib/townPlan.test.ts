@@ -10,6 +10,9 @@ import {
   townPeopleDrawn,
   townPlan,
   townRadius,
+  TOWN_CORE_SHARE,
+  townCoreRadius,
+  townRoofSpot,
 } from './townPlan';
 
 describe('townPeopleDrawn', () => {
@@ -99,5 +102,39 @@ describe('doorstepOf', () => {
     const lanes = new Set(Array.from({ length: 50 }, (_, i) => doorstepOf(plan, i).lane));
     expect(lanes.size).toBe(plan.lanes.length);
     expect(doorstepOf(plan, 17)).toEqual(doorstepOf(townPlan(31.2, 30.1, 50_000), 17));
+  });
+});
+
+describe('townRoofSpot', () => {
+  const plan = townPlan(12.483, 41.893, 450_000);
+  const roofs = 2400;
+  const spots = Array.from({ length: roofs }, (_, i) => townRoofSpot(plan, roofs, i, [0.5, 0.5]));
+
+  it('packs a share of the roofs round the market, about 25 m apart', () => {
+    const rc = townCoreRadius(plan, roofs);
+    expect(rc).toBeGreaterThan(plan.market * 2 - 1e-9);
+    expect(rc).toBeLessThan(plan.radius);
+    const inCore = spots.filter(([x, y]) => Math.hypot(x, y) <= rc + 10).length;
+    expect(inCore / roofs).toBeGreaterThanOrEqual(TOWN_CORE_SHARE - 0.01);
+  });
+
+  it('lines the lanes with the rest, out to the town edge, a few metres off the lane', () => {
+    const rc = townCoreRadius(plan, roofs);
+    const out = spots.slice(Math.round(roofs * TOWN_CORE_SHARE));
+    for (const [x, y] of out) {
+      const { along, across } = nearestLane(plan, x, y);
+      expect(along).toBeGreaterThanOrEqual(rc - 20);
+      expect(along).toBeLessThanOrEqual(plan.radius + 20);
+      expect(across).toBeGreaterThan(LANE_HALF_WIDTH_M);
+      expect(across).toBeLessThan(LANE_HALF_WIDTH_M + 9);
+    }
+    // Every lane gets its rows.
+    const lanes = new Set(out.map(([x, y]) => nearestLane(plan, x, y).lane));
+    expect(lanes.size).toBe(plan.lanes.length);
+  });
+
+  it('keeps a small town whole: its core never runs past its edge', () => {
+    const small = townPlan(30, 10, 1500);
+    expect(townCoreRadius(small, 160)).toBeLessThanOrEqual(small.radius);
   });
 });

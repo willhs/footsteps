@@ -469,7 +469,8 @@ function siteLand(
     // the roofs are, then a ring of fields beyond the last roof, and last the square and lanes, so they lie over the fields they cross.
     const plan = townPlan(town.lon, town.lat, town.people);
     const radius = townRadius(town.people);
-    const n = Math.round(townRoofs(town.people) * 0.6);
+    // Kept at the pre-2026-12-18 count (roofs capped at 900): gardens sit between the rows, and more would only crowd them.
+    const n = Math.round(Math.min(900, townRoofs(town.people)) * 0.6);
     const theta = hash(site.seed, 31) * Math.PI;
     for (let k = 0; k < n; k++) {
       const r = radius * Math.sqrt((k + 0.5) / n);

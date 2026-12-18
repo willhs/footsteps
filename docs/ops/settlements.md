@@ -187,6 +187,8 @@ Tests: `townPlan.test.ts`, `shelters.test.ts`, `fields.test.ts`, `peopleGen.test
 
 - At street zoom (roof cells wider than about 6 px) the flat map's square grid of town roofs fades out, so the lanes, the 3D roofs and the people show; before, the grid ran straight across the lanes (seen in preview shots, 2026-12-18).
 
+- From 2026-12-18 a town stands up to 2,400 roofs (was 900): 45% packed round the market about 25 m apart, the rest in rows along both sides of every lane out to the town's edge (`townRoofSpot`, lib/townPlan.ts). Spread evenly over the whole radius, 900 roofs left a city of 450,000 with one roof per ~3 ha, and it read as woodland at street zoom. Gardens keep the old count. Hearths stay capped at 1,200.
+
 ## What changes
 
 - **Named cities** (Reba et al. 2016, Chandler + Modelski, ≤1900 CE; from 1975 the GHS Urban Centre Database R2024A, see below) appear as cyan circles with

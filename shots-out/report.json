@@ -1,51 +1,51 @@
 [
   {
-    "name": "fix-rome-100-z15",
-    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15",
-    "loaded": true,
-    "seconds": 44,
-    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 1,
-    "card": null,
-    "errors": []
-  },
-  {
-    "name": "fix-rome-100-z17",
+    "name": "pack-rome-100-z17",
     "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=17",
     "loaded": true,
-    "seconds": 73,
-    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 2,
-    "card": null,
-    "errors": []
-  },
-  {
-    "name": "fix-rome-100-z13",
-    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=13",
-    "loaded": true,
-    "seconds": 79,
+    "seconds": 82,
     "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
     "fps": 1,
     "card": null,
     "errors": []
   },
   {
-    "name": "fix-rome-100-z15-flat",
-    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15&close3d=0",
+    "name": "pack-rome-100-z15",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=15",
     "loaded": true,
-    "seconds": 44,
+    "seconds": 66,
     "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 2,
+    "fps": 1,
     "card": null,
     "errors": []
   },
   {
-    "name": "fix-constantinople-1000-z16",
+    "name": "pack-rome-100-z13",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=100&lat=41.893&lon=12.483&zoom=13",
+    "loaded": true,
+    "seconds": 109,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "pack-constantinople-1000-z16",
     "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=1000&lat=41.01&lon=28.97&zoom=16",
     "loaded": true,
-    "seconds": 43,
+    "seconds": 53,
     "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
-    "fps": 2,
+    "fps": 1,
+    "card": null,
+    "errors": []
+  },
+  {
+    "name": "pack-village-1500-z15.5",
+    "url": "https://pr-209.footsteps.pages.dev/?mode=units&year=1500&lat=25.656&lon=32.677&zoom=15.5",
+    "loaded": true,
+    "seconds": 62,
+    "webgl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "fps": 1,
     "card": null,
     "errors": []
   }

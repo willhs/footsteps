@@ -1,7 +1,16 @@
 {
  "scenes": [
   {
-   "name": "fix-rome-100-z15",
+   "name": "pack-rome-100-z17",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 100,
+   "lat": 41.893,
+   "lon": 12.483,
+   "zoom": 17,
+   "twice": true
+  },
+  {
+   "name": "pack-rome-100-z15",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
@@ -9,34 +18,7 @@
    "zoom": 15
   },
   {
-   "name": "fix-rome-100-z17",
-   "base": "https://pr-209.footsteps.pages.dev",
-   "year": 100,
-   "lat": 41.893,
-   "lon": 12.483,
-   "zoom": 17,
-   "twice": true,
-   "hover": [
-    [
-     640,
-     400
-    ],
-    [
-     700,
-     330
-    ],
-    [
-     600,
-     450
-    ],
-    [
-     720,
-     460
-    ]
-   ]
-  },
-  {
-   "name": "fix-rome-100-z13",
+   "name": "pack-rome-100-z13",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
@@ -44,21 +26,20 @@
    "zoom": 13
   },
   {
-   "name": "fix-rome-100-z15-flat",
-   "base": "https://pr-209.footsteps.pages.dev",
-   "year": 100,
-   "lat": 41.893,
-   "lon": 12.483,
-   "zoom": 15,
-   "q": "&close3d=0"
-  },
-  {
-   "name": "fix-constantinople-1000-z16",
+   "name": "pack-constantinople-1000-z16",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 1000,
    "lat": 41.01,
    "lon": 28.97,
    "zoom": 16
+  },
+  {
+   "name": "pack-village-1500-z15.5",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 1500,
+   "lat": 25.656,
+   "lon": 32.677,
+   "zoom": 15.5
   }
  ]
 }

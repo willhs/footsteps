@@ -1,7 +1,15 @@
 {
  "scenes": [
   {
-   "name": "rome-100-z17-market-preview",
+   "name": "fix-rome-100-z15",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 100,
+   "lat": 41.893,
+   "lon": 12.483,
+   "zoom": 15
+  },
+  {
+   "name": "fix-rome-100-z17",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
@@ -24,84 +32,33 @@
     [
      720,
      460
-    ],
-    [
-     560,
-     350
-    ],
-    [
-     660,
-     300
     ]
    ]
   },
   {
-   "name": "rome-100-z16-preview",
+   "name": "fix-rome-100-z13",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
    "lon": 12.483,
-   "zoom": 16,
-   "twice": true
+   "zoom": 13
   },
   {
-   "name": "constantinople-1000-z15-preview",
-   "base": "https://pr-209.footsteps.pages.dev",
-   "year": 1000,
-   "lat": 41.01,
-   "lon": 28.97,
-   "zoom": 15,
-   "hover": [
-    [
-     640,
-     400
-    ],
-    [
-     700,
-     330
-    ],
-    [
-     600,
-     450
-    ],
-    [
-     720,
-     460
-    ],
-    [
-     560,
-     350
-    ],
-    [
-     660,
-     300
-    ]
-   ]
-  },
-  {
-   "name": "constantinople-1000-z15-live",
-   "base": "https://footsteps.willhs.me",
-   "year": 1000,
-   "lat": 41.01,
-   "lon": 28.97,
-   "zoom": 15
-  },
-  {
-   "name": "changan-750-z12-preview",
-   "base": "https://pr-209.footsteps.pages.dev",
-   "year": 750,
-   "lat": 34.26,
-   "lon": 108.94,
-   "zoom": 12
-  },
-  {
-   "name": "rome-100-z15-flat-preview",
+   "name": "fix-rome-100-z15-flat",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
    "lon": 12.483,
    "zoom": 15,
    "q": "&close3d=0"
+  },
+  {
+   "name": "fix-constantinople-1000-z16",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 1000,
+   "lat": 41.01,
+   "lon": 28.97,
+   "zoom": 16
   }
  ]
 }

@@ -1,66 +1,11 @@
 {
  "scenes": [
   {
-   "name": "changan-800-z13-preview",
+   "name": "rome-100-z17-market-preview",
    "base": "https://pr-209.footsteps.pages.dev",
-   "year": 800,
-   "lat": 34.26,
-   "lon": 108.94,
-   "zoom": 13
-  },
-  {
-   "name": "changan-800-z13-live",
-   "base": "https://footsteps.willhs.me",
-   "year": 800,
-   "lat": 34.26,
-   "lon": 108.94,
-   "zoom": 13
-  },
-  {
-   "name": "changan-800-z15-preview",
-   "base": "https://pr-209.footsteps.pages.dev",
-   "year": 800,
-   "lat": 34.26,
-   "lon": 108.94,
-   "zoom": 15,
-   "twice": true,
-   "hover": [
-    [
-     640,
-     400
-    ],
-    [
-     660,
-     420
-    ],
-    [
-     620,
-     380
-    ],
-    [
-     700,
-     400
-    ],
-    [
-     580,
-     420
-    ]
-   ]
-  },
-  {
-   "name": "changan-800-z15-live",
-   "base": "https://footsteps.willhs.me",
-   "year": 800,
-   "lat": 34.26,
-   "lon": 108.94,
-   "zoom": 15
-  },
-  {
-   "name": "changan-800-z17-preview",
-   "base": "https://pr-209.footsteps.pages.dev",
-   "year": 800,
-   "lat": 34.26,
-   "lon": 108.94,
+   "year": 100,
+   "lat": 41.893,
+   "lon": 12.483,
    "zoom": 17,
    "twice": true,
    "hover": [
@@ -69,29 +14,42 @@
      400
     ],
     [
-     660,
-     420
-    ],
-    [
-     620,
-     380
-    ],
-    [
      700,
-     400
+     330
     ],
     [
-     580,
-     420
+     600,
+     450
+    ],
+    [
+     720,
+     460
+    ],
+    [
+     560,
+     350
+    ],
+    [
+     660,
+     300
     ]
    ]
   },
   {
-   "name": "rome-100-z15-preview",
+   "name": "rome-100-z16-preview",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
    "lon": 12.483,
+   "zoom": 16,
+   "twice": true
+  },
+  {
+   "name": "constantinople-1000-z15-preview",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 1000,
+   "lat": 41.01,
+   "lon": 28.97,
    "zoom": 15,
    "hover": [
     [
@@ -99,38 +57,51 @@
      400
     ],
     [
-     660,
-     420
-    ],
-    [
-     620,
-     380
-    ],
-    [
      700,
-     400
+     330
     ],
     [
-     580,
-     420
+     600,
+     450
+    ],
+    [
+     720,
+     460
+    ],
+    [
+     560,
+     350
+    ],
+    [
+     660,
+     300
     ]
    ]
   },
   {
-   "name": "rome-100-z15-live",
+   "name": "constantinople-1000-z15-live",
    "base": "https://footsteps.willhs.me",
-   "year": 100,
-   "lat": 41.893,
-   "lon": 12.483,
+   "year": 1000,
+   "lat": 41.01,
+   "lon": 28.97,
    "zoom": 15
   },
   {
-   "name": "village-1500-z15.5-preview",
+   "name": "changan-750-z12-preview",
    "base": "https://pr-209.footsteps.pages.dev",
-   "year": 1500,
-   "lat": 25.656,
-   "lon": 32.677,
-   "zoom": 15.5
+   "year": 750,
+   "lat": 34.26,
+   "lon": 108.94,
+   "zoom": 12
+  },
+  {
+   "name": "rome-100-z15-flat-preview",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 100,
+   "lat": 41.893,
+   "lon": 12.483,
+   "zoom": 15,
+   "q": "&close3d=0"
   }
  ]
 }

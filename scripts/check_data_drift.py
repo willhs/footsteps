@@ -61,12 +61,16 @@ DATASETS: tuple[Dataset, ...] = (
         (f"{GEN}/prehistory_population.py", f"{GEN}/prehistory/", f"{GEN}/grid_image.py",
          f"{GEN}/terrain_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/prehistory_population.py",
+        # b72d37f (#205) only updated a comment in grid_image.py (gridData.ts -> peopleLevels.ts).
+        known_current="b72d37f",
     ),
     Dataset(
         "HYDE people grids",
         "grid/humans_1500.webp",
         (f"{GEN}/grid_image.py",),
         f"{GEN}/grid_image.py",
+        # b72d37f (#205) only updated a comment in grid_image.py (gridData.ts -> peopleLevels.ts).
+        known_current="b72d37f",
     ),
     Dataset(
         "People 1950-2025",
@@ -74,8 +78,8 @@ DATASETS: tuple[Dataset, ...] = (
         (f"{GEN}/modern_population.py", f"{GEN}/grid_image.py"),
         f"{GEN}/modern_population.py",
         # 713b9fb (GHS-POP from 1980) was committed by Will 8 h after generating; the 1950/2000/2025 images
-        # on prod were checked against it on 2026-12-06.
-        known_current="713b9fb",
+        # on prod were checked against it on 2026-12-06. b72d37f (#205) only updated a comment in grid_image.py.
+        known_current="b72d37f",
     ),
     Dataset(
         "Climate-adjusted spread (?spread=1)",
@@ -84,7 +88,8 @@ DATASETS: tuple[Dataset, ...] = (
          f"{GEN}/terrain_image.py", f"{GEN}/grid_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/hyde_climate_spread.py",
         # c4b9b1d ("v3 images") was committed 5 h after the v3 images were made; prod serves them for ?v=3.
-        known_current="c4b9b1d",
+        # b72d37f (#205) only updated a comment in grid_image.py.
+        known_current="b72d37f",
     ),
     Dataset(
         "Terrain images",

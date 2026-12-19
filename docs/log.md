@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-19] update | Towns: their own plans, people off the roofs, town clothes
+
+Each town now draws its form from its own seed: lanes all round, one road through with side streets, a cross, or a fan on one side of the market, with seeded lane lengths, market size and core share (`lib/townPlan.ts` `TownForm`). Town people's doorsteps are inside the lane, and their walks at home are folded onto it, so they no longer cross roofs (`lib/gait.ts` `LANE_SWAY_M`, the `instanceLane` shader attribute). Town people wear dyed cloth seen from above, and the 3D wardrobe has town rows; it also read the group kind's number wrong, so towns wore herders' clothes and camps foragers' (`wardrobeWay`). See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17) and [avatar](ops/avatar.md).
+
+## [2026-12-17] update | Towns and cities: lanes, a market and walking people
+
+Towns (glow cells) and named cities used to draw roofs and no people. Each now has an imagined plan (`lib/townPlan.ts`): a market square and 4-8 lanes out to the fields, roofs kept off them, lanes drawn as worn paths. A thinned crowd of up to 3,000 people lives along the lanes and walks them to the market, the fields and water (`people.ts`, `routine.ts` town way); the card says how many of how many are drawn. Will chose the thinned crowd and simple lanes. See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17).
+
 ## [2026-12-13] fix | Main CI green again: names.ts imports rng from ./rng
 
 The /simplify job moved `rng` from lib/avatar.ts to lib/rng.ts, but lib/names.ts still imported it from ./avatar, so CI's type check failed on main from be3e7b8 and every deploy since was skipped. names.ts now imports from ./rng. Steady task b0c3641a.

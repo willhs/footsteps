@@ -1,7 +1,7 @@
 {
  "scenes": [
   {
-   "name": "pack-rome-100-z17",
+   "name": "r2-rome-100-z17",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
@@ -10,7 +10,7 @@
    "twice": true
   },
   {
-   "name": "pack-rome-100-z15",
+   "name": "r2-rome-100-z15",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
@@ -18,28 +18,52 @@
    "zoom": 15
   },
   {
-   "name": "pack-rome-100-z13",
+   "name": "r2-rome-100-z14",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 100,
    "lat": 41.893,
    "lon": 12.483,
-   "zoom": 13
+   "zoom": 14
   },
   {
-   "name": "pack-constantinople-1000-z16",
+   "name": "r2-constantinople-1000-z14",
    "base": "https://pr-209.footsteps.pages.dev",
    "year": 1000,
    "lat": 41.01,
    "lon": 28.97,
-   "zoom": 16
+   "zoom": 14
   },
   {
-   "name": "pack-village-1500-z15.5",
+   "name": "r2-constantinople-1000-z17",
    "base": "https://pr-209.footsteps.pages.dev",
-   "year": 1500,
-   "lat": 25.656,
-   "lon": 32.677,
-   "zoom": 15.5
+   "year": 1000,
+   "lat": 41.01,
+   "lon": 28.97,
+   "zoom": 17
+  },
+  {
+   "name": "r2-baghdad-900-z14",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 900,
+   "lat": 33.33,
+   "lon": 44.4,
+   "zoom": 14
+  },
+  {
+   "name": "r2-paris-1400-z14",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 1400,
+   "lat": 48.855,
+   "lon": 2.35,
+   "zoom": 14
+  },
+  {
+   "name": "r2-kaifeng-1100-z14",
+   "base": "https://pr-209.footsteps.pages.dev",
+   "year": 1100,
+   "lat": 34.8,
+   "lon": 114.35,
+   "zoom": 14
   }
  ]
 }

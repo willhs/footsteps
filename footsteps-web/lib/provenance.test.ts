@@ -3,7 +3,6 @@ import {
   hasLandUse, provenance, tierAt, yearSource, type Source,
 } from './provenance';
 import { GHS_POP_FROM, MODELLED_YEARS, MODERN_YEARS, PEOPLE_YEARS, TARGET_YEARS } from './constants';
-import { COUNT_SOURCE, countSourceAt } from './countSource';
 import { evidenceAt } from './time';
 
 describe('yearSource: whose people a year shows', () => {
@@ -56,7 +55,6 @@ describe('yearSource: whose people a year shows', () => {
 
   it('keeps the deprecated names in step', () => {
     for (const y of [-20000, -10001, -10000, 1900, 1950, 1980, 2025]) {
-      expect(countSourceAt(y)).toBe(yearSource(y));
       expect(evidenceAt(y)).toBe(tierAt(y));
     }
   });
@@ -141,7 +139,6 @@ describe('provenance: what each badge and note says', () => {
       wayOfLife: 'Way of life is read from HYDE cropland and grazing in the cell, not recorded for any one group.',
     });
     expect(provenance(-20000)).toMatchObject({ tier: 'modelled', source: 'model', headCount: 'modelled' });
-    expect(COUNT_SOURCE.hyde.counts).toBe('Counts are decoded HYDE estimates.');
   });
 
   it('never calls a count after 1900 HYDE’s own', () => {

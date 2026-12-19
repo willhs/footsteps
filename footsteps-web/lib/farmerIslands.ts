@@ -13,8 +13,8 @@
 // (Rapa Nui at 109° W is outside eastern Polynesia's, so its gate opened only in 1500).
 //
 // Left out: New Zealand (crops failed in much of the South Island, where Māori foraged), the Antilles (foragers first),
-// Madagascar (first settlers debated), the Marianas (early crops unproven), Svalbard, Galápagos, the Falklands, and the
-// Bahamas (Lucayan farmers, but their box also holds northern Cuba: flag it once the box is split).
+// Madagascar (first settlers debated), the Marianas (early crops unproven), Svalbard, Galápagos and the Falklands.
+// In: the Bahamas and Turks and Caicos, whose Lucayan settlers were manioc farmers.
 // The anthropology atlas behind the person cards applies the same rows (footstep-generator/world_corrections.py).
 import { FIRST_SETTLEMENTS, markBoxes } from './firstSettlement';
 import { MISSING_ISLANDS, islandCells } from './missingIslands';

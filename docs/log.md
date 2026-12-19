@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] fix | The Bahamas box no longer empties northern Cuba
+
+The one Bahamas first-settlement box (21-27.5°N) held 409 of Cuba's HYDE cells, so northern Cuba was empty until 700 CE
+although the Greater Antilles row has it settled from 3800 BCE. It is now three boxes in `lib/firstSettlement.json` that hold
+every Bahamian land cell and no Cuban one, and also take in Turks and Caicos, which the old box stopped short of (east of 72°W).
+With Cuba out, the rows are flagged `settled_by_farmers` (Lucayans grew manioc), so nobody there is read as a forager.
+`worldCorrections.json` and the anthropology atlas are regenerated (3 atlas cells changed).
+
+The adjusted spread was **not** regenerated and `ADJUSTED_VERSION` stays 3: its years (10,000-4,000 BCE) are all before 3800 BCE,
+when the Greater Antilles box covers everything the change touches, and old and new tables close exactly the same cells
+in every one of those years, on both the 5′ and 0.5° grids.
+
 ## [2026-12-20] add | Herds in the close-up, behind `?herds=1`
 
 Herding camps and villages show a small herd from zoom 15, seen from above and grazing on the GPU. Which animals: the food table

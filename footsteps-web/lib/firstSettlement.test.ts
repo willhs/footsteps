@@ -20,6 +20,26 @@ describe('firstSettlement', () => {
     expect(unsettledAt(-16.9, 32.65, 1500)).toBeNull();
   });
 
+  it('empties the Lucayan islands until 700 CE and leaves northern Cuba peopled', () => {
+    const islands: [string, number, number][] = [
+      ['Grand Bahama', -78.4, 26.6],
+      ['Andros', -78, 24.5],
+      ['Ragged Island', -75.73, 22.2],
+      ['Great Inagua', -73.3, 21.05],
+      ['Grand Turk', -71.14, 21.47],
+    ];
+    for (const [name, lon, lat] of islands) expect([name, unsettledAt(lon, lat, 600)?.name]).toEqual([name, expect.stringMatching(/Bahamas/)]);
+
+    const cuba: [string, number, number][] = [
+      ['Havana', -82.38, 23.1],
+      ['Cayo Coco', -78.4, 22.5],
+      ['Nuevitas', -77.26, 21.55],
+      ['Gibara', -76.13, 21.11],
+      ['Baracoa', -74.5, 20.35],
+    ];
+    for (const [name, lon, lat] of cuba) expect([name, unsettledAt(lon, lat, 600)]).toEqual([name, null]);
+  });
+
   it('never touches a mainland coast', () => {
     const mainland: [string, number, number][] = [
       ['Cape Juby, Morocco', -12.9, 27.95],

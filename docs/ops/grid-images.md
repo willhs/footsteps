@@ -127,16 +127,16 @@ hens into foragers.
 
 Rows flagged `settled_by_farmers` (`firstSettlement.json`) or `settledByFarmers` (`missingIslands.ts`): Iceland, the Faroes,
 Hawaii, the Canaries, Vanuatu, New Caledonia, Fiji, Tonga, Samoa, Madeira, Cape Verde, Bermuda, St Helena, Seychelles, the
-Society Islands, the Marquesas, Rapa Nui and the Azores. On their cells `classifyCell` (the map; the hover card's land use
+Society Islands, the Marquesas, Rapa Nui, the Azores, and the Bahamas with Turks and Caicos (three boxes that follow the
+islands and leave out northern Cuba). On their cells `classifyCell` (the map; the hover card's land use
 reads the same gate, `cellGate`) and `world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
 farmer; HYDE grazing still reads as herding. The flag stands in for the crop gate too, because the food table's boxes miss
 some of these islands (no Polynesian crop claim reaches Rapa Nui, so its gate opened only in 1500; Cape Verde's never does).
 `lib/farmerIslands.ts` builds the cells; the hover card's ground picture follows the map's class.
 
 Not flagged: New Zealand (kūmara failed in much of the South Island, where Māori foraged; the North Island still reads
-foraging where HYDE has no cropland), the Antilles (foragers first), Madagascar (first settlers debated), the Marianas (early
-crops unproven), and the Bahamas: Lucayans farmed, but that box also holds northern Cuba, which it also empties before 700 CE
-although Cuba was settled thousands of years earlier. Splitting the box would fix both.
+foraging where HYDE has no cropland), the Antilles (foragers first), Madagascar (first settlers debated) and the Marianas (early
+crops unproven).
 
 ## After 1900 (modern years)
 

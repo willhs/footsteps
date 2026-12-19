@@ -827,12 +827,12 @@
    {
     "width": 720,
     "year": -1000,
-    "count": 2307
+    "count": 2282
    },
    {
     "width": 720,
     "year": 500,
-    "count": 1771
+    "count": 1746
    },
    {
     "width": 720,
@@ -862,12 +862,12 @@
    {
     "width": 4320,
     "year": -1000,
-    "count": 82818
+    "count": 81848
    },
    {
     "width": 4320,
     "year": 500,
-    "count": 63474
+    "count": 62504
    },
    {
     "width": 4320,
@@ -910,11 +910,11 @@
   "farmer_settled_cells": [
    {
     "width": 720,
-    "count": 951
+    "count": 1121
    },
    {
     "width": 4320,
-    "count": 34249
+    "count": 40143
    }
   ],
   "island_cells": [

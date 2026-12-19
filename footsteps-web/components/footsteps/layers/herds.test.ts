@@ -1,10 +1,16 @@
 // Which herds stand where; HerdLayer (the drawing) needs WebGL and is checked in the browser.
-jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
+jest.mock('@deck.gl/layers', () => ({
+  ScatterplotLayer: class {
+    constructor(public props: object) {}
+  },
+}));
 import { worldFrom } from '@/lib/worldAt';
 import { animalsAround, type FoodData } from '@/lib/food';
 import type { RiverBanks } from '@/lib/riverBanks';
 import { corralOf, villageCore, type AreaPatch, type Corner, type LandPatch } from './fields';
-import { herdOn } from './close3d/herdFeature';
+import { herdFeature, herdOn } from './close3d/herdFeature';
+import type { CloseUpContext, GroundTile } from './close3d/tileFeature';
+import type { StandingAnimal } from './HerdLayer';
 import { HERD_SIZE, herdSpecies, herdsForGroups, MAX_ANIMALS, type Animal } from './herds';
 import { groupSeed } from './people';
 import type { ShelterGroup } from './shelters';
@@ -121,4 +127,21 @@ test("a village's herd grazes its pasture or resting strip, not its crops", () =
   }
   // With no strip in reach it grazes past its houses, as with no land drawn.
   expect(herdsForGroups([g], { ...sheep, land: [strip('field', 100), strip('fallow', 5000)] })).toEqual(herdsForGroups([g], sheep));
+});
+
+test('a tile draws its standing herd only from the herd zoom (lib/closeUp.ts HERD_ZOOM), fading in, and nothing with no animals', () => {
+  const standing: StandingAnimal[] = [{ species: 'sheep', position: [0.01, 0.01, 51], rgb: [0, 0, 0], heading: 0, seed: 0.5 }];
+  const tile = { id: 't' } as GroundTile;
+  const drawn = (zoom: number) => {
+    const ctx = { zoom, light: null, inherited: [], subLayerProps: (id: string) => ({ id }) } as unknown as CloseUpContext;
+    return herdFeature({ key: 'h', animals: [] })
+      .layers(tile, standing, ctx)
+      .map((layer) => (layer as unknown as { props: { id: string; data: unknown; opacity: number } }).props);
+  };
+  expect(drawn(14)).toEqual([]);
+  const [fading] = drawn(15.5);
+  expect([fading.id, fading.data, fading.opacity]).toEqual(['t-herds', standing, 0.5]);
+  expect(drawn(17).map((p) => p.opacity)).toEqual([1]);
+  const wants = (animals: Animal[]) => herdFeature({ key: 'h', animals }).wants?.(tile, {} as CloseUpContext);
+  expect([wants([]), wants([{ ...standing[0], position: [0.01, 0.01] }])]).toEqual([false, true]);
 });

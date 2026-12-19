@@ -6,7 +6,6 @@ import {
   TIME_MIN,
   bracket,
   dataStatus,
-  evidenceAt,
   nearestDataYear,
   populationAt,
   populationRangeAt,
@@ -41,8 +40,6 @@ describe('continuous time', () => {
     expect(TIME_MIN).toBe(-100000);
     expect(HYDE_MIN).toBe(-10000);
     expect(PEOPLE_YEARS[0]).toBe(TIME_MIN);
-    expect(evidenceAt(-10001)).toBe('modelled');
-    expect(evidenceAt(HYDE_MIN)).toBe('measured');
     expect(populationAt(-20000)).toBeGreaterThan(1e6);
     expect(populationAt(HYDE_MIN)).toBeCloseTo(HYDE_TOTALS[-10000], -3);
     expect(bracket(-50500)).toEqual({ y0: -51000, y1: -50000, f: 0.5 });

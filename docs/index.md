@@ -122,6 +122,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md`](tasks/0019-3d-animated-person-part-2-wardrobe-work/task.md) ([plan](tasks/0019-3d-animated-person-part-2-wardrobe-work/plan.md)) — 3D animated person, part 2: wardrobe by era, region, climate and way of life from a cited table, tools and work loops by role, behind `?avatar=3d`
 - [`tasks/0020-modern-population-maps/task.md`](tasks/0020-modern-population-maps/task.md) ([plan](tasks/0020-modern-population-maps/plan.md)) — real maps of people for 1950-2025
 - [`tasks/0021-cited-timeline-audit-gaps/task.md`](tasks/0021-cited-timeline-audit-gaps/task.md) ([plan](tasks/0021-cited-timeline-audit-gaps/plan.md)) — cited rows for the timeline-audit gaps: dated region targets, Siberia and Norse Greenland
+- [`tasks/0022-close-up-tests-sleep-cycle/task.md`](tasks/0022-close-up-tests-sleep-cycle/task.md) ([plan](tasks/0022-close-up-tests-sleep-cycle/plan.md)) — sleep-cycle tests for the Dec 20 close-up changes: herds in the draw order and by zoom, index fragments in the docs check, dead `evidenceAt` removed
 
 ## Design
 

@@ -6,14 +6,14 @@ cache (keep, thin, restart); `herds.test.ts` covers where herds go and `herdOn` 
 `firstSettlement.test.ts` covers the Bahamas split; `test_check_data_drift.py` checks `known_current` commits exist.
 The gaps found are below.
 
-- [ ] 1. `docs/index.d/` lines count as indexed in `test_docs_links.py`'s index-coverage check, with a test. Without it a
+- [x] 1. `docs/index.d/` lines count as indexed in `test_docs_links.py`'s index-coverage check, with a test. Without it a
   branch that adds a doc (and its index line as a fragment, as `docs/log.d/README.md` says) fails the check until the
   land step stitches it in.
-- [ ] 2. The close-up draw-order test (`closeUpShelters.test.ts`) includes herds, drawn last.
-- [ ] 3. `herdFeature` draws nothing below the herd zoom and draws the standing animals above it (`herds.test.ts`).
-- [ ] 4. Delete the dead `evidenceAt` / `Evidence` aliases in `lib/time.ts` (used only by tests; `tierAt` is tested in
+- [x] 2. The close-up draw-order test (`closeUpShelters.test.ts`) includes herds, drawn last.
+- [x] 3. `herdFeature` draws nothing below the herd zoom and draws the standing animals above it (`herds.test.ts`).
+- [x] 4. Delete the dead `evidenceAt` / `Evidence` aliases in `lib/time.ts` (used only by tests; `tierAt` is tested in
   `provenance.test.ts`), as `251d94b` did for `countSource`.
-- [ ] 5. Run jest and pytest; record the result.
+- [x] 5. Run jest and pytest; record the result.
 
 ## Assumptions
 

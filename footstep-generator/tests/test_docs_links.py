@@ -44,6 +44,17 @@ def check_index_coverage(docs_dir: Path) -> list[str]:
         else:
             indexed.add(resolved)
 
+    # A job adds its index lines as docs/index.d/<job-id>.md (docs/log.d/README.md); the land step stitches them into
+    # index.md, so until then they count as indexed. Their links are relative to docs/, as index.md's are.
+    index_d = docs_dir / "index.d"
+    for fragment in sorted(index_d.glob("*.md")) if index_d.exists() else []:
+        for target in _relative_link_targets(fragment.read_text(encoding="utf-8")):
+            resolved = (docs_dir / target).resolve()
+            if not resolved.exists():
+                errors.append(f"broken link in docs/index.d/{fragment.name}: {target}")
+            else:
+                indexed.add(resolved)
+
     for md_path in sorted(docs_dir.rglob("*.md")):
         rel = md_path.relative_to(docs_dir)
         if rel == Path("index.md") or rel.parts[0] in ("log.d", "index.d"):
@@ -123,6 +134,24 @@ def test_check_index_coverage_flags_missing_and_broken(tmp_path: Path) -> None:
     assert errors == [
         "broken link in docs/index.md: ops/does-not-exist.md",
         "missing from docs/index.md: ops/uncovered.md",
+    ]
+
+
+def test_check_index_coverage_counts_index_fragments(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    (docs / "tasks" / "0001-x").mkdir(parents=True)
+    (docs / "index.d").mkdir(parents=True)
+    (docs / "tasks" / "0001-x" / "task.md").write_text("# x\n", encoding="utf-8")
+    (docs / "tasks" / "0001-x" / "plan.md").write_text("# plan\n", encoding="utf-8")
+    (docs / "index.md").write_text("# index\n", encoding="utf-8")
+    (docs / "index.d" / "job-1.md").write_text(
+        "## Tasks\n\n- [x](tasks/0001-x/task.md) ([gone](tasks/0001-x/gone.md))\n",
+        encoding="utf-8",
+    )
+
+    assert check_index_coverage(docs) == [
+        "broken link in docs/index.d/job-1.md: tasks/0001-x/gone.md",
+        "missing from docs/index.md: tasks/0001-x/plan.md",
     ]
 
 

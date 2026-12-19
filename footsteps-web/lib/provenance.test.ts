@@ -3,7 +3,6 @@ import {
   hasLandUse, provenance, tierAt, yearSource, type Source,
 } from './provenance';
 import { GHS_POP_FROM, MODELLED_YEARS, MODERN_YEARS, PEOPLE_YEARS, TARGET_YEARS } from './constants';
-import { evidenceAt } from './time';
 
 describe('yearSource: whose people a year shows', () => {
   it('pins the edges of the data', () => {
@@ -51,12 +50,6 @@ describe('yearSource: whose people a year shows', () => {
     for (const y of TARGET_YEARS) expect(yearSource(y)).toBe('hyde');
     for (const y of MODERN_YEARS) expect(yearSource(y)).toBe(y < GHS_POP_FROM ? 'blend' : 'ghs');
     expect(PEOPLE_YEARS.filter((y) => yearSource(y, { spread: true }) === 'adjusted')).toEqual(ADJUSTED_SPREAD_YEARS);
-  });
-
-  it('keeps the deprecated names in step', () => {
-    for (const y of [-20000, -10001, -10000, 1900, 1950, 1980, 2025]) {
-      expect(evidenceAt(y)).toBe(tierAt(y));
-    }
   });
 });
 

@@ -5,7 +5,7 @@
 // MODEL in footstep-generator/prehistory_population.py, and say so (lib/provenance.ts).
 import prehistory from '../public/prehistory_totals.json';
 import { PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
-import { HYDE_MIN, tierAt, type Tier } from './provenance';
+import { HYDE_MIN } from './provenance';
 
 /** Reference "now" for years-ago labels. */
 export const NOW = 2025;
@@ -15,11 +15,6 @@ export const TIME_MIN = TERRAIN_YEARS[0];
 export const TIME_MAX = PEOPLE_YEARS[PEOPLE_YEARS.length - 1];
 /** ...HYDE population data starts here; before it people are modelled (lib/provenance.ts decides). */
 export { HYDE_MIN };
-
-/** @deprecated The tier of a year's people is lib/provenance.ts's `tierAt`; kept for imports on other branches. */
-export type Evidence = Exclude<Tier, 'imagined'>;
-/** @deprecated Use `tierAt` (lib/provenance.ts); this only forwards to it. */
-export const evidenceAt = (time: number): Evidence => tierAt(time);
 
 /** World totals per data year from the population images (grid_image.py). */
 export const HYDE_TOTALS: Record<number, number> = {

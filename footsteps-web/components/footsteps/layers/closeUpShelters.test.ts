@@ -72,8 +72,8 @@ test('without past water or ice all three stand, and in the sea none does', () =
   expect(standing(worldFrom({ seaLevel: GROUND_M })).shelters).toEqual([]);
 });
 
-test('the close-up draws its features in one order: rivers, trees, fields, then dwellings; those switched off are left out', () => {
-  const all = closeUpFeatures({ rivers: true, trees: true, land: { key: 'l', patches: [] }, shelters: [shelterAt(ON_LAND)] });
-  expect(all.map((f) => f.id)).toEqual(['rivers', 'trees', 'land', 'shelters']);
+test('the close-up draws its features in one order: rivers, trees, fields, dwellings, then herds; those switched off are left out', () => {
+  const all = closeUpFeatures({ rivers: true, trees: true, land: { key: 'l', patches: [] }, shelters: [shelterAt(ON_LAND)], herds: { key: 'h', animals: [] } });
+  expect(all.map((f) => f.id)).toEqual(['rivers', 'trees', 'land', 'shelters', 'herds']);
   expect(closeUpFeatures({ rivers: false, trees: true, shelters: [] }).map((f) => f.id)).toEqual(['trees']);
 });

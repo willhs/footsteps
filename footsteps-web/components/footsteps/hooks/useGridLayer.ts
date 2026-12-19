@@ -4,8 +4,9 @@ import type { LayersList } from '@deck.gl/core';
 import { blendCities, type AllocatedCity } from '@/lib/settlements';
 import type { DwellingTable } from '@/lib/dwellings';
 import { hearthsForView, type Hearth } from '@/lib/hearths';
-import { siteByWater } from '@/lib/campSiting';
+import { siteClose } from '@/lib/campSiting';
 import { loadRivers, type Rivers } from '@/lib/rivers';
+import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import { sheltersForGroups, sheltersForTown, type Shelter, type ShelterGroup, type TownInView } from '../layers/shelters';
 import { UnitKind } from '../layers/units';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
@@ -101,10 +102,13 @@ function morphGroupsInView(
     const lat = pos[i * 2 + 1];
     if (lon < west - pad || lon > east + pad || lat < south - pad || lat > north + pad) continue;
     if (from[i] <= 0 && to[i] <= 0) continue;
-    const [x, y] = kind[i] === UnitKind.Glow ? [lon, lat] : sited(lon, lat, kind[i]);
+    const [x, y] = sited(lon, lat, kind[i]);
     groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], from: from[i], to: to[i], society: society[i] });
   }
-  groups.push(...cityTowns(scene.citiesFrom, scene.citiesTo, bounds, pad));
+  for (const city of cityTowns(scene.citiesFrom, scene.citiesTo, bounds, pad)) {
+    const [lon, lat] = sited(city.lon, city.lat, city.kind);
+    groups.push({ ...city, lon, lat });
+  }
   return groups;
 }
 
@@ -162,6 +166,7 @@ export default function useGridLayer({
   homes3d = false,
   fields = false,
   smoke = false,
+  banks = NO_RIVERS,
   nameVillages = false,
   setFeatureCount,
 }: {
@@ -183,6 +188,8 @@ export default function useGridLayer({
   fields?: boolean;
   /** Close-up smoke: the hearths in view are returned as `hearths` (lib/hearths.ts). */
   smoke?: boolean;
+  /** The drawn rivers' banks (lib/riverBanks.ts): no home, roof, hearth or person's spot is in one. */
+  banks?: RiverBanks;
   /** Village names are wanted at this zoom: the villages in view are returned as `villages` (layers/mapLabels.ts). */
   nameVillages?: boolean;
   setFeatureCount: (v: number) => void;
@@ -480,17 +487,13 @@ export default function useGridLayer({
       live = false;
     };
   }, [peopleOn, rivers]);
-  const sited = useCallback(
-    (lon: number, lat: number, kind: number): [number, number] =>
-      kind === UnitKind.Glow ? [lon, lat] : siteByWater(rivers, lon, lat),
-    [rivers],
-  );
+  const sited = useCallback((lon: number, lat: number, kind: number) => siteClose(rivers, banks, lon, lat, kind), [rivers, banks]);
   const viewBox = peopleOn ? viewBounds(view, size.width, size.height) : null;
   peopleBox.current = viewBox ? stickyBox(peopleBox.current, viewBox) : null; // idempotent: mutate-in-render as regionRef above
   const bounds = peopleBox.current;
   const people = useMemo(
-    () => (peopleOn && morphScene && bounds ? peopleForMorph(morphGroupsInView(morphScene, bounds, sited), morphScene.y1, households ? 'households' : 'hearths') : null),
-    [peopleOn, morphScene, bounds, households, sited],
+    () => (peopleOn && morphScene && bounds ? peopleForMorph(morphGroupsInView(morphScene, bounds, sited), morphScene.y1, households ? 'households' : 'hearths', banks) : null),
+    [peopleOn, morphScene, bounds, households, sited, banks],
   );
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
   // Not just the steady ones: at an exact data year the pair runs from the year before, and everyone new that year is drawn.
@@ -525,13 +528,13 @@ export default function useGridLayer({
   );
   const shelters = useMemo(
     () => (dwellings && staged
-      ? [...sheltersForGroups(staged.groups, staged.year, dwellings), ...staged.towns.flatMap((town) => sheltersForTown(town, staged.year, dwellings))]
+      ? [...sheltersForGroups(staged.groups, staged.year, dwellings, banks), ...staged.towns.flatMap((town) => sheltersForTown(town, staged.year, dwellings, banks))]
       : NO_SHELTERS),
-    [dwellings, staged],
+    [dwellings, staged, banks],
   );
   const hearths = useMemo(
-    () => (smoke && staged ? hearthsForView(staged.groups, staged.towns, staged.year) : NO_HEARTHS),
-    [smoke, staged],
+    () => (smoke && staged ? hearthsForView(staged.groups, staged.towns, staged.year, banks) : NO_HEARTHS),
+    [smoke, staged, banks],
   );
   // Three layers share the people; only their opacity follows the year fraction, so
   // scrubbing changes uniforms and never rebuilds them. A group's people at both

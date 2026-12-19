@@ -10,7 +10,7 @@ export type TreeClearing = { position: readonly [number, number]; radius: number
 export const TREE_HEIGHT: Record<TreeKind, number> = { conifer: 25, broadleaf: 24, palm: 22, acacia: 10, shrub: 3, dead: 18 };
 
 /** Higher density than legacy marks, bounded per DEM tile. Eligibility remains the shared biome/snow rule, and no tree stands where the world
- * (lib/worldAt.ts) says sea, past water or ice. `ground` as `world.dress` gives it. */
+ * (lib/worldAt.ts) says sea, past water or ice, or in a drawn river. `ground` as `world.dress` gives it. */
 export function treesForTile(heights: Float32Array, bbox: Bbox, tile: [number, number, number], world: WorldAt, ground: Ground): TreeInstance[] {
   const out: TreeInstance[] = [];
   // Target roughly 14 m forest spacing where DEM tiles are finest; cap CPU and GPU work at lower zooms.
@@ -22,7 +22,7 @@ export function treesForTile(heights: Float32Array, bbox: Bbox, tile: [number, n
     const px = Math.min(255, Math.floor((lon - bbox.west) / (bbox.east - bbox.west) * 256));
     const py = Math.min(255, Math.floor((bbox.north - lat) / (bbox.north - bbox.south) * 256));
     const h = heights[py * 256 + px];
-    if (world.wet(lon, lat, h)) continue;
+    if (world.wet(lon, lat, h) || world.banks.inRiver(lon, lat)) continue;
     const seed = hash2(Math.round(lon * 1e6), Math.round(lat * 1e6));
     const biome = ground.biomeAt(lon, lat);
     const kind: TreeKind = seed < 0.025 && p.kind !== 'shrub' ? 'dead' : biome <= 2 && seed > 0.91 ? 'palm' : p.kind;

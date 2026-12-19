@@ -12,6 +12,8 @@ import { lazy, prefetchAfterFirstPeople, useLazy } from '@/lib/lazyModule';
 import { closeUpRules, standingOnGround, type CloseUpFlags } from '@/lib/closeUp';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import type { DwellingLook } from '@/lib/dwellingLook';
+import { NO_RIVERS, riverBanks, type RiverBanks } from '@/lib/riverBanks';
+import { loadRivers } from '@/lib/rivers';
 import { sceneLight } from '@/lib/sky';
 import { sunPosition } from '@/lib/sunTime';
 import NightExtension from '../layers/NightExtension';
@@ -43,6 +45,13 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }
   useEffect(() => {
     if (on.shelters || on.trees) loadDwellings().then(setDwellings).catch((error) => console.warn('[shelters] failed to load', error));
   }, [on.shelters, on.trees]);
+  // Nothing stands in a drawn river (lib/riverBanks.ts): the same file the rivers are drawn from, so `?rivers=0` places as before.
+  const [banks, setBanks] = useState<RiverBanks>(NO_RIVERS);
+  const wantBanks = rules.on && on.rivers;
+  useEffect(() => {
+    // A failed load leaves placement as it is; the rivers are not drawn either.
+    if (wantBanks) loadRivers().then((r) => setBanks(riverBanks(r))).catch(() => undefined);
+  }, [wantBanks]);
   return {
     flags: on,
     rules,
@@ -51,12 +60,15 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }
     dwellingLook,
     /** The dwelling table (for the hover card's words), once loaded. */
     dwellings,
+    /** The drawn rivers' banks: NO_RIVERS with `?rivers=0` or until the file is in. */
+    banks,
     /** What useGridLayer must build for the close-up. */
     people: {
       dwellings: rules.dwellings ? dwellings : null,
       homes3d: rules.homes3d && !!dwellings,
       fields: rules.fields,
       smoke: rules.hearths,
+      banks,
     },
   };
 }
@@ -83,7 +95,7 @@ export function useCloseUpScene({
 }) {
   const { flags: on, rules } = closeUp;
   const code = useLazy(CLOSE3D_MODULE, rules.on);
-  const ground = useCloseUpGround(time, rules.on, era);
+  const ground = useCloseUpGround(time, rules.on, era, closeUp.banks);
   const land = useLand({ enabled: rules.fields, inView, grid });
   const light = useMemo(() => (rules.lit ? sceneLight(longitude, latitude, now.getTime()) : null), [rules.lit, longitude, latitude, now]);
   const { shelters, clearings } = useMemo(() => standingOnGround(on, inViewShelters), [on, inViewShelters]);

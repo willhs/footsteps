@@ -11,6 +11,7 @@ import { makeGround } from '@/lib/eraGround';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
 import { loadLookup } from '@/lib/habitatImages';
 import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
+import type { RiverBanks } from '@/lib/riverBanks';
 import { closeUpSeaLevel, worldAt, type WorldAt } from '@/lib/worldAt';
 import type { TerrainEra } from './useTerrainLayers';
 
@@ -37,7 +38,7 @@ export type CloseUpGround = {
 };
 
 /** `era`: the terrain on screen (useTerrainLayers), null until its images are decoded. */
-export default function useCloseUpGround(time: number, on: boolean, era: TerrainEra | null): CloseUpGround {
+export default function useCloseUpGround(time: number, on: boolean, era: TerrainEra | null, banks: RiverBanks): CloseUpGround {
   const ka = habitatStep(Math.round(clampTime(time)));
   const [habitat, setHabitat] = useState<{ ka: number; rgba: Uint8ClampedArray } | null>(null);
   useEffect(() => {
@@ -66,7 +67,7 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
   const epochs = pastWaterEpochs(clampTime(time)).join(',');
   const iceShown = era?.ice ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the world depends on the sea level, the active epochs and the ice epoch, not on every tick of `time`
-  const world = useMemo(() => worldAt(clampTime(time), { pastWater: lakeLayers, ice: iceShown }), [lakeLayers, epochs, sea, iceShown]);
+  const world = useMemo(() => worldAt(clampTime(time), { pastWater: lakeLayers, ice: iceShown, banks }), [lakeLayers, epochs, sea, iceShown, banks]);
 
   const shown = era?.shown ?? null;
   const refPixels = era?.refPixels ?? null;

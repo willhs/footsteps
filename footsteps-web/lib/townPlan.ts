@@ -37,6 +37,11 @@ export function laneCount(people: number): number {
 
 /** Half the width of a lane, metres (imagined: an unpaved street a cart can use). */
 export const LANE_HALF_WIDTH_M = 4;
+/** The widest half side a market square is drawn with, metres. */
+export const MARKET_HALF_MAX_M = 70;
+/** How far the biggest market's corners reach from the town's spot, metres: a town this clear of a river has a dry market whatever
+ * its size, so it does not move (and change its whole plan) as it grows. */
+export const MARKET_REACH_M = MARKET_HALF_MAX_M * Math.SQRT2;
 /** Half the side of the market square, metres, before a town's own scale (`townPlan` draws 0.8 to 1.3 of it, 12 m to 70 m). */
 export function marketHalfSide(people: number): number {
   return Math.min(60, Math.max(12, Math.sqrt(Math.max(0, people)) * 0.4));
@@ -150,7 +155,7 @@ export function townPlan(lon: number, lat: number, people: number): TownPlan {
     for (let k = 0; k < n; k++) through(axis + k * gap + (r() - 0.5) * gap * 0.6, between(r, 0.65, 1));
     core = between(r, 0.35, 0.55);
   }
-  const market = Math.min(70, Math.max(12, marketHalfSide(people) * between(r, 0.8, 1.3)));
+  const market = Math.min(MARKET_HALF_MAX_M, Math.max(12, marketHalfSide(people) * between(r, 0.8, 1.3)));
   return { lon, lat, form, radius, lanes, reach, lengths, laneLength: Math.max(...lengths), market, core, sector };
 }
 
@@ -275,18 +280,25 @@ export const DOORSTEP_SIDE_M = [1.6, 3.4] as const;
 
 /** Where person `i` of a town lives: at a doorstep on a lane, by its edge. A seeded lane (a longer lane holds more people), a seeded
  * share of the way from the market's edge to where that lane's roofs stop, on a seeded side (so person i's place never depends on
- * how many are drawn). Returns metres east, north of the market, the lane, how far along it they live, and which side. */
-export function doorstepOf(plan: TownPlan, i: number): { x: number; y: number; lane: number; along: number; side: number } {
+ * how many are drawn). Returns metres east, north of the market, the lane, how far along it they live, and which side. A doorstep
+ * that `taken` refuses (in a river) is drawn again, so its person still lives beside a lane; after DOORSTEP_DRAWS the last one
+ * stands. */
+export function doorstepOf(plan: TownPlan, i: number, taken?: (x: number, y: number) => boolean): { x: number; y: number; lane: number; along: number; side: number } {
   const r = rng((townSeed(plan.lon, plan.lat) ^ 0x2545f491) + i * 2654435761);
   const room = plan.reach.map((reach) => Math.max(1, reach - plan.market));
-  let pick = r() * room.reduce((a, b) => a + b, 0);
-  let lane = 0;
-  while (lane < room.length - 1 && pick >= room[lane]) pick -= room[lane++];
-  const along = plan.market + r() * room[lane];
-  const side = (r() < 0.5 ? -1 : 1) * (DOORSTEP_SIDE_M[0] + r() * (DOORSTEP_SIDE_M[1] - DOORSTEP_SIDE_M[0]));
-  const [x, y] = onLane(plan, lane, along, side);
-  return { x, y, lane, along, side };
+  const total = room.reduce((a, b) => a + b, 0);
+  for (let draw = 1; ; draw++) {
+    let pick = r() * total;
+    let lane = 0;
+    while (lane < room.length - 1 && pick >= room[lane]) pick -= room[lane++];
+    const along = plan.market + r() * room[lane];
+    const side = (r() < 0.5 ? -1 : 1) * (DOORSTEP_SIDE_M[0] + r() * (DOORSTEP_SIDE_M[1] - DOORSTEP_SIDE_M[0]));
+    const [x, y] = onLane(plan, lane, along, side);
+    if (draw >= DOORSTEP_DRAWS || !taken?.(x, y)) return { x, y, lane, along, side };
+  }
 }
+/** Most draws for a doorstep that is not taken. */
+const DOORSTEP_DRAWS = 24;
 
 /** Where a town person lives against their lane, as the daily routine needs it to walk them along it (lib/routine.ts):
  * the lane's bearing out of the market (radians anticlockwise from east), how far along it they live, where its roofs
@@ -294,8 +306,8 @@ export function doorstepOf(plan: TownPlan, i: number): { x: number; y: number; l
 export type LaneHome = { bearing: number; along: number; edge: number; market: number; length: number };
 
 /** Person `i`'s doorstep and lane in a town plan: `doorstepOf`, plus the lane as `LaneHome`. */
-export function laneHomeOf(plan: TownPlan, i: number): { x: number; y: number; lane: LaneHome } {
-  const d = doorstepOf(plan, i);
+export function laneHomeOf(plan: TownPlan, i: number, taken?: (x: number, y: number) => boolean): { x: number; y: number; lane: LaneHome } {
+  const d = doorstepOf(plan, i, taken);
   return {
     x: d.x,
     y: d.y,

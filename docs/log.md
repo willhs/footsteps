@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] update | Nothing stands in a drawn river
+
+With rivers on, the close-up's trees, field pieces, roofs, hearths and people's spots keep out of each river's drawn width; a town whose market would be wet moves off it, and lanes cross. One check, `footsteps-web/lib/riverBanks.ts`. Paris 1800 was the visible case (market in the Seine). See [close-up scene](ops/close-up-scene.md) "Rivers".
+
 ## [2026-12-20] plan | Four more tasks for the close-up goal
 
 Refilled the close-up goal's idea lane, each gap checked against main (75788df). No code changed.

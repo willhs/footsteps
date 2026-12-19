@@ -8,6 +8,7 @@
 // group's size, so person i of a group keeps their household and place when the group grows or shrinks
 // (people.ts relies on this for the year morph's steady/leaving/entering split).
 import { rng } from '@/lib/rng';
+import type { RiverBanks } from '@/lib/riverBanks';
 
 /** Household size and the share of households of that size. Mean 4.51, inside Hamilton's CI. */
 export const HOUSEHOLD_SIZES: readonly (readonly [number, number])[] = [
@@ -60,10 +61,13 @@ export function* householdsOf(seed: number, spacing: number): Generator<Househol
   }
 }
 
+const M_PER_DEG = 111_320;
+/** Metres in a degree of longitude and of latitude at `lat`. */
+const metresPerDegree = (lat: number): [number, number] => [M_PER_DEG * Math.max(0.2, Math.cos((lat * Math.PI) / 180)), M_PER_DEG];
+
 /** A point `x` metres east and `y` north of a spot, as lon/lat (longitude scaled by latitude), as people stand round it. */
 export function offsetByMetres(lon: number, lat: number, x: number, y: number): [number, number] {
-  const mPerDegLat = 111_320;
-  const mPerDegLon = mPerDegLat * Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+  const [mPerDegLon, mPerDegLat] = metresPerDegree(lat);
   return [lon + x / mPerDegLon, lat + y / mPerDegLat];
 }
 
@@ -86,4 +90,17 @@ export function facingOf(home: Household, seed: number): number {
 export function hearthOf(home: Household, seed: number): [number, number] {
   const a = facingOf(home, seed);
   return [home.x + Math.cos(a) * HEARTH_FROM_HOME_M, home.y + Math.sin(a) * HEARTH_FROM_HOME_M];
+}
+
+/** How far anything of a household's stands from its middle, metres: its roof, its hearth and its people round that. */
+export const HOUSEHOLD_REACH_M = HEARTH_FROM_HOME_M + ROUND_THE_HEARTH_M;
+
+/** A household of the group at (lon, lat) where it stands: its own spot, or, where that would put any of it in a drawn river, moved
+ * to the bank with everything that is its own (roof, hearth and people all stand off this one spot). */
+export function ashoreHousehold(lon: number, lat: number, home: Household, banks: RiverBanks): Household {
+  const [homeLon, homeLat] = offsetByMetres(lon, lat, home.x, home.y);
+  const [toLon, toLat] = banks.ashore(homeLon, homeLat, HOUSEHOLD_REACH_M);
+  if (toLon === homeLon && toLat === homeLat) return home;
+  const [mPerDegLon, mPerDegLat] = metresPerDegree(lat);
+  return { ...home, x: home.x + (toLon - homeLon) * mPerDegLon, y: home.y + (toLat - homeLat) * mPerDegLat };
 }

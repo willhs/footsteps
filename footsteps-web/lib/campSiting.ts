@@ -7,7 +7,10 @@
 // Constructing Frames of Reference, ch. 7; Kelly 2013, The Lifeways of Hunter-Gatherers, ch. 4), and on the drier ground just above it
 // rather than at the water's edge. Modelled rule, imagined spot. Only rivers Natural Earth maps are known: streams too small for a
 // 1:10 million map are not, so most camps keep the ranked spot.
+import { UnitKind } from '@/components/footsteps/layers/units';
+import type { RiverBanks } from './riverBanks';
 import { binKey, riverWidthM, type Rivers } from './rivers';
+import { MARKET_REACH_M } from './townPlan';
 
 /** A camp this far or nearer from a mapped river moves to its bank, metres. */
 export const RIVER_REACH_M = 1500;
@@ -60,4 +63,10 @@ export function siteByWater(rivers: Rivers | null, lon: number, lat: number): [n
   const back = river.halfWidth + BANK_STANDOFF_M;
   if (river.metres >= river.halfWidth + ON_THE_BANK_M && river.metres <= back) return [lon, lat];
   return [river.lon + (river.away[0] * back) / mPerDegLon(lat), river.lat + (river.away[1] * back) / M_PER_DEG_LAT];
+}
+
+/** Where a group stands close in: a camp or village by its river (`siteByWater`); a town (a glow cell or a named city) at its spot
+ * unless its market would be in one. `banks` is NO_RIVERS with `?rivers=0`: a town then never moves. */
+export function siteClose(rivers: Rivers | null, banks: RiverBanks, lon: number, lat: number, kind: number): [number, number] {
+  return kind === UnitKind.Glow ? banks.ashore(lon, lat, MARKET_REACH_M) : siteByWater(rivers, lon, lat);
 }

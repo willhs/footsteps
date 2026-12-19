@@ -205,7 +205,9 @@ plan of a real town.
 - **Their clothes** (2026-12-19): seen from above, a town's people wear dyed cloth (indigo, madder red, yellow, bleached linen, green) where the countryside wears
   earthy colours (`topClothes` in `people.ts`); in 3D (`?avatar=3d`) they take the wardrobe's town rows (docs/ops/avatar.md).
 
-Not done: no Roman grid, no walls, no river front, and the form ignores the real ground (a fan does not face a real river); a named city and a glow cell near it each draw their own lanes.
+- **Out of the river** (2026-12-20): nothing of a town stands in a drawn river, but its lanes cross it ([close-up-scene.md](close-up-scene.md) "Rivers").
+
+Not done: no Roman grid, no walls, no river front (quays, bridges), and the form ignores the real ground (a fan does not face a real river); a named city and a glow cell near it each draw their own lanes.
 Tests: `townPlan.test.ts`, `shelters.test.ts`, `fields.test.ts`, `peopleGen.test.ts`, `routine.test.ts`, `gait.test.ts`, `wardrobe.test.ts`, `avatar.test.ts`.
 
 - At street zoom (roof cells wider than about 6 px) the flat map's square grid of town roofs fades out, so the lanes, the 3D roofs and the people show; before, the grid ran straight across the lanes (seen in preview shots, 2026-12-18).

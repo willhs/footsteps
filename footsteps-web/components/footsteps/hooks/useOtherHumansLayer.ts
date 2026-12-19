@@ -12,6 +12,7 @@ import type { LayersList } from '@deck.gl/core';
 import { kaToYear, otherHumansAt, type OtherHuman, type Site } from '@/lib/otherHumans';
 import { BANDS_URL, bandStepKa, bandsAt, type Band, type BandsFile } from '@/lib/otherHumanBands';
 import { populationAt } from '@/lib/time';
+import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import FireLayer, { FIRE_BLEND, fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
@@ -65,13 +66,14 @@ export function walkersOf(
   bands: readonly BandDatum[],
   box: { west: number; south: number; east: number; north: number },
   year: number,
+  banks: RiverBanks = NO_RIVERS,
 ): Person[] {
   const out: Person[] = [];
   const pad = 0.05;
   for (const b of bands) {
     const [lon, lat] = b.position;
     if (lon < box.west - pad || lon > box.east + pad || lat < box.south - pad || lat > box.north + pad) continue;
-    for (const p of peopleForGroups([{ lon, lat, kind: UnitKind.Band, people: b.people }], year)) {
+    for (const p of peopleForGroups([{ lon, lat, kind: UnitKind.Band, people: b.people }], year, 'hearths', banks)) {
       if (out.length >= MAX_WALKERS) return out;
       const rgba = p.age < 13 ? WALKER_RGBA.child : p.age >= 55 ? WALKER_RGBA.elder : WALKER_RGBA.adult;
       out.push({ ...p, id: WALKER_ID_BASE + out.length, color: [...rgba], kindOfHuman: b.human.id });
@@ -84,12 +86,15 @@ export default function useOtherHumansLayer({
   enabled,
   time,
   ctx,
+  banks = NO_RIVERS,
 }: {
   enabled: boolean;
   time: number;
   /** The view (its zoom, and on the flat map which bands' people to walk at street zoom), the screen, the globe and the
    * routine's plan hour (viewContext.ts). */
   ctx: ViewContext;
+  /** The drawn rivers' banks (lib/riverBanks.ts). */
+  banks?: RiverBanks;
 }) {
   const { view, size, globe, routineEpoch } = ctx;
   const zoom = view.zoom;
@@ -195,9 +200,9 @@ export default function useOtherHumansLayer({
   const box = walkersOn ? viewBounds(view, size!.width, size!.height) : null;
   const boxKey = box ? [box.west, box.south, box.east, box.north].map(snap).join() : '';
   const walkers = useMemo(
-    () => (box ? walkersOf(data.bands, box, year) : []),
+    () => (box ? walkersOf(data.bands, box, year, banks) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, boxKey, Math.round(year / 1000)],
+    [data, boxKey, Math.round(year / 1000), banks],
   );
   const walkerLayer = useMemo(
     // The id starts with 'people', so a click picks a walker as it picks one of ours (FootstepsViz).

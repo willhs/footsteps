@@ -139,7 +139,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   }, [sheet]);
 
   // Other kinds of human (Neanderthals, Denisovans, ...): ?humans=0 or the Features menu turns it off.
-  const otherHumans = useOtherHumansLayer({ enabled: page.humans, time, ctx });
+  const otherHumans = useOtherHumansLayer({ enabled: page.humans, time, ctx, banks: closeUp.banks });
 
   const [selection, setSelection] = useState<Selection | null>(null);
   const selectedPlace = selection?.place ?? null;

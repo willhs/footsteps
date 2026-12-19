@@ -24,6 +24,7 @@
 import { seaLevelAt } from './climate';
 import { iceIds, iceShareAt, type IceMask } from './iceSheets';
 import { lakePlaneFor, NO_EPOCHS, pastWaterEpochs, type Epochs, type LakePlane, type PastWaterLayers } from './pastWater';
+import { NO_RIVERS, type RiverBanks } from './riverBanks';
 import type { Bbox, Ground } from './close3d';
 
 export type SurfaceKind = 'sea' | 'lake' | 'ice' | 'land';
@@ -54,6 +55,9 @@ export interface WorldAt {
   readonly key: string;
   /** The year's sea level (m, relative to today), rounded to SEA_LEVEL_STEP. */
   readonly seaLevel: number;
+  /** The drawn rivers' banks (lib/riverBanks.ts): what stands or grows asks it too. Rivers are not `wet`: riversForTile breaks its
+   * runs where the world is. */
+  readonly banks: RiverBanks;
   /** The surface at a point whose ground height is `h` (m). */
   at(lon: number, lat: number, h: number): Surface;
   /** Whether a point whose ground height is `h` is sea, past water or ice (`at(...).kind !== 'land'`). */
@@ -67,17 +71,18 @@ export interface WorldAt {
 }
 
 /** The parts a world is made of, already resolved for its year. */
-export type WorldParts = { seaLevel: number; lake?: LakePlane | null; ice?: IceCover | null };
+export type WorldParts = { seaLevel: number; lake?: LakePlane | null; ice?: IceCover | null; banks?: RiverBanks };
 
 const ICE_SURFACE: Surface = { kind: 'ice', level: null };
 const LAND_SURFACE: Surface = { kind: 'land', level: null };
 
 /** A world from its parts. `seaLevel` is taken as given (worldAt rounds it). */
-export function worldFrom({ seaLevel, lake = null, ice = null }: WorldParts): WorldAt {
+export function worldFrom({ seaLevel, lake = null, ice = null, banks = NO_RIVERS }: WorldParts): WorldAt {
   const iced = (lon: number, lat: number) => ice !== null && ice.shareAt(lon, lat) >= ICE_EDGE_SHARE;
   const world: WorldAt = {
-    key: `sea${seaLevel.toFixed(1)}${lake ? `|${lake.key}` : ''}${ice ? `|${ice.key}` : ''}`,
+    key: `sea${seaLevel.toFixed(1)}${lake ? `|${lake.key}` : ''}${ice ? `|${ice.key}` : ''}${banks.key ? `|${banks.key}` : ''}`,
     seaLevel,
+    banks,
     at(lon, lat, h) {
       if (iced(lon, lat)) return ICE_SURFACE;
       const level = lake ? lake.levelAt(lon, lat, h) : null;
@@ -99,6 +104,8 @@ export type WorldSources = {
   /** `?ice=`: the masks of the ice epoch to show (the nearest one, lib/iceSheets.ts iceEpochAt; the overlay's stand-in while it loads, so
    * the ground and the flat ice overlay agree). */
   ice?: { bp: number; masks: readonly IceMask[] } | null;
+  /** `?rivers=`: the drawn rivers' banks, the same in every year (present-day courses). */
+  banks?: RiverBanks;
 };
 
 /** The close-up's sea level for a year: seaLevelAt rounded to SEA_LEVEL_STEP. */
@@ -108,12 +115,13 @@ export function closeUpSeaLevel(year: number): number {
 }
 
 /** The world of a year from the layers loaded so far. Two calls with the same `key` answer every question alike. */
-export function worldAt(year: number, { pastWater = null, ice = null }: WorldSources = {}): WorldAt {
+export function worldAt(year: number, { pastWater = null, ice = null, banks }: WorldSources = {}): WorldAt {
   const seaLevel = closeUpSeaLevel(year);
   return worldFrom({
     seaLevel,
     lake: lakePlaneFor(pastWater, year, seaLevel),
     ice: ice ? { key: `ice${ice.bp}`, shareAt: (lon, lat) => iceShareAt(ice.masks, lon, lat) } : null,
+    banks,
   });
 }
 

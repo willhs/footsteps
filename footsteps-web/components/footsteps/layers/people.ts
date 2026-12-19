@@ -11,11 +11,12 @@ import { LOOKS } from '@/lib/waysOfLife';
 import { AGE_LABEL, AGE_STRUCTURE_NAME, ageDraws, ageStructureFor, sampleLivingAge, type AgeStructureId } from '@/lib/demography';
 import { FOOTWEAR, footwearFor } from '@/lib/footwear';
 import { animClock, gaitSeed, LANE_SWAY_M } from '@/lib/gait';
+import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import { rng } from '@/lib/rng';
 import { ROUTINE_NOTE, WALK_MS, planAttributes, planOf, routineLine, routineNow } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
 import { sunShadowNow } from '@/lib/sunShadow';
-import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, hearthOf, householdsOf, type Household } from './households';
+import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, ashoreHousehold, hearthOf, householdsOf, type Household } from './households';
 import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { NO_SOCIETY } from '@/lib/dwellings';
@@ -164,7 +165,7 @@ export function nominalPeople(kind: number, people: number): number {
  * (fade in). A person's look and place depend on the group and their index alone, so a
  * group that grows or shrinks keeps the people it had and only the difference fades, and
  * a way-of-life change (a different kind of group at the same spot) is a cross-fade. */
-export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: CampLayout = 'hearths') {
+export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: CampLayout = 'hearths', banks: RiverBanks = NO_RIVERS) {
   const steady: Person[] = [];
   const leaving: Person[] = [];
   const entering: Person[] = [];
@@ -180,7 +181,7 @@ export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: 
     const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home, planPeople: Math.max(g.from, g.to) };
     // The card's "N drawn" is read at the same end of the pair as its head count.
     const shown = g.to > 0 ? nTo : nFrom;
-    for (const person of generate(group, n, id, year, layout, shown)) {
+    for (const person of generate(group, n, id, year, layout, banks, shown)) {
       if (drawn >= MAX_PEOPLE) break;
       bucket(person.id - id).push(person);
       drawn++;
@@ -209,7 +210,7 @@ export function allotDrawn(entries: readonly [kind: number, from: number, to: nu
   return entries.map(([kind, from, to]) => (kind === UnitKind.Glow ? [thin(from), thin(to)] : [from, to]));
 }
 
-export function peopleForGroups(groups: GroupInView[], year = 1900, layout: CampLayout = 'hearths'): Person[] {
+export function peopleForGroups(groups: GroupInView[], year = 1900, layout: CampLayout = 'hearths', banks: RiverBanks = NO_RIVERS): Person[] {
   const out: Person[] = [];
   let id = 0;
   const counts = allotDrawn(groups.map((g) => {
@@ -219,7 +220,7 @@ export function peopleForGroups(groups: GroupInView[], year = 1900, layout: Camp
   for (let k = 0; k < groups.length; k++) {
     const n = counts[k][0];
     if (!n) continue;
-    for (const person of generate(groups[k], n, id, year, layout, n)) {
+    for (const person of generate(groups[k], n, id, year, layout, banks, n)) {
       if (out.length >= MAX_PEOPLE) return out;
       out.push(person);
     }
@@ -228,8 +229,12 @@ export function peopleForGroups(groups: GroupInView[], year = 1900, layout: Camp
   return out;
 }
 
-/** The first `n` people of a group; person i never depends on n. `shown` is what a town's card says is drawn. */
-function* generate(g: GroupInView, n: number, firstId: number, year: number, layout: CampLayout, shown = n): Generator<Person> {
+/** A town person's doorstep stands at least this clear of a river, metres. */
+const DOORSTEP_CLEAR_M = 2;
+
+/** The first `n` people of a group; person i never depends on n. `shown` is what a town's card says is drawn. Nobody's spot is in a
+ * river (`banks`). */
+function* generate(g: GroupInView, n: number, firstId: number, year: number, layout: CampLayout, banks: RiverBanks, shown = n): Generator<Person> {
   const r = rng(groupSeed(g.lon, g.lat));
   const ageStructure = g.ageStructure ?? ageStructureFor(g.kind, g.lon, g.lat, year);
   // camp/village spread in metres → degrees (longitude scaled by latitude)
@@ -254,13 +259,13 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
       r();
       r();
       r();
-      const home = laneHomeOf(town, i);
+      const home = laneHomeOf(town, i, (dx, dy) => banks.inRiver(g.lon + dx / mPerDegLon, g.lat + dy / mPerDegLat, DOORSTEP_CLEAR_M));
       x = home.x;
       y = home.y;
       lane = home.lane;
     } else if (households) {
       if (room === 0) {
-        home = households.next().value as Household;
+        home = ashoreHousehold(g.lon, g.lat, households.next().value as Household, banks);
         room = home.size;
       }
       room--;
@@ -294,7 +299,8 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
     const roleRoll = r();
     const child = age < 13;
     const elder = age >= 55;
-    const position: [number, number] = [g.lon + x / mPerDegLon, g.lat + y / mPerDegLat];
+    // Households and doorsteps are dry already; this catches the loose hearth clusters (`?settlements=0`, other humans).
+    const position = banks.ashore(g.lon + x / mPerDegLon, g.lat + y / mPerDegLat);
     yield {
       id: firstId + i,
       home: g.home ?? [g.lon, g.lat],

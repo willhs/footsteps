@@ -13,6 +13,7 @@ import { UnitKind } from '@/components/footsteps/layers/units';
 import { HOUSEHOLD_SPACING_M } from '@/components/footsteps/layers/households';
 import { snowHousesAt } from './dwellings';
 import { smoothstep } from './math';
+import { NO_RIVERS, type RiverBanks } from './riverBanks';
 import { hash2, hash32 } from './rng';
 import { KEPT_DAY_HOURS, keptSunrise } from './sunTime';
 import { sheltersForGroups, sheltersForTown, type ShelterGroup, type TownInView } from '@/components/footsteps/layers/shelters';
@@ -86,8 +87,8 @@ export function lampsAt(lon: number, lat: number, year: number, kind: number): b
 /** The hearths of the groups and towns in view: one per household, where `sheltersForGroups` / `sheltersForTown` stand a dwelling
  * (they need no dwelling table for the places, so smoke works without `?shelters=1`). The same call as the dwellings, so a roof and its
  * smoke always agree. */
-export function hearthsForView(groups: readonly ShelterGroup[], towns: readonly TownInView[], year: number): Hearth[] {
-  const shelters = [...sheltersForGroups(groups, year, null), ...towns.flatMap((town) => sheltersForTown(town, year, null))];
+export function hearthsForView(groups: readonly ShelterGroup[], towns: readonly TownInView[], year: number, banks: RiverBanks = NO_RIVERS): Hearth[] {
+  const shelters = [...sheltersForGroups(groups, year, null, banks), ...towns.flatMap((town) => sheltersForTown(town, year, null, banks))];
   return capHearths(
     shelters.map((s) => ({
       // An open hearth outside the door where the camp has one (shelters.ts `hearth`), else the fire inside under the roof.

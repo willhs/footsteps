@@ -327,6 +327,24 @@ that has rivers, built once per ground key.
 Limits: courses are today's (the Yellow River, the Nile's delta branches and the Indus tributaries moved); the 1:10 million source is good
 to a few hundred metres to a km, so a river can run along a valley side; no lighting yet (with `?sky=1` the paths do not dim at night).
 
+**Nothing stands in a drawn river** (`lib/riverBanks.ts`, 2026-12-20). One check, `RiverBanks`: a point is in a river when it is within
+half its drawn width of its line. Rivers are not made `world.wet`, because `riversForTile` breaks its runs where the world is wet.
+
+| What | In a river |
+|---|---|
+| Trees | left out (by the trunk; a crown may hang over the edge) |
+| Field, garden, corral, clearing and market pieces; grazed wash | left out |
+| A camp or village household (roof, hearth, smoke, people) | moved together to about as far past the bank as it was inside it (`ashoreHousehold`) |
+| A town or named city whose market would be wet | the whole town moves until even the biggest market is dry (`siteClose`, `MARKET_REACH_M`) |
+| A town roof | left out |
+| A town doorstep | drawn again on one of the town's lanes (`doorstepOf`) |
+| Loose hearth-cluster people (`?settlements=0`, other kinds of human) | moved to the bank |
+| Lanes and tracks, and people walking them | cross (no ford or bridge is drawn) |
+
+`?rivers=0` leaves placement as it was. `WorldAt.banks` carries the check to trees and fields; the people and dwellings take it from
+`useCloseUp`. Known gaps: where a river's bed is at or below the year's sea level it is drawn as sea, wider than the river's line, and
+town people are not checked against the sea; households moved from the water can crowd the bank.
+
 ## Trees
 
 On by default since 2026-11-28 (`?trees=0` off). The old `plants=1` marks mentioned below have since been removed.
@@ -431,7 +449,7 @@ Seams that remain between tiles in tilted views come from deck.gl drawing farthe
 
 The next step from symbols to a scene at zoom 15-19. Everything here is imagined presentation over the modelled group; only the sun's direction and the mapped rivers are computed.
 
-- **Siting** (`lib/campSiting.ts`): a camp or village with a Natural Earth river within `RIVER_REACH_M` (1.5 km) moves to that river's bank, on the side it was on, `BANK_STANDOFF_M` (70 m) back from the edge. Hunter-gatherer camps sit within a few hundred metres of drinking water, on drier ground above it (Binford 2001; Kelly 2013). Streams too small for a 1:10M map are unknown, so most camps keep the ranked spot (`siteRanking.ts`). Applied in `useGridLayer` to people and dwellings alike, not to the far glow.
+- **Siting** (`lib/campSiting.ts`): a camp or village with a Natural Earth river within `RIVER_REACH_M` (1.5 km) moves to that river's bank, on the side it was on, `BANK_STANDOFF_M` (70 m) back from the edge. Hunter-gatherer camps sit within a few hundred metres of drinking water, on drier ground above it (Binford 2001; Kelly 2013). Streams too small for a 1:10M map are unknown, so most camps keep the ranked spot (`siteRanking.ts`). Applied in `useGridLayer` to people and dwellings alike, not to the far glow; a town is not moved to a bank, only out of the water ("Rivers", above).
 - **Layout** (`households.ts`): camp households 12 m apart (was 40; Yellen 1977, Binford 1983), each hut's door turned to the camp middle (`facingOf`), its hearth `HEARTH_FROM_HOME_M` in front (`hearthOf`). People stand round their hearth, villagers round their house. The trodden clearing (`fields.ts`, kind 5) fits the ring, with a ragged grassy rim (`groundDetail.ts`).
 - **Shelters** (`campLook.ts`, `ShelterLook` extension): procedural surface by material (thatch, hide panels, bark strips, mottle, blocks, rows), weathering, a door on the facing side, a smoke hole on cones, sun Lambert shading. Mesh segments 8 → 16. Fixed: the yaw went into roll (`[0,0,yaw]`), which tipped gabled houses over; now `[0, yaw, 0]`.
 - **Hearths** (`hearthMeshes`): ash disc, a ring of nine stones, four logs pushed in star-fashion with charred ends, unlit embers, a woodpile; drawn from zoom 16. Smoke thins to 25 % over zoom 15-17 (`smokeCloseFade`) so the plume doesn't hide the camp; firelight unchanged.

@@ -4,6 +4,17 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] plan | Four more tasks for the close-up goal
+
+Refilled the close-up goal's idea lane, each gap checked against main (75788df). No code changed.
+
+- 802b9844: nothing should stand in a drawn river. Only camp and village spots move to the bank; town roofs, trees and fields ignore rivers.
+- 002f82ec: label today's rivers and imagined town streets; rivers take the sky's tint and haze.
+- 71d1e2a9: herd animals seen from above behind `?herds=1`. A narrower retry of the animals in `?figures=1`, removed on 2026-11-28.
+- 9ba547f2: stop rebuilding every person in view on the main thread when the view box changes.
+
+See [close-up scene](ops/close-up-scene.md) and [settlements](ops/settlements.md).
+
 ## [2026-12-20] update | Simplify gridData, useGridLayer, and SupportingText
 
 Cleaned up `gridData.ts`, `useGridLayer.ts`, and `SupportingText.tsx` with no behaviour changes (`openImageCanvas` extracts shared image decoding in `gridData.ts`, `useGridLayer` and `SupportingText` trim duplicate branches), adding unit tests for all three.

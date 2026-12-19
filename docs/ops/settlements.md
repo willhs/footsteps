@@ -170,6 +170,48 @@ A dwelling is never drawn under 6 px across (`lib/dwellingLook.ts`): at zoom 12 
 Tests: `lib/dwellings.test.ts` (type choice for each code family, the dug types, town mixes, the hover words), `layers/shelters.test.ts` (one per household, standing where the household's people stand, nothing for sparse or empty groups, determinism, prefix stability, town roofs, meshes), `settlementLayout.test.ts` (society through units, slice and morph), `test_settlements.py` (the table is the catalog's societies).
 Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:4444 /abs/evidence/dir [scene]` (production data proxied; headed) at Ohalo II 21,000 BCE, Mezhyrich 15,000 BCE, Çatalhöyük 7000 BCE, Rome 100 CE, the Mongolian steppe 1000 CE and the Amazon 1000 CE, with and without the flag.
 
+## Towns and cities: lanes and walking people (2026-12-17)
+
+Before this, a town (a glow cell) or a named city drew roofs and no people. Now each has an **imagined** plan (`lib/townPlan.ts`, pure, seeded by the town's spot):
+a market square at the town's spot and a few straight lanes out of it (about 4 under 5,000 people, 6 under 50,000, 8 above), running past the last roofs
+into the fields. Will chose this over region-and-era street plans and over no streets (2026-12-17).
+
+From 2026-12-19 each town draws its **form** from its own seed (`TownForm`), so neighbouring towns no longer share one plan:
+- **lanes all round** (4 in 10): 3 to 9 lanes at uneven gaps, each ending at its own distance;
+- **one road through** (2 in 10): a road straight across the town, its two halves the long lanes, with 2 to 4 short side streets;
+- **a cross** (2 in 10): two roads at right angles, with short diagonal lanes in a big town;
+- **a fan** (2 in 10): lanes on one side of the market only, over 200 to 260 degrees (a town against a river, a shore or a hill, imagined);
+  its middle's roofs stay on that side.
+
+The market's size, the share of roofs packed round it (20 to 35% in a town on one road, 35 to 55% otherwise) and how far each lane's roofs run (`reach`) are seeded too. Through roads run 400 m into the
+fields; side streets stop 60 m past their last roofs. Lanes stay at least about 17 degrees apart, so the roofs between them fit. All imagined, none from a
+plan of a real town.
+
+- **Roofs** (`shelters.ts` `sheltersForTown`) are moved off the lanes and out of the square (`clearOfLanes`); count, order, types unchanged. Town gardens likewise.
+- **On the ground** (`fields.ts` `townWays`): the lanes are 8 m worn paths and the square is trodden earth, drawn above the fields (paths, village tracks too, now sit a little higher in `fieldsDrape.ts` so they show over farmland).
+- **People** (`people.ts`): a town shows a **thinned crowd**, `townPeopleDrawn` = everyone in a small town, then about 12 × √people, at most 3,000 (a town of 10,000 shows 1,200). Will chose this over drawing the full count near the viewer. The person card says so: "Trader in a town of about 120,000 people, 3,000 drawn". Person *i* lives at a doorstep on a seeded lane (longer lanes get more people), a seeded share of the way out (`doorstepOf`), so it never depends on how many are drawn and the morph contract holds. Named cities get people too (`useGridLayer.ts` `cityTowns`). Town roles are imagined (farmers 3 in 12, traders, artisans, potters, weavers, smiths, porters, water carriers, labourers); ages use the generic table.
+- **The view's cap** (`MAX_PEOPLE`, 40,000): bands, camps and villages are drawn in full first and towns share what is left, each thinned by the same factor (`allotDrawn`), so a view full of towns draws every town thinner rather than dropping some, and towns never push a village out. 15 towns of 100,000 take about 170 ms to build (250 villages of the same head count: about 150 ms).
+- **Their day** (`lib/routine.ts`, town way): every trip runs along the person's own lane, in to the market (they stand in the square), out past the edge to the fields, to water (the market's well or out past the edge), or to neighbours. Odds and hours are imagined (no pre-modern town in `time_use.yaml`); more adults go out on a day than in a camp (0.77 vs 0.62). A trip is still one distance and one bearing, so the footprint shader is unchanged.
+
+- **Off the roofs** (2026-12-19): a doorstep is now inside the lane, 1.6 to 3.4 m from its middle (`DOORSTEP_SIDE_M`; the lane is 8 m wide and the roofs keep
+  clear of it), and a town person's walk at home, at play and at the end of a trip is the same loop folded onto their lane: up and down it as far as before, with
+  0.4 m of sway across it (`LANE_SWAY_M`, `gaitAt`'s `lane` in `lib/gait.ts`, the `instanceLane` attribute in the `people.ts` shader). Before, a loop of up to
+  25 m round a doorstep beside the lane crossed the roofs.
+- **One plan through a data-year pair** (2026-12-19): the people, the roofs and the lanes each blend a town's head count differently between two
+  data years, and the plan depends on the head count (lanes, radius). All three now draw the plan for the larger of the pair's two years
+  (`planPeople`, `planSize`), so a growing town's people stay on its drawn lanes; the plan changes only when the pair does.
+- **At the market** (2026-12-19): a market trip ends a seeded way into the square along the person's lane, between its mouth and near the middle,
+  so the square's people spread over it rather than heaping at its middle; water from the well still goes to the middle.
+- **Their clothes** (2026-12-19): seen from above, a town's people wear dyed cloth (indigo, madder red, yellow, bleached linen, green) where the countryside wears
+  earthy colours (`topClothes` in `people.ts`); in 3D (`?avatar=3d`) they take the wardrobe's town rows (docs/ops/avatar.md).
+
+Not done: no Roman grid, no walls, no river front, and the form ignores the real ground (a fan does not face a real river); a named city and a glow cell near it each draw their own lanes.
+Tests: `townPlan.test.ts`, `shelters.test.ts`, `fields.test.ts`, `peopleGen.test.ts`, `routine.test.ts`, `gait.test.ts`, `wardrobe.test.ts`, `avatar.test.ts`.
+
+- At street zoom (roof cells wider than about 6 px) the flat map's square grid of town roofs fades out, so the lanes, the 3D roofs and the people show; before, the grid ran straight across the lanes (seen in preview shots, 2026-12-18).
+
+- From 2026-12-18 a town stands up to 2,400 roofs (was 900): about 45% (20 to 55% from 2026-12-19) packed round the market about 25 m apart, the rest in rows along both sides of every lane out to the town's edge (`townRoofSpot`, lib/townPlan.ts). Spread evenly over the whole radius, 900 roofs left a city of 450,000 with one roof per ~3 ha, and it read as woodland at street zoom. Gardens keep the old count. Hearths stay capped at 1,200.
+
 ## What changes
 
 - **Named cities** (Reba et al. 2016, Chandler + Modelski, ≤1900 CE; from 1975 the GHS Urban Centre Database R2024A, see below) appear as cyan circles with

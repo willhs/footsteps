@@ -26,6 +26,12 @@
 //    without sex in people.ts, so a "hunter" can be a woman). time_use.yaml splits no figure by sex.
 //  - Herding has no figure in time_use.yaml (its `gap`): herd trips of 6-9 h are an assumption.
 //  - Trip distances (one way, km), chore lengths, and the 1.2 m/s walking pace are assumed.
+//  - Towns (a glow cell or a named city, layers/people.ts): every trip runs along the person's own lane (lib/townPlan.ts,
+//    imagined): in to the market (they stand there while there), out past the town's edge to the fields, to water (the
+//    market's well or out past the edge), or to neighbours along the lane. The trips, their odds (`oddsFor` 'town') and
+//    their hours are IMAGINED: no time-use study of a pre-modern town is in time_use.yaml. Farmers keep the farming
+//    hours above. More town adults go out on a given day than in a camp (traders, porters and water carriers most days):
+//    a guess about busy streets, not a finding.
 //
 // THE SHAPE. A person's day is a `DayPlan` (a sleep window and at most one `away` spell). `stateAt`
 // reads it at a local sun hour and gives a `State`. The footprint shader runs the same maths
@@ -35,6 +41,7 @@
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { rng } from './rng';
 import { keptSunrise, sunPosition } from './sunTime';
+import type { LaneHome } from './townPlan';
 
 /** Walking pace on a trip, metres a second (assumed; the shader has the same number). */
 export const WALK_MS = 1.2;
@@ -46,9 +53,14 @@ export type TripKind =
   | 'fetching water and wood'
   | 'working the fields'
   | 'herding'
-  | 'visiting another camp';
+  | 'visiting another camp'
+  // Towns only: trips along the person's lane.
+  | 'working at the market'
+  | 'going to market'
+  | 'fetching water'
+  | 'visiting neighbours';
 
-export type WayKind = 'forager' | 'farmer' | 'herder';
+export type WayKind = 'forager' | 'farmer' | 'herder' | 'town';
 
 /** What the routine needs to know about a person (a `Person` from layers/people.ts has all of it). */
 export type RoutineSubject = {
@@ -59,6 +71,8 @@ export type RoutineSubject = {
   role: string;
   groupKind: number;
   position: readonly [number, number];
+  /** A town person's lane (lib/townPlan.ts `laneHomeOf`): their trips run along it. */
+  lane?: LaneHome;
 };
 
 /** Time away from the hearth. Trips and play both fill the plan's `from`..`to` window. */
@@ -102,7 +116,13 @@ export function styleOf(s: State): 0 | 1 | 2 | 3 {
 }
 
 export const hearthWay = (groupKind: number): WayKind =>
-  groupKind === UnitKind.Village ? 'farmer' : groupKind === UnitKind.Camp ? 'herder' : 'forager';
+  groupKind === UnitKind.Village
+    ? 'farmer'
+    : groupKind === UnitKind.Camp
+      ? 'herder'
+      : groupKind === UnitKind.Glow
+        ? 'town'
+        : 'forager';
 
 // --- the table of trips ---------------------------------------------------------------------------
 
@@ -132,7 +152,42 @@ export const TRIPS: Record<TripKind, TripSpec> = {
   'working the fields': { km: [0.3, 2], hours: [...FOOD_GETTING_HOURS.farming], leave: [0.75, 1.75], doing: 'working the fields', going: 'walking out to the fields' },
   herding: { km: [1, 5], hours: [6, 9], leave: [0.5, 1.5], doing: 'herding', going: 'driving the herd out' },
   'visiting another camp': { km: [3, 15], hours: [3, 7], leave: [1.5, 3], doing: 'visiting another camp', going: 'travelling to another camp' },
+  // Towns (all imagined). On a lane the distance comes from where they live (`laneTrip`); `km` is used only past the town's
+  // edge (water), or for a town person with no lane.
+  'working at the market': { km: [0.2, 1.5], hours: [6, 9.5], leave: [0.75, 1.75], doing: 'working at the market', going: 'walking to the market' },
+  'going to market': { km: [0.2, 1.5], hours: [1, 3], leave: [1, 6], doing: 'at the market', going: 'walking to the market' },
+  'fetching water': { km: [0.1, 0.6], hours: [0.5, 1.5], leave: [0.5, 9], doing: 'fetching water', going: 'going for water' },
+  'visiting neighbours': { km: [0.05, 0.6], hours: [1, 3], leave: [2, 9], doing: 'visiting neighbours', going: 'walking to see neighbours' },
 };
+
+/** How far past the town's edge a town farmer's fields lie, km (imagined; the lanes run 400 m into the fields, lib/townPlan.ts). */
+export const TOWN_FIELDS_KM = [0.2, 1.5] as const;
+
+/** A town trip along the person's lane, from the two draws a trip always takes (`u` for its length, `v` for its direction), so
+ * a town person's plan takes the same draws as anyone's. Bearings are radians anticlockwise from east. */
+export function laneTrip(trip: TripKind, lane: LaneHome, u: number, v: number): { dist: number; bearing: number } {
+  const outward = lane.bearing;
+  const inward = lane.bearing + Math.PI;
+  const toEdge = Math.max(0, lane.edge - lane.along);
+  switch (trip) {
+    case 'working at the market':
+    case 'going to market':
+      // Back down the lane into the market square: a seeded way in from their lane's mouth (never past the middle), so the
+      // square's people stand all over it and not in one heap at its middle (2026-12-19 review).
+      return { dist: lane.along - lane.market * (0.1 + 0.85 * u), bearing: inward };
+    case 'working the fields':
+      return { dist: toEdge + inRange(TOWN_FIELDS_KM, u) * 1000, bearing: outward };
+    case 'fetching water':
+      // Half to the well in the market, half out past the town's edge to a river or spring (imagined).
+      return v < 0.5 ? { dist: lane.along, bearing: inward } : { dist: toEdge + inRange(TRIPS['fetching water'].km, u) * 1000, bearing: outward };
+    default: {
+      // A neighbour further in or further out along the same lane, never past the market or the town's edge.
+      const want = inRange(TRIPS['visiting neighbours'].km, u) * 1000;
+      const room = v < 0.5 ? lane.along - lane.market : toEdge;
+      return { dist: Math.max(20, Math.min(want, room)), bearing: v < 0.5 ? inward : outward };
+    }
+  }
+}
 
 /** Share of days an adult in this role spends on each trip kind (the rest of their days are at the hearth).
  * Sums stay under 1. Women, men and elders are tilted by `tilt`. */
@@ -142,6 +197,7 @@ type Odds = [TripKind, number][];
 
 function oddsFor(way: WayKind, role: string, female: boolean, age: number): Odds {
   if (age < 13) return [];
+  if (way === 'town') return townOdds(role, female, age);
   if (age >= 55 || role === 'elder') return [['fetching water and wood', 0.25]];
   const visit: [TripKind, number] = ['visiting another camp', 0.04];
   const chores = (women: number, men: number): [TripKind, number] => ['fetching water and wood', female ? women : men];
@@ -175,6 +231,28 @@ function oddsFor(way: WayKind, role: string, female: boolean, age: number): Odds
       return [['herding', 0.85], visit, chores(0.05, 0.02)];
     default: // milker, weaver, tanner
       return [visit, chores(0.3, 0.1)];
+  }
+}
+
+/** A town's odds (imagined; see the header). Busier than a camp: traders, porters and water carriers go out most days,
+ * farmers walk out to their fields, the makers go to market now and then. */
+function townOdds(role: string, female: boolean, age: number): Odds {
+  const neighbours: [TripKind, number] = ['visiting neighbours', 0.05];
+  const water = (women: number, men: number): [TripKind, number] => ['fetching water', female ? women : men];
+  if (age >= 55 || role === 'elder') return [['going to market', 0.3], ['visiting neighbours', 0.15], water(0.1, 0.05)];
+  switch (role) {
+    case 'trader':
+      return [['working at the market', 0.85], neighbours, water(0.05, 0.02)];
+    case 'porter':
+      return [['working at the market', 0.7], ['working the fields', 0.1], neighbours, water(0.1, 0.05)];
+    case 'farmer':
+      return [['working the fields', female ? 0.7 : 0.8], ['going to market', 0.08], neighbours, water(0.1, 0.03)];
+    case 'labourer':
+      return [['working the fields', 0.4], ['working at the market', 0.3], neighbours, water(0.1, 0.05)];
+    case 'water-carrier':
+      return [['fetching water', 0.85], ['going to market', 0.05], neighbours];
+    default: // artisan, potter, weaver, smith: work at home, sell at the market now and then
+      return [['going to market', 0.35], neighbours, water(0.25, 0.05)];
   }
 }
 
@@ -243,8 +321,10 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   if (!trip) return { ...base, from: wake, to: wake, away: null };
 
   const spec = TRIPS[trip];
-  const dist = inRange(spec.km, today()) * 1000;
-  const bearing = today() * Math.PI * 2;
+  // Two draws, length and direction, for every trip; a town person's run along their lane.
+  const u = today();
+  const v = today();
+  const { dist, bearing } = p.lane ? laneTrip(trip, p.lane, u, v) : { dist: inRange(spec.km, u) * 1000, bearing: v * Math.PI * 2 };
   const walk = dist / WALK_MS / 3600; // hours each way
   const from = wake + inRange(spec.leave, today());
   const away = inRange(spec.hours, today());
@@ -302,6 +382,12 @@ export function planAttributes(plan: DayPlan): { day: [number, number, number, n
 // --- words ------------------------------------------------------------------------------------------
 
 const DOING_BY_ROLE: Record<string, string[]> = {
+  trader: ['sorting wares', 'counting stock'],
+  artisan: ['at their craft'],
+  smith: ['working the forge'],
+  porter: ['mending a pack frame'],
+  'water-carrier': ['filling the water jars'],
+  labourer: ['mending a wall'],
   toolmaker: ['making tools', 'knapping stone', 'mending a spear'],
   'fire-keeper': ['tending the fire'],
   potter: ['shaping clay', 'firing pots'],
@@ -314,6 +400,16 @@ const DOING_BY_WAY: Record<WayKind, string[]> = {
   forager: ['cooking', 'eating', 'talking', 'sharing food', 'resting'],
   farmer: ['cooking', 'grinding grain', 'eating', 'talking', 'mending tools', 'resting'],
   herder: ['cooking', 'eating', 'talking', 'mending tack', 'resting'],
+  town: ['cooking', 'grinding grain', 'eating', 'talking', 'sweeping the yard', 'resting'],
+};
+
+/** Where they are walking back from ("walking back from the market"). */
+const BACK_FROM: Partial<Record<TripKind, string>> = {
+  'working the fields': 'the fields',
+  'visiting another camp': 'another camp',
+  'working at the market': 'the market',
+  'going to market': 'the market',
+  'visiting neighbours': 'the neighbours',
 };
 const DOING_QUIET = ['resting', 'talking', 'minding the fire'];
 
@@ -326,7 +422,7 @@ function kilometres(m: number) {
 /** The state in words, for the person card: "gathering, about 2 km from camp". Lower case, no full stop. */
 export function describeState(p: RoutineSubject, state: State, localHour: number): string {
   const way = hearthWay(p.groupKind);
-  const place = way === 'farmer' ? 'village' : 'camp';
+  const place = way === 'town' ? 'town' : way === 'farmer' ? 'village' : 'camp';
   switch (state.activity) {
     case 'asleep':
       return `asleep in the ${place}`;
@@ -339,12 +435,20 @@ export function describeState(p: RoutineSubject, state: State, localHour: number
     }
     case 'trip': {
       const spec = TRIPS[state.trip];
-      const away = `about ${kilometres(state.distance)} from ${place === 'camp' ? 'camp' : 'the village'}`;
+      const away = `about ${kilometres(state.distance)} from ${place === 'camp' ? 'camp' : place === 'town' ? 'home' : 'the village'}`;
       if (state.leg === 'out') return `${spec.going}, ${away}`;
-      if (state.leg === 'back') return `walking back from ${state.trip === 'working the fields' ? 'the fields' : state.trip === 'visiting another camp' ? 'another camp' : state.trip}, ${away}`;
+      if (state.leg === 'back') return state.trip === 'fetching water' ? `carrying water home, ${away}` : `walking back from ${BACK_FROM[state.trip] ?? state.trip}, ${away}`;
+      // At the market (going to market, working there, water from its well) the market is where they are: no distance.
+      if (way === 'town' && p.lane && atMarket(state, p.lane)) return state.trip === 'working at the market' ? 'working at the market' : state.trip === 'fetching water' ? 'drawing water at the market well' : 'at the market';
       return `${spec.doing}, ${away}`;
     }
   }
+}
+
+/** Is a town trip's end the market (in along their lane past the square's edge)? */
+function atMarket(state: Extract<State, { activity: 'trip' }>, lane: LaneHome): boolean {
+  const inward = Math.cos(state.bearing - lane.bearing) < 0;
+  return inward && state.dist > lane.along - lane.market && state.trip !== 'visiting neighbours';
 }
 
 /** What the person is doing now, in words ("mending tack in the camp"). */

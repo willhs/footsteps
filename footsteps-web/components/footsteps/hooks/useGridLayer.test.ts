@@ -294,3 +294,22 @@ describe('groupsInView: the close-up scene follows the year, not the half-way po
     expect(at(1).groups.some((g) => g.lon >= 49)).toBe(false);
   });
 });
+
+describe('cityTowns: named cities walk as towns', () => {
+  const { cityTowns } = jest.requireActual('./useGridLayer') as typeof import('./useGridLayer');
+  const city = (id: string, lon: number, people: number) => ({ id, name: id, position: [lon, 45] as [number, number], requested: people, people });
+  const bounds = { west: 9, east: 11, south: 44, north: 46 };
+
+  test('gives each city in view its people at the two years, as a town (glow) group', () => {
+    const towns = cityTowns(
+      [city('a', 10, 20_000), city('gone', 10.5, 5_000), city('far', 30, 90_000)],
+      [city('a', 10, 30_000), city('new', 10.2, 8_000), city('far', 30, 95_000)],
+      bounds,
+    );
+    expect(towns).toEqual([
+      { lon: 10, lat: 45, kind: 2, from: 20_000, to: 30_000 },
+      { lon: 10.5, lat: 45, kind: 2, from: 5_000, to: 0 },
+      { lon: 10.2, lat: 45, kind: 2, from: 0, to: 8_000 },
+    ]);
+  });
+});

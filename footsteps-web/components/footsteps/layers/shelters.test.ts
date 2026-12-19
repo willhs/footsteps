@@ -5,6 +5,7 @@ import { HEARTH_FROM_HOME_M, householdsOf, HOUSEHOLD_SPACING_M, offsetByMetres, 
 import { groupSeed, peopleForGroups } from './people';
 import { shelterMeshes, sheltersForGroups, sheltersForTown, townRadius, townRoofs, SHAPE_SIZE } from './shelters';
 import { UnitKind } from './units';
+import { inTheWay, nearestLane, townPlan } from '@/lib/townPlan';
 
 const file: DwellingFile = {
   version: 1,
@@ -103,16 +104,16 @@ describe('town roofs', () => {
   it('scales the roof count with the town and caps a city at a few hundred', () => {
     expect(townRoofs(0)).toBe(8);
     expect(townRoofs(5000)).toBeGreaterThan(townRoofs(500));
-    expect(townRoofs(450_000)).toBe(900);
+    expect(townRoofs(450_000)).toBe(2400);
     expect(townRadius(450_000)).toBe(3000);
   });
 
   it('packs the roofs inside the town’s radius, each standing for an equal share of the households', () => {
     const roofs = sheltersForTown(town, 100, table);
-    expect(roofs.length).toBe(900);
+    expect(roofs.length).toBe(townRoofs(town.people));
     const radius = townRadius(town.people);
     for (const r of roofs) expect(metres(r.position, [town.lon, town.lat])).toBeLessThan(radius * 1.2);
-    const homes = town.people / 4.5 / 900;
+    const homes = town.people / 4.5 / roofs.length;
     expect(roofs.every((r) => Math.abs(r.homes - homes) < 1e-9)).toBe(true);
   });
 
@@ -122,6 +123,61 @@ describe('town roofs', () => {
     const tiled = roofs.filter((r) => r.spec.material === 'tile').length / roofs.length;
     expect(tiled).toBeGreaterThan(0.55);
     expect(tiled).toBeLessThan(0.75);
+  });
+
+  // Metres east, north of the town's spot: offsetByMetres undone.
+  const toMetres = (p: [number, number], t: { lon: number; lat: number }): [number, number] => {
+    const k = 111_320;
+    return [(p[0] - t.lon) * k * Math.max(0.2, Math.cos((t.lat * Math.PI) / 180)), (p[1] - t.lat) * k];
+  };
+  const towns = [
+    town,
+    { lon: 35.2, lat: 31.8, people: 3000 },
+    { lon: 116.4, lat: 39.9, people: 20_000 },
+    { lon: -99.1, lat: 19.4, people: 120_000, society: 0 },
+    { lon: 0.1, lat: 51.5, people: 600 },
+  ];
+
+  it.each(towns)('keeps every roof out of the market square and off the lanes (%#)', (t) => {
+    const plan = townPlan(t.lon, t.lat, t.people);
+    const roofs = sheltersForTown(t, 100, table);
+    for (const r of roofs) {
+      const [x, y] = toMetres(r.position, t);
+      // Its own half size (the longer side), less a hair for the lon/lat round trip.
+      const half = Math.max(r.size[0], r.size[1]) / 2;
+      expect(inTheWay(plan, x, y, half - 0.05)).toBe(false);
+    }
+  });
+
+  it('builds a town between two data years on the plan of its larger year, as its people and lanes do', () => {
+    // Mid-pair the roofs are a blended head count (here 4,000 on its way to 40,000), but they keep off the lanes of the 40,000 plan.
+    const t = { lon: 31.25, lat: 30.05, people: 4_000, planPeople: 40_000 };
+    const plan = townPlan(t.lon, t.lat, 40_000);
+    const roofs = sheltersForTown(t, 1500, table);
+    expect(roofs.length).toBe(townRoofs(4_000));
+    for (const r of roofs) {
+      const [x, y] = toMetres(r.position, t);
+      expect(inTheWay(plan, x, y, Math.max(r.size[0], r.size[1]) / 2 - 0.05)).toBe(false);
+    }
+    // And they stand along that plan's lanes: every roof outside the packed middle is near one of them.
+    const far = roofs.map((r) => toMetres(r.position, t)).filter(([x, y]) => Math.hypot(x, y) > plan.radius * 0.6);
+    for (const [x, y] of far) expect(nearestLane(plan, x, y).across).toBeLessThan(20);
+  });
+
+  it('keeps the roof count, order, types and sizes when it clears the lanes, and stays deterministic', () => {
+    for (const t of towns) {
+      const roofs = sheltersForTown(t, 100, table);
+      expect(roofs.length).toBe(townRoofs(t.people));
+      expect(sheltersForTown(t, 100, table)).toEqual(roofs);
+    }
+    // None is left in the market square.
+    const roofs = sheltersForTown(town, 100, table);
+    const plan = townPlan(town.lon, town.lat, town.people);
+    const moved = roofs.filter((r) => {
+      const [x, y] = toMetres(r.position, town);
+      return Math.hypot(x, y) < plan.market;
+    });
+    expect(moved.length).toBe(0);
   });
 
   it('follows the society of a glow cell of the settlement model when it has one', () => {

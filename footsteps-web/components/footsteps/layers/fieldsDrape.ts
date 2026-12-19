@@ -17,6 +17,10 @@ const PATH_MIN_M = 5;
 const PATH_MIN_PX = 1.3;
 /** Lift above the ground surface, as a share of the ground's vertex spacing. */
 const LIFT_SHARE = 0.08;
+/** Tracks and a town's lanes lie this many times higher than fields, and stand on the ground over at least PATH_REACH vertex units (as a
+ * field piece about a cell across does), so where a lane runs through the fields it is drawn over them, not under. */
+const PATH_LIFT = 2;
+const PATH_REACH = 2;
 /** How strongly a wash recolours the ground under it (0..1). */
 export const PAINT_WEIGHT = 0.4;
 /** Pieces are about this many ground cells across, at most MAX_CUTS each way. A big field is then cut into pieces wider than a cell,
@@ -32,7 +36,7 @@ const SUN = [-0.5, 0.5, Math.SQRT1_2];
 export type DrapedMesh = { positions: Float32Array; normals: Float32Array; colors: Float32Array; texCoords: Float32Array; indices: Uint32Array };
 
 /** Kind code per patch kind, read by the field shader (groundDetail.ts FIELD_FS). Terraces are farmed beds: 'field'. */
-export const FIELD_KIND: Record<string, number> = { field: 0, fallow: 1, pasture: 2, garden: 3, corral: 4, clearing: 5, grazed: 5, path: 6 };
+export const FIELD_KIND: Record<string, number> = { field: 0, fallow: 1, pasture: 2, garden: 3, corral: 4, clearing: 5, grazed: 5, path: 6, market: 4 };
 /** Per ground vertex (the tile mesh's n × n grid, row by row from the north-west): how much a wash recolours it and to what (0..1, lit). */
 export type GroundPaint = { weight: Float32Array; rgb: Float32Array };
 export type DrapedLand = { solid: DrapedMesh | null; paint: GroundPaint | null; pieces: number };
@@ -72,6 +76,7 @@ export function tileLandKey(patches: readonly LandPatch[], bbox: Bbox): string {
       mix(Math.round(y * 1e6) | 0);
     }
     mix(((Math.round(p.rgb[0]) << 16) | (Math.round(p.rgb[1]) << 8) | Math.round(p.rgb[2])) ^ (p.kind.charCodeAt(0) << 24) ^ p.kind.length);
+    if (p.kind === 'path' && p.width) mix(Math.round(p.width * 100));
   });
   return `${count}:${h >>> 0}`;
 }
@@ -201,7 +206,7 @@ export function drapeLand(heights: Float32Array, bbox: Bbox, z: number, patches:
   };
 
   /** One quad (corners in vertex units) cut into pieces and laid on the ground. */
-  const lay = (quad: [number, number][], rgb: [number, number, number], out: Builder, up: number, kind: number) => {
+  const lay = (quad: [number, number][], rgb: [number, number, number], out: Builder, up: number, kind: number, minReach = 0) => {
     const [p0, p1, p2, p3] = quad;
     const len = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     // The patch's sides in metres (mean of opposite sides), and a seed from its first corner, for the field shader.
@@ -213,7 +218,7 @@ export function drapeLand(heights: Float32Array, bbox: Bbox, z: number, patches:
     const nu = Math.min(MAX_CUTS, Math.max(1, Math.ceil(Math.max(len(p0, p1), len(p3, p2)) / PIECE_CELLS)));
     const nv = Math.min(MAX_CUTS, Math.max(1, Math.ceil(Math.max(len(p0, p3), len(p1, p2)) / PIECE_CELLS)));
     // How far a piece reaches from each of its corners, in vertex units (over one cell, the ground under it is read from all of it).
-    const reach = Math.max(len(p0, p1), len(p3, p2)) / nu + Math.max(len(p0, p3), len(p1, p2)) / nv;
+    const reach = Math.max(minReach, Math.max(len(p0, p1), len(p3, p2)) / nu + Math.max(len(p0, p3), len(p1, p2)) / nv);
     const base = out.vertices;
     const wet: boolean[] = [];
     // One shade for the whole patch, at its middle: a field is one colour, lit like the slope it lies on.
@@ -255,9 +260,10 @@ export function drapeLand(heights: Float32Array, bbox: Bbox, z: number, patches:
       if (mx < 0 || mx >= last || my < 0 || my >= last) continue;
       const [ex, ey] = [(b[0] - a[0]) * mPerLon, (b[1] - a[1]) * 110_540];
       const el = Math.hypot(ex, ey) || 1;
-      const [px, py] = [(-ey / el) * (pathWidth / 2), (ex / el) * (pathWidth / 2)];
+      const half = Math.max(pathWidth, patch.width ?? 0) / 2;
+      const [px, py] = [(-ey / el) * half, (ex / el) * half];
       const quad = [offsetByMetres(a[0], a[1], px, py), offsetByMetres(b[0], b[1], px, py), offsetByMetres(b[0], b[1], -px, -py), offsetByMetres(a[0], a[1], -px, -py)].map(toF);
-      lay(quad, patch.rgb, solid, lift, FIELD_KIND.path);
+      lay(quad, patch.rgb, solid, lift * PATH_LIFT, FIELD_KIND.path, PATH_REACH);
       continue;
     }
     const lon = (patch.corners[0][0] + patch.corners[1][0] + patch.corners[2][0] + patch.corners[3][0]) / 4;

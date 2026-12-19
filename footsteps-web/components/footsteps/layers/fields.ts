@@ -8,6 +8,7 @@ import { HEARTH_FROM_HOME_M, HOUSEHOLD_SPACING_M, householdsOf, offsetByMetres }
 import { groupSeed } from './people';
 import { WATER_CELL_DEG } from '../hooks/gridData';
 import { nominalPeople, townRadius, townRoofs, type TownInView } from './shelters';
+import { clearOfLanes, LANE_HALF_WIDTH_M, onLane, planSize, townPlan, type TownPlan } from '@/lib/townPlan';
 import { UnitKind } from './units';
 
 type Rgb = [number, number, number];
@@ -15,12 +16,13 @@ export type Corner = [number, number];
 
 /** What a patch of land is. A `wash` patch (grass grazed paler) is painted into the ground's own colours, not laid on it as a shape; it is
  * one spoke of a fan round its first corner, strongest there and fading out to the rim. */
-export type AreaKind = 'field' | 'fallow' | 'pasture' | 'garden' | 'corral' | 'grazed' | 'clearing';
+export type AreaKind = 'field' | 'fallow' | 'pasture' | 'garden' | 'corral' | 'grazed' | 'clearing' | 'market';
 export type LandKind = AreaKind | 'terrace' | 'path';
 /** A ground quad, corners in order round it (lon, lat). */
 export type AreaPatch = { kind: AreaKind; corners: [Corner, Corner, Corner, Corner]; rgb: Rgb; wash: boolean };
-/** A stretch of worn track from `line[0]` to `line[1]`; its width is set when it is draped (a pixel or two on screen). */
-export type PathPatch = { kind: 'path'; line: [Corner, Corner]; rgb: Rgb; wash: false };
+/** A stretch of worn track from `line[0]` to `line[1]`; its width is set when it is draped (a pixel or two on screen), at least `width`
+ * metres when given (a town's lanes, lib/townPlan.ts). */
+export type PathPatch = { kind: 'path'; line: [Corner, Corner]; rgb: Rgb; wash: false; width?: number };
 export type LandPatch = AreaPatch | PathPatch;
 
 /** Distance to the nearest fresh water (water_distance.webp) and the way towards it (unit vector east, north), or null dir when flat. */
@@ -136,6 +138,8 @@ const LOOKS: Record<Exclude<AreaKind, 'field'> | 'path', Look> = {
   grazed: [206, 198, 140],
   clearing: [124, 102, 76],
   path: [172, 148, 110],
+  // A town's market square: the same worn ground as its lanes, so the lanes run on into it.
+  market: [172, 148, 110],
 };
 
 // --- Seeded numbers -----------------------------------------------------------------------------------------------
@@ -361,6 +365,34 @@ function track(out: LandPatch[], site: Site, to: [number, number], salt: number)
   }
 }
 
+/** Longest stretch of a lane laid as one path patch, metres, so the drape follows the ground (as `track`). */
+const LANE_PIECE_M = 250;
+
+/** A town's market square (bare trodden ground at its spot) and its lanes (lib/townPlan.ts): straight worn ways from the square's edge out
+ * to each lane's own length (through the roofs and on into the fields, or a side street's stop), 2 × LANE_HALF_WIDTH_M wide. Imagined, like the plan. */
+function townWays(out: LandPatch[], site: Site, plan: TownPlan) {
+  const m = plan.market;
+  out.push({ kind: 'market', corners: rect(site.lon, site.lat, 0, 0, 2 * m, 2 * m, 0), rgb: LOOKS.market, wash: false });
+  for (let lane = 0; lane < plan.lanes.length; lane++) {
+    const b = plan.lanes[lane];
+    // The square's edge along this bearing (it is square to east and north, as townPlan's `inTheWay` has it).
+    const length = plan.lengths[lane];
+    const start = Math.min(length, m / Math.max(Math.abs(Math.cos(b)), Math.abs(Math.sin(b))));
+    const pieces = Math.max(1, Math.ceil((length - start) / LANE_PIECE_M));
+    for (let p = 0; p < pieces; p++) {
+      const a = start + ((length - start) * p) / pieces;
+      const e = start + ((length - start) * (p + 1)) / pieces;
+      out.push({
+        kind: 'path',
+        line: [offsetByMetres(site.lon, site.lat, ...onLane(plan, lane, a)), offsetByMetres(site.lon, site.lat, ...onLane(plan, lane, e))],
+        rgb: LOOKS.path,
+        wash: false,
+        width: 2 * LANE_HALF_WIDTH_M,
+      });
+    }
+  }
+}
+
 /** Kitchen gardens beside the first households of a village (households.ts: the same places its houses stand). */
 function gardens(out: LandPatch[], site: Site, people: number) {
   const homes = Math.min(MAX_GARDENS, Math.ceil(nominalPeople(site.kind, people) / 4.5));
@@ -399,7 +431,7 @@ export function landPatches(groups: readonly LandGroup[], towns: readonly LandTo
     const g = i < groups.length ? groups[i] : null;
     const town = g ? null : towns[i - groups.length];
     // Only farmers and towns claim land in the Voronoi split, and only a neighbour within twice this site's farmed reach can take any of it.
-    const reach = 2 * (town ? townRadius(town.people) + FARM_RADIUS_M : FARM_RADIUS_M);
+    const reach = 2 * (town ? townRadius(planSize(town)) + FARM_RADIUS_M : FARM_RADIUS_M);
     const claimants = site.kind === UnitKind.Village || site.kind === UnitKind.Glow
       ? near[i].filter((n) => n.d < reach && (sites[n.index].kind === UnitKind.Village || sites[n.index].kind === UnitKind.Glow))
       : [];
@@ -434,18 +466,25 @@ function siteLand(
     const area = Math.max(farmedArea(g.crop, g.lat, g.cellShare), nominalPeople(g.kind, g.people) * SUBSISTENCE_M2_PER_PERSON);
     farmland(out, site, area, villageCore(homes), FARM_RADIUS_M, claims, ctx);
   } else if (site.kind === UnitKind.Glow && town) {
-    // Gardens among the roofs: a sunflower out of phase with the roofs' (shelters.ts), then a ring of fields beyond the last roof.
-    const radius = townRadius(town.people);
-    const n = Math.round(townRoofs(town.people) * 0.6);
+    // Gardens among the roofs: a sunflower out of phase with the roofs' (shelters.ts), kept off the lanes and out of the market square as
+    // the roofs are, then a ring of fields beyond the last roof, and last the square and lanes, so they lie over the fields they cross.
+    const plan = townPlan(town.lon, town.lat, planSize(town));
+    const radius = plan.radius;
+    // Kept at the pre-2026-12-18 count (roofs capped at 900): gardens sit between the rows, and more would only crowd them.
+    const n = Math.round(Math.min(900, townRoofs(town.people)) * 0.6);
     const theta = hash(site.seed, 31) * Math.PI;
     for (let k = 0; k < n; k++) {
       const r = radius * Math.sqrt((k + 0.5) / n);
-      const a = k * 2.399963229728653 + 1.3 + hash(site.seed, 32) * Math.PI * 2;
+      // In a fan town only over its open side, as its roofs are (lib/townPlan.ts `sector`).
+      const turn = (k * 0.38196601125 + 0.207 + hash(site.seed, 32)) % 1;
+      const a = plan.sector ? plan.sector[0] + turn * plan.sector[1] : turn * Math.PI * 2;
       const w = 14 + 12 * hash(site.seed, k, 33);
-      const corners = rect(site.lon, site.lat, Math.cos(a) * r, Math.sin(a) * r, w, w * 0.7, theta);
+      const [x, y] = clearOfLanes(plan, Math.cos(a) * r, Math.sin(a) * r, Math.hypot(w, w * 0.7) / 2);
+      const corners = rect(site.lon, site.lat, x, y, w, w * 0.7, theta);
       out.push({ kind: 'garden', corners, rgb: shade(LOOKS.garden, 0.9 + 0.2 * hash(site.seed, k, 34)), wash: false });
     }
     farmland(out, site, farmedArea(town.crop, town.lat, town.cellShare), radius + 40, radius + FARM_RADIUS_M, claims, ctx);
+    townWays(out, site, plan);
   } else if (site.kind === UnitKind.Camp && g) {
     // Grazed, paler grass round the camp (out further where more of the cell is grazed), and a corral ring a little off its centre.
     const grazed = 200 + 600 * Math.min(1, Math.max(0, g.grazing));

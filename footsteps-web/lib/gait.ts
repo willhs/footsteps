@@ -36,11 +36,17 @@ export type Gait = {
   alpha: number;
 };
 
+/** How far a town person sways across their lane while they walk up and down it, metres (with lib/townPlan.ts
+ * `DOORSTEP_SIDE_M` it keeps them inside the lane, which the roofs keep clear of). */
+export const LANE_SWAY_M = 0.4;
+
 /** Print `k` (0 newest, 1 and 2 the fading ones behind it) of the person with hash `h` at `clock` seconds.
  * `style` is the daily routine's (lib/routine.ts `styleOf`): 0 as the person is by default, 1 asleep (both
  * feet together, no steps), 2 playing (on the move, in a wide loop), 3 working at the end of a trip (on
- * the move in a small, slow loop). */
-export function gaitAt(h: number, clock: number, k = 0, style = 0): Gait {
+ * the move in a small, slow loop). `lane` is a town person's lane bearing (radians anticlockwise from east,
+ * lib/townPlan.ts): their loop is folded onto it, up and down the lane with a little sway, so they never
+ * walk off it onto the roofs beside it (2026-12-19: a 25 m loop round a doorstep crossed roofs). */
+export function gaitAt(h: number, clock: number, k = 0, style = 0, lane?: number): Gait {
   // About three in ten are on the move a lot (a loop of up to ~25 m at 0.8-1.4 m/s); the rest
   // stand or sit at their spot and now and then take a few steps within a couple of metres.
   const walker = style > 1.5 || (h >= 0.7 && style < 0.5) ? 1 : 0;
@@ -78,6 +84,19 @@ export function gaitAt(h: number, clock: number, k = 0, style = 0): Gait {
     : k < 1.5
       ? 1
       : 0;
+  if (lane !== undefined) {
+    // Along the lane (ax) and across it (pp): the same two waves, the first as far as `reach`, the second a sway.
+    const ax = [Math.cos(lane), Math.sin(lane)];
+    const pp = [-ax[1], ax[0]];
+    const u = reach * Math.sin(a1);
+    const v = LANE_SWAY_M * Math.cos(a2);
+    const du = reach * Math.cos(a1);
+    const dv = -0.8 * LANE_SWAY_M * Math.sin(a2);
+    const lx = ax[0] * du + pp[0] * dv + 1e-4;
+    const ly = ax[1] * du + pp[1] * dv + 1e-4;
+    const ll = Math.hypot(lx, ly);
+    return { x: ax[0] * u + pp[0] * v, y: ax[1] * u + pp[1] * v, dirX: lx / ll, dirY: ly / ll, moving, alpha };
+  }
   return { x: reach * Math.sin(a1), y: reach * Math.cos(a2), dirX: dx / len, dirY: dy / len, moving, alpha };
 }
 
@@ -102,10 +121,10 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
 /** `gaitAt` for a person with a daily routine (`?routine=1`): where print `k` is, in metres from their spot, at
  * `clock` seconds and the local sun hour `localHour`. The state picks the style; on a trip the person is
  * also carried along the road to the end of it. KEEP IN SYNC with the routine block of the `gait` GLSL. */
-export function routineGaitAt(plan: DayPlan, h: number, clock: number, localHour: number, k = 0): Gait {
+export function routineGaitAt(plan: DayPlan, h: number, clock: number, localHour: number, k = 0, lane?: number): Gait {
   const state = stateAt(plan, localHour);
   if (state.activity === 'trip' && state.leg !== 'there') return transitGait(state, k);
-  const g = gaitAt(h, clock, k, styleOf(state));
+  const g = gaitAt(h, clock, k, styleOf(state), lane);
   if (state.activity !== 'trip') return g;
   return { ...g, x: g.x + Math.cos(state.bearing) * state.dist, y: g.y + Math.sin(state.bearing) * state.dist };
 }
@@ -113,14 +132,15 @@ export function routineGaitAt(plan: DayPlan, h: number, clock: number, localHour
 const M_PER_DEG_LAT = 111_320;
 
 /** Where a person's newest print is, as [lon, lat], given their spot and hash. With a routine (their `plan`,
- * and the local sun hour there) the day has moved them. */
+ * and the local sun hour there) the day has moved them. `lane` is a town person's lane bearing (`gaitAt`). */
 export function newestPrint(
   position: readonly [number, number],
   h: number,
   clock: number,
   routine?: { plan: DayPlan; localHour: number },
+  lane?: number,
 ): [number, number] {
-  const { x, y } = routine ? routineGaitAt(routine.plan, h, clock, routine.localHour, 0) : gaitAt(h, clock, 0);
+  const { x, y } = routine ? routineGaitAt(routine.plan, h, clock, routine.localHour, 0, lane) : gaitAt(h, clock, 0, 0, lane);
   const mPerDegLon = M_PER_DEG_LAT * Math.max(0.2, Math.cos((position[1] * Math.PI) / 180));
   return [position[0] + x / mPerDegLon, position[1] + y / M_PER_DEG_LAT];
 }

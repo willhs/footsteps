@@ -54,7 +54,7 @@ describe('the table', () => {
   it('has a row for anyone, anywhere, any year', () => {
     for (const year of [-90000, -45000, -20000, -9000, -3000, 0, 1500])
       for (const [lat, lon] of [[60, 10], [0, 20], [-30, 140], [40, -100], [70, -50]])
-        for (const way of ['forager', 'farmer', 'herder'] as const) expect(wardrobeFor(q({ year, lat, lon, way })).outfit.label).toBeTruthy();
+        for (const way of ['forager', 'farmer', 'herder', 'town'] as const) expect(wardrobeFor(q({ year, lat, lon, way })).outfit.label).toBeTruthy();
   });
 });
 
@@ -148,4 +148,26 @@ test('piece files: one per worn slot; coats and parkas get tails', () => {
   expect(pieceFiles({ top: 'short', bottom: 'knee', over: 'drape', head: 'none', material: 'wool', label: '' })).toEqual(['shortsleeve', 'skirt_knee', 'drape']);
   expect(pieceFiles({ top: 'long', bottom: 'trousers', over: 'none', head: 'hood', material: 'fur', label: '' })).toEqual(['longsleeve', 'trousers', 'hood', 'skirt_short']);
   expect(pieceFiles({ top: 'none', bottom: 'loin', over: 'none', head: 'cap', material: 'hide', label: '' })).toEqual(['loin']);
+});
+
+describe('town people', () => {
+  it('dress as town people, not as the fields round the town', () => {
+    expect(rowFor(q({ year: -2000, lat: 32.5, lon: 44.4, way: 'town' })).id).toBe('near-east-town');
+    expect(rowFor(q({ year: -2000, lat: 32.5, lon: 44.4, way: 'farmer' })).id).toBe('near-east-farmers');
+    expect(rowFor(q({ year: -1500, lat: 25.7, lon: 32.6, way: 'town' })).id).toBe('nile-town');
+    expect(rowFor(q({ year: 800, lat: 34.3, lon: 108.9, way: 'town' })).id).toBe('east-asia-town');
+    expect(rowFor(q({ year: 1300, lat: 16.8, lon: -3, way: 'town' })).id).toBe('africa-town');
+    expect(rowFor(q({ year: 1950, lat: 50, lon: 10, way: 'town' })).id).toBe('town');
+    expect(rowFor(q({ year: 1950, lat: 50, lon: 10, way: 'farmer' })).id).toBe('farmer-later');
+    expect(rowFor(q({ year: 1950, lat: 5, lon: 100, way: 'town' })).id).toBe('town-hot');
+  });
+  it('keep a region\'s own row where it dresses everyone (Rome), and the farmers\' row before there are towns', () => {
+    expect(rowFor(q({ year: 100, lat: 41.9, lon: 12.5, way: 'town' })).id).toBe('rome');
+    expect(rowFor(q({ year: -6000, lat: 32.5, lon: 44.4, way: 'town' })).id).toBe('near-east-farmers');
+  });
+  it('never put a farmer, herder or forager in a town row', () => {
+    for (const year of [-3000, 0, 1200, 1950])
+      for (const [lat, lon] of [[50, 10], [32.5, 44.4], [25.7, 32.6], [34.3, 108.9], [10, 0], [40, -90], [5, 100]])
+        for (const way of ['forager', 'farmer', 'herder'] as const) expect(rowFor(q({ year, lat, lon, way })).way ?? []).not.toContain('town');
+  });
 });

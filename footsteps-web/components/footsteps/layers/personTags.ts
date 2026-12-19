@@ -121,6 +121,7 @@ export function chooseTags({
       person.gait,
       clock,
       plan && routine ? { plan, localHour: localHourAt(routine.ms, lon) } : undefined,
+      person.lane?.bearing,
     );
     const at = project(position);
     if (at.x < 0 || at.y < 0 || at.x > size.width || at.y > size.height || at.scale < MIN_TAG_SCALE) continue;

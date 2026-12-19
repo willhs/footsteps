@@ -109,8 +109,16 @@ bodies lack.
 An outfit is pieces by slot, `top` (none, vest, short or long sleeves), `bottom` (none, loin, short, knee, long, string
 skirt, trousers), `over` (cape, cloak, drape), `head` (hood, cap, head cloth), in one material (fur, hide, bark, plant
 fibre, linen, wool, cotton, silk, felt), plus a caption. A long-sleeved top over trousers (a coat or parka) also gets
-coat tails. The table's 28 rows each name an era band and, where it matters, regions, climate and way of life; the most
-specific match wins (other kind of human, then region, climate, way), the narrower era on a tie. Each row lists outfits
+coat tails. The table's 36 rows each name an era band and, where it matters, regions, climate and way of life; the most
+specific match wins (other kind of human, then region, climate, way), the narrower era on a tie.
+
+Way of life comes from the person's group (`wardrobeWay` in `lib/avatarSpec.ts`, through `WAY_OF_KIND`): band forager,
+village farmer, camp herder, town `town`. Before 2026-12-19 the kind numbers were read wrong, so a town's people wore the
+herders' rows and a camp's the foragers'. A town person takes a **town row** (`town`, `town-hot`, and the regional
+`near-east-town`, `nile-town`, `south-asia-town`, `east-asia-town`, `africa-town`, `americas-town`: longer, dyed cloth, more
+jewellery; all from `FIGURES.firstTowns`, -4000, chosen) where one matches, else the farmers' row for the place. A regional
+town row outranks that region's climate rows (`SCORE.town`, 8), but a region's row for everyone, such as Rome's, still wins
+over the generic town row. The town rows are a general reading, marked unverified. Each row lists outfits
 (some only for women or men), hair-dos, ornaments, a face-paint chance and sometimes a cloth palette.
 
 - **Region** from rough culture-area boxes (`regionOf`: arctic, nile, near-east, mediterranean, steppe, europe, south-asia,

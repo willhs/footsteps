@@ -1,5 +1,6 @@
-// Individual people, imagined from head counts. At street-level zoom each band
-// or village in view becomes its people: how many comes from HYDE; age, sex
+// Individual people, imagined from head counts. At street-level zoom each band,
+// camp, village and town in view becomes its people (a town as a thinned crowd along
+// its lanes, lib/townPlan.ts): how many comes from HYDE; age, sex
 // and role are drawn from a modelled age structure for the group's way of life
 // (lib/demography.ts, research 0006); where they stand in camp is illustrative. Generation is deterministic per group, so the same
 // people appear every time you look at the same place.
@@ -9,7 +10,7 @@ import { BAND_SIZE, CAMP_SIZE, MIN_GROUP_PEOPLE, UnitKind, VILLAGE_SIZE, WAY_OF_
 import { LOOKS } from '@/lib/waysOfLife';
 import { AGE_LABEL, AGE_STRUCTURE_NAME, ageDraws, ageStructureFor, sampleLivingAge, type AgeStructureId } from '@/lib/demography';
 import { FOOTWEAR, footwearFor } from '@/lib/footwear';
-import { animClock, gaitSeed } from '@/lib/gait';
+import { animClock, gaitSeed, LANE_SWAY_M } from '@/lib/gait';
 import { rng } from '@/lib/rng';
 import { ROUTINE_NOTE, WALK_MS, planAttributes, planOf, routineLine, routineNow } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
@@ -19,6 +20,7 @@ import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { NO_SOCIETY } from '@/lib/dwellings';
 import { theirGroup, type GroupTable, type TheirGroup, type TheirGroupParts } from '@/lib/theirGroup';
+import { laneHomeOf, planSize, townPeopleDrawn, townPlan, type LaneHome } from '@/lib/townPlan';
 
 export type Person = {
   id: number;
@@ -28,8 +30,14 @@ export type Person = {
   ageStructure: AgeStructureId;
   female: boolean;
   role: string;
-  groupKind: number; // UnitKind.Band | Village | Camp
+  groupKind: number; // UnitKind.Band | Village | Camp | Glow (a town)
+  /** Their group's head count as the card gives it: a band's, camp's or village's as drawn (`nominalPeople`), a town's real one. */
   groupPeople: number;
+  /** A town only: how many of its people are drawn (a thinned crowd, lib/townPlan.ts `townPeopleDrawn`, and less when the
+   * view holds many towns: `allotDrawn`). The card says "N drawn". */
+  groupShown?: number;
+  /** A town only: the lane they live on and how far along it (lib/townPlan.ts), so the routine walks them along it. */
+  lane?: LaneHome;
   color: [number, number, number, number];
   radius: number; // footprint half-length, pixels
   footwear: number; // index into FOOTWEAR (imagined, lib/footwear.ts)
@@ -63,11 +71,13 @@ export type GroupInView = {
   home?: [number, number];
   /** Override the age structure the group's people are drawn from; by default it follows the group's kind, place and year. */
   ageStructure?: AgeStructureId;
+  /** A town: the head count its plan is drawn for (lib/townPlan.ts `planSize`), the larger of the pair's two years, as its roofs and lanes. */
+  planPeople?: number;
 };
 
 /** Per-group cap: a large village shows its first N people. */
 export const MAX_PER_GROUP = 160;
-/** Total cap across the view, to keep the draw cheap. */
+/** Total cap across the view, to keep the draw cheap. Towns get what bands, camps and villages leave (`allotDrawn`). */
 export const MAX_PEOPLE = 40_000;
 
 const BAND_ROLES = [
@@ -88,6 +98,22 @@ const VILLAGE_ROLES = [
   'weaver',
   'builder',
 ];
+/** Town roles: imagined, like the others. Pre-modern towns held many farmers who walked out to their fields each day, so a
+ * quarter of the draws are farmers; the rest trade, make, carry and labour. */
+const TOWN_ROLES = [
+  'farmer',
+  'farmer',
+  'farmer',
+  'trader',
+  'trader',
+  'artisan',
+  'potter',
+  'weaver',
+  'smith',
+  'porter',
+  'water-carrier',
+  'labourer',
+];
 
 /** `roll` is a uniform draw, always taken so the stream does not depend on age. */
 function role(age: number, kind: number, roll: number) {
@@ -95,7 +121,7 @@ function role(age: number, kind: number, roll: number) {
   if (age < 13) return 'child';
   if (age >= 55) return 'elder';
   const roles =
-    kind === UnitKind.Band ? BAND_ROLES : kind === UnitKind.Camp ? CAMP_ROLES : VILLAGE_ROLES;
+    kind === UnitKind.Band ? BAND_ROLES : kind === UnitKind.Camp ? CAMP_ROLES : kind === UnitKind.Glow ? TOWN_ROLES : VILLAGE_ROLES;
   return roles[Math.floor(roll * roles.length)];
 }
 
@@ -114,9 +140,11 @@ export type MorphGroupInView = {
   home?: [number, number];
 };
 
-/** How many individuals a group of `people` is drawn as (none for a glow or a sparse cell). */
+/** How many individuals a group of `people` is drawn as. A town (a glow cell or a named city) is a thinned crowd of at most
+ * 3,000 (lib/townPlan.ts `townPeopleDrawn`; MAX_PER_GROUP is for bands, camps and villages). */
 export function peopleDrawn(kind: number, people: number) {
-  if (kind === UnitKind.Glow || people <= 0) return 0;
+  if (people <= 0) return 0;
+  if (kind === UnitKind.Glow) return townPeopleDrawn(people);
   return Math.min(MAX_PER_GROUP, Math.round(nominalPeople(kind, people)));
 }
 
@@ -125,7 +153,8 @@ export function peopleDrawn(kind: number, people: number) {
  * typical group of its kind (band 30, camp 60, village 300), its members and its dwellings alike, so a deep-time band
  * does not vanish when its fire hands over to its people. */
 export function nominalPeople(kind: number, people: number): number {
-  if (people >= MIN_GROUP_PEOPLE) return people;
+  // A town is its real head count, however thin: it is a cell's urban people, not a whole group drawn at random.
+  if (people >= MIN_GROUP_PEOPLE || kind === UnitKind.Glow) return people;
   return kind === UnitKind.Village ? VILLAGE_SIZE : kind === UnitKind.Camp ? CAMP_SIZE : BAND_SIZE;
 }
 
@@ -141,30 +170,56 @@ export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: 
   const entering: Person[] = [];
   let id = 0;
   let drawn = 0;
-  for (const g of groups) {
-    const nFrom = peopleDrawn(g.kind, g.from);
-    const nTo = peopleDrawn(g.kind, g.to);
+  const counts = allotDrawn(groups.map((g) => [g.kind, peopleDrawn(g.kind, g.from), peopleDrawn(g.kind, g.to)]));
+  groups.forEach((g, k) => {
+    if (drawn >= MAX_PEOPLE) return;
+    const [nFrom, nTo] = counts[k];
     const n = Math.max(nFrom, nTo);
-    if (!n) continue;
+    if (!n) return;
     const bucket = (i: number) => (i < nFrom && i < nTo ? steady : i < nFrom ? leaving : entering);
-    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home };
-    for (const person of generate(group, n, id, year, layout)) {
-      if (drawn >= MAX_PEOPLE) return { steady, leaving, entering };
+    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home, planPeople: Math.max(g.from, g.to) };
+    // The card's "N drawn" is read at the same end of the pair as its head count.
+    const shown = g.to > 0 ? nTo : nFrom;
+    for (const person of generate(group, n, id, year, layout, shown)) {
+      if (drawn >= MAX_PEOPLE) break;
       bucket(person.id - id).push(person);
       drawn++;
     }
     id += n;
-  }
+  });
   return { steady, leaving, entering };
+}
+
+/** How many of each group to draw under the view's cap, MAX_PEOPLE. Each entry is [kind, drawn at the pair's first year,
+ * at its second] (`peopleDrawn`). Bands, camps and villages come first and are drawn in full (a view of them alone is cut in
+ * order at MAX_PEOPLE, as before towns had people). Towns share what is left, each thinned by the same factor (keeping at
+ * least one person a town), so a view of many towns draws every town thinner instead of dropping the later ones, and a town's
+ * crowd never pushes a band or village out of the view. Thinning keeps each town's first people (person i never depends on n). */
+export function allotDrawn(entries: readonly [kind: number, from: number, to: number][]): [number, number][] {
+  let groups = 0;
+  let towns = 0;
+  for (const [kind, from, to] of entries) {
+    if (kind === UnitKind.Glow) towns += Math.max(from, to);
+    else groups += Math.max(from, to);
+  }
+  const room = Math.max(0, MAX_PEOPLE - groups);
+  if (towns <= room) return entries.map(([, from, to]) => [from, to]);
+  const f = room / towns;
+  const thin = (n: number) => (n > 0 && room > 0 ? Math.max(1, Math.floor(n * f)) : 0);
+  return entries.map(([kind, from, to]) => (kind === UnitKind.Glow ? [thin(from), thin(to)] : [from, to]));
 }
 
 export function peopleForGroups(groups: GroupInView[], year = 1900, layout: CampLayout = 'hearths'): Person[] {
   const out: Person[] = [];
   let id = 0;
-  for (const g of groups) {
+  const counts = allotDrawn(groups.map((g) => {
     const n = peopleDrawn(g.kind, g.people);
+    return [g.kind, n, n];
+  }));
+  for (let k = 0; k < groups.length; k++) {
+    const n = counts[k][0];
     if (!n) continue;
-    for (const person of generate(g, n, id, year, layout)) {
+    for (const person of generate(groups[k], n, id, year, layout, n)) {
       if (out.length >= MAX_PEOPLE) return out;
       out.push(person);
     }
@@ -173,17 +228,19 @@ export function peopleForGroups(groups: GroupInView[], year = 1900, layout: Camp
   return out;
 }
 
-/** The first `n` people of a group; person i never depends on n. */
-function* generate(g: GroupInView, n: number, firstId: number, year: number, layout: CampLayout): Generator<Person> {
+/** The first `n` people of a group; person i never depends on n. `shown` is what a town's card says is drawn. */
+function* generate(g: GroupInView, n: number, firstId: number, year: number, layout: CampLayout, shown = n): Generator<Person> {
   const r = rng(groupSeed(g.lon, g.lat));
   const ageStructure = g.ageStructure ?? ageStructureFor(g.kind, g.lon, g.lat, year);
   // camp/village spread in metres → degrees (longitude scaled by latitude)
   const spread = g.kind === UnitKind.Village ? 520 : 260; // camps are as tight as bands
   const mPerDegLat = 111_320;
   const mPerDegLon = mPerDegLat * Math.max(0.2, Math.cos((g.lat * Math.PI) / 180));
-  // Households: people fill them in order, so person i's household never depends on n.
+  // A town: everyone lives at a doorstep beside one of its lanes (lib/townPlan.ts); the plan is the town's, read once.
+  const town = g.kind === UnitKind.Glow ? townPlan(g.lon, g.lat, planSize(g)) : null;
+  // Households: people fill them in order, so person i's household never depends on n. Not in a town (its doorsteps are its homes).
   const households =
-    layout === 'households'
+    layout === 'households' && !town
       ? householdsOf(groupSeed(g.lon, g.lat), g.kind === UnitKind.Village ? HOUSEHOLD_SPACING_M.village : HOUSEHOLD_SPACING_M.camp)
       : null;
   let home: Household | null = null;
@@ -191,7 +248,17 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
   for (let i = 0; i < n; i++) {
     let x: number;
     let y: number;
-    if (households) {
+    let lane: LaneHome | undefined;
+    if (town) {
+      // The same three draws the hearth layout takes, so the sex and role streams are the same shape as everyone else's.
+      r();
+      r();
+      r();
+      const home = laneHomeOf(town, i);
+      x = home.x;
+      y = home.y;
+      lane = home.lane;
+    } else if (households) {
       if (room === 0) {
         home = households.next().value as Household;
         room = home.size;
@@ -239,8 +306,9 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
       female,
       role: role(age, g.kind, roleRoll),
       groupKind: g.kind,
-      // As drawn: a thin cell's few people stand for a whole typical group, so the card never says "Band of 1".
+      // As drawn: a thin cell's few people stand for a whole typical group, so the card never says "Band of 1". A town's is real.
       groupPeople: nominalPeople(g.kind, g.people),
+      ...(town && { groupShown: shown, lane }),
       color: child ? [255, 244, 222, 235] : elder ? [222, 214, 200, 235] : [255, 226, 170, 245],
       radius: child ? 5 : 7.5,
       ...(home && { household: home.index, householdSize: home.size }),
@@ -268,7 +336,8 @@ export function describePerson(p: Person, routineMs?: number) {
           : 'A man';
   // "about 0" reads oddly: a baby's age is said in words.
   const ageWords = p.age < 1 ? 'under a year old' : p.age < 2 ? 'about a year old' : `about ${p.age}`;
-  const group = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
+  const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
+  const group = GROUP_NOUN[mark] ?? mark;
   const ageNote = ` Age drawn from the ${AGE_STRUCTURE_NAME[p.ageStructure]}. ${AGE_LABEL}.`;
   if (p.kindOfHuman) {
     const kind = OTHER_HUMANS.find((h) => h.id === p.kindOfHuman)!;
@@ -281,9 +350,22 @@ export function describePerson(p: Person, routineMs?: number) {
   }
   return {
     title: `${who}, ${ageWords}`,
-    detail: `${p.role[0].toUpperCase()}${p.role.slice(1)} in a ${group} of about ${Math.round(p.groupPeople).toLocaleString()} people. Footprints: ${FOOTWEAR[p.footwear] ?? 'barefoot'} (imagined from era and climate).${ageNote}${now}`,
+    detail: `${p.role[0].toUpperCase()}${p.role.slice(1)} in a ${group} of about ${Math.round(p.groupPeople).toLocaleString()} people${shownWords(p)}. Footprints: ${FOOTWEAR[p.footwear] ?? 'barefoot'} (imagined from era and climate).${ageNote}${now}`,
   };
 }
+
+/** The card's noun for each kind of group, by its mark's name (lib/waysOfLife.ts `LOOKS`): a glow is a town. */
+const GROUP_NOUN: Record<string, string> = { band: 'band', camp: 'camp', village: 'village', glow: 'town' };
+
+/** ", 3,000 drawn" where a town is drawn as a thinned crowd; nothing where everyone is drawn. */
+function shownWords(p: Person): string {
+  if (p.groupShown === undefined || p.groupShown >= Math.round(p.groupPeople)) return '';
+  return `, ${p.groupShown.toLocaleString()} drawn`;
+}
+
+/** Behind the ⓘ on a town person's card. */
+export const TOWN_NOTE =
+  'Town: how many people is modelled; the market, the lanes and who lives where are imagined. A big town is drawn as a thinned crowd spread evenly along its lanes.';
 
 /** One short fact on the person card: an icon and a word or two. */
 export type CardFact = { icon: IconName; text: string; label: string };
@@ -307,6 +389,12 @@ const ROLE_ICON: Record<string, IconName> = {
   farmer: 'farmer',
   potter: 'potter',
   builder: 'builder',
+  trader: 'trade',
+  artisan: 'builder',
+  smith: 'toolmaker',
+  porter: 'person',
+  'water-carrier': 'gathering',
+  labourer: 'builder',
   'young child': 'young-child',
   child: 'child',
   elder: 'elder',
@@ -338,12 +426,13 @@ export function personCard(p: Person, routineMs?: number, groups?: GroupTable | 
   const facts: CardFact[] = [
     { icon: ROLE_ICON[p.role] ?? DEFAULT_ROLE_ICON, text: capitalise(p.role), label: 'Role' },
     ...(kind ? [{ icon: OTHER_HUMAN_ICON, text: kind.name, label: 'Kind of human' }] : []),
-    { icon: GROUP_ICON[mark] ?? GROUP_ICON.band, text: `${kind ? 'Band' : (GROUP_WORD[mark] ?? 'Group')} of ${people}`, label: 'Group' },
+    { icon: GROUP_ICON[mark] ?? GROUP_ICON.band, text: `${kind ? 'Band' : (GROUP_WORD[mark] ?? 'Group')} of ${people}${shownWords(p)}`, label: 'Group' },
     { icon: FOOTWEAR_ICON[p.footwear] ?? FOOTWEAR_ICON[0], text: capitalise(shoes), label: 'Footwear' },
   ];
   if (routineMs !== undefined) facts.push({ icon: NOW_ICON, text: capitalise(routineNow(p, routineMs)), label: 'Now' });
   const notes = [
     ...(kind ? [`${kind.name}: another kind of human, not Homo sapiens. The band, its size and its place are guesses.`] : []),
+    ...(p.groupShown !== undefined ? [TOWN_NOTE] : []),
     `Age drawn from the ${AGE_STRUCTURE_NAME[p.ageStructure]}. ${AGE_LABEL}.`,
     FOOTWEAR_NOTE,
     ...(routineMs !== undefined ? [ROUTINE_NOTE] : []),
@@ -405,9 +494,16 @@ const FIGURE_MIN_PX = 7;
 const SHOULDERS_M = 0.48;
 const STANDING_M = 1.65;
 /** Clothes seen from above: hides and leather, undyed plant fibre and wool, ochre-dyed (imagined palette). */
+// Seen from above, the clothes' colour: earthy undyed and plant-dyed cloth, or for a town's people (\`town\` 1) the dyed
+// cloth of a market (indigo, madder red, weld yellow, bleached linen, green), as the 3D wardrobe's town rows
+// (lib/wardrobe.ts). Illustration, not a source.
 const CLOTHES_GLSL = `
-vec3 topClothes(float h) {
+vec3 topClothes(float h, float town) {
   float i = floor(fract(h * 5.3) * 5.0);
+  if (town > 0.5) {
+    return i < 0.5 ? vec3(0.24, 0.31, 0.42) : i < 1.5 ? vec3(0.56, 0.23, 0.17) : i < 2.5 ? vec3(0.72, 0.54, 0.24)
+      : i < 3.5 ? vec3(0.91, 0.88, 0.8) : vec3(0.18, 0.37, 0.34);
+  }
   return i < 0.5 ? vec3(0.42, 0.29, 0.19) : i < 1.5 ? vec3(0.55, 0.41, 0.27) : i < 2.5 ? vec3(0.33, 0.25, 0.18)
     : i < 3.5 ? vec3(0.64, 0.58, 0.46) : vec3(0.58, 0.33, 0.2);
 }`;
@@ -487,6 +583,14 @@ const gait = /* glsl */ `
   float a2 = sk * w * 0.8 + h * 3.7;
   vec2 m = base + reach * vec2(sin(a1), cos(a2));
   vec2 dir = normalize(vec2(cos(a1), -0.8 * sin(a2)) + 1e-4);
+  if (instanceLane.x > 0.5) {
+    // A town person: the loop folded onto their lane, up and down it with a little sway, so they keep off the roofs
+    // beside it (gaitAt's \`lane\` in lib/gait.ts).
+    vec2 ax = vec2(cos(instanceLane.y), sin(instanceLane.y));
+    vec2 pp = vec2(-ax.y, ax.x);
+    m = base + ax * (reach * sin(a1)) + pp * (${LANE_SWAY_M.toFixed(2)} * cos(a2));
+    dir = normalize(ax * (reach * cos(a1)) - pp * (0.8 * ${LANE_SWAY_M.toFixed(2)} * sin(a2)) + 1e-4);
+  }
   if (transit) {
     float along = (n - k + 0.5) * 0.7;
     along = clamp(outward ? along : tripDist - along, 0.0, tripDist);
@@ -563,7 +667,7 @@ const shapeFootprint = /* glsl */ `
   if (vTop > 0.5) {
     // Seen from above (see FIGURE_ZOOM): x across the body, y the way they face, in an adult's metres.
     vec2 p = vTopPos;
-    vec3 cloth = topClothes(vTopSeed);
+    vec3 cloth = topClothes(vTopSeed, vTopTown);
     vec3 hair = mix(vec3(0.06, 0.045, 0.035), vec3(0.24, 0.16, 0.1), fract(vTopSeed * 7.7));
     vec3 skin = vec3(0.56, 0.39, 0.28) * (0.75 + 0.4 * fract(vTopSeed * 13.1));
     vec3 c = vec3(0.02, 0.03, 0.02);
@@ -617,6 +721,8 @@ type RoutineProps = {
 type Props = ScatterplotLayerProps<unknown> & RoutineProps;
 const as = (p: unknown) => p as Person;
 
+const LOADED_TRIPS: ReadonlySet<string> = new Set(['gathering', 'fetching water and wood', 'fetching water', 'going to market', 'working at the market']);
+
 /** The props that turn the daily routine on for a PeopleLayer, for the plans of hour `epoch` (`epochHour`);
  * `null` leaves the layer as it was. Plans are cached on the person, so the three prints share one. */
 export function routineProps(epoch: number | null): RoutineProps & { updateTriggers?: Record<string, unknown> } {
@@ -628,7 +734,8 @@ export function routineProps(epoch: number | null): RoutineProps & { updateTrigg
     getEquipment: (p: unknown) => {
       const away = planOf(as(p), epoch).away;
       if (away?.kind !== 'trip') return 0;
-      return ['gathering', 'fetching water and wood'].includes(away.trip) ? 2 : away.trip === 'visiting another camp' ? 0 : 1;
+      // 2 a load (basket, pot, wares), 0 empty-handed, 1 a tool or staff.
+      return LOADED_TRIPS.has(away.trip) ? 2 : away.trip === 'visiting another camp' || away.trip === 'visiting neighbours' ? 0 : 1;
     },
     updateTriggers: { getDay: epoch, getTrip: epoch, getEquipment: epoch },
   };
@@ -654,6 +761,8 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
     getGait: { type: 'accessor', value: (p: unknown) => as(p).gait },
     getDay: { type: 'accessor', value: [0, 0, 0, 0] },
     getTrip: { type: 'accessor', value: [0, 0, 0, 0] },
+    // A town person's lane: [1, bearing], or [0, 0] for anyone else (their loop then stays as it was).
+    getLane: { type: 'accessor', value: (p: unknown) => (as(p).lane ? [1, as(p).lane!.bearing] : [0, 0]) },
     routine: false,
     figures: false,
     topdown: 0,
@@ -676,6 +785,7 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
       instanceGait: { size: 1, accessor: 'getGait', defaultValue: 0 },
       instanceDay: { size: 4, accessor: 'getDay', defaultValue: [0, 0, 0, 0] },
       instanceTrip: { size: 4, accessor: 'getTrip', defaultValue: [0, 0, 0, 0] },
+      instanceLane: { size: 2, accessor: 'getLane', defaultValue: [0, 0] },
     });
   }
 
@@ -686,7 +796,7 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
       modules: [...shaders.modules, peopleAnim],
       inject: {
         ...shaders.inject,
-        'vs:#decl': 'out float vTop;\nout vec2 vTopPos;\nout vec2 vTopCast;\nout float vTopSeed;\nin float instanceHeight;\nin float instanceEquipment;\nout float vFigure;\nout float vPose;\nout float vSwing;\nout float vEquipment;\nin float instancePrint;\nin float instanceShoe;\nin float instanceGait;\nin vec4 instanceDay;\nin vec4 instanceTrip;\nout float vFoot;\nout float vPrintAlpha;\nout float vShoe;',
+        'vs:#decl': 'out float vTop;\nout vec2 vTopPos;\nout vec2 vTopCast;\nout float vTopSeed;\nout float vTopTown;\nin float instanceHeight;\nin float instanceEquipment;\nout float vFigure;\nout float vPose;\nout float vSwing;\nout float vEquipment;\nin float instancePrint;\nin float instanceShoe;\nin float instanceGait;\nin vec4 instanceDay;\nin vec4 instanceTrip;\nin vec2 instanceLane;\nout float vFoot;\nout float vPrintAlpha;\nout float vShoe;',
         // Lying on the ground: turn the quad to the walking direction, set the foot a little to
         // its side of the path, and move it along the path in metres.
         'vs:DECKGL_FILTER_SIZE': `${gait}
@@ -719,13 +829,14 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
       vTopPos = vec2(dot(local, side_), dot(local, dir)) / instanceHeight;
       vTopCast = vec2(dot(castM, side_), dot(castM, dir)) / instanceHeight;
       vTopSeed = h;
+      vTopTown = instanceLane.x;
     } else {
       vPrintAlpha *= 1.0 - peopleAnim.topdown;
     }
   }
   size.xy += project_size(m);
 `,
-        'fs:#decl': 'in float vTop;\nin vec2 vTopPos;\nin vec2 vTopCast;\nin float vTopSeed;\n' + CLOTHES_GLSL + 'in float vFigure;\nin float vPose;\nin float vSwing;\nin float vEquipment;\nin float vFoot;\nin float vPrintAlpha;\nin float vShoe;\n' + figureShape,
+        'fs:#decl': 'in float vTop;\nin vec2 vTopPos;\nin vec2 vTopCast;\nin float vTopSeed;\nin float vTopTown;\n' + CLOTHES_GLSL + 'in float vFigure;\nin float vPose;\nin float vSwing;\nin float vEquipment;\nin float vFoot;\nin float vPrintAlpha;\nin float vShoe;\n' + figureShape,
         'fs:DECKGL_FILTER_COLOR': shapeFootprint,
       },
     };

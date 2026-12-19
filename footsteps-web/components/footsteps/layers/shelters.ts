@@ -108,44 +108,46 @@ export function sheltersForGroups(groups: readonly ShelterGroup[], year: number,
 }
 
 /** Roofs drawn for a town of `people`: one per roughly this many households, thinned so a city stays a few hundred. */
+/** Most roofs a town stands (raised from 900 on 2026-12-18, when the roofs moved into a packed middle and rows along the lanes). */
+export const TOWN_MAX_ROOFS = 2400;
+
 export function townRoofs(people: number): number {
-  return Math.max(8, Math.min(900, Math.round(Math.sqrt(Math.max(0, people)) * 2.2)));
+  return Math.max(8, Math.min(TOWN_MAX_ROOFS, Math.round(Math.sqrt(Math.max(0, people)) * 4)));
 }
 
-/** How far a town's roofs spread from its spot, metres. */
-export function townRadius(people: number): number {
-  return Math.min(3000, Math.max(60, Math.sqrt(Math.max(0, people)) * 12));
-}
+/** How far a town's roofs spread from its spot, metres (lib/townPlan.ts, shared with the town's lanes and people). */
+import { clearOfLanes, planSize, townPlan, townRadius, townRoofSpot } from '@/lib/townPlan';
+export { townRadius };
 
-const GOLDEN_ANGLE = 2.399963229728653;
 
 export type TownInView = {
   lon: number;
   lat: number;
   people: number;
+  /** The head count its plan (lanes, market, radius) is drawn for, the same all through a data-year pair (lib/townPlan.ts
+   * `planSize`); `people` alone when unset. */
+  planPeople?: number;
   /** A named historical city has no analog: its roofs follow the region's mix (lib/dwellings.ts `townMix`). A glow cell
    * of the settlement model has the society it was drawn from. */
   society?: number;
 };
 
-/** A dense cluster of roofs round a town's spot: a sunflower of `townRoofs(people)` roofs inside `townRadius(people)`, jittered
- * by about a third of the spacing, each standing for an equal share of the town's households. */
+/** A town's roofs: `townRoofs(people)` of them, packed round the market and in rows along the lanes out to `townRadius(people)`
+ * (lib/townPlan.ts `townRoofSpot`), each standing for an equal share of the town's households. Each roof is then moved out of the
+ * market square and off the lanes (lib/townPlan.ts `clearOfLanes`) by its own half diagonal, so no roof stands in the way whichever
+ * way it is turned. */
 export function sheltersForTown(town: TownInView, year: number, table: DwellingTable | null): Shelter[] {
   const n = townRoofs(town.people);
-  const radius = townRadius(town.people);
   const seed = groupSeed(town.lon, town.lat);
   const homes = Math.max(1, town.people / 4.5 / n);
   const society = town.society === undefined || town.society === NO_SOCIETY ? null : (table?.societies[town.society] ?? null);
   const mix = society ? null : townMix(town.lon, town.lat, year);
   const analog = society ? shelterSpec(society, { lon: town.lon, lat: town.lat, year, kind: UnitKind.Glow }) : null;
   const yawBase = hash(seed, 99) * 180;
+  const plan = townPlan(town.lon, town.lat, planSize(town));
   const out: Shelter[] = [];
-  const spacing = (radius * Math.sqrt(Math.PI)) / Math.sqrt(n);
   for (let i = 0; i < n; i++) {
-    const r = radius * Math.sqrt((i + 0.5) / n);
-    const a = i * GOLDEN_ANGLE + hash(seed, 7) * Math.PI * 2;
-    const x = Math.cos(a) * r + (hash(seed, i * 5 + 11) - 0.5) * spacing * 0.35;
-    const y = Math.sin(a) * r + (hash(seed, i * 5 + 12) - 0.5) * spacing * 0.35;
+    const [x, y] = townRoofSpot(plan, n, i, [hash(seed, i * 5 + 11), hash(seed, i * 5 + 12)]);
     let spec: ShelterSpec;
     if (analog) spec = analog;
     else {
@@ -153,12 +155,13 @@ export function sheltersForTown(town: TownInView, year: number, table: DwellingT
       const row = mix!.find(([, , share]) => (pick -= share) <= 0) ?? mix![mix!.length - 1];
       spec = { how: 'town', shape: row[0], material: row[1] };
     }
-    out.push(
-      shelter(
-        offsetByMetres(town.lon, town.lat, x, y), spec, seed, i, yawBase, 1.1,
-        town.society ?? NO_SOCIETY, homes, { kind: UnitKind.Glow, people: town.people },
-      ),
+    const roof = shelter(
+      offsetByMetres(town.lon, town.lat, x, y), spec, seed, i, yawBase, 1.1,
+      town.society ?? NO_SOCIETY, homes, { kind: UnitKind.Glow, people: town.people },
     );
+    const [cx, cy] = clearOfLanes(plan, x, y, Math.hypot(roof.size[0], roof.size[1]) / 2);
+    if (cx !== x || cy !== y) roof.position = offsetByMetres(town.lon, town.lat, cx, cy);
+    out.push(roof);
   }
   return out;
 }

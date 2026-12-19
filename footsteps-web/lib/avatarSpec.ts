@@ -10,6 +10,8 @@ import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks 
 import { rng } from './rng';
 import { pieceFiles, regionOf, rowIsFirm, wardrobeFor, type HairDo, type Material, type Ornament, type Outfit, type Way } from './wardrobe';
 import { LOOPS, routineWork, workFor, type Loop, type Tool } from './avatarWork';
+import { WAY_OF_KIND, type UnitKindValue } from '@/components/footsteps/layers/units';
+import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 
 /** The hair meshes in public/avatar/ (footstep-generator/avatar/build.mjs `HAIR`). */
 export type HairMesh = 'long' | 'buns' | 'parted' | 'buzzed' | 'buzzed_female';
@@ -95,7 +97,15 @@ export type SpecContext = {
   state?: State | null;
 };
 
-const WAY: Record<number, Way> = { 0: 'forager', 1: 'farmer', 2: 'herder' };
+/** The wardrobe's way of life for a group kind (UnitKind, by way of WAY_OF_KIND, so the numbers cannot drift): a town's
+ * people dress as town people, not as the fields round it. */
+const WARDROBE_WAY: Record<WayOfLifeValue, Way> = {
+  [WayOfLife.Forager]: 'forager',
+  [WayOfLife.Farmer]: 'farmer',
+  [WayOfLife.Herder]: 'herder',
+  [WayOfLife.Urban]: 'town',
+};
+export const wardrobeWay = (groupKind: number): Way => WARDROBE_WAY[WAY_OF_KIND[groupKind as UnitKindValue]] ?? 'forager';
 
 /** The 3D figure for a person. Deterministic: its draws come from its own generator, so the SVG's are untouched. */
 export function avatarSpec(person: Person, looks: Looks, { year, rec = null, state = null }: SpecContext): AvatarSpec {
@@ -113,7 +123,7 @@ export function avatarSpec(person: Person, looks: Looks, { year, rec = null, sta
 
   // What they wear.
   const dress = wardrobeFor(
-    { year, lat, lon, way: WAY[person.groupKind] ?? 'forager', female: person.female, age: person.age, otherHuman: !!person.kindOfHuman, roll: r() },
+    { year, lat, lon, way: wardrobeWay(person.groupKind), female: person.female, age: person.age, otherHuman: !!person.kindOfHuman, roll: r() },
     rec,
   );
   const { outfit } = dress;

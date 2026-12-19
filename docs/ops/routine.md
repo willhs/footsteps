@@ -48,6 +48,8 @@ sent to the footprint shader as two vec4 attributes (`planAttributes`): `[wake, 
 leaves camp smoothly in real time. `lib/gait.ts` (`routineGaitAt`) is the TS port the name tags and tests use.
 **Change the GLSL and the port together** (`lib/gait.test.ts` pins values).
 
+Towns and cities (since 2026-12-17) have their own way: trips run along the person's lane to the market, the fields, water or neighbours ([settlements](settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17)); all imagined.
+
 ## Sources and how sure they are
 
 Numbers sit in `lib/routine.ts` (`TRIPS`, `oddsFor`, `ADULT_GO`) and, for hours of food getting, must equal

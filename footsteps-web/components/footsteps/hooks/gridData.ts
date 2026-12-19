@@ -65,24 +65,37 @@ export function landUseUrl(year: number) {
 
 export type Pixels = { width: number; height: number; data: Uint8ClampedArray };
 
-/** Exact bytes of an encoded image: no colour conversion, no premultiplication. */
-async function readPixels(url: string, label: string): Promise<Pixels> {
+/** Fetch an image URL and open a 2D OffscreenCanvas over its undecoded pixels. Caller must close `bmp`. */
+async function openImageCanvas(
+  url: string,
+  label: string,
+  bandHeight?: number,
+): Promise<{ bmp: ImageBitmap; ctx: OffscreenCanvasRenderingContext2D }> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${label}: HTTP ${response.status}`);
   const bmp = await createImageBitmap(await response.blob(), {
     colorSpaceConversion: 'none',
     premultiplyAlpha: 'none',
   });
-  const { width, height } = bmp;
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d');
+  const canvas = new OffscreenCanvas(bmp.width, bandHeight ?? bmp.height);
+  const ctx = canvas.getContext('2d', bandHeight ? { willReadFrequently: true } : undefined);
   if (!ctx) {
     bmp.close();
     throw new Error('Grid decoder requires a 2D canvas');
   }
-  ctx.drawImage(bmp, 0, 0);
-  bmp.close();
-  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
+  return { bmp, ctx };
+}
+
+/** Exact bytes of an encoded image: no colour conversion, no premultiplication. */
+async function readPixels(url: string, label: string): Promise<Pixels> {
+  const { bmp, ctx } = await openImageCanvas(url, label);
+  try {
+    ctx.drawImage(bmp, 0, 0);
+    const { width, height } = bmp;
+    return { width, height, data: ctx.getImageData(0, 0, width, height).data };
+  } finally {
+    bmp.close();
+  }
 }
 
 /** Land use is a refinement: without it (missing file, a modelled year) everyone is
@@ -150,27 +163,22 @@ export function prepareYearGrid(year: number, data: GridData, settlement?: Settl
 
 /** Read some channels of an image band by band, so a 2.5′ world image never exists as one 150 MB RGBA array. */
 async function readChannels(url: string, label: string, channels: number[]): Promise<{ width: number; height: number; planes: Uint8Array[] }> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${label}: HTTP ${response.status}`);
-  const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const { width, height } = bmp;
   const BAND = 256;
-  const canvas = new OffscreenCanvas(width, BAND);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) {
+  const { bmp, ctx } = await openImageCanvas(url, label, BAND);
+  try {
+    const { width, height } = bmp;
+    const planes = channels.map(() => new Uint8Array(width * height));
+    for (let top = 0; top < height; top += BAND) {
+      const rows = Math.min(BAND, height - top);
+      ctx.clearRect(0, 0, width, BAND);
+      ctx.drawImage(bmp, 0, top, width, rows, 0, 0, width, rows);
+      const { data } = ctx.getImageData(0, 0, width, rows);
+      for (let p = 0; p < width * rows; p++) channels.forEach((c, k) => { planes[k][top * width + p] = data[p * 4 + c]; });
+    }
+    return { width, height, planes };
+  } finally {
     bmp.close();
-    throw new Error('Grid decoder requires a 2D canvas');
   }
-  const planes = channels.map(() => new Uint8Array(width * height));
-  for (let top = 0; top < height; top += BAND) {
-    const rows = Math.min(BAND, height - top);
-    ctx.clearRect(0, 0, width, BAND);
-    ctx.drawImage(bmp, 0, top, width, rows, 0, 0, width, rows);
-    const { data } = ctx.getImageData(0, 0, width, rows);
-    for (let p = 0; p < width * rows; p++) channels.forEach((c, k) => { planes[k][top * width + p] = data[p * 4 + c]; });
-  }
-  bmp.close();
-  return { width, height, planes };
 }
 
 /** The baked site terrain (docs/ops/site-terrain.md), read once per worker: it places groups under `?settlements=1` and, for every
@@ -279,10 +287,11 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
   // `?pastwater=1`: every scenario's patches load once; if they fail, groups are placed as without the flag (the screen's note then says nothing is applied).
   const lakeRead = pastWater && modelled ? loadPastWater().catch((error) => { console.warn('[grid] no past water; the scenarios are not applied', error); return null; }) : Promise.resolve(null);
   // `?spread=1`: HYDE's image is fetched only if the adjusted one fails, so the flag costs no extra download.
+  const readHydePixels = () => readPixels(gridUrl(year), `Grid ${year}`);
   const adjustedRead = spread && adjustedSpreadYear(year)
     ? readPixels(gridUrl(year, true), `Adjusted grid ${year}`).catch((error: Error) => error)
     : null;
-  const hydeRead = adjustedRead ? null : readPixels(gridUrl(year), `Grid ${year}`);
+  const hydeRead = adjustedRead ? null : readHydePixels();
   const landUse = readLandUse(year); // never rejects: a missing file classes by head count
   const catalogRead = settlements ? loadSettlementCatalog() : null;
   // Deep time needs the year's habitat; in HYDE years far-from-analog foragers read it (lib/settlements.ts FAR_FORAGER_KM).
@@ -297,7 +306,7 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
     Promise.all([pixels, landUse, isModelled(year) ? loadSiteTerrain() : null])
       .then(([px, use, sea]) => gridDataFrom(year, px, use, sea?.terrain ?? null));
   const data = (async () => (adjustedRead && adjustedGridData(year, await adjustedRead, await landUse))
-    || await hyde(hydeRead ?? readPixels(gridUrl(year), `Grid ${year}`)))();
+    || await hyde(hydeRead ?? readHydePixels()))();
   const inputs = data.then(async (cells): Promise<YearInputs> => {
     if (!settlements) return { year, data: cells };
     const [iceOn, lake] = await Promise.all([iceRead, lakeRead]);

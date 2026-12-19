@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import type { LayersList } from '@deck.gl/core';
 import { blendCities, type AllocatedCity } from '@/lib/settlements';
@@ -49,6 +49,7 @@ const NO_VILLAGES: readonly Village[] = [];
 /** The groups and towns in view at one data year. */
 export type GroupsInView = { year: number; groups: ShelterGroup[]; towns: TownInView[] };
 const NO_HEARTHS: readonly Hearth[] = [];
+const unsited = (lon: number, lat: number): [number, number] => [lon, lat];
 
 export { gridUrl, type GridData, type YearGrid } from './gridData';
 export { loadGrid } from './gridLoader';
@@ -84,6 +85,29 @@ export function cityTowns(citiesFrom: readonly AllocatedCity[], citiesTo: readon
   return [...at.values()].filter((g) => g.from > 0 || g.to > 0);
 }
 
+/** Cell groups and named cities inside `bounds` (padded by `pad` degrees), with each cell's people at the pair's two endpoints. */
+function morphGroupsInView(
+  scene: SceneSource,
+  bounds: Region,
+  sited: (lon: number, lat: number, kind: number) => [number, number],
+  pad = 0.05,
+): MorphGroupInView[] {
+  const { west, south, east, north } = bounds;
+  const pos = scene.data.attributes.getPosition.value;
+  const { kind, people: to, fromPeople: from, society } = scene.data.info;
+  const groups: MorphGroupInView[] = [];
+  for (let i = 0; i < kind.length; i++) {
+    const lon = pos[i * 2];
+    const lat = pos[i * 2 + 1];
+    if (lon < west - pad || lon > east + pad || lat < south - pad || lat > north + pad) continue;
+    if (from[i] <= 0 && to[i] <= 0) continue;
+    const [x, y] = kind[i] === UnitKind.Glow ? [lon, lat] : sited(lon, lat, kind[i]);
+    groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], from: from[i], to: to[i], society: society[i] });
+  }
+  groups.push(...cityTowns(scene.citiesFrom, scene.citiesTo, bounds, pad));
+  return groups;
+}
+
 /** The groups and towns inside `bounds` (padded), each with its people blended `share` (0..1) of the way from the pair's first year
  * to its second. A group or town at neither year is left out. `year` is the year the dwellings' kinds are read for. */
 export function groupsInView(
@@ -93,34 +117,25 @@ export function groupsInView(
   year: number,
   sited: (lon: number, lat: number, kind: number) => [number, number],
 ): GroupsInView {
-  const pad = 0.05;
-  const { west, south, east, north } = bounds;
-  const within = (lon: number, lat: number) => lon >= west - pad && lon <= east + pad && lat >= south - pad && lat <= north + pad;
-  const pos = scene.data.attributes.getPosition.value;
-  const { kind, people: to, fromPeople: from, society } = scene.data.info;
   const groups: ShelterGroup[] = [];
   const towns: TownInView[] = [];
-  for (let i = 0; i < kind.length; i++) {
-    const lon = pos[i * 2];
-    const lat = pos[i * 2 + 1];
-    if (!within(lon, lat)) continue;
-    // A group at both years grows or shrinks by its blended head count. One that arrives or leaves does so whole, at its own moment
-    // in the pair (a stable hash of its place), so arrivals are spread over the pair instead of all landing on one step.
-    const moment = hash2(Math.round(lon * 1e4), Math.round(lat * 1e4));
-    const count = from[i] > 0 && to[i] > 0 ? from[i] + (to[i] - from[i]) * share : to[i] > 0 ? (share > moment ? to[i] : 0) : share < moment ? from[i] : 0;
+  for (const g of morphGroupsInView(scene, bounds, sited)) {
+    let count: number;
+    if (g.kind === UnitKind.Glow && !g.home) {
+      count = g.from * (1 - share) + g.to * share;
+    } else {
+      // A group at both years grows or shrinks by its blended head count. One that arrives or leaves does so whole, at its own moment
+      // in the pair (a stable hash of its place), so arrivals are spread over the pair instead of all landing on one step.
+      const moment = hash2(Math.round(g.home![0] * 1e4), Math.round(g.home![1] * 1e4));
+      count = g.from > 0 && g.to > 0 ? g.from + (g.to - g.from) * share : g.to > 0 ? (share > moment ? g.to : 0) : share < moment ? g.from : 0;
+    }
     if (count <= 0) continue;
-    // A town's plan is drawn for the larger of its two years, as its people's (people.ts `peopleForMorph`), so roofs, lanes and people agree.
-    if (kind[i] === UnitKind.Glow) towns.push({ lon, lat, people: count, planPeople: Math.max(from[i], to[i]), society: society[i] });
-    else {
-      const [x, y] = sited(lon, lat, kind[i]);
-      groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], people: count, society: society[i] });
+    if (g.kind === UnitKind.Glow) {
+      towns.push({ lon: g.lon, lat: g.lat, people: count, planPeople: Math.max(g.from, g.to), ...(g.society !== undefined ? { society: g.society } : {}) });
+    } else {
+      groups.push({ lon: g.lon, lat: g.lat, home: g.home!, kind: g.kind, people: count, society: g.society! });
     }
   }
-  const cityMost = new Map<string, number>();
-  for (const city of [...scene.citiesFrom, ...scene.citiesTo]) cityMost.set(city.id, Math.max(cityMost.get(city.id) ?? 0, city.people));
-  for (const city of blendCities(scene.citiesFrom, scene.citiesTo, share))
-    if (city.people > 0 && within(city.position[0], city.position[1]))
-      towns.push({ lon: city.position[0], lat: city.position[1], people: city.people, planPeople: cityMost.get(city.id) });
   return { year, groups, towns };
 }
 
@@ -236,7 +251,8 @@ export default function useGridLayer({
   const morphWanted = time !== undefined && (marksOn || unitsSoon) && style === 'units';
   const frames = useYearCrossfade(ready, marksOn && !unitsContinuous);
   // Continuous time: the data years either side of `time`.
-  const { y0, y1, f } = bracket(time ?? year);
+  const currentTime = time ?? year;
+  const { y0, y1 } = bracket(currentTime);
   const [morphScene, setMorphScene] = useState<{
     y0: number;
     y1: number;
@@ -247,10 +263,10 @@ export default function useGridLayer({
   } | null>(null);
   // Which way time last moved (1 later, -1 earlier): the pair ahead is built before the scrub reaches it.
   const heading = useRef<1 | -1>(1);
-  const lastTime = useRef(time ?? year);
-  if ((time ?? year) !== lastTime.current) {
-    heading.current = (time ?? year) > lastTime.current ? 1 : -1;
-    lastTime.current = time ?? year;
+  const lastTime = useRef(currentTime);
+  if (currentTime !== lastTime.current) {
+    heading.current = currentTime > lastTime.current ? 1 : -1;
+    lastTime.current = currentTime;
   }
   useEffect(() => {
     if (!morphWanted) {
@@ -306,9 +322,9 @@ export default function useGridLayer({
   const morphFresh = !!morphScene && morphScene.y0 === y0 && morphScene.y1 === y1;
   const morphTarget = morphScene
     ? morphFresh
-      ? (time ?? year)
-      : Math.min(morphScene.y1, Math.max(morphScene.y0, time ?? year))
-    : (time ?? year);
+      ? currentTime
+      : Math.min(morphScene.y1, Math.max(morphScene.y0, currentTime))
+    : currentTime;
   // With no morph on screen nothing draws the glide, so the time passes straight through (no re-render every frame).
   const morphTime = useCatchUp(morphTarget, morphScene ? morphScene.y1 - morphScene.y0 : Infinity);
   const morphProgress = morphScene && morphScene.y1 > morphScene.y0
@@ -464,34 +480,18 @@ export default function useGridLayer({
       live = false;
     };
   }, [peopleOn, rivers]);
-  const sited = (lon: number, lat: number, kind: number): [number, number] =>
-    kind === UnitKind.Glow ? [lon, lat] : siteByWater(rivers, lon, lat);
+  const sited = useCallback(
+    (lon: number, lat: number, kind: number): [number, number] =>
+      kind === UnitKind.Glow ? [lon, lat] : siteByWater(rivers, lon, lat),
+    [rivers],
+  );
   const viewBox = peopleOn ? viewBounds(view, size.width, size.height) : null;
   peopleBox.current = viewBox ? stickyBox(peopleBox.current, viewBox) : null; // idempotent: mutate-in-render as regionRef above
   const bounds = peopleBox.current;
-  const boundsKey = bounds ? [bounds.west, bounds.south, bounds.east, bounds.north].join() : '';
-  const people = useMemo(() => {
-    if (!peopleOn || !morphScene || !bounds) return null;
-    const pad = 0.05;
-    const { west, south, east, north } = bounds;
-    const pos = morphScene.data.attributes.getPosition.value;
-    const { kind, people: to, fromPeople: from, society } = morphScene.data.info;
-    const groups: MorphGroupInView[] = [];
-    for (let i = 0; i < kind.length; i++) {
-      const lon = pos[i * 2];
-      const lat = pos[i * 2 + 1];
-      if (lon < west - pad || lon > east + pad || lat < south - pad || lat > north + pad) continue;
-      if (from[i] > 0 || to[i] > 0) {
-        const [x, y] = sited(lon, lat, kind[i]);
-        groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], from: from[i], to: to[i], society: society[i] });
-      }
-    }
-    // Named historical cities are towns too: their people at the pair's two years, standing along their lanes like a glow
-    // cell's (towns share what the view's cap leaves after the bands, camps and villages: people.ts `allotDrawn`).
-    groups.push(...cityTowns(morphScene.citiesFrom, morphScene.citiesTo, bounds, pad));
-    return peopleForMorph(groups, morphScene.y1, households ? 'households' : 'hearths');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [peopleOn, morphScene, boundsKey, households, rivers]);
+  const people = useMemo(
+    () => (peopleOn && morphScene && bounds ? peopleForMorph(morphGroupsInView(morphScene, bounds, sited), morphScene.y1, households ? 'households' : 'hearths') : null),
+    [peopleOn, morphScene, bounds, households, sited],
+  );
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
   // Not just the steady ones: at an exact data year the pair runs from the year before, and everyone new that year is drawn.
   const shownPeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);
@@ -503,9 +503,8 @@ export default function useGridLayer({
   const nearTo = morphProgress >= 0.5;
   const sceneWanted = (dwellings || fields || smoke) && peopleOn && !!morphScene && !!bounds;
   const inView = useMemo(
-    () => (sceneWanted ? groupsInView(morphScene!, bounds!, nearTo ? 1 : 0, nearTo ? morphScene!.y1 : morphScene!.y0, sited) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sceneWanted, morphScene, boundsKey, nearTo, rivers],
+    () => (sceneWanted && morphScene && bounds ? groupsInView(morphScene, bounds, nearTo ? 1 : 0, nearTo ? morphScene.y1 : morphScene.y0, sited) : null),
+    [sceneWanted, morphScene, bounds, nearTo, sited],
   );
   // The villages in view, for their names: from the zoom where they are told apart, before the people appear. Where the
   // people are drawn a village stands where they do (by its river), else at its mark.
@@ -513,20 +512,16 @@ export default function useGridLayer({
   const villagesWanted = nameVillages && unitsContinuous && units > 0 && !!morphScene;
   villageBox.current = villagesWanted ? stickyBox(villageBox.current, viewBounds(view, size.width, size.height)) : null;
   const named = villageBox.current;
-  const namedKey = named ? [named.west, named.south, named.east, named.north].join() : '';
   const villages = useMemo(() => {
     if (!villagesWanted || !morphScene || !named) return NO_VILLAGES;
-    const at = peopleOn ? sited : (lon: number, lat: number): [number, number] => [lon, lat];
-    return groupsInView(morphScene, named, nearTo ? 1 : 0, nearTo ? morphScene.y1 : morphScene.y0, at)
+    return groupsInView(morphScene, named, nearTo ? 1 : 0, nearTo ? morphScene.y1 : morphScene.y0, peopleOn ? sited : unsited)
       .groups.filter((g) => g.kind === UnitKind.Village)
       .map((g): Village => ({ home: g.home!, position: [g.lon, g.lat] }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [villagesWanted, morphScene, namedKey, nearTo, peopleOn, rivers]);
+  }, [villagesWanted, morphScene, named, nearTo, peopleOn, sited]);
   const stage = Math.round(morphProgress * SCENE_STAGES) / SCENE_STAGES;
   const staged = useMemo(
-    () => ((dwellings || smoke) && sceneWanted ? groupsInView(morphScene!, bounds!, stage, nearTo ? morphScene!.y1 : morphScene!.y0, sited) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dwellings, smoke, sceneWanted, morphScene, boundsKey, stage, nearTo, rivers],
+    () => ((dwellings || smoke) && sceneWanted && morphScene && bounds ? groupsInView(morphScene, bounds, stage, nearTo ? morphScene.y1 : morphScene.y0, sited) : null),
+    [dwellings, smoke, sceneWanted, morphScene, bounds, stage, nearTo, sited],
   );
   const shelters = useMemo(
     () => (dwellings && staged
@@ -542,30 +537,29 @@ export default function useGridLayer({
   // scrubbing changes uniforms and never rebuilds them. A group's people at both
   // years stay put; the ones that leave or arrive fade out or in.
   const groundVer = useSyncExternalStore(subscribeGround, groundVersion, groundVersion);
-  const peopleLayers = useMemo(
-    () =>
-      people
-        ? (['steady', 'leaving', 'entering'] as const).map(
-            (part) => {
-              const routine = routineProps(routineEpoch);
-              return new PeopleLayer({
-                id: part === 'steady' ? 'people' : `people-${part}`,
-                data: footprintData(people[part]),
-                ...routine,
-                ...(onGround ? { getPosition: (p: unknown) => { const [lon, lat] = (p as Person).position; return [lon, lat, drawnGroundZ(lon, lat)]; } } : {}),
-                updateTriggers: { ...routine.updateTriggers, getPosition: onGround ? groundVer : 0 },
-              });
-            },
-          )
-        : [],
-    [people, routineEpoch, onGround, groundVer],
-  );
+  const peopleLayers = useMemo(() => {
+    if (!people) return [];
+    const routine = routineProps(routineEpoch);
+    const groundPos = onGround
+      ? { getPosition: (p: unknown): [number, number, number] => { const [lon, lat] = (p as Person).position; return [lon, lat, drawnGroundZ(lon, lat)]; } }
+      : {};
+    return (['steady', 'leaving', 'entering'] as const).map(
+      (part) =>
+        new PeopleLayer({
+          id: part === 'steady' ? 'people' : `people-${part}`,
+          data: footprintData(people[part]),
+          ...routine,
+          ...groundPos,
+          updateTriggers: { ...routine.updateTriggers, getPosition: onGround ? groundVer : 0 },
+        }),
+    );
+  }, [people, routineEpoch, onGround, groundVer]);
   const cityLayers = useMemo(() => {
+    if (style !== 'units') return [];
     const cities = (unitsContinuous && morphScene
       ? blendCities(morphScene.citiesFrom, morphScene.citiesTo, morphProgress)
       : grid?.cities ?? []).filter((city) => city.people > 0);
-    if (style !== 'units' || !cities.length) return [];
-    return buildCityLayers(cities, units, view.zoom);
+    return cities.length ? buildCityLayers(cities, units, view.zoom) : [];
   }, [grid, style, units, view.zoom, unitsContinuous, morphScene, morphProgress]);
   // The flat households give way to the close-up's 3D dwellings only once those are built (from street zoom, with the people).
   // Keyed on `homes3d` alone, the groups drew nothing but a faint wash from the close-up's start (zoom 8, CLOSE3D_ZOOM) to street zoom.
@@ -641,6 +635,9 @@ export default function useGridLayer({
     minPx,
     brightness,
     pickable,
+    blend.settle,
+    blend.halo,
+    view.zoom,
     homesIn3d,
   ]);
   // What the view is waiting on: zoomed in, the unit morph for the visible region.

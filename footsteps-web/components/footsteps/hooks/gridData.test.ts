@@ -226,6 +226,54 @@ describe('modelled people stay out of the sea', () => {
     expect(grid.length).toBe(36);
     expect(Math.abs(grid.total / people - 1)).toBeLessThan(0.02);
   });
+
+  test('decodeYearGrid reads site_terrain.webp channel by channel across bands to mask sea sub-cells', async () => {
+    const sw = 4320;
+    const sh = 2160;
+    const popPx = new Uint8ClampedArray(W * H * 4);
+    popPx.set([level >> 8, level & 255, 0, 255], (100 * W + 400) * 4);
+    const sitePx = new Uint8ClampedArray(sw * sh * 4);
+    // Block (row 100, col 400) maps to 5' rows 600..605, cols 2400..2405; mark the first 3 columns as deep sea.
+    for (let y = 600; y < 606; y++) {
+      for (let x = 2400; x < 2403; x++) {
+        const idx = (y * sw + x) * 4;
+        sitePx[idx] = 255;
+        sitePx[idx + 1] = 15 << 4;
+      }
+    }
+    const imgs: Record<string, { w: number; h: number; data: Uint8ClampedArray }> = {
+      [`/grid/humans_-21000.webp?v=${MODELLED_GRID_VERSION}`]: { w: W, h: H, data: popPx },
+      '/sites/site_terrain.webp': { w: sw, h: sh, data: sitePx },
+    };
+    global.fetch = jest.fn(async (url: string) =>
+      imgs[url] ? { ok: true, blob: async () => url } : { ok: false, status: 404 },
+    ) as unknown as typeof fetch;
+    global.createImageBitmap = jest.fn(async (url: unknown) => {
+      const img = imgs[String(url)];
+      return { width: img.w, height: img.h, url: String(url), close() {} };
+    }) as never;
+    global.OffscreenCanvas = class {
+      drawn: { url: string; sy: number; sh: number } | null = null;
+      getContext() {
+        return {
+          clearRect() {},
+          drawImage: (bmp: { url: string }, sx: number, sy: number, _sw?: number, ch?: number) => {
+            const img = imgs[bmp.url];
+            this.drawn = { url: bmp.url, sy: ch !== undefined ? sy : 0, sh: ch ?? img.h };
+          },
+          getImageData: () => {
+            const { url, sy, sh: rows } = this.drawn!;
+            const img = imgs[url];
+            return { data: img.data.subarray(sy * img.w * 4, (sy + rows) * img.w * 4) };
+          },
+        };
+      }
+    } as unknown as typeof OffscreenCanvas;
+
+    const grid = await decodeYearGrid(-21000);
+    expect(grid.data.length).toBe(18);
+    expect(Array.from(grid.data.cellIds).every((id) => (id % 4320) - 2400 >= 3)).toBe(true);
+  });
 });
 
 // `?spread=1` (lib/adjustedSpread.ts): the adjusted image replaces HYDE's for the years it covers, only while it keeps HYDE's world total.

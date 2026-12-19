@@ -43,6 +43,35 @@ function SunTime({ lon, lat, now }: { lon: number; lat?: number; now: Date }) {
   );
 }
 
+// Delay before committing non-zero metric updates, and longer hold before dropping to zero during transitions.
+const POSITIVE_DEBOUNCE_MS = 120;
+const ZERO_GUARD_MS = 500;
+const YEAR_FLASH_MS = 180;
+const METRIC_FLASH_MS = 120;
+
+/** Hold the previous positive count across rapid updates and brief zero transitions. */
+function useDebouncedPositive(value: number): number {
+  const [display, setDisplay] = useState(value);
+  useEffect(() => {
+    const delay = value > 0 ? POSITIVE_DEBOUNCE_MS : ZERO_GUARD_MS;
+    const target = value > 0 ? value : 0;
+    const timer = window.setTimeout(() => setDisplay(target), delay);
+    return () => window.clearTimeout(timer);
+  }, [value]);
+  return display;
+}
+
+/** Briefly flag a value change for the CSS highlight transition. */
+function useFlash(value: number, durationMs: number): boolean {
+  const [flashing, setFlashing] = useState(false);
+  useEffect(() => {
+    setFlashing(true);
+    const timer = window.setTimeout(() => setFlashing(false), durationMs);
+    return () => window.clearTimeout(timer);
+  }, [value, durationMs]);
+  return flashing;
+}
+
 function SupportingText({
   dotCount,
   countLabel = 'Groups, whole map',
@@ -56,144 +85,30 @@ function SupportingText({
   names = false,
   now,
 }: Props) {
-  const [groundOn, setGroundOn] = useState(false);
-  const [weatherOn, setWeatherOn] = useState(false);
-  const [fieldsOn, setFieldsOn] = useState(false);
   // The left column (hover card, notes, legend) starts below this panel, whose height changes with its lines.
   const panelRef = useRef<HTMLDivElement | null>(null);
   usePublishHeight(panelRef, '--ov-stats-h');
   // Small screens only (globals.css): the notes and counts are folded until asked for, as they took 44% of a phone screen.
   const [moreOpen, setMoreOpen] = useState(false);
-  const [treesOn, setTreesOn] = useState(false);
-  useEffect(() => setTreesOn(flags().enabled('trees')), []);
-  useEffect(() => setGroundOn(flags().enabled('ground')), []);
-  useEffect(() => setWeatherOn(flags().enabled('weather')), []);
-  const [skyOn, setSkyOn] = useState(false);
-  useEffect(() => setSkyOn(flags().enabled('sky')), []);
-  useEffect(() => setFieldsOn(flags().enabled('fields')), []);
-
-  const note = close3dNote({ ground: groundOn, weather: weatherOn, trees: treesOn, sky: skyOn, fields: fieldsOn });
-
-  // Keep showing the last committed value until the new one is ready.
-  const [displayPopulation, setDisplayPopulation] = useState<number>(
-    totalPopulation,
-  );
-  const debounceRef = useRef<number | null>(null);
-  const zeroGuardRef = useRef<number | null>(null);
-  // Mirror the population behaviour for the group count
-  const [displayDotCount, setDisplayDotCount] = useState<number>(dotCount);
-  const dotsDebounceRef = useRef<number | null>(null);
-  const dotsZeroGuardRef = useRef<number | null>(null);
-
-  // Micro-interactions: brief highlight/dim transitions
-  const [yearFlash, setYearFlash] = useState(false);
-  const [popFlash, setPopFlash] = useState(false);
-  const [dotsFlash, setDotsFlash] = useState(false);
-  const yearFlashTimeout = useRef<number | null>(null);
-  const popFlashTimeout = useRef<number | null>(null);
-  const dotsFlashTimeout = useRef<number | null>(null);
-
+  const [note, setNote] = useState(() => close3dNote({}));
   useEffect(() => {
-    // Always clear any pending timers before handling the new state
-    if (debounceRef.current) {
-      window.clearTimeout(debounceRef.current);
-      debounceRef.current = null;
-    }
-    if (zeroGuardRef.current) {
-      window.clearTimeout(zeroGuardRef.current);
-      zeroGuardRef.current = null;
-    }
+    const f = flags();
+    setNote(
+      close3dNote({
+        ground: f.enabled('ground'),
+        weather: f.enabled('weather'),
+        trees: f.enabled('trees'),
+        sky: f.enabled('sky'),
+        fields: f.enabled('fields'),
+      }),
+    );
+  }, []);
 
-    if (totalPopulation > 0) {
-      // Commit promptly with a tiny debounce to coalesce rapid updates
-      debounceRef.current = window.setTimeout(() => {
-        setDisplayPopulation(totalPopulation);
-      }, 120);
-    } else {
-      // Zero-guard: delay showing 0 briefly to avoid flashing during transitions
-      zeroGuardRef.current = window.setTimeout(() => {
-        setDisplayPopulation(0);
-      }, 500);
-    }
-
-    return () => {
-      if (debounceRef.current) {
-        window.clearTimeout(debounceRef.current);
-        debounceRef.current = null;
-      }
-      if (zeroGuardRef.current) {
-        window.clearTimeout(zeroGuardRef.current);
-        zeroGuardRef.current = null;
-      }
-    };
-  }, [totalPopulation]);
-
-  // Keep showing the last committed count until the new one is ready.
-  useEffect(() => {
-    // Always clear any pending timers before handling the new state
-    if (dotsDebounceRef.current) {
-      window.clearTimeout(dotsDebounceRef.current);
-      dotsDebounceRef.current = null;
-    }
-    if (dotsZeroGuardRef.current) {
-      window.clearTimeout(dotsZeroGuardRef.current);
-      dotsZeroGuardRef.current = null;
-    }
-
-    if (dotCount > 0) {
-      // Commit promptly with a tiny debounce to coalesce rapid updates
-      dotsDebounceRef.current = window.setTimeout(() => {
-        setDisplayDotCount(dotCount);
-      }, 120);
-    } else {
-      // Zero-guard: delay showing 0 briefly to avoid flashing during transitions
-      dotsZeroGuardRef.current = window.setTimeout(() => {
-        setDisplayDotCount(0);
-      }, 500);
-    }
-
-    return () => {
-      if (dotsDebounceRef.current) {
-        window.clearTimeout(dotsDebounceRef.current);
-        dotsDebounceRef.current = null;
-      }
-      if (dotsZeroGuardRef.current) {
-        window.clearTimeout(dotsZeroGuardRef.current);
-        dotsZeroGuardRef.current = null;
-      }
-    };
-  }, [dotCount]);
-
-  // Trigger micro highlight on year change
-  useEffect(() => {
-    if (yearFlashTimeout.current) {
-      window.clearTimeout(yearFlashTimeout.current);
-    }
-    setYearFlash(true);
-    yearFlashTimeout.current = window.setTimeout(() => setYearFlash(false), 180);
-    return () => {
-      if (yearFlashTimeout.current) window.clearTimeout(yearFlashTimeout.current);
-    };
-  }, [year]);
-
-  // Trigger gentle dim/brighten on metric updates
-  useEffect(() => {
-    if (popFlashTimeout.current) window.clearTimeout(popFlashTimeout.current);
-    setPopFlash(true);
-    popFlashTimeout.current = window.setTimeout(() => setPopFlash(false), 120);
-    return () => {
-      if (popFlashTimeout.current) window.clearTimeout(popFlashTimeout.current);
-    };
-  }, [displayPopulation]);
-
-  useEffect(() => {
-    if (dotsFlashTimeout.current) window.clearTimeout(dotsFlashTimeout.current);
-    setDotsFlash(true);
-    dotsFlashTimeout.current = window.setTimeout(() => setDotsFlash(false), 120);
-    return () => {
-      if (dotsFlashTimeout.current) window.clearTimeout(dotsFlashTimeout.current);
-    };
-  }, [displayDotCount]);
+  const displayPopulation = useDebouncedPositive(totalPopulation);
+  const displayDotCount = useDebouncedPositive(dotCount);
+  const yearFlash = useFlash(year, YEAR_FLASH_MS);
+  const popFlash = useFlash(displayPopulation, METRIC_FLASH_MS);
+  const dotsFlash = useFlash(displayDotCount, METRIC_FLASH_MS);
 
   // Before HYDE the total is the model's range, never a single figure.
   const modelled = tierAt(year) === 'modelled';

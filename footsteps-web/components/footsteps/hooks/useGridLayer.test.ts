@@ -293,6 +293,22 @@ describe('groupsInView: the close-up scene follows the year, not the half-way po
     expect(at(1).groups.filter((g) => g.people === 80)).toHaveLength(0);
     expect(at(1).groups.some((g) => g.lon >= 49)).toBe(false);
   });
+
+  test('blends named cities into towns and keeps planPeople at the larger endpoint', () => {
+    const city = (id: string, lon: number, people: number) => ({ id, name: id, position: [lon, 45] as [number, number], requested: people, people });
+    const withCities = {
+      ...(scene as Record<string, unknown>),
+      citiesFrom: [city('a', 10, 20_000), city('far', 30, 90_000)],
+      citiesTo: [city('a', 10, 30_000), city('b', 10.2, 8_000)],
+    } as never;
+    expect(groupsInView(withCities, bounds, 0, 1000, (x, y) => [x, y]).towns).toEqual([
+      { lon: 10, lat: 45, people: 20_000, planPeople: 30_000 },
+    ]);
+    expect(groupsInView(withCities, bounds, 0.5, 1000, (x, y) => [x, y]).towns).toEqual([
+      { lon: 10, lat: 45, people: 25_000, planPeople: 30_000 },
+      { lon: 10.2, lat: 45, people: 4_000, planPeople: 8_000 },
+    ]);
+  });
 });
 
 describe('cityTowns: named cities walk as towns', () => {

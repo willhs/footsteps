@@ -116,7 +116,7 @@ export function townRoofs(people: number): number {
 }
 
 /** How far a town's roofs spread from its spot, metres (lib/townPlan.ts, shared with the town's lanes and people). */
-import { clearOfLanes, townPlan, townRadius, townRoofSpot } from '@/lib/townPlan';
+import { clearOfLanes, planSize, townPlan, townRadius, townRoofSpot } from '@/lib/townPlan';
 export { townRadius };
 
 
@@ -124,6 +124,9 @@ export type TownInView = {
   lon: number;
   lat: number;
   people: number;
+  /** The head count its plan (lanes, market, radius) is drawn for, the same all through a data-year pair (lib/townPlan.ts
+   * `planSize`); `people` alone when unset. */
+  planPeople?: number;
   /** A named historical city has no analog: its roofs follow the region's mix (lib/dwellings.ts `townMix`). A glow cell
    * of the settlement model has the society it was drawn from. */
   society?: number;
@@ -141,7 +144,7 @@ export function sheltersForTown(town: TownInView, year: number, table: DwellingT
   const mix = society ? null : townMix(town.lon, town.lat, year);
   const analog = society ? shelterSpec(society, { lon: town.lon, lat: town.lat, year, kind: UnitKind.Glow }) : null;
   const yawBase = hash(seed, 99) * 180;
-  const plan = townPlan(town.lon, town.lat, town.people);
+  const plan = townPlan(town.lon, town.lat, planSize(town));
   const out: Shelter[] = [];
   for (let i = 0; i < n; i++) {
     const [x, y] = townRoofSpot(plan, n, i, [hash(seed, i * 5 + 11), hash(seed, i * 5 + 12)]);

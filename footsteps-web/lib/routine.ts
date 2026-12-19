@@ -172,8 +172,9 @@ export function laneTrip(trip: TripKind, lane: LaneHome, u: number, v: number): 
   switch (trip) {
     case 'working at the market':
     case 'going to market':
-      // Back down the lane to the market: they stand in the square, beside their lane's mouth.
-      return { dist: lane.along, bearing: inward };
+      // Back down the lane into the market square: a seeded way in from their lane's mouth (never past the middle), so the
+      // square's people stand all over it and not in one heap at its middle (2026-12-19 review).
+      return { dist: lane.along - lane.market * (0.1 + 0.85 * u), bearing: inward };
     case 'working the fields':
       return { dist: toEdge + inRange(TOWN_FIELDS_KM, u) * 1000, bearing: outward };
     case 'fetching water':
@@ -444,10 +445,10 @@ export function describeState(p: RoutineSubject, state: State, localHour: number
   }
 }
 
-/** Is a town trip's end the market (in along their lane, the whole way)? */
+/** Is a town trip's end the market (in along their lane past the square's edge)? */
 function atMarket(state: Extract<State, { activity: 'trip' }>, lane: LaneHome): boolean {
   const inward = Math.cos(state.bearing - lane.bearing) < 0;
-  return inward && Math.abs(state.dist - lane.along) < 1 && state.trip !== 'visiting neighbours';
+  return inward && state.dist > lane.along - lane.market && state.trip !== 'visiting neighbours';
 }
 
 /** What the person is doing now, in words ("mending tack in the camp"). */

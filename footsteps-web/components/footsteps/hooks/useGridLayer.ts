@@ -109,14 +109,18 @@ export function groupsInView(
     const moment = hash2(Math.round(lon * 1e4), Math.round(lat * 1e4));
     const count = from[i] > 0 && to[i] > 0 ? from[i] + (to[i] - from[i]) * share : to[i] > 0 ? (share > moment ? to[i] : 0) : share < moment ? from[i] : 0;
     if (count <= 0) continue;
-    if (kind[i] === UnitKind.Glow) towns.push({ lon, lat, people: count, society: society[i] });
+    // A town's plan is drawn for the larger of its two years, as its people's (people.ts `peopleForMorph`), so roofs, lanes and people agree.
+    if (kind[i] === UnitKind.Glow) towns.push({ lon, lat, people: count, planPeople: Math.max(from[i], to[i]), society: society[i] });
     else {
       const [x, y] = sited(lon, lat, kind[i]);
       groups.push({ lon: x, lat: y, home: [lon, lat], kind: kind[i], people: count, society: society[i] });
     }
   }
+  const cityMost = new Map<string, number>();
+  for (const city of [...scene.citiesFrom, ...scene.citiesTo]) cityMost.set(city.id, Math.max(cityMost.get(city.id) ?? 0, city.people));
   for (const city of blendCities(scene.citiesFrom, scene.citiesTo, share))
-    if (city.people > 0 && within(city.position[0], city.position[1])) towns.push({ lon: city.position[0], lat: city.position[1], people: city.people });
+    if (city.people > 0 && within(city.position[0], city.position[1]))
+      towns.push({ lon: city.position[0], lat: city.position[1], people: city.people, planPeople: cityMost.get(city.id) });
   return { year, groups, towns };
 }
 

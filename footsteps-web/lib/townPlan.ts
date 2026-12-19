@@ -88,6 +88,11 @@ const between = (r: () => number, lo: number, hi: number) => lo + (hi - lo) * r(
 /** The town's plan, drawn from its own seed: its form, how many lanes and where they point, how far each runs, how big the market
  * is and how much of the town is packed round it. Before 2026-12-19 every town had evenly spaced lanes of one length, the same
  * market and the same packed middle, so all towns looked alike. */
+/** The head count a town's plan is drawn for: its `planPeople` (the larger of the pair's two years) when it has one, so the people,
+ * the roofs and the lanes of a town that grows or shrinks between two data years all stand on the same plan (they blend their head
+ * counts differently: 2026-12-19 review). */
+export const planSize = (t: { people: number; planPeople?: number }) => t.planPeople ?? t.people;
+
 export function townPlan(lon: number, lat: number, people: number): TownPlan {
   const r = rng(townSeed(lon, lat) ^ 0x5f3759df);
   const radius = townRadius(people);
@@ -206,6 +211,16 @@ export function clearOfLanes(plan: TownPlan, x: number, y: number, margin: numbe
       moved = true;
     }
     if (!moved) break;
+  }
+  // Rarely, between two lanes closer than a lane and a margin near the market, the pushes swap between them: then go
+  // straight out from the market until the lanes have parted (they only part further out).
+  if (inTheWay(plan, px, py, margin)) {
+    const d = Math.hypot(px, py) || 1;
+    const [ux, uy] = [px / d, py / d];
+    for (let step = 1; step <= 400 && inTheWay(plan, px, py, margin); step++) {
+      px += ux;
+      py += uy;
+    }
   }
   return [px, py];
 }

@@ -20,7 +20,7 @@ import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { NO_SOCIETY } from '@/lib/dwellings';
 import { theirGroup, type GroupTable, type TheirGroup, type TheirGroupParts } from '@/lib/theirGroup';
-import { laneHomeOf, townPeopleDrawn, townPlan, type LaneHome } from '@/lib/townPlan';
+import { laneHomeOf, planSize, townPeopleDrawn, townPlan, type LaneHome } from '@/lib/townPlan';
 
 export type Person = {
   id: number;
@@ -71,6 +71,8 @@ export type GroupInView = {
   home?: [number, number];
   /** Override the age structure the group's people are drawn from; by default it follows the group's kind, place and year. */
   ageStructure?: AgeStructureId;
+  /** A town: the head count its plan is drawn for (lib/townPlan.ts `planSize`), the larger of the pair's two years, as its roofs and lanes. */
+  planPeople?: number;
 };
 
 /** Per-group cap: a large village shows its first N people. */
@@ -175,7 +177,7 @@ export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: 
     const n = Math.max(nFrom, nTo);
     if (!n) return;
     const bucket = (i: number) => (i < nFrom && i < nTo ? steady : i < nFrom ? leaving : entering);
-    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home };
+    const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home, planPeople: Math.max(g.from, g.to) };
     // The card's "N drawn" is read at the same end of the pair as its head count.
     const shown = g.to > 0 ? nTo : nFrom;
     for (const person of generate(group, n, id, year, layout, shown)) {
@@ -235,7 +237,7 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
   const mPerDegLat = 111_320;
   const mPerDegLon = mPerDegLat * Math.max(0.2, Math.cos((g.lat * Math.PI) / 180));
   // A town: everyone lives at a doorstep beside one of its lanes (lib/townPlan.ts); the plan is the town's, read once.
-  const town = g.kind === UnitKind.Glow ? townPlan(g.lon, g.lat, g.people) : null;
+  const town = g.kind === UnitKind.Glow ? townPlan(g.lon, g.lat, planSize(g)) : null;
   // Households: people fill them in order, so person i's household never depends on n. Not in a town (its doorsteps are its homes).
   const households =
     layout === 'households' && !town

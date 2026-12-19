@@ -183,7 +183,7 @@ From 2026-12-19 each town draws its **form** from its own seed (`TownForm`), so 
 - **a fan** (2 in 10): lanes on one side of the market only, over 200 to 260 degrees (a town against a river, a shore or a hill, imagined);
   its middle's roofs stay on that side.
 
-The market's size, the share of roofs packed round it (35 to 55%) and how far each lane's roofs run (`reach`) are seeded too. Through roads run 400 m into the
+The market's size, the share of roofs packed round it (20 to 35% in a town on one road, 35 to 55% otherwise) and how far each lane's roofs run (`reach`) are seeded too. Through roads run 400 m into the
 fields; side streets stop 60 m past their last roofs. Lanes stay at least about 17 degrees apart, so the roofs between them fit. All imagined, none from a
 plan of a real town.
 
@@ -197,6 +197,11 @@ plan of a real town.
   clear of it), and a town person's walk at home, at play and at the end of a trip is the same loop folded onto their lane: up and down it as far as before, with
   0.4 m of sway across it (`LANE_SWAY_M`, `gaitAt`'s `lane` in `lib/gait.ts`, the `instanceLane` attribute in the `people.ts` shader). Before, a loop of up to
   25 m round a doorstep beside the lane crossed the roofs.
+- **One plan through a data-year pair** (2026-12-19): the people, the roofs and the lanes each blend a town's head count differently between two
+  data years, and the plan depends on the head count (lanes, radius). All three now draw the plan for the larger of the pair's two years
+  (`planPeople`, `planSize`), so a growing town's people stay on its drawn lanes; the plan changes only when the pair does.
+- **At the market** (2026-12-19): a market trip ends a seeded way into the square along the person's lane, between its mouth and near the middle,
+  so the square's people spread over it rather than heaping at its middle; water from the well still goes to the middle.
 - **Their clothes** (2026-12-19): seen from above, a town's people wear dyed cloth (indigo, madder red, yellow, bleached linen, green) where the countryside wears
   earthy colours (`topClothes` in `people.ts`); in 3D (`?avatar=3d`) they take the wardrobe's town rows (docs/ops/avatar.md).
 
@@ -205,7 +210,7 @@ Tests: `townPlan.test.ts`, `shelters.test.ts`, `fields.test.ts`, `peopleGen.test
 
 - At street zoom (roof cells wider than about 6 px) the flat map's square grid of town roofs fades out, so the lanes, the 3D roofs and the people show; before, the grid ran straight across the lanes (seen in preview shots, 2026-12-18).
 
-- From 2026-12-18 a town stands up to 2,400 roofs (was 900): about 45% (35 to 55% from 2026-12-19) packed round the market about 25 m apart, the rest in rows along both sides of every lane out to the town's edge (`townRoofSpot`, lib/townPlan.ts). Spread evenly over the whole radius, 900 roofs left a city of 450,000 with one roof per ~3 ha, and it read as woodland at street zoom. Gardens keep the old count. Hearths stay capped at 1,200.
+- From 2026-12-18 a town stands up to 2,400 roofs (was 900): about 45% (20 to 55% from 2026-12-19) packed round the market about 25 m apart, the rest in rows along both sides of every lane out to the town's edge (`townRoofSpot`, lib/townPlan.ts). Spread evenly over the whole radius, 900 roofs left a city of 450,000 with one roof per ~3 ha, and it read as woodland at street zoom. Gardens keep the old count. Hearths stay capped at 1,200.
 
 ## What changes
 

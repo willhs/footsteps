@@ -8,7 +8,7 @@ import { HEARTH_FROM_HOME_M, HOUSEHOLD_SPACING_M, householdsOf, offsetByMetres }
 import { groupSeed } from './people';
 import { WATER_CELL_DEG } from '../hooks/gridData';
 import { nominalPeople, townRadius, townRoofs, type TownInView } from './shelters';
-import { clearOfLanes, LANE_HALF_WIDTH_M, onLane, townPlan, type TownPlan } from '@/lib/townPlan';
+import { clearOfLanes, LANE_HALF_WIDTH_M, onLane, planSize, townPlan, type TownPlan } from '@/lib/townPlan';
 import { UnitKind } from './units';
 
 type Rgb = [number, number, number];
@@ -431,7 +431,7 @@ export function landPatches(groups: readonly LandGroup[], towns: readonly LandTo
     const g = i < groups.length ? groups[i] : null;
     const town = g ? null : towns[i - groups.length];
     // Only farmers and towns claim land in the Voronoi split, and only a neighbour within twice this site's farmed reach can take any of it.
-    const reach = 2 * (town ? townRadius(town.people) + FARM_RADIUS_M : FARM_RADIUS_M);
+    const reach = 2 * (town ? townRadius(planSize(town)) + FARM_RADIUS_M : FARM_RADIUS_M);
     const claimants = site.kind === UnitKind.Village || site.kind === UnitKind.Glow
       ? near[i].filter((n) => n.d < reach && (sites[n.index].kind === UnitKind.Village || sites[n.index].kind === UnitKind.Glow))
       : [];
@@ -468,8 +468,8 @@ function siteLand(
   } else if (site.kind === UnitKind.Glow && town) {
     // Gardens among the roofs: a sunflower out of phase with the roofs' (shelters.ts), kept off the lanes and out of the market square as
     // the roofs are, then a ring of fields beyond the last roof, and last the square and lanes, so they lie over the fields they cross.
-    const plan = townPlan(town.lon, town.lat, town.people);
-    const radius = townRadius(town.people);
+    const plan = townPlan(town.lon, town.lat, planSize(town));
+    const radius = plan.radius;
     // Kept at the pre-2026-12-18 count (roofs capped at 900): gardens sit between the rows, and more would only crowd them.
     const n = Math.round(Math.min(900, townRoofs(town.people)) * 0.6);
     const theta = hash(site.seed, 31) * Math.PI;

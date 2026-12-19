@@ -5,7 +5,7 @@ import { HEARTH_FROM_HOME_M, householdsOf, HOUSEHOLD_SPACING_M, offsetByMetres, 
 import { groupSeed, peopleForGroups } from './people';
 import { shelterMeshes, sheltersForGroups, sheltersForTown, townRadius, townRoofs, SHAPE_SIZE } from './shelters';
 import { UnitKind } from './units';
-import { inTheWay, townPlan } from '@/lib/townPlan';
+import { inTheWay, nearestLane, townPlan } from '@/lib/townPlan';
 
 const file: DwellingFile = {
   version: 1,
@@ -149,13 +149,28 @@ describe('town roofs', () => {
     }
   });
 
+  it('builds a town between two data years on the plan of its larger year, as its people and lanes do', () => {
+    // Mid-pair the roofs are a blended head count (here 4,000 on its way to 40,000), but they keep off the lanes of the 40,000 plan.
+    const t = { lon: 31.25, lat: 30.05, people: 4_000, planPeople: 40_000 };
+    const plan = townPlan(t.lon, t.lat, 40_000);
+    const roofs = sheltersForTown(t, 1500, table);
+    expect(roofs.length).toBe(townRoofs(4_000));
+    for (const r of roofs) {
+      const [x, y] = toMetres(r.position, t);
+      expect(inTheWay(plan, x, y, Math.max(r.size[0], r.size[1]) / 2 - 0.05)).toBe(false);
+    }
+    // And they stand along that plan's lanes: every roof outside the packed middle is near one of them.
+    const far = roofs.map((r) => toMetres(r.position, t)).filter(([x, y]) => Math.hypot(x, y) > plan.radius * 0.6);
+    for (const [x, y] of far) expect(nearestLane(plan, x, y).across).toBeLessThan(20);
+  });
+
   it('keeps the roof count, order, types and sizes when it clears the lanes, and stays deterministic', () => {
     for (const t of towns) {
       const roofs = sheltersForTown(t, 100, table);
       expect(roofs.length).toBe(townRoofs(t.people));
       expect(sheltersForTown(t, 100, table)).toEqual(roofs);
     }
-    // Most roofs never stood in the way and have not moved from the sunflower: the cluster is the same town.
+    // None is left in the market square.
     const roofs = sheltersForTown(town, 100, table);
     const plan = townPlan(town.lon, town.lat, town.people);
     const moved = roofs.filter((r) => {

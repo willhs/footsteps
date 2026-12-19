@@ -2,7 +2,7 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, allotDrawn, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
 import { UnitKind } from './units';
-import { TOWN_MAX_DRAWN, doorstepOf, nearestLane, townPeopleDrawn, townPlan } from '@/lib/townPlan';
+import { TOWN_MAX_DRAWN, doorstepOf, inTheWay, nearestLane, planSize, townPeopleDrawn, townPlan } from '@/lib/townPlan';
 
 describe('people from head counts', () => {
   it('draws a thin cell\'s group as a typical band and includes an adult in every generated group', () => {
@@ -266,6 +266,15 @@ describe('towns', () => {
     expect(grow.steady.map(key)).toEqual(peopleForGroups([town(b)]).slice(0, na).map(key));
     // A town that appears enters whole.
     expect(count(peopleForMorph([{ ...nile, kind: UnitKind.Glow, from: 0, to: a }]))).toEqual([0, 0, na]);
+  });
+
+  it('stands a growing or shrinking town\'s people on the plan of its larger year, the one its roofs and lanes use', () => {
+    // 4,000 to 40,000 crosses the lane-count step at 5,000: a plan read at either end alone would put most people off the lanes.
+    const plan = townPlan(nile.lon, nile.lat, planSize({ people: 4_000, planPeople: 40_000 }));
+    for (const [from, to] of [[4_000, 40_000], [40_000, 4_000]]) {
+      const m = peopleForMorph([{ ...nile, kind: UnitKind.Glow, from, to }]);
+      for (const p of [...m.steady, ...m.leaving, ...m.entering]) expect(inTheWay(plan, ...metres(p))).toBe(true);
+    }
   });
 
   it('says how many of how many on the card', () => {

@@ -273,22 +273,28 @@ describe('a town', () => {
     }
   });
 
-  it('takes a market trip back down the lane to the market and stands there', () => {
+  it('takes a market trip back down the lane into the market square and stands there, spread over it', () => {
     const goers = towns.filter((p) => ['going to market', 'working at the market'].includes(tripOf(p)?.trip ?? ''));
     expect(goers.length).toBeGreaterThan(200);
     for (const p of goers) {
       const t = tripOf(p)!;
       expect(turn(t.bearing, p.lane!.bearing + Math.PI)).toBeLessThan(1e-9);
-      expect(t.dist).toBeCloseTo(p.lane!.along, 9);
-      // Where they end up: their doorstep's offset from the lane, in the market square.
+      // In from the lane's mouth, short of the middle.
+      expect(t.dist).toBeGreaterThanOrEqual(p.lane!.along - 0.95 * p.lane!.market - 1e-9);
+      expect(t.dist).toBeLessThanOrEqual(p.lane!.along - 0.1 * p.lane!.market + 1e-9);
+      // Where they end up: inside the market square, on their lane's line.
       const plan = planFor(p);
       const there = stateAt(plan, (plan.from + plan.to) / 2);
       expect(there.activity === 'trip' && there.leg).toBe('there');
       const endX = p.lane!.along * Math.cos(p.lane!.bearing) + t.dist * Math.cos(t.bearing);
       const endY = p.lane!.along * Math.sin(p.lane!.bearing) + t.dist * Math.sin(t.bearing);
-      expect(Math.hypot(endX, endY)).toBeLessThan(1e-6);
+      // On the lane's line, inside the square (half its side is lane.market).
+      expect(Math.max(Math.abs(endX), Math.abs(endY))).toBeLessThanOrEqual(p.lane!.market);
       expect(describeState(p, there, (plan.from + plan.to) / 2)).toMatch(/^(at the market|working at the market)$/);
     }
+    // Not one heap: their spots run across the square.
+    const ends = goers.map((p) => p.lane!.along - tripOf(p)!.dist);
+    expect(Math.max(...ends) - Math.min(...ends)).toBeGreaterThan(20);
     const p = goers[0];
     const plan = planFor(p);
     expect(describeState(p, stateAt(plan, plan.from + 0.001), plan.from + 0.001)).toMatch(/^walking to the market, about .* from home$/);

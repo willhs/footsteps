@@ -9,7 +9,7 @@ import { formatPopulation, formatYear } from '@/lib/format';
 import { sunTimeLabel } from '@/lib/sunTime';
 import { Icon } from '@/components/ui/Icon';
 import { ZOOM } from '../hooks/peopleView';
-import { close3dNote } from '@/lib/close3d';
+import { close3dNote } from '@/lib/close3dNote';
 import usePublishHeight from '../hooks/usePublishHeight';
 
 interface Props {
@@ -72,7 +72,7 @@ function SupportingText({
   useEffect(() => setSkyOn(flags().enabled('sky')), []);
   useEffect(() => setFieldsOn(flags().enabled('fields')), []);
 
-  const note = close3dNote(groundOn, weatherOn, treesOn, skyOn, fieldsOn);
+  const note = close3dNote({ ground: groundOn, weather: weatherOn, trees: treesOn, sky: skyOn, fields: fieldsOn });
 
   // Keep showing the last committed value until the new one is ready.
   const [displayPopulation, setDisplayPopulation] = useState<number>(

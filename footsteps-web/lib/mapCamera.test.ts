@@ -1,4 +1,4 @@
-import { SKY_MAX_PITCH, farMultiplier } from './close3d';
+import { SKY_MAX_PITCH, farMultiplier } from './sky';
 import { drawnView, farPlane, keptLift, nextLiftAnchor } from './mapCamera';
 
 const VIEW = { longitude: 10, latitude: 46, zoom: 12, pitch: 60, bearing: 0 };

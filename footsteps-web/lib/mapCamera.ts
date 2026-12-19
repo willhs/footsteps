@@ -1,6 +1,6 @@
 // The flat map's camera in the close-up (components/footsteps/views/MapCamera.tsx), as pure rules: the pitch cap, the far plane and
 // the lift that stands the camera over high ground (docs/ops/close-up-scene.md "Camera lift"). Which views are lit is lib/closeUp.ts.
-import { SKY_MAX_PITCH, farMultiplier } from './close3d';
+import { SKY_MAX_PITCH, farMultiplier } from './sky';
 
 type View = { longitude: number; latitude: number; zoom: number; pitch?: number; bearing?: number };
 

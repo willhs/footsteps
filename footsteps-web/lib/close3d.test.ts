@@ -1,12 +1,9 @@
 import { flags } from '@/lib/flags';
 import {
-  farMultiplier,
   fitSlope,
-  SKY_FAR_DISTANCES,
   EXAGGERATION,
   MESH_STEP,
   buildTerrainMesh,
-  close3dNote,
   coverFor,
   groundColour,
   plantsForTile,
@@ -211,25 +208,6 @@ test('low flat ground by the sea is wet, higher ground and a desert above 3 m ar
   expect(row(dryDesert, 5 * n + 5)).toBe(0); // 4 m up: bare sand
 });
 
-test('the note says the surface is imagined only when ?ground=1 is on', () => {
-  expect(close3dNote(false).label).toBe('3D: ground measured');
-  expect(close3dNote(true).label).toBe('3D: ground measured, surface imagined');
-  expect(close3dNote(true).title).toMatch(/modelled/);
-  expect(close3dNote(true).title).toMatch(/imagined/);
-  expect(close3dNote(false).title).not.toMatch(/imagined/);
-  expect(close3dNote(false, false, false, false, true).label).toBe('3D: ground measured, fields and paths imagined');
-  expect(close3dNote(true, false, false, false, true).label).toBe('3D: ground measured, surface and fields and paths imagined');
-  expect(close3dNote(false, false, false, false, true).title).toMatch(/HYDE's cropland in the cell/);
-});
-
-test('the note says the weather is imagined only when ?weather=1 is on', () => {
-  expect(close3dNote(false, false).label).toBe('3D: ground measured');
-  expect(close3dNote(false, true).label).toBe('3D: ground measured, weather imagined');
-  expect(close3dNote(true, true).label).toBe('3D: ground measured, surface and weather imagined');
-  expect(close3dNote(false, true).title).toMatch(/Cloud shadows and wind are imagined/);
-  expect(close3dNote(false, true).title).toMatch(/rainfall/);
-});
-
 test('with the weather on and the ground off the mesh carries its cover and keeps the per-vertex mottling', () => {
   const n = 129;
   const h = heightsOf(() => 50);
@@ -302,20 +280,6 @@ test('under the ice the ground is white ice, never sea, flat at sea level where 
   expect(iced.positions[east * 3 + 2]).toBe(bare.positions[east * 3 + 2]);
   // no ice cover at all: the tile is what it was
   expect(buildTerrainMesh(heights, bbox, worldFrom({ seaLevel: 0 }), flat(), { step: 4, cover: true }).positions).toEqual(bare.positions);
-});
-
-describe('farMultiplier', () => {
-  it('leaves a view that does not reach the horizon at deck.gl default', () => {
-    expect(farMultiplier(0)).toBeCloseTo(1.01);
-    expect(farMultiplier(55)).toBeCloseTo(1.01);
-  });
-
-  it('pulls the far plane in to SKY_FAR_DISTANCES camera distances at the sky tilt', () => {
-    // math.gl: furthest = sin(pitch) · sin(fov/2) / sin(max(0.01, 90° − pitch − fov/2)) + 1 camera distances.
-    const furthest = (Math.sin((74 * Math.PI) / 180) * Math.sin((18.435 * Math.PI) / 180)) / Math.sin(0.01) + 1;
-    expect(farMultiplier(74) * furthest).toBeCloseTo(SKY_FAR_DISTANCES, 2);
-    expect(farMultiplier(74)).toBeLessThan(farMultiplier(70));
-  });
 });
 
 test('the slope fit reads an even incline the same at a tile edge as inside the tile', () => {

@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] update | Sky camera maths and the close-up note leave lib/close3d.ts
+
+The last leftover of the close-up plug-in refactor (#207). `farMultiplier`, `SKY_PITCH`, `SKY_MAX_PITCH` and `SKY_FAR_DISTANCES` are now in `lib/sky.ts`, beside the other camera maths; `close3dNote` is in `lib/close3dNote.ts` and takes named flags instead of five booleans. The note's text is unchanged. The far plane now uses the one field of view in `sky.ts` (36.8699°) instead of a second copy rounded to 36.87. See [close-up scene](ops/close-up-scene.md).
+
 ## [2026-12-19] update | Towns: their own plans, people off the roofs, town clothes
 
 Each town now draws its form from its own seed: lanes all round, one road through with side streets, a cross, or a fan on one side of the market, with seeded lane lengths, market size and core share (`lib/townPlan.ts` `TownForm`). Town people's doorsteps are inside the lane, and their walks at home are folded onto it, so they no longer cross roofs (`lib/gait.ts` `LANE_SWAY_M`, the `instanceLane` shader attribute). Town people wear dyed cloth seen from above, and the 3D wardrobe has town rows; it also read the group kind's number wrong, so towns wore herders' clothes and camps foragers' (`wardrobeWay`). See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17) and [avatar](ops/avatar.md).

@@ -114,6 +114,32 @@ export function overlayTint(light: Pick<SceneLight, 'sun' | 'direct' | 'ambient'
 /** deck.gl's default field of view for a map view (altitude 1.5), in degrees. */
 const FOVY = (2 * Math.atan(0.5 / 1.5) * 180) / Math.PI;
 
+/** A tilt steep enough that the horizon, and the sky above it, are in frame
+ * (at lib/close3d.ts CLOSE3D_PITCH the top of the screen looks 16.6° below the horizon). */
+export const SKY_PITCH = 74;
+/** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame. */
+export const SKY_MAX_PITCH = 80;
+
+/** deck.gl's default far-plane multiplier for a MapView. */
+const DECK_FAR_MULTIPLIER = 1.01;
+/** How far the sky view draws, in camera distances (deck.gl stops at 10 once the horizon is in frame). Past this the haze
+ * (layers/skyLight.ts, ramped to the far plane) has turned the ground the sky's colour anyway. Measured 2026-11-24 at
+ * 1728 x 1080 @2x on prod with `?sky=1`: 14 fps panning at zoom 12 with deck.gl's 10. */
+export const SKY_FAR_DISTANCES = 5;
+
+/**
+ * deck.gl's `farZMultiplier` that puts the far plane at most `distances` camera distances away at this pitch
+ * (math.gl's getProjectionParameters: far = min(furthest × multiplier, 10 camera distances)). Never above deck.gl's default,
+ * so a view that does not reach that far is unchanged. The far plane also culls tiles, so fewer are fetched and drawn.
+ */
+export function farMultiplier(pitch: number, distances = SKY_FAR_DISTANCES): number {
+  const rad = Math.PI / 180;
+  const above = (FOVY / 2) * rad;
+  const angle = Math.min(Math.PI - 0.01, Math.max(0.01, Math.PI / 2 - pitch * rad - above));
+  const furthest = (Math.sin(pitch * rad) * Math.sin(above)) / Math.sin(angle) + 1;
+  return Math.min(DECK_FAR_MULTIPLIER, distances / furthest);
+}
+
 /** How far down the screen (0 top, 1 bottom) the horizon is for a camera pitch in degrees; below 0 when it is off the top. */
 export function horizonRow(pitch: number): number {
   const half = Math.tan(((FOVY / 2) * Math.PI) / 180);

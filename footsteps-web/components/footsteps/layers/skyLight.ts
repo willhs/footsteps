@@ -11,10 +11,8 @@
 // far plane's depth, so the mesh meets the sky backdrop (lib/sky.ts skyBackdrop) at the horizon colour instead of ending on an edge.
 import { LayerExtension, type Layer } from '@deck.gl/core';
 import { animSeconds } from '@/lib/still';
-import type { SceneLight } from '@/lib/sky';
-import { farMultiplier } from '@/lib/close3d';
+import { farMultiplier, overlayTint, type SceneLight } from '@/lib/sky';
 import { patternOrigin } from './groundDetail';
-import { overlayTint } from '@/lib/sky';
 import { COVER_SHADER_MODULE } from '@/lib/groundCover';
 
 type SkyProps = { skyLight: SceneLight | null };

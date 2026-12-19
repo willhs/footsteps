@@ -1,0 +1,44 @@
+// The close-up's evidence note (its label and hover text): what on screen is measured, and which drawn layers are imagined
+// (overlays/SupportingText.tsx).
+
+const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level.";
+
+/** The imagined layers drawn over the measured relief. */
+export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean };
+
+export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false }: Imagined = {}): { label: string; title: string } {
+  const imagined: string[] = [];
+  const how: string[] = [];
+  if (trees) {
+    imagined.push('trees');
+    how.push('Tree types follow modelled biomes; individual trees, heights, density and household clearings are imagined.');
+  }
+  if (sky) {
+    imagined.push('light');
+    how.push(
+      "The sun stands where the local sun clock puts it, but the light's colour, the haze, the sky and the moving water are imagined presentation, not data.",
+    );
+  }
+  if (ground) {
+    imagined.push('surface');
+    how.push(
+      "The biome under each patch of ground is modelled (Krapp biomes, Beyer climate). The surface drawn on it, grass tufts, tree crowns, sand ripples, ice cracks, reeds and rock bands, is imagined: a formula picks it from the biome, and its details are not found anywhere.",
+    );
+  } else how.push("Ground colour comes from the year's biome.");
+  if (weather) {
+    imagined.push('weather');
+    how.push(
+      "Cloud shadows and wind are imagined: how cloudy a place is follows its modelled rainfall (Beyer climate) and the wind direction its latitude, but the clouds, their speed (sped up to be seen) and the gusts in the grass are drawn by a formula, not recorded for that year.",
+    );
+  }
+  if (fields) {
+    imagined.push('fields and paths');
+    how.push(
+      "Fields, gardens, corrals, grazed grass and worn paths round each group are imagined: their layout is invented, how much land is farmed follows HYDE's cropland in the cell shared among its groups by head count (modelled), with at least half a hectare per villager, out to at most 2 km from a village (site-catchment studies), crops from the food table, tracks towards the nearest fresh water and the nearest neighbours.",
+    );
+  }
+  return {
+    label: imagined.length ? `3D: ground measured, ${imagined.join(' and ')} imagined` : '3D: ground measured',
+    title: `${RELIEF} ${how.join(' ')}`,
+  };
+}

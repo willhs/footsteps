@@ -1,5 +1,5 @@
-import { cameraDistanceM, cameraLift, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
-import { CLOSE3D_PITCH, SKY_PITCH } from './close3d';
+import { SKY_FAR_DISTANCES, SKY_PITCH, cameraDistanceM, cameraLift, farMultiplier, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
+import { CLOSE3D_PITCH } from './close3d';
 import { sunPosition } from './sunTime';
 
 // 21 June 2024 (the still day): the Nile at Luxor, local sun time = UTC + 2:10.
@@ -93,4 +93,18 @@ test('things on the ground keep their daylight colour by day and dim and cool at
   for (const v of n) expect(v).toBeLessThan(0.35);
   expect(n[2]).toBeGreaterThan(n[0]); // moonlight is blue
   for (const v of overlayTint({ sun: [0, 0, 1], direct: [5, 5, 5], ambient: [1, 1, 1] })) expect(v).toBe(1);
+});
+
+describe('farMultiplier', () => {
+  it('leaves a view that does not reach the horizon at deck.gl default', () => {
+    expect(farMultiplier(0)).toBeCloseTo(1.01);
+    expect(farMultiplier(55)).toBeCloseTo(1.01);
+  });
+
+  it('pulls the far plane in to SKY_FAR_DISTANCES camera distances at the sky tilt', () => {
+    // math.gl: furthest = sin(pitch) · sin(fov/2) / sin(max(0.01, 90° − pitch − fov/2)) + 1 camera distances.
+    const furthest = (Math.sin((74 * Math.PI) / 180) * Math.sin((18.435 * Math.PI) / 180)) / Math.sin(0.01) + 1;
+    expect(farMultiplier(74) * furthest).toBeCloseTo(SKY_FAR_DISTANCES, 2);
+    expect(farMultiplier(74)).toBeLessThan(farMultiplier(70));
+  });
 });

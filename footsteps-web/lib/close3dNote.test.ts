@@ -11,6 +11,12 @@ test('the note says the surface is imagined only when ?ground=1 is on', () => {
   expect(close3dNote({ fields: true }).title).toMatch(/HYDE's cropland in the cell/);
 });
 
+test("with rivers on the hover text says they are today's courses, and the label stays", () => {
+  expect(close3dNote({ rivers: true }).title).toMatch(/Rivers are today's measured courses, not the past's/);
+  expect(close3dNote({ rivers: true }).label).toBe(close3dNote().label);
+  expect(close3dNote().title).not.toMatch(/Rivers/);
+});
+
 test('the note says the weather is imagined only when ?weather=1 is on', () => {
   expect(close3dNote({ weather: true }).label).toBe('3D: ground measured, weather imagined');
   expect(close3dNote({ ground: true, weather: true }).label).toBe('3D: ground measured, surface and weather imagined');

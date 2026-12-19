@@ -2,6 +2,7 @@
 // ground key: the sea level, past water and ice decide where they break.
 import { PathLayer } from '@deck.gl/layers';
 import { loadRivers, riversForTile, RIVER_MIN_PX, RIVER_RGB, type RiverPath, type Rivers } from '@/lib/rivers';
+import { standingLight } from './look';
 import type { TileFeature } from './tileFeature';
 
 let loaded: Rivers | null = null;
@@ -41,6 +42,8 @@ export function riverFeature(rivers: Rivers | null = null): TileFeature<RiverPat
           jointRounded: true,
           capRounded: true,
           pickable: false,
+          // Lit and hazed like the rest of the ground. This replaces the inherited night shade, which SkyTint already covers.
+          ...standingLight(ctx),
           parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
         }),
       ];

@@ -6,9 +6,13 @@ const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits
 /** The imagined layers drawn over the measured relief. */
 export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean };
 
-export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false }: Imagined = {}): { label: string; title: string } {
+/** `rivers`: not imagined but of the wrong date, so it adds to the hover text only. */
+type Drawn = Imagined & { rivers?: boolean };
+
+export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false, rivers = false }: Drawn = {}): { label: string; title: string } {
   const imagined: string[] = [];
   const how: string[] = [];
+  if (rivers) how.push("Rivers are today's measured courses, not the past's.");
   if (trees) {
     imagined.push('trees');
     how.push('Tree types follow modelled biomes; individual trees, heights, density and household clearings are imagined.');

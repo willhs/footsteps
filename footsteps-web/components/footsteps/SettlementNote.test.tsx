@@ -13,6 +13,12 @@ test('starts as one line, expands on click, closes again', () => {
   expect(screen.queryByTestId('settlement-note')).not.toBeInTheDocument();
 });
 
+test('says what is imagined about towns', () => {
+  render(<SettlementNote />);
+  fireEvent.click(screen.getByTestId('settlement-note-toggle'));
+  expect(screen.getByTestId('settlement-note')).toHaveTextContent('street plan, market and walking people are imagined; a thinned crowd is drawn');
+});
+
 test('a pinned note is remembered and starts open', () => {
   const first = render(<SettlementNote />);
   fireEvent.click(screen.getByTestId('settlement-note-toggle'));

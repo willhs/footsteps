@@ -81,6 +81,7 @@ export function SettlementNote({ shelters = false, smoke = false }: { shelters?:
         <li>Households: about 4–5 people each, round a group&apos;s spot (imagined layout).</li>
         <li>Regional group: a few hundred people round a place, on its card (people modelled, edge imagined).</li>
         <li>Farm layouts: scattered, hamlet or villages apart, by analog society (modelled; places imagined).</li>
+        <li>Towns (close in): street plan, market and walking people are imagined; a thinned crowd is drawn.</li>
         {shelters && (
           <li>
             Dwellings (close in): the type is modelled from the house codes of the analog society (or a dug type where one covers the place and era;

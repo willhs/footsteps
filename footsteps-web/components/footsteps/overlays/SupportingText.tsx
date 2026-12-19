@@ -100,6 +100,7 @@ function SupportingText({
         trees: f.enabled('trees'),
         sky: f.enabled('sky'),
         fields: f.enabled('fields'),
+        rivers: f.enabled('rivers'),
       }),
     );
   }, []);

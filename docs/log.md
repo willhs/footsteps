@@ -4,6 +4,11 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] fix | Close-up: rivers and towns labelled, rivers lit with the ground
+
+The "3D:" note's hover text now says rivers are today's courses, the settlement note says towns' streets, market and walking people are
+imagined, and rivers take the sky's tint and haze (`SkyTint`). See [close-up scene](ops/close-up-scene.md).
+
 ## [2026-12-20] perf | A pan in the close-up keeps the people already in view
 
 `peopleForMorph` now keeps each group's people from one build to the next, so a pan that leaves the view box generates only the

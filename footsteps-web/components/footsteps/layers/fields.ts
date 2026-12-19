@@ -369,18 +369,19 @@ function track(out: LandPatch[], site: Site, to: [number, number], salt: number)
 const LANE_PIECE_M = 250;
 
 /** A town's market square (bare trodden ground at its spot) and its lanes (lib/townPlan.ts): straight worn ways from the square's edge out
- * to `laneLength`, through the roofs and on into the fields, 2 × LANE_HALF_WIDTH_M wide. Imagined, like the plan. */
+ * to each lane's own length (through the roofs and on into the fields, or a side street's stop), 2 × LANE_HALF_WIDTH_M wide. Imagined, like the plan. */
 function townWays(out: LandPatch[], site: Site, plan: TownPlan) {
   const m = plan.market;
   out.push({ kind: 'market', corners: rect(site.lon, site.lat, 0, 0, 2 * m, 2 * m, 0), rgb: LOOKS.market, wash: false });
   for (let lane = 0; lane < plan.lanes.length; lane++) {
     const b = plan.lanes[lane];
     // The square's edge along this bearing (it is square to east and north, as townPlan's `inTheWay` has it).
-    const start = Math.min(plan.laneLength, m / Math.max(Math.abs(Math.cos(b)), Math.abs(Math.sin(b))));
-    const pieces = Math.max(1, Math.ceil((plan.laneLength - start) / LANE_PIECE_M));
+    const length = plan.lengths[lane];
+    const start = Math.min(length, m / Math.max(Math.abs(Math.cos(b)), Math.abs(Math.sin(b))));
+    const pieces = Math.max(1, Math.ceil((length - start) / LANE_PIECE_M));
     for (let p = 0; p < pieces; p++) {
-      const a = start + ((plan.laneLength - start) * p) / pieces;
-      const e = start + ((plan.laneLength - start) * (p + 1)) / pieces;
+      const a = start + ((length - start) * p) / pieces;
+      const e = start + ((length - start) * (p + 1)) / pieces;
       out.push({
         kind: 'path',
         line: [offsetByMetres(site.lon, site.lat, ...onLane(plan, lane, a)), offsetByMetres(site.lon, site.lat, ...onLane(plan, lane, e))],
@@ -474,7 +475,9 @@ function siteLand(
     const theta = hash(site.seed, 31) * Math.PI;
     for (let k = 0; k < n; k++) {
       const r = radius * Math.sqrt((k + 0.5) / n);
-      const a = k * 2.399963229728653 + 1.3 + hash(site.seed, 32) * Math.PI * 2;
+      // In a fan town only over its open side, as its roofs are (lib/townPlan.ts `sector`).
+      const turn = (k * 0.38196601125 + 0.207 + hash(site.seed, 32)) % 1;
+      const a = plan.sector ? plan.sector[0] + turn * plan.sector[1] : turn * Math.PI * 2;
       const w = 14 + 12 * hash(site.seed, k, 33);
       const [x, y] = clearOfLanes(plan, Math.cos(a) * r, Math.sin(a) * r, Math.hypot(w, w * 0.7) / 2);
       const corners = rect(site.lon, site.lat, x, y, w, w * 0.7, theta);

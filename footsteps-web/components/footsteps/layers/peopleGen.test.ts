@@ -223,7 +223,7 @@ describe('towns', () => {
     expect(thin[0].groupPeople).toBe(3);
   });
 
-  it('puts everyone on a doorstep beside a lane, and person i in the same place whatever the crowd', () => {
+  it('puts everyone on a doorstep in a lane, and person i in the same place whatever the crowd', () => {
     const people = peopleForGroups([town(40_000)]);
     const plan = townPlan(nile.lon, nile.lat, 40_000);
     people.forEach((p, i) => {
@@ -231,10 +231,12 @@ describe('towns', () => {
       const [x, y] = metres(p);
       expect(x).toBeCloseTo(d.x, 3);
       expect(y).toBeCloseTo(d.y, 3);
-      expect(nearestLane(plan, x, y).across).toBeLessThan(8);
+      // In the lane by its edge, under no roof (the roofs keep clear of the lanes).
+      expect(nearestLane(plan, x, y).across).toBeLessThan(4);
       expect(p.lane!.bearing).toBe(plan.lanes[d.lane]);
       expect(p.lane!.along).toBeCloseTo(d.along, 6);
-      expect(p.lane!.edge).toBe(plan.radius);
+      expect(p.lane!.edge).toBe(plan.reach[d.lane]);
+      expect(p.lane!.length).toBe(plan.lengths[d.lane]);
     });
     // Person i never depends on how many are drawn: thinned by the view's cap, the first 500 are the same people.
     const key = (p: { position: [number, number]; age: number; female: boolean; role: string }) => `${p.position}|${p.age}|${p.female}|${p.role}`;

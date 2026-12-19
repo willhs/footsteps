@@ -124,7 +124,7 @@ describe("a town's market square and lanes", () => {
     expect(patchArea(markets[0])).toBeCloseTo((2 * plan.market) ** 2, -1);
   });
 
-  it('lays one worn path per lane, from the square’s edge out through the town into its fields', () => {
+  it('lays one worn path per lane, from the square’s edge out past its last roofs', () => {
     // A lane is cut into stretches for the drape: group them by the lane they run along.
     const byLane = new Map<number, number[][]>();
     for (const p of lanes) {
@@ -138,13 +138,14 @@ describe("a town's market square and lanes", () => {
       byLane.set(lane, [...(byLane.get(lane) ?? []), along]);
     }
     expect(byLane.size).toBe(plan.lanes.length);
-    for (const pieces of byLane.values()) {
+    for (const [lane, pieces] of byLane) {
       const near = Math.min(...pieces.map((s) => Math.min(...s)));
       const far = Math.max(...pieces.map((s) => Math.max(...s)));
       expect(near).toBeGreaterThanOrEqual(plan.market - 0.5);
       expect(near).toBeLessThanOrEqual(plan.market * Math.SQRT2 + 0.5);
-      expect(far).toBeCloseTo(plan.laneLength, 0);
-      expect(far).toBeGreaterThan(plan.radius + 300); // past the roofs, into the fields
+      // Each lane its own length: a through road runs past the roofs into the fields, a side street a little past its last roofs.
+      expect(far).toBeCloseTo(plan.lengths[lane], 0);
+      expect(far).toBeGreaterThan(plan.reach[lane] + 50);
       // Unbroken: the stretches add up to the lane.
       expect(pieces.reduce((a, s) => a + Math.abs(s[1] - s[0]), 0)).toBeCloseTo(far - near, 0);
     }

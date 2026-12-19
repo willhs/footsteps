@@ -10,7 +10,7 @@ import { BAND_SIZE, CAMP_SIZE, MIN_GROUP_PEOPLE, UnitKind, VILLAGE_SIZE, WAY_OF_
 import { LOOKS } from '@/lib/waysOfLife';
 import { AGE_LABEL, AGE_STRUCTURE_NAME, ageDraws, ageStructureFor, sampleLivingAge, type AgeStructureId } from '@/lib/demography';
 import { FOOTWEAR, footwearFor } from '@/lib/footwear';
-import { animClock, gaitSeed } from '@/lib/gait';
+import { animClock, gaitSeed, LANE_SWAY_M } from '@/lib/gait';
 import { rng } from '@/lib/rng';
 import { ROUTINE_NOTE, WALK_MS, planAttributes, planOf, routineLine, routineNow } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
@@ -492,9 +492,16 @@ const FIGURE_MIN_PX = 7;
 const SHOULDERS_M = 0.48;
 const STANDING_M = 1.65;
 /** Clothes seen from above: hides and leather, undyed plant fibre and wool, ochre-dyed (imagined palette). */
+// Seen from above, the clothes' colour: earthy undyed and plant-dyed cloth, or for a town's people (\`town\` 1) the dyed
+// cloth of a market (indigo, madder red, weld yellow, bleached linen, green), as the 3D wardrobe's town rows
+// (lib/wardrobe.ts). Illustration, not a source.
 const CLOTHES_GLSL = `
-vec3 topClothes(float h) {
+vec3 topClothes(float h, float town) {
   float i = floor(fract(h * 5.3) * 5.0);
+  if (town > 0.5) {
+    return i < 0.5 ? vec3(0.24, 0.31, 0.42) : i < 1.5 ? vec3(0.56, 0.23, 0.17) : i < 2.5 ? vec3(0.72, 0.54, 0.24)
+      : i < 3.5 ? vec3(0.91, 0.88, 0.8) : vec3(0.18, 0.37, 0.34);
+  }
   return i < 0.5 ? vec3(0.42, 0.29, 0.19) : i < 1.5 ? vec3(0.55, 0.41, 0.27) : i < 2.5 ? vec3(0.33, 0.25, 0.18)
     : i < 3.5 ? vec3(0.64, 0.58, 0.46) : vec3(0.58, 0.33, 0.2);
 }`;
@@ -574,6 +581,14 @@ const gait = /* glsl */ `
   float a2 = sk * w * 0.8 + h * 3.7;
   vec2 m = base + reach * vec2(sin(a1), cos(a2));
   vec2 dir = normalize(vec2(cos(a1), -0.8 * sin(a2)) + 1e-4);
+  if (instanceLane.x > 0.5) {
+    // A town person: the loop folded onto their lane, up and down it with a little sway, so they keep off the roofs
+    // beside it (gaitAt's \`lane\` in lib/gait.ts).
+    vec2 ax = vec2(cos(instanceLane.y), sin(instanceLane.y));
+    vec2 pp = vec2(-ax.y, ax.x);
+    m = base + ax * (reach * sin(a1)) + pp * (${LANE_SWAY_M.toFixed(2)} * cos(a2));
+    dir = normalize(ax * (reach * cos(a1)) - pp * (0.8 * ${LANE_SWAY_M.toFixed(2)} * sin(a2)) + 1e-4);
+  }
   if (transit) {
     float along = (n - k + 0.5) * 0.7;
     along = clamp(outward ? along : tripDist - along, 0.0, tripDist);
@@ -650,7 +665,7 @@ const shapeFootprint = /* glsl */ `
   if (vTop > 0.5) {
     // Seen from above (see FIGURE_ZOOM): x across the body, y the way they face, in an adult's metres.
     vec2 p = vTopPos;
-    vec3 cloth = topClothes(vTopSeed);
+    vec3 cloth = topClothes(vTopSeed, vTopTown);
     vec3 hair = mix(vec3(0.06, 0.045, 0.035), vec3(0.24, 0.16, 0.1), fract(vTopSeed * 7.7));
     vec3 skin = vec3(0.56, 0.39, 0.28) * (0.75 + 0.4 * fract(vTopSeed * 13.1));
     vec3 c = vec3(0.02, 0.03, 0.02);
@@ -744,6 +759,8 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
     getGait: { type: 'accessor', value: (p: unknown) => as(p).gait },
     getDay: { type: 'accessor', value: [0, 0, 0, 0] },
     getTrip: { type: 'accessor', value: [0, 0, 0, 0] },
+    // A town person's lane: [1, bearing], or [0, 0] for anyone else (their loop then stays as it was).
+    getLane: { type: 'accessor', value: (p: unknown) => (as(p).lane ? [1, as(p).lane!.bearing] : [0, 0]) },
     routine: false,
     figures: false,
     topdown: 0,
@@ -766,6 +783,7 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
       instanceGait: { size: 1, accessor: 'getGait', defaultValue: 0 },
       instanceDay: { size: 4, accessor: 'getDay', defaultValue: [0, 0, 0, 0] },
       instanceTrip: { size: 4, accessor: 'getTrip', defaultValue: [0, 0, 0, 0] },
+      instanceLane: { size: 2, accessor: 'getLane', defaultValue: [0, 0] },
     });
   }
 
@@ -776,7 +794,7 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
       modules: [...shaders.modules, peopleAnim],
       inject: {
         ...shaders.inject,
-        'vs:#decl': 'out float vTop;\nout vec2 vTopPos;\nout vec2 vTopCast;\nout float vTopSeed;\nin float instanceHeight;\nin float instanceEquipment;\nout float vFigure;\nout float vPose;\nout float vSwing;\nout float vEquipment;\nin float instancePrint;\nin float instanceShoe;\nin float instanceGait;\nin vec4 instanceDay;\nin vec4 instanceTrip;\nout float vFoot;\nout float vPrintAlpha;\nout float vShoe;',
+        'vs:#decl': 'out float vTop;\nout vec2 vTopPos;\nout vec2 vTopCast;\nout float vTopSeed;\nout float vTopTown;\nin float instanceHeight;\nin float instanceEquipment;\nout float vFigure;\nout float vPose;\nout float vSwing;\nout float vEquipment;\nin float instancePrint;\nin float instanceShoe;\nin float instanceGait;\nin vec4 instanceDay;\nin vec4 instanceTrip;\nin vec2 instanceLane;\nout float vFoot;\nout float vPrintAlpha;\nout float vShoe;',
         // Lying on the ground: turn the quad to the walking direction, set the foot a little to
         // its side of the path, and move it along the path in metres.
         'vs:DECKGL_FILTER_SIZE': `${gait}
@@ -809,13 +827,14 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
       vTopPos = vec2(dot(local, side_), dot(local, dir)) / instanceHeight;
       vTopCast = vec2(dot(castM, side_), dot(castM, dir)) / instanceHeight;
       vTopSeed = h;
+      vTopTown = instanceLane.x;
     } else {
       vPrintAlpha *= 1.0 - peopleAnim.topdown;
     }
   }
   size.xy += project_size(m);
 `,
-        'fs:#decl': 'in float vTop;\nin vec2 vTopPos;\nin vec2 vTopCast;\nin float vTopSeed;\n' + CLOTHES_GLSL + 'in float vFigure;\nin float vPose;\nin float vSwing;\nin float vEquipment;\nin float vFoot;\nin float vPrintAlpha;\nin float vShoe;\n' + figureShape,
+        'fs:#decl': 'in float vTop;\nin vec2 vTopPos;\nin vec2 vTopCast;\nin float vTopSeed;\nin float vTopTown;\n' + CLOTHES_GLSL + 'in float vFigure;\nin float vPose;\nin float vSwing;\nin float vEquipment;\nin float vFoot;\nin float vPrintAlpha;\nin float vShoe;\n' + figureShape,
         'fs:DECKGL_FILTER_COLOR': shapeFootprint,
       },
     };

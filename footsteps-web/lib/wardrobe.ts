@@ -55,7 +55,9 @@ export type Region =
   | 'oceania'
   | 'other';
 export type Climate = 'cold' | 'mild' | 'hot';
-export type Way = 'forager' | 'farmer' | 'herder';
+/** How the person lives. 'town' is a town or city's people (UnitKind.Glow): they take a town row where the table has one
+ * for the place and era, and otherwise the farmers' row there (`rowFor`). */
+export type Way = 'forager' | 'farmer' | 'herder' | 'town';
 
 export type Status = 'checked' | 'unverified';
 export type Source = { cite: string; doi?: string; status: Status; note?: string };
@@ -159,6 +161,12 @@ export const FIGURES = {
     "Chosen boundary after which farmers' clothes are drawn as wool. Wool garments are attested in Denmark by about 3,400 years ago (Egtved, Frei 2015, abstract); no source read dates the spread of wool elsewhere.",
     SRC.egtved,
   ),
+  firstTowns: fig(
+    -4000,
+    'year',
+    'unverified',
+    "Chosen start of the town rows: a round figure for the first cities of the Uruk period, from a general reading. Town people before it, and wherever no town row matches, wear the farmers' row for the place.",
+  ),
   lastHydeYear: fig(1900, 'year', 'unverified', "End of the rows that follow a region's history: the last HYDE year (lib/constants.ts). Later years take the generic farmer rows. A cap set by the app's data, not by a source."),
   coldLatitude: fig(
     50,
@@ -193,7 +201,9 @@ export const PAINT = {
 } satisfies Record<string, Figure>;
 
 /** `rowFor` ranking weights: how much a more specific match beats a general one. Engine settings, not data about the past. */
-export const SCORE = { otherHuman: 64, region: 16, climate: 4, way: 2 } as const;
+export const SCORE = { otherHuman: 64, region: 16, climate: 4, way: 2, town: 8, townAsFarmer: 1 } as const;
+// For a town person: a town row is worth `town` (a regional town row, 24, beats the region's climate rows, 20; a generic town
+// row, 12, still yields to a region's own row for everyone, 16, as Rome's); a farmers' row only `townAsFarmer`.
 
 // ---- the table -----------------------------------------------------------------------------------------------------
 const P = (material: Material, label: string, s: Partial<Omit<Piece, 'material' | 'label'>> = {}): Piece => ({ material, label, ...s });
@@ -336,6 +346,44 @@ export const WARDROBE: WardrobeRow[] = [
     hair: { f: ['cropped', 'braids', 'covered'], m: ['cropped'] },
     ornaments: ['beads'],
     paint: PAINT.farmerHot.value,
+    sources: [SRC.general],
+  },
+  // Town and city people (`way: 'town'`), anywhere without a closer town row: cloth bought or traded, dyed, worn longer and
+  // fuller than in the fields, with pins and jewellery. Garments and colours are illustration from a general reading.
+  {
+    id: 'town',
+    from: FIGURES.firstTowns.value,
+    to: FIGURES.tableCeiling.value,
+    climate: ['mild', 'cold'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns: chosen. No source read dates town dress as distinct from farmers\'.' },
+    outfits: [
+      P('wool', 'Long dyed wool tunic and mantle', { top: 'long', bottom: 'knee', over: 'drape', sex: 'm' }),
+      P('linen', 'Linen shirt under a long wool coat', { top: 'long', bottom: 'long', sex: 'm' }),
+      P('wool', 'Long dyed dress and mantle', { top: 'long', bottom: 'long', over: 'drape', sex: 'f' }),
+      P('linen', 'Long linen dress and head cloth', { top: 'short', bottom: 'long', head: 'headcloth', sex: 'f' }),
+    ],
+    palette: ['#3e4f6b', '#8f3b2b', '#b88a3e', '#e8e0cc', '#5a3d5c'],
+    hair: { f: ['tied', 'covered', 'braids'], m: ['cropped', 'tied'] },
+    ornaments: ['pin', 'earrings', 'beads'],
+    sources: [SRC.general],
+  },
+  {
+    id: 'town-hot',
+    from: FIGURES.firstTowns.value,
+    to: FIGURES.tableCeiling.value,
+    climate: ['hot'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns: chosen. No source read dates hot-climate town dress.' },
+    outfits: [
+      P('cotton', 'Long cotton robe', { top: 'long', bottom: 'long', sex: 'm' }),
+      P('cotton', 'Cotton wrap and shoulder cloth', { bottom: 'knee', over: 'drape', sex: 'm' }),
+      P('cotton', 'Dyed cotton wrap dress and head cloth', { top: 'vest', bottom: 'long', head: 'headcloth', sex: 'f' }),
+      P('cotton', 'Long dyed cotton wrap and shawl', { bottom: 'long', over: 'drape', sex: 'f' }),
+    ],
+    palette: ['#e8e0cc', '#3e4f6b', '#b88a3e', '#8f3b2b', '#2f5e57'],
+    hair: { f: ['braids', 'covered', 'tied'], m: ['cropped', 'covered'] },
+    ornaments: ['beads', 'earrings'],
     sources: [SRC.general],
   },
   // --- regions ---
@@ -560,6 +608,112 @@ export const WARDROBE: WardrobeRow[] = [
     ornaments: ['earrings', 'beads'],
     sources: [SRC.anawalt],
   },
+  // Town people where the region's own row is the farmers': a town row for the same place, so they do not dress as the
+  // fields do. Garments are the region's own, finer and dyed; illustration from a general reading unless a source says.
+  {
+    id: 'near-east-town',
+    from: FIGURES.firstTowns.value,
+    to: -330,
+    region: ['near-east'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns (chosen) to -330, the end of the near-east-farmers row. No source read.' },
+    outfits: [
+      P('wool', 'Long fringed wool robe', { top: 'short', bottom: 'long', over: 'drape', sex: 'm' }),
+      P('linen', 'Linen tunic and wool shawl', { top: 'short', bottom: 'knee', over: 'drape', sex: 'm' }),
+      P('wool', 'Long dyed wool dress and veil', { top: 'short', bottom: 'long', head: 'headcloth', sex: 'f' }),
+      P('linen', 'Long linen dress and fringed shawl', { top: 'short', bottom: 'long', over: 'drape', sex: 'f' }),
+    ],
+    palette: ['#8f3b2b', '#3e4f6b', '#c9b48a', '#e8e0cc', '#b88a3e'],
+    hair: { f: ['tied', 'covered'], m: ['tied', 'loose'] },
+    ornaments: ['pin', 'beads', 'earrings'],
+    sources: [SRC.kvavadze, SRC.general],
+  },
+  {
+    id: 'nile-town',
+    from: FIGURES.firstTowns.value,
+    to: -30,
+    region: ['nile'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns (chosen) to -30, the end of the nile row. The Tarkhan shirt (3482-3102 BC, read) is a fitted linen garment from a cemetery near Memphis; that it is town dress is our reading.' },
+    outfits: [
+      P('linen', 'Pleated linen kilt and shirt', { top: 'short', bottom: 'knee', sex: 'm' }),
+      P('linen', 'Long fine linen robe', { top: 'short', bottom: 'long', sex: 'm' }),
+      P('linen', 'Pleated linen dress with sleeves', { top: 'short', bottom: 'long', sex: 'f' }),
+      P('linen', 'Linen sheath dress and shawl', { top: 'vest', bottom: 'long', over: 'drape', sex: 'f' }),
+    ],
+    palette: ['#f1ece0', '#ece4d0', '#e2d6b8', '#3e6b8f'],
+    hair: { f: ['braids', 'loose'], m: ['cropped'] },
+    ornaments: ['beads', 'earrings', 'headband'],
+    sources: [SRC.tarkhan, SRC.vogelsang],
+  },
+  {
+    id: 'south-asia-town',
+    from: FIGURES.firstTowns.value,
+    to: FIGURES.lastHydeYear.value,
+    region: ['south-asia'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns (chosen) to FIGURES.lastHydeYear, as the south-asia row. No source read dates town dress there.' },
+    outfits: [
+      P('cotton', 'Dyed cotton wrap, tunic and shawl', { top: 'short', bottom: 'long', over: 'drape', sex: 'm' }),
+      P('cotton', 'Long cotton coat and wrap', { top: 'long', bottom: 'knee', sex: 'm' }),
+      P('cotton', 'Long dyed wrap over a fitted bodice', { top: 'vest', bottom: 'long', over: 'drape', sex: 'f' }),
+    ],
+    palette: ['#8f3b2b', '#b88a3e', '#3e4f6b', '#2f5e57', '#ece4d0'],
+    hair: { f: ['braids', 'tied', 'covered'], m: ['tied', 'topknot', 'covered'] },
+    ornaments: ['beads', 'earrings', 'torc'],
+    sources: [SRC.mehrgarh, SRC.general],
+  },
+  {
+    id: 'east-asia-town',
+    from: -2000,
+    to: FIGURES.lastHydeYear.value,
+    region: ['east-asia'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'As the east-asia row: start -2000 chosen. The long robe crossed to the right is attested in a Han tomb (Mawangdui, Wang 2023, read), later than -2000.' },
+    outfits: [
+      P('silk', 'Long silk robe, collar crossed to the right', { top: 'long', bottom: 'long' }),
+      P('silk', 'Silk robe with a sash, over trousers', { top: 'long', bottom: 'trousers', sex: 'm' }),
+      P('linen', 'Long hemp robe', { top: 'long', bottom: 'long' }),
+    ],
+    palette: ['#3e4f6b', '#8f3b2b', '#2f5e57', '#c9b48a', '#5a3d5c'],
+    hair: { f: ['topknot', 'tied'], m: ['topknot'] },
+    ornaments: ['pin', 'earrings'],
+    sources: [SRC.han, SRC.silk],
+  },
+  {
+    id: 'africa-town',
+    from: FIGURES.firstTowns.value,
+    to: FIGURES.lastHydeYear.value,
+    region: ['africa'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns (chosen) to FIGURES.lastHydeYear, as the africa-farmers row. No source read dates town dress there.' },
+    outfits: [
+      P('cotton', 'Wide cotton robe', { top: 'long', bottom: 'long', sex: 'm' }),
+      P('cotton', 'Woven cotton wrap and shoulder cloth', { bottom: 'knee', over: 'drape' }),
+      P('cotton', 'Dyed cotton wrap dress and head cloth', { top: 'vest', bottom: 'long', head: 'headcloth', sex: 'f' }),
+    ],
+    palette: ['#3e4f6b', '#e8e0cc', '#b88a3e', '#8f3b2b', '#2f5e57'],
+    hair: { f: ['braids', 'covered'], m: ['cropped', 'covered'] },
+    ornaments: ['beads', 'earrings'],
+    sources: [SRC.general],
+  },
+  {
+    id: 'americas-town',
+    from: FIGURES.firstTowns.value,
+    to: FIGURES.lastHydeYear.value,
+    region: ['americas'],
+    way: ['town'],
+    era: { status: 'unverified', basis: 'From FIGURES.firstTowns (chosen) to FIGURES.lastHydeYear, as the americas-farmers row. No source read dates town dress there.' },
+    outfits: [
+      P('cotton', 'Woven cotton tunic and mantle', { top: 'short', bottom: 'knee', over: 'cloak', sex: 'm' }),
+      P('cotton', 'Painted cotton kilt and mantle', { bottom: 'knee', over: 'drape', sex: 'm' }),
+      P('cotton', 'Long woven wrap dress', { top: 'vest', bottom: 'long', sex: 'f' }),
+    ],
+    palette: ['#8f3b2b', '#e8e0cc', '#2f5e57', '#b88a3e'],
+    hair: { f: ['braids', 'tied'], m: ['tied', 'loose'] },
+    ornaments: ['beads', 'shell-beads', 'earrings'],
+    sources: [SRC.general],
+  },
   {
     id: 'africa-farmers',
     from: -6000,
@@ -645,7 +799,13 @@ export type WardrobeQuery = {
   roll: number;
 };
 
-const score = (r: WardrobeRow) => (r.otherHuman ? SCORE.otherHuman : 0) + (r.region ? SCORE.region : 0) + (r.climate ? SCORE.climate : 0) + (r.way ? SCORE.way : 0);
+/** Whether a row's way of life fits: town people also fit the farmers' rows (`SCORE.townAsFarmer`, under a town row's). */
+const wayFits = (r: WardrobeRow, way: Way) => !r.way || r.way.includes(way) || (way === 'town' && r.way.includes('farmer'));
+const score = (r: WardrobeRow, way: Way) =>
+  (r.otherHuman ? SCORE.otherHuman : 0) +
+  (r.region ? SCORE.region : 0) +
+  (r.climate ? SCORE.climate : 0) +
+  (r.way ? (way !== 'town' ? SCORE.way : r.way.includes('town') ? SCORE.town : SCORE.townAsFarmer) : 0);
 
 /** The table's row for a person: the most specific match, the narrower era on a tie. Always one (the last resort rows cover all). */
 export function rowFor(q: Omit<WardrobeQuery, 'roll' | 'female' | 'age'>): WardrobeRow {
@@ -657,8 +817,10 @@ export function rowFor(q: Omit<WardrobeQuery, 'roll' | 'female' | 'age'>): Wardr
     if (!!r.otherHuman !== q.otherHuman) continue;
     if (r.region && !r.region.includes(region)) continue;
     if (r.climate && !r.climate.includes(climate)) continue;
-    if (r.way && !r.way.includes(q.way)) continue;
-    if (!best || score(r) > score(best) || (score(r) === score(best) && r.to - r.from < best.to - best.from)) best = r;
+    if (!wayFits(r, q.way)) continue;
+    const a = score(r, q.way);
+    const b = best ? score(best, q.way) : -1;
+    if (!best || a > b || (a === b && r.to - r.from < best.to - best.from)) best = r;
   }
   return best ?? LAST_RESORT;
 }

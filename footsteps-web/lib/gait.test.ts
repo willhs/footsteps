@@ -1,4 +1,5 @@
-import { gaitAt, gaitSeed, newestPrint, routineGaitAt } from './gait';
+import { gaitAt, gaitSeed, LANE_SWAY_M, newestPrint, routineGaitAt } from './gait';
+import { DOORSTEP_SIDE_M, LANE_HALF_WIDTH_M } from './townPlan';
 import type { DayPlan } from './routine';
 
 // These pin the TS port to the `gait` GLSL in components/footsteps/layers/people.ts. If you change
@@ -187,5 +188,44 @@ describe('newestPrint with a routine', () => {
     const [lon, lat] = newestPrint([20, -24], 0.4, 100, { plan, localHour: 12 });
     expect(lat - -24).toBeCloseTo(5000 / 111_320, 3);
     expect(Math.abs(lon - 20)).toBeLessThan(0.0005);
+  });
+});
+
+describe('gaitAt on a town lane', () => {
+  it('walks up and down the lane with a small sway, so a doorstep person never leaves it for the roofs', () => {
+    expect(DOORSTEP_SIDE_M[1] + LANE_SWAY_M).toBeLessThan(LANE_HALF_WIDTH_M);
+    for (const bearing of [0, 0.7, 2.4, -1.9]) {
+      const ax = [Math.cos(bearing), Math.sin(bearing)];
+      for (let i = 0; i < 300; i++) {
+        const h = i / 300;
+        for (const style of [0, 2, 3])
+          for (const clock of [0, 17.3, 250.9]) {
+            const g = gaitAt(h, clock, i % 3, style, bearing);
+            const across = -ax[1] * g.x + ax[0] * g.y;
+            expect(Math.abs(across)).toBeLessThanOrEqual(LANE_SWAY_M + 1e-9);
+            expect(Math.hypot(g.dirX, g.dirY)).toBeCloseTo(1, 6);
+          }
+      }
+    }
+  });
+
+  it('keeps the same walk along the lane: how far from the doorstep, the steps and when they stop', () => {
+    for (const h of [0.1, 0.75, 0.93]) {
+      const free = gaitAt(h, 12.5, 0);
+      const lane = gaitAt(h, 12.5, 0, 0, 1.1);
+      expect(lane.moving).toBe(free.moving);
+      expect(lane.alpha).toBe(free.alpha);
+      // Along the lane it is the loop's first wave: the free walk's x.
+      expect(Math.cos(1.1) * lane.x + Math.sin(1.1) * lane.y).toBeCloseTo(free.x, 9);
+    }
+  });
+
+  it('carries the lane through the routine and to the name tag', () => {
+    const plan: DayPlan = { wake: 5, bed: 21, from: 6, to: 19.5, away: { kind: 'play' }, lonHours: 0 };
+    expect(routineGaitAt(plan, 0.8, 30, 12, 0, 0.5)).toEqual(gaitAt(0.8, 30, 0, 2, 0.5));
+    const [lon, lat] = newestPrint([0, 0], 0.8, 30, undefined, Math.PI / 2);
+    // A lane running north: the print stays within the sway of it, east to west.
+    expect(Math.abs(lon * 111_320)).toBeLessThanOrEqual(LANE_SWAY_M + 0.01);
+    expect(Math.abs(lat)).toBeGreaterThan(0);
   });
 });

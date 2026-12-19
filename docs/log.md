@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] perf | A pan in the close-up keeps the people already in view
+
+`peopleForMorph` now keeps each group's people from one build to the next, so a pan that leaves the view box generates only the
+groups new to it. In headless Chromium a rebuild of 40,000 people after such a pan went from 18-27 ms to 4-10 ms (CPU slowed
+4×: 50-57 ms to 12-25 ms). The 150-170 ms recorded before was measured in Jest, not a browser. A year step still builds from
+scratch. See [settlements](ops/settlements.md) "Towns and cities".
+
 ## [2026-12-20] update | Nothing stands in a drawn river
 
 With rivers on, the close-up's trees, field pieces, roofs, hearths and people's spots keep out of each river's drawn width; a town whose market would be wet moves off it, and lanes cross. One check, `footsteps-web/lib/riverBanks.ts`. Paris 1800 was the visible case (market in the Seine). See [close-up scene](ops/close-up-scene.md) "Rivers".

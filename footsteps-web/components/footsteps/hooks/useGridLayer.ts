@@ -35,6 +35,7 @@ import {
   PeopleLayer,
   figureBlend,
   footprintData,
+  newPeopleCache,
   peopleForMorph,
   routineProps,
   type MorphGroupInView,
@@ -491,10 +492,15 @@ export default function useGridLayer({
   const viewBox = peopleOn ? viewBounds(view, size.width, size.height) : null;
   peopleBox.current = viewBox ? stickyBox(peopleBox.current, viewBox) : null; // idempotent: mutate-in-render as regionRef above
   const bounds = peopleBox.current;
-  const people = useMemo(
-    () => (peopleOn && morphScene && bounds ? peopleForMorph(morphGroupsInView(morphScene, bounds, sited), morphScene.y1, households ? 'households' : 'hearths', banks) : null),
-    [peopleOn, morphScene, bounds, households, sited, banks],
-  );
+  // Each group's people from the last build, so a pan generates only the groups new to the box (idempotent, as peopleBox).
+  const [peopleCache] = useState(newPeopleCache);
+  const people = useMemo(() => {
+    if (!(peopleOn && morphScene && bounds)) {
+      peopleCache.groups.clear();
+      return null;
+    }
+    return peopleForMorph(morphGroupsInView(morphScene, bounds, sited), morphScene.y1, households ? 'households' : 'hearths', banks, peopleCache);
+  }, [peopleOn, morphScene, bounds, households, sited, banks, peopleCache]);
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
   // Not just the steady ones: at an exact data year the pair runs from the year before, and everyone new that year is drawn.
   const shownPeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);

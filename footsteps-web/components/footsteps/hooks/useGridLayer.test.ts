@@ -9,6 +9,7 @@ jest.mock('../layers/cityLayers', () => ({ __esModule: true, cityLayers: () => [
 jest.mock('../layers/people', () => ({
   __esModule: true,
   peopleForMorph: () => ({ steady: [], leaving: [], entering: [] }),
+  newPeopleCache: () => ({ groups: new Map(), nextId: 0 }),
   footprintData: (people: unknown[]) => people,
   PeopleLayer: class {
     props: Record<string, unknown>;

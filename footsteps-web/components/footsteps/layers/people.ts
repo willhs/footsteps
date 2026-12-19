@@ -21,7 +21,7 @@ import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { NO_SOCIETY } from '@/lib/dwellings';
 import { theirGroup, type GroupTable, type TheirGroup, type TheirGroupParts } from '@/lib/theirGroup';
-import { laneHomeOf, planSize, townPeopleDrawn, townPlan, type LaneHome } from '@/lib/townPlan';
+import { TOWN_MAX_DRAWN, laneHomeOf, planSize, townPeopleDrawn, townPlan, type LaneHome } from '@/lib/townPlan';
 
 export type Person = {
   id: number;
@@ -159,36 +159,72 @@ export function nominalPeople(kind: number, people: number): number {
   return kind === UnitKind.Village ? VILLAGE_SIZE : kind === UnitKind.Camp ? CAMP_SIZE : BAND_SIZE;
 }
 
+/** A group's people made so far, in order (`people[i]` is person i), and the generator that makes the next ones. */
+type CachedGroup = { people: Person[]; more: Generator<Person, never> };
+
+/** The groups of one build, kept for the next (`peopleForMorph`): a pan that keeps a group in view reuses its people, the same
+ * objects, so their day plans (lib/routine.ts `planOf`) are kept too. Every entry was made for this year, layout and banks, and only
+ * the last build's groups are held. */
+export type PeopleCache = {
+  year?: number;
+  layout?: CampLayout;
+  banks?: RiverBanks;
+  groups: Map<string, CachedGroup>;
+  /** Where the next new group's ids start: a kept group keeps its ids, and no two groups share one. */
+  nextId: number;
+};
+
+export const newPeopleCache = (): PeopleCache => ({ groups: new Map(), nextId: 0 });
+
+/** Everything about a group that `generate` reads, besides the year, layout and banks. */
+const groupKey = (g: GroupInView) => `${g.lon},${g.lat},${g.kind},${g.people},${planSize(g)},${g.society},${g.home}`;
+
 /** People for the stretch between two data years, split by what the year fraction does
  * to each: `steady` are there at both ends (drawn at full strength), `leaving` only at
  * the earlier year (fade out as the fraction rises), `entering` only at the later one
  * (fade in). A person's look and place depend on the group and their index alone, so a
  * group that grows or shrinks keeps the people it had and only the difference fades, and
- * a way-of-life change (a different kind of group at the same spot) is a cross-fade. */
-export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: CampLayout = 'hearths', banks: RiverBanks = NO_RIVERS) {
+ * a way-of-life change (a different kind of group at the same spot) is a cross-fade.
+ * With the `cache` of the build before, only groups new to the view are generated. */
+export function peopleForMorph(groups: MorphGroupInView[], year = 1900, layout: CampLayout = 'hearths', banks: RiverBanks = NO_RIVERS, cache = newPeopleCache()) {
   const steady: Person[] = [];
   const leaving: Person[] = [];
   const entering: Person[] = [];
-  let id = 0;
   let drawn = 0;
   const counts = allotDrawn(groups.map((g) => [g.kind, peopleDrawn(g.kind, g.from), peopleDrawn(g.kind, g.to)]));
+  const last = cache.year === year && cache.layout === layout && cache.banks === banks ? cache.groups : null;
+  const kept = new Map<string, CachedGroup>();
   groups.forEach((g, k) => {
     if (drawn >= MAX_PEOPLE) return;
     const [nFrom, nTo] = counts[k];
     const n = Math.max(nFrom, nTo);
     if (!n) return;
-    const bucket = (i: number) => (i < nFrom && i < nTo ? steady : i < nFrom ? leaving : entering);
     const group: GroupInView = { lon: g.lon, lat: g.lat, kind: g.kind, people: g.to > 0 ? g.to : g.from, society: g.society, home: g.home, planPeople: Math.max(g.from, g.to) };
     // The card's "N drawn" is read at the same end of the pair as its head count.
     const shown = g.to > 0 ? nTo : nFrom;
-    for (const person of generate(group, n, id, year, layout, banks, shown)) {
-      if (drawn >= MAX_PEOPLE) break;
-      bucket(person.id - id).push(person);
-      drawn++;
+    let key = groupKey(group);
+    while (kept.has(key)) key += '+'; // two groups alike in every way still each get their own people and ids
+    let entry = last?.get(key);
+    if (!entry) {
+      entry = { people: [], more: generate(group, cache.nextId, year, layout, banks, shown) };
+      cache.nextId += g.kind === UnitKind.Glow ? TOWN_MAX_DRAWN : MAX_PER_GROUP;
     }
-    id += n;
+    kept.set(key, entry);
+    for (let i = 0; i < n && drawn < MAX_PEOPLE; i++, drawn++) {
+      (i < nFrom && i < nTo ? steady : i < nFrom ? leaving : entering).push(personAt(entry, i, shown));
+    }
   });
+  Object.assign(cache, { year, layout, banks, groups: kept });
   return { steady, leaving, entering };
+}
+
+/** Person `i` of a cached group, made now if the group was never drawn that far (people are asked for in order). A town's drawn
+ * count changes as towns come into view (`allotDrawn`), so its card figure is brought up to date on a copy. */
+function personAt({ people, more }: CachedGroup, i: number, shown: number): Person {
+  let person = people[i] ?? more.next().value;
+  if (person.groupShown !== undefined && person.groupShown !== shown) person = { ...person, groupShown: shown };
+  people[i] = person;
+  return person;
 }
 
 /** How many of each group to draw under the view's cap, MAX_PEOPLE. Each entry is [kind, drawn at the pair's first year,
@@ -220,9 +256,10 @@ export function peopleForGroups(groups: GroupInView[], year = 1900, layout: Camp
   for (let k = 0; k < groups.length; k++) {
     const n = counts[k][0];
     if (!n) continue;
-    for (const person of generate(groups[k], n, id, year, layout, banks, n)) {
+    const people = generate(groups[k], id, year, layout, banks, n);
+    for (let i = 0; i < n; i++) {
       if (out.length >= MAX_PEOPLE) return out;
-      out.push(person);
+      out.push(people.next().value);
     }
     id += n;
   }
@@ -232,9 +269,9 @@ export function peopleForGroups(groups: GroupInView[], year = 1900, layout: Camp
 /** A town person's doorstep stands at least this clear of a river, metres. */
 const DOORSTEP_CLEAR_M = 2;
 
-/** The first `n` people of a group; person i never depends on n. `shown` is what a town's card says is drawn. Nobody's spot is in a
- * river (`banks`). */
-function* generate(g: GroupInView, n: number, firstId: number, year: number, layout: CampLayout, banks: RiverBanks, shown = n): Generator<Person> {
+/** A group's people one after another, for as many as are asked for; person i never depends on how many. `shown` is what a town's
+ * card says is drawn. Nobody's spot is in a river (`banks`). */
+function* generate(g: GroupInView, firstId: number, year: number, layout: CampLayout, banks: RiverBanks, shown: number): Generator<Person, never> {
   const r = rng(groupSeed(g.lon, g.lat));
   const ageStructure = g.ageStructure ?? ageStructureFor(g.kind, g.lon, g.lat, year);
   // camp/village spread in metres → degrees (longitude scaled by latitude)
@@ -250,7 +287,7 @@ function* generate(g: GroupInView, n: number, firstId: number, year: number, lay
       : null;
   let home: Household | null = null;
   let room = 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; ; i++) {
     let x: number;
     let y: number;
     let lane: LaneHome | undefined;

@@ -1,6 +1,7 @@
 // Generation only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, allotDrawn, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
+import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, newPeopleCache, allotDrawn, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
+import type { RiverBanks } from '@/lib/riverBanks';
 import { UnitKind } from './units';
 import { TOWN_MAX_DRAWN, doorstepOf, inTheWay, nearestLane, planSize, townPeopleDrawn, townPlan } from '@/lib/townPlan';
 
@@ -311,21 +312,44 @@ describe('towns', () => {
     expect(allotDrawn([[UnitKind.Glow, 3000, 3000], [UnitKind.Band, 30, 30]])).toEqual([[3000, 3000], [30, 30]]);
   });
 
-  it('times peopleForMorph on 15 towns of 100,000 (reported, not asserted)', () => {
-    const groups = Array.from({ length: 15 }, (_, k) => ({ lon: 31 + k * 0.07, lat: 30 + (k % 3) * 0.05, kind: UnitKind.Glow, from: 95_000, to: 100_000 }));
-    peopleForMorph(groups.slice(0, 1)); // warm up
-    const t0 = performance.now();
-    const m = peopleForMorph(groups);
-    const ms = performance.now() - t0;
-    // eslint-disable-next-line no-console
-    console.log(`peopleForMorph, 15 towns of 100,000: ${m.steady.length + m.leaving.length + m.entering.length} people in ${ms.toFixed(0)} ms`);
-    // 45,000 wanted, so the view's cap thins all fifteen alike.
-    expect(m.steady.length + m.entering.length).toBe(15 * Math.floor((MAX_PEOPLE / (15 * 3000)) * 3000));
-    // The same head count of villages, for comparison.
-    const villages = Array.from({ length: 250 }, (_, k) => ({ lon: 31 + (k % 25) * 0.02, lat: 30 + Math.floor(k / 25) * 0.02, kind: UnitKind.Village, from: 300, to: 300 }));
-    const t1 = performance.now();
-    peopleForMorph(villages);
-    // eslint-disable-next-line no-console
-    console.log(`peopleForMorph, 250 villages (40,000 people): ${(performance.now() - t1).toFixed(0)} ms`);
+});
+
+// Timed by scripts/time-people.mjs (not here: Jest runs this code several times slower than a browser does).
+describe('a rebuild after a pan (PeopleCache)', () => {
+  type Groups = Parameters<typeof peopleForMorph>[0];
+  const villages: Groups = Array.from({ length: 4 }, (_, k) => ({ lon: 31 + k * 0.05, lat: 30, kind: UnitKind.Village, from: 100, to: 300 }));
+  const towns: Groups = Array.from({ length: 18 }, (_, k) => ({ lon: 32 + k * 0.1, lat: 30, kind: UnitKind.Glow, from: 95_000, to: 100_000 }));
+  const everyone = (m: ReturnType<typeof peopleForMorph>) => [...m.steady, ...m.leaving, ...m.entering];
+  /** Everything but the ids, which only say which build a group first came into view in. */
+  const looks = (m: ReturnType<typeof peopleForMorph>) =>
+    Object.values(m).map((part) => part.map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'id'))));
+  const ids = (people: { id: number }[]) => people.map((p) => p.id);
+
+  it('keeps the people of the groups still in view, the same objects, and matches a build from scratch', () => {
+    const cache = newPeopleCache();
+    const first = everyone(peopleForMorph(villages.slice(0, 3), 1500, 'households', undefined, cache));
+    const panned = peopleForMorph(villages.slice(1), 1500, 'households', undefined, cache);
+    expect(looks(panned)).toEqual(looks(peopleForMorph(villages.slice(1), 1500, 'households')));
+    const before = new Set(first);
+    expect(everyone(panned).filter((p) => before.has(p))).toHaveLength(2 * MAX_PER_GROUP);
+    expect(new Set(ids(everyone(panned))).size).toBe(everyone(panned).length);
+  });
+
+  it('follows a town\'s thinning: fewer drawn, then more than were ever made', () => {
+    const cache = newPeopleCache();
+    // Under the cap the towns are drawn in full; with more towns in view than it holds, each is thinner.
+    for (const count of [15, 18, 13]) {
+      const groups = towns.slice(0, count);
+      expect(looks(peopleForMorph(groups, 1500, 'hearths', undefined, cache))).toEqual(looks(peopleForMorph(groups, 1500)));
+    }
+  });
+
+  it('starts again when the year, the layout or the rivers change', () => {
+    const cache = newPeopleCache();
+    const banks: RiverBanks = { key: 'test', inRiver: () => false, ashore: (lon, lat) => [lon + 0.001, lat] };
+    const builds = [[1500, 'households', undefined], [-5000, 'households', undefined], [-5000, 'hearths', undefined], [-5000, 'hearths', banks]] as const;
+    for (const [year, layout, rivers] of builds) {
+      expect(looks(peopleForMorph(villages, year, layout, rivers, cache))).toEqual(looks(peopleForMorph(villages, year, layout, rivers)));
+    }
   });
 });

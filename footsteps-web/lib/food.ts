@@ -41,10 +41,16 @@ export function cropsAround(data: FoodData, lon: number, lat: number, time: numb
     .map((t) => t.id);
 }
 
+/** Ids of the domestic animals that had reached a place (its 5° cell) by a HYDE-era time, in the table's order; empty before HYDE. */
+export function animalsAround(data: FoodData, lon: number, lat: number, time: number): string[] {
+  const at = cellAt(data, lon, lat, time);
+  if (!at) return [];
+  return data.taxa.filter((t) => t.kind === 'animal' && at.cell[t.id] && at.cell[t.id][0] <= at.era).map((t) => t.id);
+}
+
 /** Whether any grazing or draught animal had reached a place (its 5° cell) by a HYDE-era time. */
 export function herdsAround(data: FoodData, lon: number, lat: number, time: number): boolean {
-  const at = cellAt(data, lon, lat, time);
-  return !!at && data.taxa.some((t) => t.kind === 'animal' && HERD_ANIMALS.has(t.id) && at.cell[t.id] && at.cell[t.id][0] <= at.era);
+  return animalsAround(data, lon, lat, time).some((id) => HERD_ANIMALS.has(id));
 }
 
 /** Possible availability, not calorie shares or evidence of farming at this spot. Domesticates are listed longest-established

@@ -314,6 +314,27 @@ from the primary checkout; `--scene id,year,lat,lon,zoom` adds one, `--query` ad
   round clearings cut from the forest, a third going back to bush, not 150 m strip blocks (Conklin 1957). Not where rice (paddies) or
   potato (tropical highlands, a stand-in for elevation the 5° list cannot see) is grown.
 
+## Herds (`?herds=1`, off until reviewed)
+
+A small herd by each herders' camp and village in view, seen from straight above, from zoom 15 (fully in at 16). A narrower
+retry of the standing figures and animals of `?figures=1`, removed at review on 2026-11-28: domestic herds only, no wild animals.
+
+| Part | Source | Label |
+|---|---|---|
+| Which animals | the food table: those that had reached the place's 5° cell by the year (`animalsAround`, `lib/food.ts`); nothing before HYDE | modelled |
+| How many, what they look like, where they stand, how they move | `layers/herds.ts`, `layers/HerdLayer.ts` | imagined |
+
+- Herded: sheep, goats, cattle, zebu, water buffalo, horses, dromedaries, Bactrian camels, llamas, reindeer. One kind per herd,
+  picked by weight. Not donkeys, pigs, dogs, poultry or guinea pigs. So the Americas have no herd before contact outside the
+  Andes (llamas), and Oceania none (`herds.real.test.ts` checks the shipped table).
+- A herders' camp has 12-20 animals: about a third in the corral (`corralOf`, `layers/fields.ts`), the rest grazing beyond it.
+  A village has 4-9 on the nearest pasture or resting strip of its land, or just past its houses with no land drawn. Foragers
+  keep none; towns' animals are not drawn. At most 600 in a view, in whole herds.
+- None in a drawn river, the sea, past water or on ice (`herdOn`, `layers/close3d/herdFeature.ts`).
+- Each animal stands and grazes, then walks on round a loop of 2.5 m, in the vertex shader; they are enlarged with the people, up
+  to 4×. They are drawn over the ground without a depth test, as people are, so one can lie over a tree crown.
+- Shots off and on: `node footsteps-web/scripts/fields-shots.mjs --flag herds --scene camp,1000,49.754,105.8273,16.5`.
+
 ## Rivers (on; `?rivers=0` off)
 
 Today's rivers drawn on the close-up ground: Natural Earth 10m river centrelines (v5.1.2, public domain, the same source as the

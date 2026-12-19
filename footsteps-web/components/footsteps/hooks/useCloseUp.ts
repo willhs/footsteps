@@ -19,6 +19,7 @@ import { sunPosition } from '@/lib/sunTime';
 import NightExtension from '../layers/NightExtension';
 import { shelterHoverOf, type Shelter, type ShelterHover } from '../layers/shelters';
 import useCloseUpGround from './useCloseUpGround';
+import useHerds from './useHerds';
 import useLand from './useLand';
 import type { GridData } from './gridData';
 import type { GroupsInView } from './useGridLayer';
@@ -66,7 +67,8 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }
     people: {
       dwellings: rules.dwellings ? dwellings : null,
       homes3d: rules.homes3d && !!dwellings,
-      fields: rules.fields,
+      // The groups in view (`inView`), for the land round them and their herds.
+      fields: rules.fields || rules.herds,
       smoke: rules.hearths,
       banks,
     },
@@ -97,12 +99,13 @@ export function useCloseUpScene({
   const code = useLazy(CLOSE3D_MODULE, rules.on);
   const ground = useCloseUpGround(time, rules.on, era, closeUp.banks);
   const land = useLand({ enabled: rules.fields, inView, grid });
+  const herds = useHerds({ enabled: rules.herds, inView, banks: closeUp.banks, land });
   const light = useMemo(() => (rules.lit ? sceneLight(longitude, latitude, now.getTime()) : null), [rules.lit, longitude, latitude, now]);
   const { shelters, clearings } = useMemo(() => standingOnGround(on, inViewShelters), [on, inViewShelters]);
   // What stands on the 3D ground, in draw order (layers/close3d/features.ts): kept while nothing in it changes, so a render costs nothing.
   const features = useMemo(
-    () => code?.closeUpFeatures({ rivers: on.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook }) ?? null,
-    [code, on.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook],
+    () => code?.closeUpFeatures({ rivers: on.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook, herds }) ?? null,
+    [code, on.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook, herds],
   );
   // The dwelling under the cursor is gone when the set changes (a pan, zoom out or scrub): drop its card rather than leave it stale.
   const [shelterHover, setShelterHover] = useState<ShelterHover | null>(null);

@@ -23,7 +23,7 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
 - **Defaults (2026-11-28):** Will reviewed the flags. The 15 he kept are on by default and read as off switches (`?name=0`): sky, trees, fields,
   shelters, smoke, ground, weather, other humans, routine, avatar (3D person), ice, pastwater, spread, terrain_tiles, food, langs. Removed (their
   parameters are no longer read): `tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`. Still opt-in: `theirgroup`, `knew`, `lived`,
-  `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
+  `herds`, `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
 - Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
   `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail; `?close3d=0` keeps it flat.
   On top, each on by default: biome trees (`?trees=0`, `layers/TreeLayer.ts`, imagined); biome surface detail in the ground shader (`?ground=0`: grass,
@@ -31,7 +31,8 @@ current vision (measured vs modelled vs imagined, and what Footsteps is not).
   same shader (`?weather=0`, `lib/weather.ts`); light from the local sun clock, haze into a CSS sky backdrop and moving water (`?sky=0`, `lib/sky.ts`,
   `layers/skyLight.ts`; lifts the camera over high ground, `hooks/useGroundLift.ts`); fields, gardens, terraces, corrals, grazed grass and worn paths
   round each group (`?fields=0`; `layers/fields.ts` generates, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
-  cropland, water distance and the food table: extent modelled, layout imagined).
+  cropland, water distance and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
+  which animals from the food table, the rest imagined).
   See `docs/ops/close-up-scene.md`.
   Dots (static PMTiles) was retired on 2026-12-11 (#197); an old `?mode=dots` link falls back to the zoom-chosen view.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.

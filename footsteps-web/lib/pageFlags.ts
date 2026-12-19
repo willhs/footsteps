@@ -102,6 +102,7 @@ export function readPageFlags(page: FlagSnapshot): PageFlags {
       weather: page.enabled('weather'),
       rivers: page.enabled('rivers'),
       terrain_tiles: page.enabled('terrain_tiles'),
+      herds: page.enabled('herds'),
     },
     dwellingLook: parseDwellingLook(page.value('dwellings')),
   };

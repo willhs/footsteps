@@ -1,5 +1,6 @@
 // Real-data screenshots of the close-up fields, gardens and paths (`?fields=1`), each scene flag off and on (docs/ops/close-up-scene.md).
-//   pnpm build && node scripts/fields-shots.mjs [--out DIR] [--scenes id,id] [--data DIR]
+//   pnpm build && node scripts/fields-shots.mjs [--out DIR] [--scenes id,id] [--data DIR] [--flag herds] [--scene id,year,lat,lon,zoom]
+// --flag shoots another look off and on instead of the fields.
 // Serves `out/` with the real data (as scripts/visual.mjs does: this checkout's data/tiles, or the primary checkout's from a worktree).
 // Writes {id}_off.png, {id}_on.png and notes.json (the close-up note's label per shot).
 import { chromium } from '@playwright/test';
@@ -22,6 +23,7 @@ const argv = process.argv.slice(2);
 const arg = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
 const outDir = path.resolve(arg('out') ?? path.join(WEB, 'fields-shots'));
 const wanted = arg('scenes')?.split(',');
+const flag = arg('flag') ?? 'fields';
 // --scene id,year,lat,lon,zoom: one extra scene (to look somewhere else without editing the table).
 const extra = arg('scene')?.split(',');
 if (extra) SCENES.push({ id: extra[0], year: +extra[1], lat: +extra[2], lon: +extra[3], zoom: +extra[4] });
@@ -47,7 +49,7 @@ try {
       page.on('requestfailed', (r) => { done(); errors.push(`failed: ${r.url()} ${r.failure()?.errorText ?? ''}`); });
       page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(scene.zoom), hover: '0', still: '1' });
-      for (const [k, v] of Object.entries(flagQuery('fields', on))) q.set(k, v);
+      for (const [k, v] of Object.entries(flagQuery(flag, on))) q.set(k, v);
       // --query a=1&b=2: extra flags for both shots.
       for (const [k, v] of new URLSearchParams(arg('query') ?? '')) q.set(k, v);
       await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });

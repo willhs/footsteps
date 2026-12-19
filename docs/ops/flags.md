@@ -3,7 +3,7 @@ id: ops-flags
 datasets: [hyde, paleomist, natural-earth, quaternius]
 type: ops
 purpose: "Inventory of every URL flag the app reads (default, what it does, its ops doc, reviewed or not) and the flag sweep that loads them on and off across six scenes"
-updated: 2026-11-29
+updated: 2026-12-20
 ---
 
 # URL flags
@@ -29,6 +29,7 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 
 | Flag | Default | What it does | Ops doc | Reviewed |
 |---|---|---|---|---|
+| `?herds=1` | off | Domestic herds seen from above beside herding camps and villages in the close-up (zoom 15+); which animals from the food table, counts, looks and positions imagined | [close-up-scene.md](close-up-scene.md) | no |
 | `?explain=1` | off | "How is this estimated?" link under the counter: a panel naming the sources, methods and a confidence word for the place and year | [estimate-panel.md](estimate-panel.md) | no |
 | `?theirgroup=1` | off | A "Their group" block on the clicked person's card: household size, and what was recorded for the analog society the group was drawn from (group size, moves, home after marriage, wider authority) | [ethnography.md](ethnography.md) | no |
 | `?knew=1` | off | Who they knew: clicking a forager band (or one of its people) draws two faint rings round it, the nearest ~165 foragers (a gathering, usually a year or more apart) and ~840 (their wider world), sizes from Hamilton et al. 2007; the card names each ring | [ethnography.md](ethnography.md) | no |

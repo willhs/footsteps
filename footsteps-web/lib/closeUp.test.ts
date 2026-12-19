@@ -1,15 +1,24 @@
-import { CLOSE_UP_FROM_ZOOM, closeUpRules, NO_CLOSE_UP_FLAGS, standingOnGround, type CloseUpFlags } from './closeUp';
+import { CLOSE_UP_FROM_ZOOM, closeUpRules, HERD_ZOOM, herdFade, NO_CLOSE_UP_FLAGS, standingOnGround, type CloseUpFlags } from './closeUp';
 import type { Shelter } from '@/components/footsteps/layers/shelters';
 
 const ALL: CloseUpFlags = {
-  close3d: true, sky: true, shelters: true, trees: true, fields: true, smoke: true, ground: true, weather: true, rivers: true, terrain_tiles: true,
+  close3d: true, sky: true, shelters: true, trees: true, fields: true, smoke: true, ground: true, weather: true, rivers: true, terrain_tiles: true, herds: true,
 };
 const CLOSE = { zoom: 14, globe: false, settlements: true };
 const hut = (width: number) => ({ position: [32.6, 25.7], size: [width, width, 3] }) as unknown as Shelter;
 
 describe('closeUpRules', () => {
   it('shows everything close in on the flat map', () => {
-    expect(closeUpRules(ALL, CLOSE)).toEqual({ onMap: true, on: true, lit: true, dwellings: true, homes3d: true, fields: true, hearths: true });
+    expect(closeUpRules(ALL, CLOSE)).toEqual({ onMap: true, on: true, lit: true, dwellings: true, homes3d: true, fields: true, herds: false, hearths: true });
+  });
+
+  it('brings the herds in only past their zoom, and only with the settlement model', () => {
+    const near = { ...CLOSE, zoom: HERD_ZOOM.full };
+    expect(closeUpRules(ALL, near).herds).toBe(true);
+    expect(closeUpRules(ALL, { ...near, zoom: HERD_ZOOM.from }).herds).toBe(false);
+    expect(closeUpRules(ALL, { ...near, settlements: false }).herds).toBe(false);
+    expect(closeUpRules({ ...ALL, herds: false }, near).herds).toBe(false);
+    expect([herdFade(HERD_ZOOM.from), herdFade(HERD_ZOOM.full)]).toEqual([0, 1]);
   });
 
   it('shows nothing before the page has read its address', () => {
@@ -20,7 +29,7 @@ describe('closeUpRules', () => {
     ['zoomed out', { ...CLOSE, zoom: CLOSE_UP_FROM_ZOOM - 0.01 }, true],
     ['on the globe', { ...CLOSE, globe: true }, false],
   ])('has no ground %s, but still wants hearths for the flat smoke', (_, view, onMap) => {
-    expect(closeUpRules(ALL, view)).toEqual({ onMap, on: false, lit: false, dwellings: false, homes3d: false, fields: false, hearths: true });
+    expect(closeUpRules(ALL, view)).toEqual({ onMap, on: false, lit: false, dwellings: false, homes3d: false, fields: false, herds: false, hearths: true });
   });
 
   it('has no homes, fields or hearths without the settlement model; trees still ask for the dwellings to clear round', () => {

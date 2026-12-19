@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] add | Herds in the close-up, behind `?herds=1`
+
+Herding camps and villages show a small herd from zoom 15, seen from above and grazing on the GPU. Which animals: the food table
+(modelled); counts, looks and positions imagined, and the close-up note says so. No wild animals. Off until Will reviews it on prod.
+See [close-up scene](ops/close-up-scene.md) "Herds".
+
 ## [2026-12-20] fix | Close-up: rivers and towns labelled, rivers lit with the ground
 
 The "3D:" note's hover text now says rivers are today's courses, the settlement note says towns' streets, market and walking people are

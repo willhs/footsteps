@@ -101,6 +101,7 @@ function SupportingText({
         sky: f.enabled('sky'),
         fields: f.enabled('fields'),
         rivers: f.enabled('rivers'),
+        herds: f.enabled('herds'),
       }),
     );
   }, []);

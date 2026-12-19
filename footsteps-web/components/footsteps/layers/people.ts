@@ -532,9 +532,9 @@ export function figureBlend(zoom: number): number {
   return t * t * (3 - 2 * t);
 }
 /** An adult's shoulders are never drawn narrower than this many pixels. */
-const FIGURE_MIN_PX = 7;
+export const FIGURE_MIN_PX = 7;
 /** An adult's shoulder width and standing height, metres. */
-const SHOULDERS_M = 0.48;
+export const SHOULDERS_M = 0.48;
 const STANDING_M = 1.65;
 /** Clothes seen from above: hides and leather, undyed plant fibre and wool, ochre-dyed (imagined palette). */
 // Seen from above, the clothes' colour: earthy undyed and plant-dyed cloth, or for a town's people (\`town\` 1) the dyed

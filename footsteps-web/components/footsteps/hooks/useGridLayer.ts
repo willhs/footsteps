@@ -185,7 +185,8 @@ export default function useGridLayer({
   /** The close-up draws 3D dwellings: the households' flat house icons are left out, so the two are not drawn on top
    * of each other (the icons, blended additively, made a cream pancake of every village at zoom 12-14). */
   homes3d?: boolean;
-  /** Close-up fields: return the groups in view as `inView` for the land round them (layers/fields.ts). */
+  /** Close-up fields and herds: return the groups in view as `inView` for the land round them (layers/fields.ts) and their
+   * animals (layers/herds.ts). */
   fields?: boolean;
   /** Close-up smoke: the hearths in view are returned as `hearths` (lib/hearths.ts). */
   smoke?: boolean;

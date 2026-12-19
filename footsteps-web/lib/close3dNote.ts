@@ -4,12 +4,12 @@
 const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level.";
 
 /** The imagined layers drawn over the measured relief. */
-export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean };
+export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean; herds?: boolean };
 
 /** `rivers`: not imagined but of the wrong date, so it adds to the hover text only. */
 type Drawn = Imagined & { rivers?: boolean };
 
-export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false, rivers = false }: Drawn = {}): { label: string; title: string } {
+export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false, herds = false, rivers = false }: Drawn = {}): { label: string; title: string } {
   const imagined: string[] = [];
   const how: string[] = [];
   if (rivers) how.push("Rivers are today's measured courses, not the past's.");
@@ -39,6 +39,12 @@ export function close3dNote({ ground = false, weather = false, trees = false, sk
     imagined.push('fields and paths');
     how.push(
       "Fields, gardens, corrals, grazed grass and worn paths round each group are imagined: their layout is invented, how much land is farmed follows HYDE's cropland in the cell shared among its groups by head count (modelled), with at least half a hectare per villager, out to at most 2 km from a village (site-catchment studies), crops from the food table, tracks towards the nearest fresh water and the nearest neighbours.",
+    );
+  }
+  if (herds) {
+    imagined.push('herds');
+    how.push(
+      'Herds by herding camps and villages (close in) are imagined: which domestic animals had reached the place by the year comes from the food table (modelled), but how many there are, what they look like and where they stand are invented. No wild animals are drawn.',
     );
   }
   return {

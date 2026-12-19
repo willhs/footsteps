@@ -23,3 +23,8 @@ test('the note says the weather is imagined only when ?weather=1 is on', () => {
   expect(close3dNote({ weather: true }).title).toMatch(/Cloud shadows and wind are imagined/);
   expect(close3dNote({ weather: true }).title).toMatch(/rainfall/);
 });
+
+test('the note says the herds are imagined, and that only the animals are from the food table', () => {
+  expect(close3dNote({ herds: true }).label).toBe('3D: ground measured, herds imagined');
+  expect(close3dNote({ herds: true }).title).toMatch(/food table \(modelled\).*invented/);
+});

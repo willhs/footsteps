@@ -16,6 +16,7 @@ export type CloseUpFlags = Readonly<{
   weather: boolean;
   rivers: boolean;
   terrain_tiles: boolean;
+  herds: boolean;
 }>;
 
 /** Everything off: the static HTML and the first client render know nothing about the address. */
@@ -30,10 +31,20 @@ export const NO_CLOSE_UP_FLAGS: CloseUpFlags = {
   weather: false,
   rivers: false,
   terrain_tiles: false,
+  herds: false,
 };
 
 /** The 3D ground is mounted half a zoom before CLOSE3D_ZOOM, so it is there on arrival. */
 export const CLOSE_UP_FROM_ZOOM = CLOSE3D_ZOOM - 0.5;
+
+/** Herd animals fade in over this zoom: from where a flock reads as animals rather than specks (a person is a print until
+ * people.ts FIGURE_ZOOM, but an animal is several times a person's size). */
+export const HERD_ZOOM = { from: 15, full: 16 } as const;
+/** 0 below HERD_ZOOM, 1 above, smoothly. */
+export function herdFade(zoom: number): number {
+  const t = Math.min(1, Math.max(0, (zoom - HERD_ZOOM.from) / (HERD_ZOOM.full - HERD_ZOOM.from)));
+  return t * t * (3 - 2 * t);
+}
 
 export type CloseUpRules = Readonly<{
   /** The map may show the 3D ground at some zoom: the flag is on and the map is flat (not the globe). */
@@ -48,6 +59,8 @@ export type CloseUpRules = Readonly<{
   homes3d: boolean;
   /** Fields, gardens and paths round the groups in view. */
   fields: boolean;
+  /** Domestic herds by the camps and villages in view, from HERD_ZOOM. */
+  herds: boolean;
   /** The hearths in view are wanted, for smoke and firelight (the flat map has them too). */
   hearths: boolean;
 }>;
@@ -64,6 +77,7 @@ export function closeUpRules(flags: CloseUpFlags, view: { zoom: number; globe: b
     dwellings: on && (homes || flags.trees),
     homes3d: on && homes,
     fields: on && flags.fields && view.settlements,
+    herds: on && flags.herds && view.settlements && view.zoom > HERD_ZOOM.from,
     hearths: flags.smoke && view.settlements,
   };
 }

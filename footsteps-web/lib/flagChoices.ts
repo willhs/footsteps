@@ -26,6 +26,7 @@ const MENU_LABELS: readonly Omit<MenuFlag, 'on' | 'defaultOn'>[] = [
   { name: 'trees', group: 'Close-up', label: 'Trees', hint: 'Trees by biome, with clearings round homes (imagined)' },
   { name: 'rivers', group: 'Close-up', label: 'Rivers', hint: 'Today’s rivers (Natural Earth 10m) drawn on the close-up ground; courses that moved are drawn where they run now' },
   { name: 'fields', group: 'Close-up', label: 'Fields and paths', hint: 'Fields, gardens, terraces, corrals and worn paths round each group (extent modelled, layout imagined)' },
+  { name: 'herds', group: 'Close-up', label: 'Herds', hint: 'Flocks and herds by herding camps and villages, close in (which animals: the food table; the rest imagined)' },
   { name: 'shelters', group: 'Close-up', label: 'Shelters', hint: 'One dwelling per household, its type from the analog society’s house codes' },
   { name: 'smoke', group: 'Close-up', label: 'Hearth smoke', hint: 'Smoke from each hearth, and firelight at night (imagined)' },
   { name: 'ground', group: 'Close-up', label: 'Ground texture', hint: 'Grass, canopy, sand ripples, cracked ice, reeds and rock in the ground (imagined)' },

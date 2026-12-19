@@ -409,7 +409,19 @@ function gardens(out: LandPatch[], site: Site, people: number) {
 }
 
 /** Radius of a village's houses (households.ts' sunflower), metres: fields start beyond it. */
-const villageCore = (homes: number) => (HOUSEHOLD_SPACING_M.village / 1.9) * Math.sqrt(homes) + 30;
+export const villageCore = (homes: number) => (HOUSEHOLD_SPACING_M.village / 1.9) * Math.sqrt(homes) + 30;
+
+/** How far a herders' camp's corral stands from the camp's middle, metres (imagined). */
+const CORRAL_AWAY_M = 45;
+
+/** A herders' camp's corral: how far round it is (`ring`, metres, wider for a bigger camp), the way it lies from the camp (`bearing`,
+ * radians anticlockwise from east) and its middle. The one place it is worked out: the herds (herds.ts) stand in and beside it. */
+export function corralOf(lon: number, lat: number, seed: number, people: number): { ring: number; bearing: number; centre: Corner; away: number } {
+  const ring = 18 + 12 * Math.min(1, nominalPeople(UnitKind.Camp, people) / 120);
+  const bearing = hash(seed, 42) * Math.PI * 2;
+  const centre = offsetByMetres(lon, lat, Math.cos(bearing) * CORRAL_AWAY_M, Math.sin(bearing) * CORRAL_AWAY_M);
+  return { ring, bearing, centre, away: CORRAL_AWAY_M };
+}
 
 /** Each site's own land, by everything it depends on (its inputs and its neighbours'), so a pan or a new view box rebuilds only the sites
  * whose neighbourhood changed. Patches are never mutated, so a cached list is shared. Cleared when it grows past CACHE_MAX. */
@@ -489,9 +501,8 @@ function siteLand(
     // Grazed, paler grass round the camp (out further where more of the cell is grazed), and a corral ring a little off its centre.
     const grazed = 200 + 600 * Math.min(1, Math.max(0, g.grazing));
     disk(out, site, 'grazed', LOOKS.grazed, true, 0, grazed, 24, 0.3, 41);
-    const ring = 18 + 12 * Math.min(1, nominalPeople(g.kind, g.people) / 120);
-    const a = hash(site.seed, 42) * Math.PI * 2;
-    const corral: Site = { ...site, ...lonLat(offsetByMetres(site.lon, site.lat, Math.cos(a) * 45, Math.sin(a) * 45)) };
+    const { ring, centre } = corralOf(site.lon, site.lat, site.seed, g.people);
+    const corral: Site = { ...site, ...lonLat(centre) };
     disk(out, corral, 'corral', LOOKS.corral, false, ring - 5, ring, 14, 0.04, 43);
   } else if (site.kind === UnitKind.Band && g) {
     // Foragers plant nothing: a trodden clearing round the hearths.

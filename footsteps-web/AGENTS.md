@@ -6,7 +6,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 
 ## Rendering and data
 
-- `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection.
+- `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and `overlays/DataLegend.tsx`).
 - The default people view loads `/grid/humans_{year}.webp` through
   `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year)
   and picks its look from zoom (`hooks/peopleView.ts` `ZOOM`): firelight far out (`layers/FireLayer.ts`),
@@ -29,6 +29,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   gives the hovered place a regional-group hover-card line (the soft tint was removed 2026-11-28) (docs/ops/settlements.md "Households and a regional group").
   Farming groups also follow their analogs' EA030 pattern (`layers/settlementLayout.ts`: scattered, hamlet cluster, villages apart), and `lib/rankSize.ts` + `hooks/useLargestSettlement.ts` add the hover card's
   "largest settlement around here" line (assumed rank-size exponent, labelled imagined; docs/ops/settlements.md "Farm layouts and the largest settlement").
+  Towns and named cities (`lib/townPlan.ts`, `docs/ops/settlements.md`) draw one of four seeded street forms around a market square, keep roofs off the lanes, and put a thinned walking crowd along them (`people.ts`, `lib/routine.ts`).
 - Unit marks represent at least 15 people. A cell under 15 holds one whole group
   (band/camp/village size) with probability people ÷ group size, seeded per cell, so
   thin forager land is not empty close in and expected head count stays right. Individual people use the

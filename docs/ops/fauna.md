@@ -140,7 +140,7 @@ Common names are hand-written (PHYLACINE has none): species-level for living ani
 
 ## In the app
 
-The hover card (`?hover=1`) now shows it: `export_web.py` splits the file into `species.json` plus 47 block files of 30° (each ≤ 260 KB raw, much less gzipped), fetched lazily by `footsteps-web/hooks/useFauna.ts`. The row lists up to 4 animals (three biggest plant eaters + the biggest predator), says "animals here, natural range · modelled", and is hidden over sea and ice. Not yet shown: the `regional` date window.
+The hover card (`?hover=1`) now shows it: `export_web.py` splits the file into `species.json` plus 47 block files of 30° (each ≤ 260 KB raw, much less gzipped), fetched lazily by `footsteps-web/components/footsteps/hooks/useFauna.ts`. The row lists up to 4 animals (three biggest plant eaters + the biggest predator), says "animals here, natural range · modelled", and is hidden over sea and ice. Not yet shown: the `regional` date window.
 
 ## If this goes in the app (guidance that still applies)
 

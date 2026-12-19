@@ -4,6 +4,10 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-20] update | Simplify gridData, useGridLayer, and SupportingText
+
+Cleaned up `gridData.ts`, `useGridLayer.ts`, and `SupportingText.tsx` with no behaviour changes (`openImageCanvas` extracts shared image decoding in `gridData.ts`, `useGridLayer` and `SupportingText` trim duplicate branches), adding unit tests for all three.
+
 ## [2026-12-20] update | Sky camera maths and the close-up note leave lib/close3d.ts
 
 The last leftover of the close-up plug-in refactor (#207). `farMultiplier`, `SKY_PITCH`, `SKY_MAX_PITCH` and `SKY_FAR_DISTANCES` are now in `lib/sky.ts`, beside the other camera maths; `close3dNote` is in `lib/close3dNote.ts` and takes named flags instead of five booleans. The note's text is unchanged. The far plane now uses the one field of view in `sky.ts` (36.8699°) instead of a second copy rounded to 36.87. See [close-up scene](ops/close-up-scene.md).
@@ -11,6 +15,30 @@ The last leftover of the close-up plug-in refactor (#207). `farMultiplier`, `SKY
 ## [2026-12-19] update | Towns: their own plans, people off the roofs, town clothes
 
 Each town now draws its form from its own seed: lanes all round, one road through with side streets, a cross, or a fan on one side of the market, with seeded lane lengths, market size and core share (`lib/townPlan.ts` `TownForm`). Town people's doorsteps are inside the lane, and their walks at home are folded onto it, so they no longer cross roofs (`lib/gait.ts` `LANE_SWAY_M`, the `instanceLane` shader attribute). Town people wear dyed cloth seen from above, and the 3D wardrobe has town rows; it also read the group kind's number wrong, so towns wore herders' clothes and camps foragers' (`wardrobeWay`). See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17) and [avatar](ops/avatar.md).
+
+## [2026-12-17] update | Smoke test reads HYDE_YEARS (#208)
+
+`scripts/smoke.sh` (and `docs/ops/grid-images.md` and `docs/research/0005-world-population-estimates/build.py`) now read `HYDE_YEARS` from `lib/constants.ts` instead of the `TARGET_YEARS` alias removed as the primary declaration in `#204`, restoring main's live smoke test and deploys. See [grid images](ops/grid-images.md).
+
+## [2026-12-17] update | Close-up features as tile plug-ins (#207)
+
+`Close3DLayer.ts` now loads Terrarium tiles (`lib/demTiles.ts`, shared with `useGroundLift` and `TerrainReliefLayer`), meshes the ground under the frame budget, and runs a `TileFeature` plug-in list (`layers/close3d/features.ts`: rivers, trees, land/fields, shelters) over a shared `CloseUpContext`; `lib/groundCover.ts` holds the shared `Cover` constants and shoreline threshold. See [close-up scene](ops/close-up-scene.md).
+
+## [2026-12-17] update | Slim FootstepsViz (#206)
+
+Extracted `lib/pageFlags.ts` / `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, `views/MapCamera.tsx` (replacing `DeckGLView.tsx`, with `lib/mapCamera.ts`), `overlays/DataLegend.tsx`, `hooks/useEmptyViewNote.ts`, `hooks/useFeaturedPerson.ts`, `hooks/useSunDial.ts`, and `selection.ts`, slimming `FootstepsViz.tsx` from 838 to 519 lines. See [close-up scene](ops/close-up-scene.md) and [flags](ops/flags.md).
+
+## [2026-12-17] update | World corrections as named steps matched in Python (#205)
+
+`components/footsteps/hooks/correctWorld.ts` (`CORRECTION_STEPS`) and `footstep-generator/world_corrections.py` (`correct_world`) run the map's corrections in one fixed order, checked cell by cell against `lib/worldCorrectionsCheck.json`; the hover card now reads `cellGate` in `lib/domesticatesGate.ts`, `lib/peopleLevels.ts` owns the WebP level encoding, and `deploy/budgie/api/anthropology.json.gz` was regenerated (`c4c1f59`). See [grid images](ops/grid-images.md).
+
+## [2026-12-17] update | One provenance module for count sources (#204)
+
+`footsteps-web/lib/provenance.ts` (`yearSource`, `tierAt`, `provenance`) replaces scattered `HYDE_MIN` / `countSource` comparisons across badges, hover cards, the estimate panel, About notes, and data lookups; `HYDE_YEARS` is the primary constant name in `lib/constants.ts`. See [first visit](ops/first-visit.md).
+
+## [2026-12-17] update | One WorldAt module for sea, lakes and ice (#203)
+
+`footsteps-web/lib/worldAt.ts` (`WorldAt`, `worldAt`, `tileWater`, `dress`) answers sea level, past water, and ice sheets together for point queries, tile masks, and the site ranker, keeping close-up shelters and trees off past lakes and ice. See [close-up scene](ops/close-up-scene.md) and [ice sheets](ops/ice-sheets.md).
 
 ## [2026-12-17] update | Towns and cities: lanes, a market and walking people
 
@@ -264,7 +292,7 @@ counts from 1600 to 1900 (3.79 million → 1.19 million at 1800). To carry sever
 raises the Eastern and Western Settlements to Lynnerup 1998's ~2,000 peak at 1200-1300 (HYDE ~1,200). Greenland in 800 is
 left out: HYDE has nobody there (0026's 45 people were on Baffin Island), Late Dorset were in the north-west from ~500 CE
 (Holly & Friesen 2025) but no source gives a number. Australia 1000-1500 unchanged (research 0017). The person cards' atlas
-was rebuilt with the new tables. See [research 0028](../research/0028-siberia-greenland-australia-sourced/research.md).
+was rebuilt with the new tables. See [research 0028](research/0028-siberia-greenland-australia-sourced/research.md).
 
 ## [2026-12-10] update | Language expansions: 19 of the 21 unchecked rows checked against literature
 
@@ -642,7 +670,7 @@ panel, and "Open questions" (explainer default, paths). Tufte's data ink becomes
 
 ## [2026-11-28] update | Timeline checks: New Zealand from 1300, the Congo forest's collapse, cited farming fronts
 
-Research 0019 checked four timeline points against papers found through OpenAlex. South America (Monte Verde, Prates 2020) and the Lapita and East Polynesia dates already matched. New Zealand is now empty before 1300 (Pacific rat dates ~1280 CE; HYDE had people at 1200). The Congo rainforest moves toward a quarter of HYDE's 400 CE people from 400 to 1000 CE and back to HYDE by 1400 (Seidensticker et al. 2021, read in full), in `lib/regionTotals.ts`, where HYDE grew it threefold. The Neolithic front dates in `food/crops.py` now cite an abstract each; the gate is unchanged. See [research 0019](../research/0019-farming-fronts-and-the-congo/research.md).
+Research 0019 checked four timeline points against papers found through OpenAlex. South America (Monte Verde, Prates 2020) and the Lapita and East Polynesia dates already matched. New Zealand is now empty before 1300 (Pacific rat dates ~1280 CE; HYDE had people at 1200). The Congo rainforest moves toward a quarter of HYDE's 400 CE people from 400 to 1000 CE and back to HYDE by 1400 (Seidensticker et al. 2021, read in full), in `lib/regionTotals.ts`, where HYDE grew it threefold. The Neolithic front dates in `food/crops.py` now cite an abstract each; the gate is unchanged. See [research 0019](research/0019-farming-fronts-and-the-congo/research.md).
 
 ## [2026-11-28] research | Strategic overview: what next after two weeks of building
 
@@ -949,7 +977,7 @@ Flag off is pixel-identical (`pnpm visual` passes). Pan fps at zoom 14 on a load
 
 ## [2026-11-24] feature | Opt-in biome tree impostors
 
-Added `?trees=1`: a generated, shaded sprite atlas (55 KB; conifer, broadleaf, palm, acacia, shrub, dead, three variants each), placement by the same biome, snow and water rules as the old plants but denser, no trees on ice, lakes or household clearings, real-metre heights, wind sway, and a per-tile distance LOD from projected tree size. On six real scenes the trees cost at most about 5 fps headless, within run-to-run noise. Rainforest reads as scattered crowns, not a closed canopy, because of the per-tile cap. The flag is off by default and `?plants=1` is unchanged. See [close-up scene](../ops/close-up-scene.md) and [task 0017](../tasks/0017-biome-tree-impostors/task.md).
+Added `?trees=1`: a generated, shaded sprite atlas (55 KB; conifer, broadleaf, palm, acacia, shrub, dead, three variants each), placement by the same biome, snow and water rules as the old plants but denser, no trees on ice, lakes or household clearings, real-metre heights, wind sway, and a per-tile distance LOD from projected tree size. On six real scenes the trees cost at most about 5 fps headless, within run-to-run noise. Rainforest reads as scattered crowns, not a closed canopy, because of the per-tile cap. The flag is off by default and `?plants=1` is unchanged. See [close-up scene](ops/close-up-scene.md) and [task 0017](tasks/0017-biome-tree-impostors/task.md).
 
 ## [2026-11-24] feature | Cloud shadows and wind in the close-up behind ?weather=1
 

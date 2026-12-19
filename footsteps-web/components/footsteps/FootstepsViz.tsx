@@ -1,31 +1,23 @@
 'use client';
 
-import { flags } from '@/lib/flags';
-
 import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import { FIRST_GLOBE, FIRST_GROUPS, FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
 import { prefetchAfterFirstPeople } from '@/lib/lazyModule';
 import useTerrainLayers from '@/components/footsteps/hooks/useTerrainLayers';
 import { useCloseUp, useCloseUpScene } from '@/components/footsteps/hooks/useCloseUp';
-
-import { getViewMode, setViewMode } from '@/lib/viewModeStore';
-import { WebMercatorViewport, type LayersList } from '@deck.gl/core';
-import { bandsInView, emptyViewNote, peopleInView } from '@/lib/emptyView';
+import type { LayersList } from '@deck.gl/core';
 import SupportingText from '@/components/footsteps/overlays/SupportingText';
-import DeckGLView from '@/components/footsteps/views/DeckGLView';
+import { MapCanvas, useMapCamera } from '@/components/footsteps/views/MapCamera';
 import FrameRate from '@/components/ui/FrameRate';
-import { pixelRatioFrom, type PixelRatio } from '@/lib/frameRate';
 import useGlobeViewState from '@/components/footsteps/hooks/useGlobeViewState';
 import VizToggles from '@/components/ui/VizToggles';
 import PhoneSheet from '@/components/ui/PhoneSheet';
 import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
-import { personCard, type Person } from '@/components/footsteps/layers/people';
+import { personCard } from '@/components/footsteps/layers/people';
 import { nearestDataYear, populationAt } from '@/lib/time';
 import { provenance, tierAt } from '@/lib/provenance';
-import { SKY_MAX_PITCH, farMultiplier } from '@/lib/close3d';
-import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
 
 import useGridLayer from '@/components/footsteps/hooks/useGridLayer';
@@ -38,31 +30,27 @@ import GroundingPanel from './overlays/GroundingPanel';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
 import { groundingFacts } from './layers/grounding';
-import { MODEL_NOTES_URL } from '@/lib/constants';
-import { PEOPLE_MODES, type PeopleMode } from './hooks/peopleView';
+import { PEOPLE_MODES, showsGroups, type PeopleMode } from './hooks/peopleView';
 import { UnitKind } from './layers/units';
-import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import HoverCard from './overlays/HoverCard';
 import EstimatePanel from './overlays/EstimatePanel';
+import DataLegend, { TerrainPanel, useLegendNotes } from './overlays/DataLegend';
 
-import WaySign from './overlays/WaySign';
 import FeaturedPerson from './overlays/FeaturedPerson';
-import { personKey, pickFeatured, samePerson } from '@/lib/featuredPerson';
 import useRegionalGroup from './hooks/useRegionalGroup';
 import useLargestSettlement from './hooks/useLargestSettlement';
-import useOtherHumansLayer, { OTHER_HUMANS_RGB, type OtherHumansHover } from './hooks/useOtherHumansLayer';
+import useOtherHumansLayer from './hooks/useOtherHumansLayer';
 import OtherHumansTooltip from './overlays/OtherHumansTooltip';
 import useHoverPoint, { type HoverPoint, type Unproject } from './hooks/useHoverPoint';
-import ClickOrTap from '@/components/ui/ClickOrTap';
 import usePublishHeight from './hooks/usePublishHeight';
-import useSolarClock from './hooks/useSolarClock';
-import useGroundLift from './hooks/useGroundLift';
+import usePageFlags from './hooks/usePageFlags';
+import useSunDial from './hooks/useSunDial';
+import useFeaturedPerson from './hooks/useFeaturedPerson';
+import useEmptyViewNote from './hooks/useEmptyViewNote';
+import { screenSize, type ViewContext } from './hooks/viewContext';
+import { dayRequest, personSelection, selectionFromClick, type Selection } from './selection';
 import { epochHour } from '@/lib/routine';
-import { skyBackdrop } from '@/lib/sky';
-import { setSolarClockAt, solarClockParams } from '@/lib/solarClock';
-import { DEFAULT_DIAL_HOUR, dialInstant, hourParam, skyPhase, type DialSun } from '@/lib/timeOfDay';
-import parseInitialViewState from '@/lib/parseInitialViewState';
-import { sunHours } from '@/lib/sunTime';
+import { DEFAULT_RENDER_MODE } from '@/lib/pageFlags';
 import { SettlementNote } from './SettlementNote';
 import FirstHints from './FirstHints';
 
@@ -78,39 +66,16 @@ import { knewRingsLayer } from './layers/knewRings';
 
 
 import ShelterTooltip from './overlays/ShelterTooltip';
-import { shelterHoverOf, type ShelterHover } from './layers/shelters';
+import { shelterHoverOf } from './layers/shelters';
 
-// The look follows zoom ('auto'). ?mode=units|grid is a debug override
-// and also reveals the mode button.
+// The look follows zoom ('auto', lib/pageFlags.ts). ?mode=units|grid is a debug override and also reveals the mode button.
 const RENDER_MODE_LABEL: Record<PeopleMode, string> = { auto: 'Auto', grid: 'Grid', units: 'Units' };
-const DEFAULT_RENDER_MODE: PeopleMode = 'auto';
-function renderModeFromUrl(): PeopleMode {
-  const m = flags().value('mode');
-  return PEOPLE_MODES.includes(m as PeopleMode) ? (m as PeopleMode) : DEFAULT_RENDER_MODE;
-}
-const NOTES_KEY = 'footsteps.legendNotes';
-const LEGEND: WayOfLifeValue[] = [WayOfLife.Forager, WayOfLife.Farmer, WayOfLife.Herder, WayOfLife.Urban];
-// The model has no land use: everyone before HYDE is drawn as a forager.
-const MODELLED_LEGEND: WayOfLifeValue[] = [WayOfLife.Forager];
 const UNIT_KIND_LABEL: Record<number, string> = {
   [UnitKind.Band]: 'A forager band',
   [UnitKind.Village]: 'A farming village',
   [UnitKind.Camp]: 'A herding camp',
   [UnitKind.Glow]: 'A town or city',
 };
-
-/** What a click or tap picked on the map: the details panel is about it. */
-interface Selection {
-  place: [number, number];
-  /** The group mark or the person under the pointer, if any. */
-  group: { kind: number; people: number } | null;
-  person: Person | null;
-  /** Touch screens only: a dwelling, or a site or band of other humans, which a mouse reads by hovering. */
-  mark: Mark | null;
-}
-
-/** What was standing there in `year`; at another year it may not be, so its card shows only in that one. */
-type Mark = { year: number } & ({ kind: 'shelter'; hover: ShelterHover } | { kind: 'other'; hover: OtherHumansHover });
 
 interface FootstepsVizProps {
   /** Continuous year; data years are points along it. */
@@ -124,144 +89,39 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // mixes the two data years either side of `time`.
   const year = nearestDataYear(time);
 
-  // Everything the browser alone knows (query string, cookie) is applied after mount: the static HTML
-  // and the first client render both use these defaults, or React throws hydration error #418.
-  const [is3DMode, setIs3DMode] = useState(false);
-  const changeViewMode = (is3D: boolean) => {
-    setIs3DMode(is3D);
-    setViewMode(is3D);
-  };
-
-  const [renderMode, setRenderMode] = useState<PeopleMode>(DEFAULT_RENDER_MODE);
-  const [debugModes, setDebugModes] = useState(false);
-  const [hoverCard, setHoverCard] = useState(true);
-  const [settlements, setSettlements] = useState(true);
-  const now = useSolarClock();
-  // The time-of-day dial (lib/timeOfDay.ts) sets one sun for the whole Earth: its hour, at the place the view was centred on when
-  // it was set (the start view, or wherever the dial was last turned). Panning and zooming then never move the sun or the night
-  // side; the dial just reads the local hour at the new centre. It starts in daytime, or at `?hour=`.
-  // Null while a URL clock (`?utc=`, `?warp=`) runs, until the dial is first turned.
-  const [dialSun, setDialSun] = useState<DialSun | null>(null);
-  useEffect(() => {
-    const start = parseInitialViewState();
-    const hour = hourParam() ?? (solarClockParams() ? null : DEFAULT_DIAL_HOUR);
-    setDialSun(hour === null ? null : { hour, lon: start.longitude, lat: start.latitude });
-  }, []);
-  useEffect(() => {
-    if (dialSun) setSolarClockAt(dialInstant(dialSun.hour, dialSun.lon, dialSun.lat));
-  }, [dialSun]);
-  // The daily routine (lib/routine.ts), ?routine=1: people sleep, stay at the hearth, play or go on trips by the sun clock.
-  // Its plans are keyed on the hour of the (sun) clock, so they are rebuilt once an hour, not every tick.
-  // `?pastwater=1`: the dated past-water scenarios (lib/pastWater.ts), off until reviewed on prod. The note says what it does at this date and in this mode.
-  const [pastWaterOn, setPastWaterOn] = useState(false);
-  useEffect(() => setPastWaterOn(flags().enabled('pastwater')), []);
-  // `?ice=1`: the dated ice sheets (lib/iceSheets.ts), off until reviewed on prod. The note names the epoch drawn and what the groups did.
-  const [iceOn, setIceOn] = useState(false);
-  useEffect(() => setIceOn(flags().enabled('ice')), []);
-  // `?spread=1`: HYDE's people moved toward where the climate then let them live, 10,000–4,000 BCE (lib/adjustedSpread.ts), off until reviewed.
-  const [spreadOn, setSpreadOn] = useState(false);
-  useEffect(() => setSpreadOn(flags().enabled('spread')), []);
-  const [routineOn, setRoutineOn] = useState(false);
-  useEffect(() => setRoutineOn(flags().enabled('routine')), []);
-  const routineEpoch = routineOn ? epochHour(now.getTime()) : null;
-  useEffect(() => {
-    setSettlements(flags().enabled('settlements'));
-    setRenderMode(renderModeFromUrl());
-    setDebugModes(flags().value('mode') !== null);
-    setHoverCard(flags().enabled('hover'));
-    setIs3DMode(getViewMode());
-  }, []);
+  // Everything the browser alone knows (query string, cookie) is applied after mount (hooks/usePageFlags.ts): the static HTML and the
+  // first client render both use the defaults, or React throws hydration error #418. Which flags are on by default: lib/flagRegistry.js.
+  const { page, setGlobe, setHumans, setRenderMode } = usePageFlags();
+  const { renderMode, settlements, globe: is3DMode, hover: hoverCard } = page;
+  // The zoom-chosen view (or `?mode=units`) draws groups and people; `?mode=grid` one dot per cell.
+  const peopleView = showsGroups(renderMode);
 
   const { viewState, onViewStateChange, isZooming, isPanning } =
     useGlobeViewState();
-  // `?explain=1` (lib/estimate.ts, off until Will decides how to show uncertainty): a quiet "How is this estimated?" link under
-  // the counter opens a panel naming the sources, methods and a confidence word for the place and year.
-  const [explainOn, setExplainOn] = useState(false);
-  useEffect(() => setExplainOn(flags().enabled('explain')), []);
+  // The sun clock and the time-of-day dial (hooks/useSunDial.ts). The daily routine's plans (lib/routine.ts) are keyed on the hour of
+  // the sun clock, so they are rebuilt once an hour, not every tick.
+  const { now, lightLon, lightLat, shownHour, shownPhase, turnDial } = useSunDial(viewState);
+  const routineEpoch = page.routine ? epochHour(now.getTime()) : null;
+  // `?explain=1` (lib/estimate.ts): a quiet "How is this estimated?" link opens a panel naming the sources, methods and a confidence word.
   const [explainOpen, setExplainOpen] = useState(false);
-  // `?fps=1` and `?dpr=` (lib/frameRate.ts): reading the frame rate on a real phone, at the screen's pixel ratio or another.
-  const [fpsOn, setFpsOn] = useState(false);
-  const [pixelRatio, setPixelRatio] = useState<PixelRatio>(true);
-  useEffect(() => {
-    setFpsOn(flags().enabled('fps'));
-    setPixelRatio(pixelRatioFrom(flags().value('dpr')));
-  }, []);
 
   const [featureCount, setFeatureCount] = useState<number>(0);
 
-  // Zoomed in, the close-up: the 3D landscape and what stands on it (hooks/useCloseUp.ts, rules in lib/closeUp.ts). This
-  // component keeps its camera: the lift, the far plane and zooming onto the ground.
-  const closeUp = useCloseUp({ zoom: viewState.zoom, globe: is3DMode, settlements });
-  const { on: close3d, onMap: closeUpOnMap, lit } = closeUp.rules;
-  const skyOn = closeUp.flags.sky;
-  // The close-up never tilts by itself as you zoom (removed 2026-11-28: a tilt that changes with zoom made it hard to zoom onto a
-  // group). A right-drag still tilts by hand; deck.gl stops that at 60°, short of the horizon (~72°), so with `?sky=1` the cap is raised to
-  // SKY_MAX_PITCH and the sky shows once you tilt up to it.
-  const closePitch = viewState.pitch ?? 0;
-  // With the sky the camera looks out to the horizon; draw the ground only as far as the haze leaves it visible (rounded, so
-  // the view is not rebuilt every frame of a zoom).
-  const farZ = lit ? Math.round(farMultiplier(closePitch) * 100) / 100 : undefined;
-  const farZMultiplier = farZ !== undefined && farZ < 1.01 ? farZ : undefined;
-  // With the sky tilt the camera is low; lift it by the ground under it so it never stands inside a mountain (deck.gl measures it from sea level).
-  const groundLift = useGroundLift(lit, viewState.longitude, viewState.latitude, viewState.zoom, closePitch, typeof window === 'undefined' ? 800 : window.innerHeight);
-  // A view the map moved keeps the lift it was moved with, so the camera does not jump; a view set any other way (the URL) starts
-  // from `full`. Either way never below the camera's clearance.
-  const liftAnchor = useRef<{ longitude: number; latitude: number; zoom: number; lift: number } | null>(null);
-  const anchor = liftAnchor.current;
-  const anchored = anchor && anchor.longitude === viewState.longitude && anchor.latitude === viewState.latitude && anchor.zoom === viewState.zoom ? anchor.lift : null;
-  const lift = lit ? Math.max(groundLift.min, anchored ?? groundLift.full) : 0;
-  const liftRef = useRef(0);
-  liftRef.current = lift;
-  const deckViewState = closeUpOnMap
-    ? { ...viewState, pitch: closePitch, ...(lit ? { maxPitch: SKY_MAX_PITCH } : {}), ...(lit ? { position: [0, 0, lift] as [number, number, number] } : {}) }
-    : viewState;
-  // `lit` at another zoom than the one on screen.
-  const liftOnAt = useCallback((zoom: number) => skyOn && closeUpOnMap && zoom >= CLOSE_UP_FROM_ZOOM, [skyOn, closeUpOnMap]);
-
-  const onDeckViewStateChange = useCallback(
-    (change: Parameters<typeof onViewStateChange>[0] & { interactionState?: Record<string, boolean | undefined> }) => {
-      const vs = change.viewState as typeof change.viewState & { position?: number[] };
-      // A move made on the map keeps its lift, and so does any change after one (deck sends one more as a drag ends); a change at load or on
-      // resize, before the ground lift is known, would pin it at 0.
-      const i = change.interactionState ?? {};
-      const moved = Boolean(i.isDragging || i.isPanning || i.isZooming || i.isRotating || i.inTransition) || liftAnchor.current !== null;
-      liftAnchor.current = liftOnAt(vs.zoom) && moved
-        ? { longitude: vs.longitude, latitude: vs.latitude, zoom: vs.zoom, lift: vs.position?.[2] ?? liftRef.current }
-        : null;
-      onViewStateChange(change);
-    },
-    [onViewStateChange, liftOnAt],
-  );
-  // One light for the view, from its centre (rounded to 0.1°, so panning does not rebuild it every frame).
-  const lightLon = Math.round(viewState.longitude * 10) / 10;
-  const lightLat = Math.round(viewState.latitude * 10) / 10;
-  // What the dial shows: the local sun hour at the view's centre now. Turning it re-anchors the sun at this centre.
-  const shownHour = sunHours(lightLon, now);
-  const shownPhase = skyPhase(now.getTime(), lightLon, lightLat);
-  const turnDial = useCallback(
-    (hour: number) => setDialSun((sun) => ({ hour, lon: lightLon, lat: sun?.lat ?? lightLat })),
-    [lightLon, lightLat],
-  );
+  // Zoomed in, the close-up: the 3D landscape and what stands on it (hooks/useCloseUp.ts, rules in lib/closeUp.ts). Its camera (the
+  // lift, the far plane and zooming onto the ground) is views/MapCamera.tsx.
+  const closeUp = useCloseUp({ flags: page.closeUp, dwellingLook: page.dwellingLook, zoom: viewState.zoom, globe: is3DMode, settlements });
+  const close3d = closeUp.rules.on;
+  const size = screenSize();
+  const camera = useMapCamera({ view: viewState, onViewStateChange, rules: closeUp.rules, rulesAt: closeUp.rulesAt, heightPx: size?.height });
+  // What every map hook needs to know about the view, built once (hooks/viewContext.ts).
+  const ctx: ViewContext = { view: viewState, camera: camera.viewState, size, globe: is3DMode, routineEpoch, onGround: close3d };
 
   // The Earth of each era is the only background (the flat "Plain" fill was removed on 2026-11-28).
   const terrain = useTerrainLayers(time, close3d, viewState.zoom);
-  // `?avatar=3d`: fetch the 3D person's code once the people are up, so a click shows the figure without waiting for it.
-  useEffect(() => (flags().enabled('avatar') ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), []);
+  // The 3D person (`?avatar=0` off): fetch its code once the people are up, so a click shows the figure without waiting for it.
+  useEffect(() => (page.avatar ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), [page.avatar]);
 
-
-  // The legend's notes start folded (they took a third of a phone screen); the choice is remembered.
-  const [notesOpen, setNotesOpenState] = useState(false);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(NOTES_KEY) === '1') setNotesOpenState(true);
-    } catch {}
-  }, []);
-  const setNotesOpen = (open: boolean) => {
-    setNotesOpenState(open);
-    try {
-      localStorage.setItem(NOTES_KEY, open ? '1' : '0');
-    } catch {}
-  };
+  const legendNotes = useLegendNotes();
   const unprojectRef = useRef<Unproject | null>(null);
   const { point: hoverPoint, touch, bind: hoverBind } = useHoverPoint({
     enabled: hoverCard,
@@ -269,30 +129,17 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     unprojectRef,
   });
 
-  // `?sheet=1`, on a touch screen (off until reviewed; docs/ops/mobile.md): the card column in a bottom sheet, or a side panel on
+  // `?sheet=1`, on a touch screen (docs/ops/mobile.md): the card column in a bottom sheet, or a side panel on
   // its side. The attribute lets app/globals.css move the time bar and controls clear of it.
-  const [sheetFlag, setSheetFlag] = useState(false);
-  useEffect(() => setSheetFlag(flags().enabled('sheet')), []);
-  const sheet = sheetFlag && touch;
+  const sheet = page.sheet && touch;
   useEffect(() => {
     if (!sheet) return;
     document.documentElement.dataset.phoneSheet = '';
     return () => void delete document.documentElement.dataset.phoneSheet;
   }, [sheet]);
 
-  // Read after mount so the server-rendered HTML (no query string) matches the first client render.
-  // Other kinds of human (Neanderthals, Denisovans, ...): on by default; ?humans=0 or the Features menu turns it off.
-  const [otherHumansOn, setOtherHumansOn] = useState(true);
-  useEffect(() => setOtherHumansOn(flags().enabled('humans')), []);
-  const otherHumans = useOtherHumansLayer({
-    enabled: otherHumansOn,
-    time,
-    zoom: viewState.zoom,
-    globe: is3DMode,
-    view: viewState,
-    size: typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight },
-    routineEpoch,
-  });
+  // Other kinds of human (Neanderthals, Denisovans, ...): ?humans=0 or the Features menu turns it off.
+  const otherHumans = useOtherHumansLayer({ enabled: page.humans, time, ctx });
 
   const [selection, setSelection] = useState<Selection | null>(null);
   const selectedPlace = selection?.place ?? null;
@@ -304,46 +151,31 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     [touch, hoverCard, selection],
   );
   const lookPoint = touch ? tappedPoint : hoverPoint;
-  // `?theirgroup=1` (lib/theirGroup.ts, off until reviewed): what was recorded for the analog society of the person's group.
+  // `?theirgroup=1` (lib/theirGroup.ts): what was recorded for the analog society of the person's group.
   // Fetched when a person is first opened, not on page load.
   // `?lived=1` (lib/howTheyLived.ts, a trial) adds belief, conflict and trade rows to the same block, from the same table.
   const [groups, setGroups] = useState<GroupTable | null>(null);
-  const [theirGroupOn, setTheirGroupOn] = useState(false);
-  const [livedOn, setLivedOn] = useState(false);
-  const [knewOn, setKnewOn] = useState(false);
-  useEffect(() => {
-    setTheirGroupOn(flags().enabled('theirgroup'));
-    setLivedOn(flags().enabled('lived'));
-    setKnewOn(flags().enabled('knew'));
-  }, []);
-  const wantsGroups = !!selectedPerson && (theirGroupOn || livedOn);
+  const wantsGroups = !!selectedPerson && (page.theirgroup || page.lived);
   useEffect(() => {
     if (wantsGroups) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
   }, [wantsGroups]);
-  const screenSize =
-    typeof window === 'undefined' ? undefined : { width: window.innerWidth, height: window.innerHeight };
-  // Imagined names (lib/names.ts) on the map and the cards: ?names=0 turns them off.
-  const [namesOn, setNamesOn] = useState(false);
-  useEffect(() => setNamesOn(flags().enabled('names')), []);
-  // The library and its sound data load once a name is about to show: close enough for village names, or a person opened.
-  const names = useNameBook(namesOn && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
-  const nameVillages = namesOn && !is3DMode && viewState.zoom > VILLAGE_ZOOM.from;
+  // Imagined names (lib/names.ts) on the map and the cards: ?names=0 turns them off. The library and its sound data load once a name
+  // is about to show: close enough for village names, or a person opened.
+  const names = useNameBook(page.names && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
+  const nameVillages = page.names && !is3DMode && viewState.zoom > VILLAGE_ZOOM.from;
   const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown } = useGridLayer({
     year,
     time,
     mode: renderMode,
-    view: viewState,
-    size: screenSize,
-    globe: is3DMode,
+    ctx,
     households: settlements,
-    routineEpoch,
     ...closeUp.people,
     nameVillages,
     setFeatureCount,
   });
 
   // `?knew=1` (lib/whoTheyKnew.ts, a trial): rings round a selected forager band for the people they gathered with and knew.
-  const knewAt: [number, number] | null = !knewOn
+  const knewAt: [number, number] | null = !page.knew
     ? null
     : selectedPerson && !selectedPerson.kindOfHuman && selectedPerson.groupKind === UnitKind.Band
       ? [selectedPerson.position[0], selectedPerson.position[1]]
@@ -363,18 +195,18 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     now,
     longitude: lightLon,
     latitude: lightLat,
-    lift,
+    lift: camera.lift,
     shelters,
     inView,
     grid,
   });
 
-  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, zoom: viewState.zoom, world, onGround: close3d });
+  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, ctx, world });
 
-  // The regional group (the level above a camp, ?settlements=1 only): a hover-card line for the group under the cursor. Close in,
+  // The regional group (the level above a camp, the settlement model only): a hover-card line for the group under the cursor. Close in,
   // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a
   // stray light, not a group.
-  const regionOn = settlements && blend.pickable && (renderMode === 'auto' || renderMode === 'units');
+  const regionOn = settlements && blend.pickable && peopleView;
   // The left column swaps its legend for the hover card while the cursor is on the map; over the column itself
   // (to reach the legend or "About the data") there is no card, so the legend comes back.
   const columnRef = useRef<HTMLDivElement | null>(null);
@@ -391,7 +223,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
   if (cardPoint) lastPointRef.current = { lon: cardPoint.lon, lat: cardPoint.lat };
   const hoverRegion = useRegionalGroup(grid, lookPoint, regionOn);
-  const hoverLargest = useLargestSettlement(grid, year, lookPoint, settlements && (renderMode === 'auto' || renderMode === 'units'));
+  const hoverLargest = useLargestSettlement(grid, year, lookPoint, settlements && peopleView);
   const placeCard = (point: HoverPoint) => <HoverCard point={point} time={time} year={year} grid={grid} region={hoverRegion} largest={hoverLargest} />;
   // On touch screens the details panel carries what hovering shows: the dwelling or site tapped, else the place card.
   const mark = selection?.mark?.year === Math.round(time) ? selection.mark : null;
@@ -406,39 +238,15 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   // Name tags beside the walkers at the closest zoom: imagined, like the people (layers/personTags.ts).
   // On by default; ?tags=0 turns them off (to compare frame rates, or for a plain view of the prints).
-  const [tagsOn, setTagsOn] = useState(true);
-  useEffect(() => setTagsOn(flags().enabled('tags')), []);
   // Their walkers (other kinds of human) get tags too.
   const taggedPeople = useMemo(
     () => (otherHumans.people.length ? [...people, ...otherHumans.people] : people),
     [people, otherHumans.people],
   );
-  // At street zoom the left column shows someone in frame without a click: kept while they stay in frame, else the
-  // one nearest the middle (lib/featuredPerson.ts). Zooming in narrows the frame, so the choice narrows with it.
-  const featuredKey = useRef<string | null>(null);
-  const featuredPerson = useRef<Person | null>(null);
-  const featuredOn = !!screenSize && (renderMode === 'auto' || renderMode === 'units') && blend.people >= 0.5 && !is3DMode && !selectedPlace && taggedPeople.length > 0;
-  const featured = useMemo(() => {
-    if (!featuredOn || !screenSize) return null;
-    const [west, south, east, north] = new WebMercatorViewport({
-      longitude: deckViewState.longitude,
-      latitude: deckViewState.latitude,
-      zoom: deckViewState.zoom,
-      pitch: deckViewState.pitch ?? 0,
-      bearing: deckViewState.bearing ?? 0,
-      width: screenSize.width,
-      height: screenSize.height,
-    }).getBounds();
-    const pick = pickFeatured(taggedPeople, { west, south: Math.max(-90, south), east, north: Math.min(90, north) }, [deckViewState.longitude, deckViewState.latitude], featuredKey.current);
-    // The people are rebuilt as the view moves; keep the same object for the same person so the card (and its 3D
-    // figure) does not rebuild on every zoom or pan.
-    return pick && featuredPerson.current && samePerson(pick, featuredPerson.current) ? featuredPerson.current : pick;
-  }, [featuredOn, taggedPeople, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, screenSize?.width, screenSize?.height]);
-  useEffect(() => {
-    featuredKey.current = featured ? personKey(featured) : null;
-    featuredPerson.current = featured;
-  }, [featured]);
-  const personTagOpacity = tagsOn && !is3DMode ? tagVisibility(deckViewState.zoom) * blend.people : 0;
+  // At street zoom the left column shows someone in frame without a click (hooks/useFeaturedPerson.ts).
+  const featured = useFeaturedPerson(taggedPeople, ctx, peopleView && blend.people >= 0.5 && !is3DMode && !selectedPlace);
+  // Tags fade in with the drawn camera's zoom (layers/personTags.ts), village names with the view's (layers/mapLabels.ts).
+  const personTagOpacity = page.tags && !is3DMode ? tagVisibility(ctx.camera.zoom) * blend.people : 0;
   const villageNameOpacity = villageVisibility(viewState.zoom) * blend.units;
 
   const { layers: presenceLayers, waiting: presenceWaiting } = usePresenceLayers({
@@ -466,9 +274,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     setFeatureCount(0);
   }, [year]);
 
-  const peopleView = renderMode === 'auto' || renderMode === 'units';
   // The past-water and ice notes name only what shows on screen.
-  const scenariosInView = useScenariosInView(year, viewState, screenSize, is3DMode, pastWaterOn, iceOn);
+  const scenariosInView = useScenariosInView(year, ctx, page.pastwater, page.ice);
   const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
   // From 10,000 BCE people are measured (HYDE, later GHS-POP); before that they are the model's (lib/provenance.ts).
@@ -477,30 +284,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const counted = provenance(year, { adjusted: grid?.adjusted === true });
   const adjusted = counted.source === 'adjusted';
 
-  // An empty view reads as "still loading": say when no one is on screen (zoomed in, flat map, data loaded).
-  // Checked 400 ms after the view settles, not every frame.
-  const [emptyNote, setEmptyNote] = useState<string | null>(null);
-  const emptyCheck = !is3DMode && viewState.zoom >= 4 && grid && !loading ? grid : null;
-  useEffect(() => {
-    if (!emptyCheck) {
-      setEmptyNote(null);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      const [west, south, east, north] = new WebMercatorViewport({
-        longitude: deckViewState.longitude,
-        latitude: deckViewState.latitude,
-        zoom: deckViewState.zoom,
-        pitch: deckViewState.pitch ?? 0,
-        bearing: deckViewState.bearing ?? 0,
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }).getBounds();
-      const box = { west, south: Math.max(-90, south), east, north: Math.min(90, north) };
-      setEmptyNote(emptyViewNote(peopleInView(emptyCheck, box), bandsInView(otherHumans.bands, box), modelled ? 'model' : counted.source));
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [emptyCheck, deckViewState.longitude, deckViewState.latitude, deckViewState.zoom, deckViewState.pitch, deckViewState.bearing, otherHumans.bands, modelled, counted.source]);
+  // An empty view reads as "still loading": say when no one is on screen (hooks/useEmptyViewNote.ts).
+  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source);
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
@@ -525,55 +310,41 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   return (
     <div className="relative w-full h-full">
-      <DeckGLView
+      <MapCanvas
         onAfterRender={onAfterRender}
-        mode={is3DMode ? '3d' : '2d'}
-        viewState={deckViewState}
-        backdrop={light ? skyBackdrop(light, deckViewState.pitch ?? 0) : undefined}
-        onViewStateChange={onDeckViewStateChange}
-        farZMultiplier={farZMultiplier}
+        camera={camera}
+        globe={is3DMode}
+        light={light}
         layers={layers}
         containerProps={hoverCard ? hoverBind : undefined}
         unprojectRef={hoverCard ? unprojectRef : undefined}
         // Night lights flicker and bands/villages move on the GPU over the terrain; redraw continuously.
         animate
         touch={touch}
-        pixelRatio={pixelRatio}
+        pixelRatio={page.pixelRatio}
         onClick={(info) => {
-          if (!peopleView || !info.coordinate) return;
-          const [lon, lat] = info.coordinate;
-          if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lat) > 90) return;
-          const person = info.layer?.id?.startsWith('people') ? (info.object as Person | undefined) : undefined;
-          const group = info.object as { kind: number; people: number } | undefined;
-          const other = touch ? otherHumans.pick(info) : null;
-          const shelter = touch && closeUp.flags.shelters ? shelterHoverOf(info) : null;
-          const year = Math.round(time);
-          setSelection({
-            place: [lon, lat],
-            group: !person && group && typeof group.kind === 'number' ? group : null,
-            person: person ?? null,
-            mark: other ? { year, kind: 'other', hover: other } : shelter ? { year, kind: 'shelter', hover: shelter } : null,
+          if (!peopleView) return;
+          const picked = selectionFromClick(info, {
+            time,
+            other: touch ? otherHumans.pick(info) : null,
+            shelter: touch && closeUp.flags.shelters ? shelterHoverOf(info) : null,
           });
+          if (picked) setSelection(picked);
         }}
       />
 
-      {screenSize && (
-        <MapLabels
-          people={taggedPeople}
-          villages={villages}
-          view={deckViewState}
-          size={screenSize}
-          year={Math.round(time)}
-          book={names}
-          personOpacity={personTagOpacity}
-          villageOpacity={villageNameOpacity}
-          routineEpoch={routineEpoch}
-          onGround={close3d}
-          villagesOnGround={close3d && blend.people >= 0.5}
-        />
-      )}
+      <MapLabels
+        people={taggedPeople}
+        villages={villages}
+        ctx={ctx}
+        year={Math.round(time)}
+        book={names}
+        personOpacity={personTagOpacity}
+        villageOpacity={villageNameOpacity}
+        villagesOnGround={close3d && blend.people >= 0.5}
+      />
 
-      {fpsOn && <FrameRate />}
+      {page.fps && <FrameRate />}
 
       {/* Data info overlay */}
       <SupportingText
@@ -582,9 +353,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         totalPopulation={populationAt(time)}
         viewState={viewState}
         close3d={close3d}
-        pastWater={pastWaterOn ? pastWaterNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved, scenariosInView.water) : null}
-        ice={iceOn && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
-        spread={spreadOn ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null}
+        pastWater={page.pastwater ? pastWaterNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved, scenariosInView.water) : null}
+        ice={page.ice && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
+        spread={page.spread ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null}
         year={Math.round(time)}
         names={!!names && ((villageNameOpacity > 0 && villages.length > 0) || (personTagOpacity > 0 && taggedPeople.length > 0))}
         now={now}
@@ -615,7 +386,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
                   placed: selectedGroup.kind !== UnitKind.Glow,
                 }
               }
-              person={selectedPerson ? personCard(selectedPerson, routineOn ? now.getTime() : undefined, groups, { group: theirGroupOn, lived: livedOn }) : null}
+              person={selectedPerson ? personCard(selectedPerson, page.routine ? now.getTime() : undefined, groups, { group: page.theirgroup, lived: page.lived }) : null}
               knew={knew}
               names={names}
               portrait={
@@ -623,31 +394,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
                   ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }
                   : null
               }
-              day={
-                // 'Imagine their day' works in every era; before HYDE the day API labels it more strongly.
-                selectedPerson && selectedPlace && grid
-                  ? (() => {
-                      const facts = groundingFacts(grid, year, ...selectedPlace);
-                      return {
-                        year: Math.round(time),
-                        lat: selectedPerson.position[1],
-                        lon: selectedPerson.position[0],
-                        cellPeople: facts?.people ?? 0,
-                        neighbourhoodPeople: facts?.neighbourhoodPeople ?? 0,
-                        densityClass: facts?.densityClass ?? 'unknown',
-                        confidence: facts?.confidence ?? '',
-                        person: {
-                          age: selectedPerson.age,
-                          female: selectedPerson.female,
-                          role: selectedPerson.role,
-                          groupKind: selectedPerson.groupKind,
-                          groupPeople: selectedPerson.groupPeople,
-                          ...(selectedPerson.kindOfHuman && { kindOfHuman: selectedPerson.kindOfHuman }),
-                        },
-                      };
-                    })()
-                  : null
-              }
+              day={selectedPerson && grid ? dayRequest(selectedPerson, selectedPlace, grid, year, time) : null}
               pointed={pointed}
               onClose={() => setSelection(null)}
             />
@@ -669,81 +416,29 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
             <FeaturedPerson
               person={featured}
               year={Math.round(time)}
-              routineMs={routineOn ? now.getTime() : undefined}
+              routineMs={page.routine ? now.getTime() : undefined}
               names={names}
-              onOpen={() => setSelection({ place: [featured.position[0], featured.position[1]], group: null, person: featured, mark: null })}
+              onOpen={() => setSelection(personSelection(featured))}
             />
           )}
           {cardPoint && !featured && !(peopleView && selectedPlace) && placeCard(cardPoint)}
 
           {/* Legend: hidden while the details panel or the hover card is up, which need the height. */}
-          {peopleView && !selectedPlace && !columnBusy && !featured ? (
-            <div className="ov-panel shrink-0 px-3.5 py-3">
-              <ul className="ov-body flex flex-wrap gap-x-4 gap-y-1">
-                {(modelled ? MODELLED_LEGEND : LEGEND).map((way) => (
-                  <li key={way}>
-                    <WaySign way={way} />
-                    {LOOKS[way].name}
-                    {!showGlowLegend && way !== WayOfLife.Urban && (
-                      <span className="text-[var(--ov-text-3)]"> · {LOOKS[way].mark}</span>
-                    )}
-                  </li>
-                ))}
-                {!showGlowLegend && blend.pickable && (
-                  <li className="text-[var(--ov-text-3)]">
-                    <ClickOrTap /> a mark to name it
-                  </li>
-                )}
-                {closeUp.flags.shelters && shelters.length > 0 && (
-                  <li className="text-[var(--ov-text-3)]">
-                    Dwellings: type modelled from analogs, place imagined. <ClickOrTap mouse="Hover" /> one.
-                  </li>
-                )}
-              </ul>
-              <button
-                type="button"
-                onClick={() => setNotesOpen(!notesOpen)}
-                aria-expanded={notesOpen}
-                className="ov-note ov-tap pointer-events-auto mt-1 flex items-center gap-1 text-[var(--ov-text-3)] hover:text-[var(--ov-text)] pointer-coarse:-mb-2"
-                data-testid="notes-toggle"
-              >
-                {modelled && <strong className="mr-1 font-semibold text-[var(--ov-amber)]">Modelled, not measured.</strong>}
-                {adjusted && <strong className="mr-1 font-semibold text-[var(--ov-amber)]" data-testid="spread-label">{counted.label}.</strong>}
-                {notesOpen ? 'Hide notes ▴' : 'About the data ▾'}
-              </button>
-              {!notesOpen ? null : modelled ? (
-                <p className="ov-note mt-1.5">
-                  Where foragers would live if density followed plant productivity,
-                  scaled to a published world total; no one has seen these people.
-                  The model has no land use, so all are drawn as foragers. Where
-                  bands sit is illustrative.{' '}
-                  <a href={MODEL_NOTES_URL} target="_blank" rel="noreferrer" className="pointer-events-auto underline">
-                    How it was made
-                  </a>
-                </p>
-              ) : (
-              <p className="ov-note mt-1.5" data-testid="count-note">
-                {adjusted ? `${counted.counts} ` : `${counted.counts} Cells are ~10 km. `}
-                {counted.wayOfLife}{' '}
-                Where its bands, villages and camps sit inside the cell is
-                illustrative.
-              </p>
-              )}
-              {otherHumans.shown && (
-                <p className="ov-note mt-1">
-                  <span style={{ color: `rgb(${OTHER_HUMANS_RGB.join(',')})` }}>●</span> Other kinds of human
-                  (Neanderthals, Denisovans, Flores, Luzon), drawn like our own people · bands of ~15; numbers and places guessed.
-                  {notesOpen && ' Places follow climate and habitat inside rough ranges drawn around known fossils and DNA. Ringed dots are key dated sites (point at one for the find and source); brighter ones date to around the year shown. Fainter fires east of Borneo are hinted only by Denisovan DNA in Papuans today.'}
-                </p>
-              )}
-              {notesOpen && <TerrainNote />}
-            </div>
-          ) : (
-            !peopleView && (
-              <div className="ov-panel shrink-0 px-3.5 py-3">
-                <TerrainNote />
-              </div>
+          {peopleView ? (
+            !selectedPlace && !columnBusy && !featured && (
+              <DataLegend
+                notes={legendNotes}
+                modelled={modelled}
+                counted={counted}
+                glow={showGlowLegend}
+                pickable={blend.pickable}
+                dwellings={closeUp.flags.shelters && shelters.length > 0}
+                otherHumans={otherHumans.shown}
+                terrainTiles={page.closeUp.terrain_tiles}
+              />
             )
+          ) : (
+            <TerrainPanel terrainTiles={page.closeUp.terrain_tiles} />
           )}
         </PhoneSheet>
       </div>
@@ -752,7 +447,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
       <div ref={controlsRef} className="ov-controls absolute z-30" style={{ top: 'var(--ov-top)', right: 'var(--ov-clear-right, var(--ov-right))' }}>
         <VizToggles
           is3DMode={is3DMode}
-          onModeChange={changeViewMode}
+          onModeChange={setGlobe}
         >
           <ControlRow label="Time of day">
             <TimeOfDayDial hour={shownHour} phase={shownPhase} onChange={turnDial} />
@@ -760,13 +455,13 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
           {/* Without the sheet an open card starts below these controls (upright), so it gets the height back instead. */}
           {touch && !is3DMode && (sheet || !selectedPlace) && (
             <CameraButtons
-              actions={cameraActions(deckViewState, close3d)}
-              // As a right-drag would: the lift stays with the view (onDeckViewStateChange).
-              onCamera={(change) => onDeckViewStateChange({ viewState: { ...deckViewState, ...change }, interactionState: { isRotating: true } })}
+              actions={cameraActions(camera.viewState, close3d)}
+              // As a right-drag would: the lift stays with the view (views/MapCamera.tsx).
+              onCamera={(change) => camera.onViewStateChange({ viewState: { ...camera.viewState, ...change }, interactionState: { isRotating: true } })}
             />
           )}
           <FeaturesMenu
-            live={{ humans: { on: otherHumansOn, set: setOtherHumansOn } }}
+            live={{ humans: { on: page.humans, set: setHumans } }}
             viewParams={() => ({
               lat: viewState.latitude.toFixed(4),
               lon: viewState.longitude.toFixed(4),
@@ -789,7 +484,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
             </a>
           </ControlRow>
           {/* Debug only (?mode=): compare the zoom-chosen view with fixed ones */}
-          {debugModes && (
+          {page.debugModes && (
             <ControlRow label="Mode (debug)">
               <button
                 type="button"
@@ -805,7 +500,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
           )}
         </VizToggles>
         {/* `?explain=1`: where the numbers come from. Beside the hover card, not instead of it: that says what is here, this says how we know. */}
-        {explainOn && (
+        {page.explain && (
           <div className="mt-2 flex flex-col items-end gap-2">
             <button
               type="button"
@@ -834,22 +529,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         )}
       </div>
     </div>
-  );
-}
-
-/** One-line source note for the terrain images. */
-function TerrainNote() {
-  // The colour pyramid's line only when it is drawn (`?terrain_tiles=1`, lib/terrainDetail.ts).
-  const [tiles, setTiles] = useState(false);
-  useEffect(() => setTiles(flags().enabled('terrain_tiles')), []);
-  return (
-    <span className="ov-note mt-1.5 block">
-      Land, sea and ice reconstructed from climate and ice models (Krapp et al. 2021),
-      coloured from NASA Blue Marble; the green Sahara is drawn from the literature.
-      {tiles && <>Close in, the fine texture is today&apos;s ground (Blue Marble 500 m) recoloured to the era: imagined detail, not a map of then. </>}
-      Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noreferrer">Mapzen / AWS Terrain Tiles</a> (modern elevation, including seabed).
-      Fine surface grain is illustrative.
-    </span>
   );
 }
 

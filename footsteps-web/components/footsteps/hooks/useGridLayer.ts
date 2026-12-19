@@ -25,6 +25,7 @@ import {
   type ViewBlend,
 } from './peopleView';
 import useYearCrossfade from './useYearCrossfade';
+import { DEFAULT_SIZE, DEFAULT_VIEW_CONTEXT, type ViewContext } from './viewContext';
 import useHandover from './useHandover';
 import useCatchUp from './useCatchUp';
 import { bracket } from '@/lib/time';
@@ -53,7 +54,6 @@ export { gridUrl, type GridData, type YearGrid } from './gridData';
 export { loadGrid } from './gridLoader';
 export type GridStyle = 'grid' | 'units';
 export type GridMode = PeopleMode;
-type View = { longitude: number; latitude: number; zoom: number };
 type Scene = {
   year: number;
   fromYear: number;
@@ -137,14 +137,10 @@ export default function useGridLayer({
   year,
   time,
   mode = 'auto',
-  view = { longitude: 0, latitude: 0, zoom: 1 },
-  size = { width: 1440, height: 900 },
-  globe = false,
+  ctx = DEFAULT_VIEW_CONTEXT,
   households = false,
-  routineEpoch = null,
   dwellings = null,
   homes3d = false,
-  onGround = false,
   fields = false,
   smoke = false,
   nameVillages = false,
@@ -154,23 +150,19 @@ export default function useGridLayer({
   /** Continuous year: when set, units morph between the data years either side. */
   time?: number;
   mode?: GridMode;
-  view?: View;
-  size?: { width: number; height: number };
-  globe?: boolean;
-  /** `?settlements=1`: people stand in households of about 4-5 round their group's spot (layers/households.ts). */
+  /** The view, screen, globe, routine hour and whether the close-up ground is drawn (viewContext.ts). With the close-up ground,
+   * people stand on its drawn height (lib/demTiles.ts drawnGroundZ), where the dwellings and fields are. */
+  ctx?: ViewContext;
+  /** The settlement model: people stand in households of about 4-5 round their group's spot (layers/households.ts). */
   households?: boolean;
-  /** The daily routine's plan hour (lib/routine.ts `epochHour`), or null for the old always-the-same gait (`?routine=1`). */
-  routineEpoch?: number | null;
-  /** `?shelters=1`: the dwelling table; the dwellings in view are returned as `shelters` (layers/shelters.ts). Null: none. */
+  /** The dwelling table (close-up shelters or trees); the dwellings in view are returned as `shelters` (layers/shelters.ts). Null: none. */
   dwellings?: DwellingTable | null;
-  /** The close-up draws 3D dwellings (`?shelters=1`): the households' flat house icons are left out, so the two are not drawn on top
+  /** The close-up draws 3D dwellings: the households' flat house icons are left out, so the two are not drawn on top
    * of each other (the icons, blended additively, made a cream pancake of every village at zoom 12-14). */
   homes3d?: boolean;
-  /** The close-up 3D ground is drawn: people stand on its drawn height (lib/demTiles.ts drawnGroundZ), where the dwellings and fields are. */
-  onGround?: boolean;
-  /** `?fields=1`: return the groups in view as `inView` for the land round them (layers/fields.ts). */
+  /** Close-up fields: return the groups in view as `inView` for the land round them (layers/fields.ts). */
   fields?: boolean;
-  /** `?smoke=1`: the hearths in view are returned as `hearths` (lib/hearths.ts). */
+  /** Close-up smoke: the hearths in view are returned as `hearths` (lib/hearths.ts). */
   smoke?: boolean;
   /** Village names are wanted at this zoom: the villages in view are returned as `villages` (layers/mapLabels.ts). */
   nameVillages?: boolean;
@@ -178,7 +170,7 @@ export default function useGridLayer({
 }): {
   layers: LayersList;
   grid: GridData | null;
-  /** `?pastwater=1`: groups the model could not place at this year (all lake), or undefined when it did not run. */
+  /** Past water or ice: groups the model could not place at this year (all lake), or undefined when it did not run. */
   unresolved: YearGrid['units']['unresolved'];
   blend: ViewBlend;
   /** Data years being fetched/decoded for what's on screen, or null when ready. */
@@ -186,17 +178,19 @@ export default function useGridLayer({
   /** The people on screen: those present at both data years, and those of the nearer year only. What name tags and the
    * featured card are about. */
   people: readonly Person[];
-  /** One dwelling per household in view, and roof clusters for towns, at the nearer data year (`?shelters=1`; else empty). */
+  /** One dwelling per household in view, and roof clusters for towns, at the nearer data year (close-up shelters; else empty). */
   shelters: readonly Shelter[];
-  /** The groups and towns in view at the nearer data year (`?shelters=1`, `?fields=1` or `?smoke=1`, people drawn); else null. */
+  /** The groups and towns in view at the nearer data year (close-up shelters, fields or smoke, people drawn); else null. */
   inView: GroupsInView | null;
-  /** One hearth per household in view, where its dwelling would stand (`?smoke=1`; else empty). */
+  /** One hearth per household in view, where its dwelling would stand (close-up smoke; else empty). */
   hearths: readonly Hearth[];
   /** The villages in view at the nearer data year, where they are drawn (with `nameVillages`; else empty). */
   villages: readonly Village[];
   /** The groups of the continuous-time morph are drawn (the `first-groups` load mark). */
   groupsShown: boolean;
 } {
+  const { view, globe, routineEpoch, onGround } = ctx;
+  const size = ctx.size ?? DEFAULT_SIZE;
   const blend = viewBlend(view.zoom, mode);
   const style: GridStyle = mode === 'grid' ? 'grid' : 'units';
   const marksOn = mode === 'grid' || blend.units > 0;
@@ -497,7 +491,7 @@ export default function useGridLayer({
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
   // Not just the steady ones: at an exact data year the pair runs from the year before, and everyone new that year is drawn.
   const shownPeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);
-  // The groups and towns in view, for the dwellings (`?shelters=1`), the land round them (`?fields=1`) and hearths (`?smoke=1`).
+  // The groups and towns in view, for the dwellings, the land round them (fields) and hearths (smoke).
   // The land is built at the nearer data year (fields are costly, so rebuilt only when the snapped view box, the scene or the nearer
   // year changes). Dwellings and hearths follow the year in SCENE_STAGES steps per pair instead: each group's and town's head count
   // is blended between the two years, so homes are added or left one household at a time as time moves, where the whole scene used to

@@ -132,7 +132,7 @@ Then drag the time bar and watch the number. What the readings decide:
 | Reading | Next step |
 |---|---|
 | 1 and 2 are 30 fps or more | nothing to do for the standing view |
-| 3 is clearly faster than 2 | cap the pixel ratio at 2 on touch screens (`pixelRatio` in `DeckGLView`) |
+| 3 is clearly faster than 2 | cap the pixel ratio at 2 on touch screens (`pixelRatio` in `views/MapCamera.tsx` `MapCanvas`) |
 | 2 and 3 are both low and alike | it is JavaScript: fewer draws in the close-up, or redraw every other frame |
 
 ## Groups: the view first (2026-11-29, Steady `9f9b3431`)

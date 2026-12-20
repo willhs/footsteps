@@ -180,7 +180,7 @@ From 2026-12-19 each town draws its **form** from its own seed (`TownForm`), so 
 - **lanes all round** (4 in 10): 3 to 9 lanes at uneven gaps, each ending at its own distance;
 - **one road through** (2 in 10): a road straight across the town, its two halves the long lanes, with 2 to 4 short side streets;
 - **a cross** (2 in 10): two roads at right angles, with short diagonal lanes in a big town;
-- **a fan** (2 in 10): lanes on one side of the market only, over 200 to 260 degrees (a town against a river, a shore or a hill, imagined);
+- **a fan** (2 in 10, towns under 20,000 only; a bigger city that draws one is radial instead): lanes on one side of the market only, over 200 to 260 degrees (a town against a river, a shore or a hill, imagined);
   its middle's roofs stay on that side.
 
 The market's size, the share of roofs packed round it (20 to 35% in a town on one road, 35 to 55% otherwise) and how far each lane's roofs run (`reach`) are seeded too. Through roads run 400 m into the

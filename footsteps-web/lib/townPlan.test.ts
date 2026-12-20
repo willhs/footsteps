@@ -1,4 +1,5 @@
 import {
+  FAN_MAX_PEOPLE,
   DOORSTEP_SIDE_M,
   LANE_HALF_WIDTH_M,
   TOWN_MAX_DRAWN,
@@ -51,12 +52,22 @@ describe('townPlan', () => {
   });
   it('lays towns out in different forms, each from its own seed', () => {
     const forms = new Set<string>();
-    for (let t = 0; t < 60; t++) forms.add(townPlan(-60 + t * 2.3, -30 + t * 1.1, 30_000).form);
+    for (let t = 0; t < 60; t++) forms.add(townPlan(-60 + t * 2.3, -30 + t * 1.1, 10_000).form);
     expect([...forms].sort()).toEqual(['cross', 'fan', 'radial', 'street']);
   });
+  it('lays a city of FAN_MAX_PEOPLE or more out all the way round its market, never as a fan', () => {
+    const forms = new Set<string>();
+    for (let t = 0; t < 60; t++) forms.add(townPlan(-60 + t * 2.3, -30 + t * 1.1, FAN_MAX_PEOPLE).form);
+    expect([...forms].sort()).toEqual(['cross', 'radial', 'street']);
+    // Rome in 100 CE drew a fan before 2026-12-20.
+    expect(townPlan(12.4839, 41.89474, 450_000).form).not.toBe('fan');
+    expect(townPlan(12.4839, 41.89474, 450_000).sector).toBeNull();
+  });
   it('gives each lane its own reach, inside the town, and runs it past its last roofs', () => {
+    let fans = 0;
     for (let t = 0; t < 40; t++) {
-      const plan = townPlan(5 + t * 1.3, 40 + t * 0.2, 25_000);
+      // Under FAN_MAX_PEOPLE, so some of these towns are fans and their sector is checked.
+      const plan = townPlan(5 + t * 1.3, 40 + t * 0.2, 15_000);
       expect(plan.reach).toHaveLength(plan.lanes.length);
       expect(plan.lengths).toHaveLength(plan.lanes.length);
       plan.lanes.forEach((_, i) => {
@@ -66,11 +77,13 @@ describe('townPlan', () => {
       });
       expect(plan.laneLength).toBe(Math.max(...plan.lengths));
       if (plan.form === 'fan') {
+        fans++;
         // A fan town's lanes all leave the market on one side.
         const [start, span] = plan.sector!;
         for (const a of plan.lanes) expect((((a - start) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)).toBeLessThanOrEqual(span + 1e-9);
       }
     }
+    expect(fans).toBeGreaterThan(0);
   });
   it('is the same every time for the same town', () => {
     expect(townPlan(31.2, 30.1, 40_000)).toEqual(townPlan(31.2, 30.1, 40_000));

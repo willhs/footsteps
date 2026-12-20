@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "format": "prettier . --write",
-    "test": "jest",
+    "test": "node scripts/jest.mjs",
     "e2e": "playwright test",
     "visual": "node scripts/visual.mjs"
   },

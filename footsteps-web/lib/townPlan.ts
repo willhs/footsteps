@@ -58,8 +58,12 @@ export const SIDE_STREET_END_M = 60;
  * - cross: four roads at right angles, maybe with short lanes between them;
  * - fan: lanes only on one side of the market, as if a river, a coast or a hill closed the other (the roofs follow). */
 export type TownForm = 'radial' | 'street' | 'cross' | 'fan';
-/** How often each form is drawn (a drawing choice). */
+/** How often each form is drawn (a drawing choice). A town of FAN_MAX_PEOPLE or more that draws a fan is radial instead. */
 export const TOWN_FORM_ODDS: readonly [TownForm, number][] = [['radial', 0.4], ['street', 0.2], ['cross', 0.2], ['fan', 0.2]];
+
+/** A fan is for a small town only: a city of this many people or more is always laid out all the way round its market (Will,
+ * 2026-12-20: Rome drew a fan and read as half a city). */
+export const FAN_MAX_PEOPLE = 20_000;
 
 export type TownPlan = {
   lon: number;
@@ -105,6 +109,7 @@ export function townPlan(lon: number, lat: number, people: number): TownPlan {
   let roll = r();
   let form: TownForm = 'radial';
   for (const [f, odds] of TOWN_FORM_ODDS) if ((roll -= odds) < 0) { form = f; break; }
+  if (form === 'fan' && people >= FAN_MAX_PEOPLE) form = 'radial';
   const axis = r() * TAU;
   const lanes: number[] = [];
   const reach: number[] = [];

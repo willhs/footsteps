@@ -64,8 +64,10 @@ describe('townPlan', () => {
     expect(townPlan(12.4839, 41.89474, 450_000).sector).toBeNull();
   });
   it('gives each lane its own reach, inside the town, and runs it past its last roofs', () => {
+    let fans = 0;
     for (let t = 0; t < 40; t++) {
-      const plan = townPlan(5 + t * 1.3, 40 + t * 0.2, 25_000);
+      // Under FAN_MAX_PEOPLE, so some of these towns are fans and their sector is checked.
+      const plan = townPlan(5 + t * 1.3, 40 + t * 0.2, 15_000);
       expect(plan.reach).toHaveLength(plan.lanes.length);
       expect(plan.lengths).toHaveLength(plan.lanes.length);
       plan.lanes.forEach((_, i) => {
@@ -75,11 +77,13 @@ describe('townPlan', () => {
       });
       expect(plan.laneLength).toBe(Math.max(...plan.lengths));
       if (plan.form === 'fan') {
+        fans++;
         // A fan town's lanes all leave the market on one side.
         const [start, span] = plan.sector!;
         for (const a of plan.lanes) expect((((a - start) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)).toBeLessThanOrEqual(span + 1e-9);
       }
     }
+    expect(fans).toBeGreaterThan(0);
   });
   it('is the same every time for the same town', () => {
     expect(townPlan(31.2, 30.1, 40_000)).toEqual(townPlan(31.2, 30.1, 40_000));

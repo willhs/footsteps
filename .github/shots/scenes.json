@@ -1,28 +1,22 @@
 {
  "scenes": [
   {
-   "name": "now-rome-100-z15",
+   "name": "now2-rome-100-z15",
    "base": "https://footsteps.willhs.me",
    "year": 100,
    "lat": 41.893,
    "lon": 12.483,
-   "zoom": 15
+   "zoom": 15,
+   "settle": 45000
   },
   {
-   "name": "now-constantinople-1000-z15",
-   "base": "https://footsteps.willhs.me",
-   "year": 1000,
-   "lat": 41.01,
-   "lon": 28.97,
-   "zoom": 15
-  },
-  {
-   "name": "now-rome-100-z17",
+   "name": "now2-rome-100-z15-again",
    "base": "https://footsteps.willhs.me",
    "year": 100,
-   "lat": 41.893,
-   "lon": 12.483,
-   "zoom": 17
+   "lat": 41.8935,
+   "lon": 12.4835,
+   "zoom": 15,
+   "settle": 45000
   }
  ]
 }

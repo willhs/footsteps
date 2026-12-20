@@ -1,6 +1,5 @@
 {
  "scenes": [
-  {"name": "pr210-rome-100-z15", "base": "https://pr-210.footsteps.pages.dev", "year": 100, "lat": 41.893, "lon": 12.483, "zoom": 15, "settle": 45000},
-  {"name": "pr210-rome-100-z14", "base": "https://pr-210.footsteps.pages.dev", "year": 100, "lat": 41.893, "lon": 12.483, "zoom": 14, "settle": 45000}
+  {"name": "live210-rome-100-z15", "base": "https://footsteps.willhs.me", "year": 100, "lat": 41.893, "lon": 12.483, "zoom": 15, "settle": 45000}
  ]
 }

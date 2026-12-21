@@ -9,8 +9,9 @@ updated: 2026-12-21
 # Architecture: subsystems and where they live
 
 This is the reference half of the agent rules: `AGENTS.md` (→ `.gent/rules.md`) keeps a short map and points here.
-Paths are repository-relative. Short forms: `lib/…` is `footsteps-web/lib/…`; `hooks/…`, `layers/…` and `overlays/…` are under
-`footsteps-web/components/footsteps/`. Each bullet names its ops doc in `docs/ops/`, which has the detail; `docs/ops/flags.md`
+Paths are repository-relative. Short forms: `lib/…`, `public/…` and `components/…` are under `footsteps-web/`; `hooks/…`, `layers/…`
+and `overlays/…` under `footsteps-web/components/footsteps/`; bare `anthropology/…`, `food/…`, `fauna/…`, `evidence/…`, `other_humans/…`
+and `tests/…` under `footstep-generator/`. Each bullet names its ops doc in `docs/ops/`, which has the detail; `docs/ops/flags.md`
 is the authority on flags and their defaults.
 
 ## Data coverage
@@ -31,7 +32,7 @@ research 0021; 1950–1970 a rough blend); the slider and terrain reach back to 
   rule for the map (`classifyCell`) and the person cards' atlas. Units use the settlement model by default (group sizes and layouts from
   ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
-- **Defaults (2026-11-28):** Will reviewed the flags. The 15 he kept are on by default and read as off switches (`?name=0`): sky, trees, fields,
+- **Defaults (2026-11-28 snapshot; `docs/ops/flags.md` is current):** Will reviewed the flags. The 15 he kept are on by default and read as off switches (`?name=0`): sky, trees, fields,
   shelters, smoke, ground, weather, other humans, routine, avatar (3D person), ice, pastwater, spread, terrain_tiles, food, langs. Removed (their
   parameters are no longer read): `tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`. Still opt-in: `theirgroup`, `knew`, `lived`,
   `herds`, `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.

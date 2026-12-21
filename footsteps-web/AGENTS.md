@@ -2,7 +2,7 @@
 
 Next.js 15 App Router + React + TypeScript + deck.gl + Tailwind. The app is a
 static export (`next.config.js`, `output: 'export'`), served by Caddy on budgie.
-Read the root README and `.gent/rules.md` for data acquisition and deployment.
+Read the root README for data acquisition and deployment, and `.gent/rules.md` (root `AGENTS.md`) for project rules.
 
 ## Rendering and data
 

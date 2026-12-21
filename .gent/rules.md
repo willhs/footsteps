@@ -2,7 +2,7 @@
 
 An interactive globe of historical human population. Prioritise clear quantitative
 storytelling: pixels should communicate data, not decoration. Measured data covers 10,000 BCE–1900 CE (HYDE) and
-1980–2025 (GHS-POP); before HYDE the people are a labelled MODEL back to 100,000 BCE. The present is aspirational.
+1980–2025 (GHS-POP; 1950–1970 a rough blend); before HYDE the people are a labelled MODEL back to 100,000 BCE. The present is aspirational.
 Read [docs/philosophy/vision.md](docs/philosophy/vision.md) first: it is the one
 current vision (measured vs modelled vs imagined, and what Footsteps is not).
 Then [docs/index.md](docs/index.md), and the ops doc for the area you touch.
@@ -14,11 +14,12 @@ Short map; [docs/ops/architecture.md](docs/ops/architecture.md) has every subsys
 - `footsteps-web/`: Next.js 15 static export (`out/`), TypeScript, React, deck.gl,
   Tailwind. No application server in production. Frontend specifics: `footsteps-web/AGENTS.md`.
 - `footstep-generator/`: the Python pipeline, one script per dataset the app reads (its README lists them).
-- The people view is chosen by zoom (firelight far out, Units closer in, close-up 3D from zoom 8); `?mode=units|grid`
-  is a debug override. Each cell's way of life is one rule for the map and the atlas (`classifyCell`).
+- The people view is chosen by zoom (firelight far out, Units closer in; from zoom 8 the ground is drawn in close-up 3D);
+  `?mode=units|grid` is a debug override. Each cell's way of life is one rule for the map and the atlas (`classifyCell`).
 - One corrected world: the map's corrections run in one fixed order, `CORRECTION_STEPS` in
   `footsteps-web/components/footsteps/hooks/correctWorld.ts`; `footstep-generator/world_corrections.py` ports the same steps
-  and `footstep-generator/tests/test_world_corrections.py` checks the port cell for cell. Change both together.
+  and `footstep-generator/tests/test_world_corrections.py` checks the port cell for cell. Change both together, then re-export `lib/worldCorrections.json`
+  (`UPDATE_WORLD_CORRECTIONS=1` on `lib/worldCorrections.test.ts`) and rebuild the atlas (`anthropology/build.py people`, see architecture.md).
 - `footsteps-web/lib/constants.ts`: authoritative `HYDE_YEARS` (alias `TARGET_YEARS`) and `TERRAIN_YEARS`.
 - Reviewed features are on by default and read as off switches (`?name=0`); `docs/ops/flags.md` lists every flag
   (registry: `footsteps-web/lib/flagRegistry.js`).
@@ -67,8 +68,8 @@ invented, stable representations, not measured settlement locations.
 ## Documentation and configuration
 
 `AGENTS.md` links to this file (`.gent/rules.md`); edit this source and retain a
-repository-relative symlink. Keep it under 8 KB (every Manager job loads it whole): subsystem detail goes in
-`docs/ops/architecture.md` or an ops doc, with a one-line pointer here. Use `gent list` to inspect agent configuration; avoid
+repository-relative symlink. Keep it under 8 KB (every Manager job loads it whole): a new subsystem gets a bullet in
+`docs/ops/architecture.md` and its own ops doc, not a line here; change this file only for rules most sessions need. Use `gent list` to inspect agent configuration; avoid
 syncing unrelated machine-wide configuration during project work.
 Treat old research as dated evidence; use README and deployed scripts for the current operating model.
 

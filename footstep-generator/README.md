@@ -1,8 +1,8 @@
 # Footstep Generator
 
 The Python data pipeline behind Footsteps. Each script builds one dataset the web app reads (people images, Earth images,
-habitat lookups, past water, ice, food, fauna, the anthropology atlas...). The root `AGENTS.md` describes each one and links its
-ops doc in `docs/ops/`.
+habitat lookups, past water, ice, food, fauna, the anthropology atlas...). [`docs/ops/architecture.md`](../docs/ops/architecture.md)
+describes each one and links its ops doc in `docs/ops/`.
 
 ## People and the map
 

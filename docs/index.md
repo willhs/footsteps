@@ -55,6 +55,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/first-visit.md`](ops/first-visit.md) — what a stranger opening the link gets: share card, About page and dataset table, opening view and hints
 - [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
 - [`ops/name-scripts.md`](ops/name-scripts.md) — writing an imagined name in its era's script: the library, its sign tables and lazy Noto subsets, the browser check and limits
+- [`ops/close-up-alive.md`](ops/close-up-alive.md) — three close-up prototypes to pick from (follow a day, wild herds, sound): links, what is imagined, checks, ideas not built
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 
@@ -125,6 +126,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0020-modern-population-maps/task.md`](tasks/0020-modern-population-maps/task.md) ([plan](tasks/0020-modern-population-maps/plan.md)) — real maps of people for 1950-2025
 - [`tasks/0021-cited-timeline-audit-gaps/task.md`](tasks/0021-cited-timeline-audit-gaps/task.md) ([plan](tasks/0021-cited-timeline-audit-gaps/plan.md)) — cited rows for the timeline-audit gaps: dated region targets, Siberia and Norse Greenland
 - [`tasks/0022-close-up-tests-sleep-cycle/task.md`](tasks/0022-close-up-tests-sleep-cycle/task.md) ([plan](tasks/0022-close-up-tests-sleep-cycle/plan.md)) — sleep-cycle tests for the Dec 20 close-up changes: herds in the draw order and by zoom, index fragments in the docs check, dead `evidenceAt` removed
+- [`tasks/0023-close-up-alive-prototypes/task.md`](tasks/0023-close-up-alive-prototypes/task.md) ([plan](tasks/0023-close-up-alive-prototypes/plan.md)) — three small ways to make the close-up feel alive, each behind its own flag
 
 ## Design
 

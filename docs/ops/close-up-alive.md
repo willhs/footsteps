@@ -64,7 +64,7 @@ On a built `out/`, with real data: `node footsteps-web/scripts/alive-shots.mjs <
 |---|---|---|
 | `off --against DIR` | flags off, still: same pixels and layers as another build | 4 scenes, 0 of 1,024,000 pixels differ from the build before |
 | `fps` | frame rate with each flag against without, in turns | 120 fps both ways for all three, which is the screen's cap on this Mac, so a smaller cost under the cap would not show |
-| `hands` | a drag, Escape, Stop, WASD, the dial and a new year end the playing | all six do |
+| `hands` | a drag, Escape, Stop, WASD, the dial (click and arrow key) and a new year end the playing | all seven do |
 | `sound` | records the page by day, by night and high up; caption and level | day: knapping, leaves, herd, birds; night: crickets, fire, wind; high up: wind |
 | `shots`, `clips` | pictures and clips | |
 

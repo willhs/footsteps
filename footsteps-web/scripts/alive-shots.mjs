@@ -134,6 +134,21 @@ async function hands() {
     stop: (page) => page.click('[data-testid="follow-stop"]'),
     wasd: (page) => page.keyboard.press('KeyD'),
     dial: (page) => page.click('[aria-label^="Time of day"]', { position: { x: 50, y: 30 } }),
+    // An arrow on the dial must also move it, by one step (a quarter hour) from the hour it showed. Read and pressed in one go, so the
+    // playing cannot move on in between.
+    'dial-key': async (page) => {
+      const dial = '[aria-label^="Time of day"]';
+      const was = await page.$eval(dial, (el) => {
+        el.focus();
+        const hour = Number(el.getAttribute('aria-valuenow'));
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true }));
+        return hour;
+      });
+      await page.waitForTimeout(300);
+      const now = Number(await page.getAttribute(dial, 'aria-valuenow'));
+      const stepped = Math.round((was + 0.25) * 4) / 4; // the dial snaps to quarter hours
+      if (Math.abs(now - stepped) > 1e-6) throw new Error(`the arrow moved the dial from ${was} to ${now}, not to ${stepped}`);
+    },
     // A press on the time bar: only the change of year can end it.
     year: (page) => page.mouse.click(700, VIEWPORT.height - 52),
   };

@@ -27,8 +27,8 @@ const TRAIL_STEP_DEG = 3e-5;
 /** The ring round them. The app's warm colour: people are the only warm thing on the map. */
 const WARM: [number, number, number] = [255, 226, 170];
 const RING_PX = 17;
-/** Keys that end the playing: Escape, the WASD pan and the arrows (year, dial). */
-const TAKE_BACK_KEYS = /^(Escape$|Key[WASD]$|Arrow)/;
+/** Keys that end the playing: Escape, the WASD pan, and the arrows and page keys (year, dial). Not as part of a browser shortcut. */
+const TAKE_BACK_KEYS = /^(Escape$|Key[WASD]$|Arrow|Page(Up|Down)$)/;
 /** A press on one of these ends it: the map, the camera buttons, the time-of-day dial. */
 const TAKE_BACK_TARGETS = 'canvas, #deckgl-wrapper, [data-testid^="camera-"], [aria-label^="Time of day"]';
 
@@ -135,13 +135,14 @@ export default function useFollowDay({ ctx, camera, turnDial }: {
   const on = shown !== null && !shown.over;
   useEffect(() => {
     if (!on) return;
-    const key = (e: KeyboardEvent) => TAKE_BACK_KEYS.test(e.code) && stop();
+    const key = (e: KeyboardEvent) => !(e.metaKey || e.ctrlKey || e.altKey) && TAKE_BACK_KEYS.test(e.code) && stop();
     const hand = (e: Event) => (e.target as Element | null)?.closest?.(TAKE_BACK_TARGETS) && stop();
-    window.addEventListener('keydown', key);
+    // Capture, so the hour is left first and the dial's own key then moves it.
+    window.addEventListener('keydown', key, true);
     window.addEventListener('pointerdown', hand, true);
     window.addEventListener('wheel', hand, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', key, true);
       window.removeEventListener('pointerdown', hand, true);
       window.removeEventListener('wheel', hand, true);
     };

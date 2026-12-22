@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-23] add | Three close-up prototypes behind flags: follow a day, wild herds, sound
+
+`?follow=1` plays one person's day in about a minute, `?wild=1` walks a herd of the place's large animals past the camp, `?sound=1` adds a
+synthesised soundscape. All off until Will picks. Links, what to judge and the five ideas not built:
+[ops/close-up-alive.md](ops/close-up-alive.md). Flags off is pixel-identical to the build before (`scripts/alive-shots.mjs off`).
+
 ## [2026-12-23] add | Architecture review of the world and close-up code
 
 [Report only](research/architecture-review-2026-12/research.md): five rules spread over several files, ranked. First: how people

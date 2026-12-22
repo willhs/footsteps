@@ -105,6 +105,15 @@ def check_log_fragments(docs_dir: Path) -> list[str]:
     return errors
 
 
+# Every agent session loads AGENTS.md whole, and Manager's daemon warns above this size (Steady task f19f0a66).
+AGENTS_MD_BUDGET_BYTES = 8192
+
+
+def test_agents_md_within_budget() -> None:
+    size = (ROOT / "AGENTS.md").stat().st_size
+    assert size <= AGENTS_MD_BUDGET_BYTES, "move subsystem detail from AGENTS.md to docs/architecture.md"
+
+
 def test_docs_index_coverage() -> None:
     assert check_index_coverage(DOCS) == []
 

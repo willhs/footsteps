@@ -16,6 +16,7 @@ separate series from `tasks/0001-0003`.
 - [`philosophy/vision.md`](philosophy/vision.md) — the one current vision for Footsteps of Time (measured vs modelled vs imagined, and what it is not)
 - [`log.md`](log.md) — newest-first record of implementation and documentation changes (per-job fragments in `log.d/`)
 - [`log.d/README.md`](log.d/README.md) — how to write a per-job log fragment, and why `log.md` and this index are not edited directly
+- [`architecture.md`](architecture.md) — what each part of Footsteps is, file by file: the app, the datasets and their generators, the API and deploy
 
 ## Ops: how each part works, is regenerated and is checked
 

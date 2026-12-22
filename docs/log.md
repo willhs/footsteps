@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-22] update | AGENTS.md cut to under 8 KB
+
+The subsystem-by-subsystem section of `AGENTS.md` moved to [architecture.md](architecture.md), the API secrets steps to the
+README, and history (the retired Dots view, removed flags and map marks) was dropped. A test in `test_docs_links.py` now fails
+if `AGENTS.md` passes 8,192 bytes.
+
 ## [2026-12-20] update | Towns: one-sided layouts for small towns only
 
 Rome in 100 CE drew a fan (lanes and roofs on one side of the market only) and read as half a city. A fan is now for towns under

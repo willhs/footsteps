@@ -94,6 +94,8 @@ The browser decodes them in `gridData.ts`; encoding constants must match.
 - `deploy/budgie/`: Caddy configuration and Docker Compose for static hosting.
 - `scripts/`: deployment and deployed-data smoke checks.
 
+Every subsystem, file by file: [docs/architecture.md](docs/architecture.md).
+
 Frontend component paths above are relative to `footsteps-web/`. Population data
 is fetched as same-origin static files; no application server is needed.
 
@@ -162,6 +164,13 @@ republish it, or name that commit in the dataset's `known_current`.
 The smoke script checks app HTML and file signatures for every configured grid
 year. It does not verify browser rendering. Build output is static;
 serve `out/` with a static server rather than `pnpm start`.
+
+### API secrets
+
+The day and anthropology API needs an OpenRouter key, held in 1Password (vault `proj-deep-footsteps`, item
+`OPENROUTER_API_KEY`, field `credential`). `scripts/push-api-secrets.sh` renders `deploy/budgie/api.env.tpl` with
+`op inject` straight into `deploy/budgie/api.env` on budgie (git-ignored, mode 600) and recreates the `api` container.
+Run it from Will's terminal; the key never lands on the Mac's disk.
 
 ## Verification
 

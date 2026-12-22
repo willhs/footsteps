@@ -42,8 +42,8 @@ recording it and reading the spectrogram, so your ears are the test.
 
 - **Follow** (`lib/followDay.ts`, `hooks/useFollowDay.ts`, `overlays/FollowDay.tsx`). A day is a list of beats that join end to end, each
   with its own playing time, made from the person's `DayPlan` (`lib/routine.ts`). One constant speed would throw a long walk across the
-  screen in seconds. It moves the one sun clock, so light, fires and everyone else follow. A drag, a scroll, Escape or Stop ends it and
-  leaves the dial at that hour. The pattern of the day is modelled; this person and their day are imagined.
+  screen in seconds. It moves the one sun clock, so light, fires and everyone else follow. A drag, a scroll, Escape, WASD, the camera buttons,
+  the dial, a change of year or Stop ends it and leaves the dial at that hour. The pattern of the day is modelled; this person and their day are imagined.
 - **Wild herds** (`lib/wildHerds.ts`, `layers/WildHerdLayer.ts`, `hooks/useWildHerds.ts`, `overlays/WildHerdLabels.tsx`). Zoom 14 and
   closer. *Modelled*: which animals can be there (the hover card's natural ranges and extinction dates, `lib/fauna.ts`). *Imagined*: that
   a herd came by, which one, its size, looks and path. Each band has one, half the herding camps and a quarter of the villages. The path
@@ -64,7 +64,7 @@ On a built `out/`, with real data: `node footsteps-web/scripts/alive-shots.mjs <
 |---|---|---|
 | `off --against DIR` | flags off, still: same pixels and layers as another build | 4 scenes, 0 of 1,024,000 pixels differ from the build before |
 | `fps` | frame rate with each flag against without, in turns | 120 fps both ways for all three, which is the screen's cap on this Mac, so a smaller cost under the cap would not show |
-| `hands` | a drag, Escape and Stop end the playing | all three do |
+| `hands` | a drag, Escape, Stop, WASD, the dial and a new year end the playing | all six do |
 | `sound` | records the page by day, by night and high up; caption and level | day: knapping, leaves, herd, birds; night: crickets, fire, wind; high up: wind |
 | `shots`, `clips` | pictures and clips | |
 

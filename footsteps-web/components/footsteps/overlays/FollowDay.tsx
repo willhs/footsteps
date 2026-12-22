@@ -27,6 +27,8 @@ export default function FollowDay({ ctx, camera, turnDial, target, names, year, 
   onFollow: (person: Person | null) => void;
 }) {
   const { shown, start, stop, layers } = useFollowDay({ ctx, camera, turnDial });
+  // The person belongs to their year: on another one the day ends.
+  useEffect(() => stop, [year, stop]);
   useEffect(() => onLayers(layers), [layers, onLayers]);
   const followed = shown?.person ?? null;
   useEffect(() => onFollow(followed), [followed, onFollow]);

@@ -27,6 +27,10 @@ const TRAIL_STEP_DEG = 3e-5;
 /** The ring round them. The app's warm colour: people are the only warm thing on the map. */
 const WARM: [number, number, number] = [255, 226, 170];
 const RING_PX = 17;
+/** Keys that end the playing: Escape, the WASD pan and the arrows (year, dial). */
+const TAKE_BACK_KEYS = /^(Escape$|Key[WASD]$|Arrow)/;
+/** A press on one of these ends it: the map, the camera buttons, the time-of-day dial. */
+const TAKE_BACK_TARGETS = 'canvas, #deckgl-wrapper, [data-testid^="camera-"], [aria-label^="Time of day"]';
 
 type Playing = { person: Person; plan: DayPlan; beats: Beat[]; elapsed: number };
 type Shown = { person: Person; words: string; hour: number; progress: number; over: boolean };
@@ -127,12 +131,12 @@ export default function useFollowDay({ ctx, camera, turnDial }: {
     frame.current = requestAnimationFrame(tick);
   }, [halt]);
 
-  // A hand on the map takes the camera back.
+  // A hand on the map, the camera buttons or the time of day takes them back (a change of year ends it too: overlays/FollowDay.tsx).
   const on = shown !== null && !shown.over;
   useEffect(() => {
     if (!on) return;
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && stop();
-    const hand = (e: Event) => (e.target as Element | null)?.closest?.('canvas, #deckgl-wrapper') && stop();
+    const key = (e: KeyboardEvent) => TAKE_BACK_KEYS.test(e.code) && stop();
+    const hand = (e: Event) => (e.target as Element | null)?.closest?.(TAKE_BACK_TARGETS) && stop();
     window.addEventListener('keydown', key);
     window.addEventListener('pointerdown', hand, true);
     window.addEventListener('wheel', hand, { capture: true, passive: true });

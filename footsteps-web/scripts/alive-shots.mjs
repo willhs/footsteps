@@ -2,7 +2,7 @@
 //
 //   node scripts/alive-shots.mjs shots [scene ...]            pictures of each prototype into --to
 //   node scripts/alive-shots.mjs clips                      a clip of the herds and of a followed day
-//   node scripts/alive-shots.mjs hands                      a drag, Escape and Stop end the playing and leave the dial at that hour; phone pictures
+//   node scripts/alive-shots.mjs hands                      a drag, a key, a control or a new year ends the playing and leaves the dial alone; phone pictures
 //   node scripts/alive-shots.mjs sound                      what the page plays by day, by night and high up: recordings, spectrograms
 //   node scripts/alive-shots.mjs off --against DIR            flags off: the same pixels as another build's `out` folder?
 //   node scripts/alive-shots.mjs fps                          frame rate with each flag on, against none, taken in turns
@@ -132,6 +132,10 @@ async function hands() {
     drag: async (page) => { await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 80, cy + 20, { steps: 5 }); await page.mouse.up(); },
     escape: (page) => page.keyboard.press('Escape'),
     stop: (page) => page.click('[data-testid="follow-stop"]'),
+    wasd: (page) => page.keyboard.press('KeyD'),
+    dial: (page) => page.click('[aria-label^="Time of day"]', { position: { x: 50, y: 30 } }),
+    // A press on the time bar: only the change of year can end it.
+    year: (page) => page.mouse.click(700, VIEWPORT.height - 52),
   };
   await each(wanted(Object.keys(ENDS)), async (name) => {
     const { page, context, errors } = await open(base, SCENES.band, { ready: '[data-testid="follow-start"]' });

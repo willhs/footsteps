@@ -33,6 +33,10 @@ export type PageFlags = Readonly<{
   theirgroup: boolean;
   lived: boolean;
   knew: boolean;
+  /** `?follow=1`: play a person's day (lib/followDay.ts). */
+  follow: boolean;
+  /** `?sound=1`: the Sound button (lib/soundscape.ts). */
+  sound: boolean;
   /** The close-up's own flags (lib/closeUp.ts). */
   closeUp: CloseUpFlags;
   /** `?dwellings=` preview options (lib/dwellingLook.ts). */
@@ -61,6 +65,8 @@ export const FIRST_RENDER_FLAGS: PageFlags = Object.freeze({
   theirgroup: false,
   lived: false,
   knew: false,
+  follow: false,
+  sound: false,
   closeUp: NO_CLOSE_UP_FLAGS,
   dwellingLook: PLAIN_LOOK,
 });
@@ -91,6 +97,8 @@ export function readPageFlags(page: FlagSnapshot): PageFlags {
     theirgroup: page.enabled('theirgroup'),
     lived: page.enabled('lived'),
     knew: page.enabled('knew'),
+    follow: page.enabled('follow'),
+    sound: page.enabled('sound'),
     closeUp: {
       close3d: page.enabled('close3d'),
       sky: page.enabled('sky'),
@@ -103,6 +111,7 @@ export function readPageFlags(page: FlagSnapshot): PageFlags {
       rivers: page.enabled('rivers'),
       terrain_tiles: page.enabled('terrain_tiles'),
       herds: page.enabled('herds'),
+      wild: page.enabled('wild'),
     },
     dwellingLook: parseDwellingLook(page.value('dwellings')),
   };

@@ -1,4 +1,4 @@
-import { configureSolarClock, onSolarClockChange, resetSolarClock, setSolarClockAt, solarClockBent, solarClockParams, solarNowMs } from './solarClock';
+import { configureSolarClock, onSolarClockChange, resetSolarClock, setSolarClockAt, slideSolarClockTo, solarClockBent, solarClockParams, solarNowMs } from './solarClock';
 
 afterEach(() => {
   resetSolarClock();
@@ -66,5 +66,18 @@ describe('the time-of-day dial on the sun clock', () => {
     expect(solarClockParams('?warp=60')).toBe(true);
     expect(solarClockParams('?still=1')).toBe(false);
     expect(solarClockParams('?year=-5000&hour=22')).toBe(false);
+  });
+});
+
+describe('sliding the clock', () => {
+  it('moves it without telling anyone, and the next set tells everyone', () => {
+    const heard = jest.fn();
+    const off = onSolarClockChange(heard);
+    slideSolarClockTo(1000);
+    expect(solarNowMs()).toBe(1000);
+    expect(heard).not.toHaveBeenCalled();
+    setSolarClockAt(2000);
+    expect(heard).toHaveBeenCalledTimes(1);
+    off();
   });
 });

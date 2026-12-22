@@ -59,34 +59,34 @@ They answer three different questions (who, what else lived here, what was it li
 
 ## Phase 1: Flags
 
-- [ ] Add `follow`, `wild`, `sound` to `lib/flagRegistry.js`, `lib/flagChoices.ts`, `lib/pageFlags.ts`, `docs/ops/flags.md`
-- [ ] Run: `pnpm test lib/flags lib/pageFlags lib/flagChoices`: pass
+- [x] Add `follow`, `wild`, `sound` to `lib/flagRegistry.js`, `lib/flagChoices.ts`, `lib/pageFlags.ts`, `docs/ops/flags.md`
+- [x] Run: `pnpm test lib/flags lib/pageFlags lib/flagChoices`: pass
 
 ## Phase 2: Wild herds
 
-- [ ] `lib/wildHerds.ts`: looks, which animal passes, a dry route, `memberAt`; tests
-- [ ] `layers/WildHerdLayer.ts`, `hooks/useWildHerds.ts`, a name label that goes with the herd
-- [ ] Browser: mammoths pass a camp
+- [x] `lib/wildHerds.ts`: looks, which animal passes, a dry route, `memberAt`; tests
+- [x] `layers/WildHerdLayer.ts`, `hooks/useWildHerds.ts`, a name label that goes with the herd
+- [x] Browser: mammoths pass a camp
 
 ## Phase 3: Follow a day
 
-- [ ] `lib/followDay.ts`: beats, the hour, the camera's zoom; tests
-- [ ] `hooks/useFollowDay.ts`, `overlays/FollowDay.tsx`, a ring and trail on the map
-- [ ] Browser: one person from dawn to night; a drag stops it
+- [x] `lib/followDay.ts`: beats, the hour, the camera's zoom; tests
+- [x] `hooks/useFollowDay.ts`, `overlays/FollowDay.tsx`, a ring and trail on the map
+- [x] Browser: one person from dawn to night; a drag stops it
 
 ## Phase 4: Sound
 
-- [ ] `lib/soundscape.ts` (mix), `lib/soundTextures.ts` (samples); tests
-- [ ] `lib/soundEngine.ts`, `hooks/useSoundscape.ts`, `overlays/SoundButton.tsx`
-- [ ] Browser: record the page's own output by day and by night
+- [x] `lib/soundscape.ts` (mix), `lib/soundTextures.ts` (samples); tests
+- [x] `lib/soundEngine.ts`, `hooks/useSoundscape.ts`, `overlays/SoundButton.tsx`
+- [x] Browser: record the page's own output by day and by night
 
 ## Phase 5: Prove it
 
-- [ ] `scripts/alive-shots.mjs`: shots, off-vs-base pixels, frame rates
-- [ ] Off: pixel-identical to the base build. On: at least 90% of the frame rate
+- [x] `scripts/alive-shots.mjs`: shots, off-vs-base pixels, frame rates
+- [x] Off: pixel-identical to the base build. On: at least 90% of the frame rate
 
 ## Phase 6: Wrap
 
-- [ ] The one-page note, ops doc, log and index fragments
-- [ ] Lint, types, jest, build, docs links
-- [ ] Commit
+- [x] The one-page note, ops doc, log and index fragments
+- [x] Lint, types, jest, build, docs links
+- [x] Commit

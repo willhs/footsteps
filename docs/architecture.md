@@ -21,7 +21,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
 - **Flags:** kept features are on by default and read as off switches (`?name=0`). Opt-in: `theirgroup`, `knew`, `lived`,
-  `herds`, `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
+  `herds`, `wild`, `follow`, `sound`, `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
 - Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
   `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail; `?close3d=0` keeps it flat.
   On top, each on by default: biome trees (`?trees=0`, `layers/TreeLayer.ts`, imagined); biome surface detail in the ground shader (`?ground=0`: grass,

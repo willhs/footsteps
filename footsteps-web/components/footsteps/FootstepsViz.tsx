@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import { FIRST_GLOBE, FIRST_GROUPS, FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
-import { prefetchAfterFirstPeople } from '@/lib/lazyModule';
+import { prefetchAfterFirstPeople, useLazy } from '@/lib/lazyModule';
 import useTerrainLayers from '@/components/footsteps/hooks/useTerrainLayers';
 import { useCloseUp, useCloseUpScene } from '@/components/footsteps/hooks/useCloseUp';
-import type { LayersList } from '@deck.gl/core';
+import type { Layer, LayersList } from '@deck.gl/core';
 import SupportingText from '@/components/footsteps/overlays/SupportingText';
 import { MapCanvas, useMapCamera } from '@/components/footsteps/views/MapCamera';
 import FrameRate from '@/components/ui/FrameRate';
@@ -15,10 +15,11 @@ import PhoneSheet from '@/components/ui/PhoneSheet';
 import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
 import ControlRow from '@/components/ui/ControlRow';
-import { personCard } from '@/components/footsteps/layers/people';
+import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { nearestDataYear, populationAt } from '@/lib/time';
 import { provenance, tierAt } from '@/lib/provenance';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
+import useWildHerds from '@/components/footsteps/hooks/useWildHerds';
 
 import useGridLayer from '@/components/footsteps/hooks/useGridLayer';
 import usePresenceLayers from '@/components/footsteps/hooks/usePresenceLayers';
@@ -26,6 +27,7 @@ import useNameBook from '@/components/footsteps/hooks/useNameBook';
 import { VILLAGE_ZOOM, villageVisibility } from './layers/mapLabels';
 import { tagVisibility } from './layers/personTags';
 import MapLabels from './overlays/MapLabels';
+import { FOLLOW_DAY, SOUND_BUTTON } from './overlays/aliveLazy';
 import GroundingPanel from './overlays/GroundingPanel';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
@@ -203,6 +205,13 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, ctx, world });
 
+  // Close-up prototypes, off until Will picks (docs/ops/close-up-alive.md).
+  const wild = useWildHerds({ enabled: closeUp.rules.wild, inView, ctx, world, time, now });
+  const sound = useLazy(SOUND_BUTTON, page.sound);
+  const followDay = useLazy(FOLLOW_DAY, page.follow);
+  const [followLayers, setFollowLayers] = useState<Layer[]>([]);
+  const [followed, setFollowed] = useState<Person | null>(null);
+
   // The regional group (the level above a camp, the settlement model only): a hover-card line for the group under the cursor. Close in,
   // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a
   // stray light, not a group.
@@ -243,8 +252,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     () => (otherHumans.people.length ? [...people, ...otherHumans.people] : people),
     [people, otherHumans.people],
   );
-  // At street zoom the left column shows someone in frame without a click (hooks/useFeaturedPerson.ts).
-  const featured = useFeaturedPerson(taggedPeople, ctx, peopleView && blend.people >= 0.5 && !is3DMode && !selectedPlace);
+  // At street zoom the left column shows someone in frame without a click (hooks/useFeaturedPerson.ts): whoever is followed, while they are.
+  const inFrame = useFeaturedPerson(taggedPeople, ctx, peopleView && blend.people >= 0.5 && !is3DMode && !selectedPlace);
+  const featured = selectedPlace ? null : followed ?? inFrame;
   // Tags fade in with the drawn camera's zoom (layers/personTags.ts), village names with the view's (layers/mapLabels.ts).
   const personTagOpacity = page.tags && !is3DMode ? tagVisibility(ctx.camera.zoom) * blend.people : 0;
   const villageNameOpacity = villageVisibility(viewState.zoom) * blend.units;
@@ -289,11 +299,13 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
+    ...wild.layers,
     ...gridLayers,
     ...smokeLayers,
     ...presenceLayers,
     ...otherHumans.above,
     ...(knewLayer ? [knewLayer] : []),
+    ...followLayers,
   ] as LayersList;
   // First-load marks (lib/firstLoadMarks.ts): the frame after the Earth, then the year's people, are handed to deck.gl.
   const firstLoad = useRef({ globe: false, people: false, groups: false });
@@ -344,6 +356,11 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         villagesOnGround={close3d && blend.people >= 0.5}
       />
 
+      {wild.labels}
+      {followDay && (
+        <followDay.default ctx={ctx} camera={camera} turnDial={turnDial} target={selectedPerson ?? featured} names={names} year={Math.round(time)} onLayers={setFollowLayers} onFollow={setFollowed} />
+      )}
+
       {page.fps && <FrameRate />}
 
       {/* Data info overlay */}
@@ -364,7 +381,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
       {/* Bottom-left stack: details panel above the legend, both above the timeline. (The variables are for the phone sheet.) */}
       <div
         ref={columnRef}
-        className="ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]"
+        className={`${followed ? 'max-md:hidden' : ''} ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]`}
         style={{
           left: 'var(--ov-column-left, var(--ov-left))',
           right: 'var(--ov-right)',
@@ -452,6 +469,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
           <ControlRow label="Time of day">
             <TimeOfDayDial hour={shownHour} phase={shownPhase} onChange={turnDial} />
           </ControlRow>
+          {sound && <sound.default view={viewState} time={time} inView={inView} world={world} herds={wild.herds} />}
           {/* Without the sheet an open card starts below these controls (upright), so it gets the height back instead. */}
           {touch && !is3DMode && (sheet || !selectedPlace) && (
             <CameraButtons

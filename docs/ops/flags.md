@@ -30,6 +30,9 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | Flag | Default | What it does | Ops doc | Reviewed |
 |---|---|---|---|---|
 | `?herds=1` | off | Domestic herds seen from above beside herding camps and villages in the close-up (zoom 15+); which animals from the food table, counts, looks and positions imagined | [close-up-scene.md](close-up-scene.md) | no |
+| `?wild=1` | off | Wild herds walking past the camps in the close-up (zoom 14+): which animal from the modelled natural ranges, the herd and its path imagined | [close-up-alive.md](close-up-alive.md) | no |
+| `?follow=1` | off | Follow their day: play one person's day from waking to sleep in about a minute, the camera going with them (imagined) | [close-up-alive.md](close-up-alive.md) | no |
+| `?sound=1` | off | A Sound button: wind, water, birds, crickets, fires and work, synthesised from what is on screen (imagined) | [close-up-alive.md](close-up-alive.md) | no |
 | `?explain=1` | off | "How is this estimated?" link under the counter: a panel naming the sources, methods and a confidence word for the place and year | [estimate-panel.md](estimate-panel.md) | no |
 | `?theirgroup=1` | off | A "Their group" block on the clicked person's card: household size, and what was recorded for the analog society the group was drawn from (group size, moves, home after marriage, wider authority) | [ethnography.md](ethnography.md) | no |
 | `?knew=1` | off | Who they knew: clicking a forager band (or one of its people) draws two faint rings round it, the nearest ~165 foragers (a gathering, usually a year or more apart) and ~840 (their wider world), sizes from Hamilton et al. 2007; the card names each ring | [ethnography.md](ethnography.md) | no |

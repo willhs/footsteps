@@ -62,6 +62,9 @@ const LEGACY: Record<string, [Legacy, string]> = {
   hints: ['not-0', 'added for Steady 64206dc6 (off switch, components/footsteps/FirstHints.tsx)'],
   names: ['not-0', 'added for Steady dd9737d7 (off switch, components/footsteps/FootstepsViz.tsx)'],
   herds: ['is-1', 'added for Steady 71d1e2a9 (opt-in, lib/closeUp.ts)'],
+  wild: ['is-1', 'added for Steady 1be32f64 (opt-in, lib/closeUp.ts)'],
+  follow: ['is-1', 'added for Steady 1be32f64 (opt-in, components/footsteps/hooks/useFollowDay.ts)'],
+  sound: ['is-1', 'added for Steady 1be32f64 (opt-in, components/footsteps/overlays/SoundButton.tsx)'],
 };
 
 // Absent, off, on, empty, other values, repeats (first wins in URLSearchParams.get), case, encoding.

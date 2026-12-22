@@ -28,3 +28,9 @@ test('the note says the herds are imagined, and that only the animals are from t
   expect(close3dNote({ herds: true }).label).toBe('3D: ground measured, herds imagined');
   expect(close3dNote({ herds: true }).title).toMatch(/food table \(modelled\).*invented/);
 });
+
+test('the note says wild herds are imagined, and stops saying there are no wild animals', () => {
+  expect(close3dNote({ wild: true }).label).toBe('3D: ground measured, wild herds imagined');
+  expect(close3dNote({ wild: true }).title).toMatch(/natural ranges.*\(modelled\).*invented/);
+  expect(close3dNote({ herds: true, wild: true }).title).not.toMatch(/No wild animals/);
+});

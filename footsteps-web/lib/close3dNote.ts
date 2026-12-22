@@ -4,12 +4,12 @@
 const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level.";
 
 /** The imagined layers drawn over the measured relief. */
-export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean; herds?: boolean };
+export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean; herds?: boolean; wild?: boolean };
 
 /** `rivers`: not imagined but of the wrong date, so it adds to the hover text only. */
 type Drawn = Imagined & { rivers?: boolean };
 
-export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false, herds = false, rivers = false }: Drawn = {}): { label: string; title: string } {
+export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false, herds = false, wild = false, rivers = false }: Drawn = {}): { label: string; title: string } {
   const imagined: string[] = [];
   const how: string[] = [];
   if (rivers) how.push("Rivers are today's measured courses, not the past's.");
@@ -44,7 +44,13 @@ export function close3dNote({ ground = false, weather = false, trees = false, sk
   if (herds) {
     imagined.push('herds');
     how.push(
-      'Herds by herding camps and villages (close in) are imagined: which domestic animals had reached the place by the year comes from the food table (modelled), but how many there are, what they look like and where they stand are invented. No wild animals are drawn.',
+      'Herds by herding camps and villages (close in) are imagined: which domestic animals had reached the place by the year comes from the food table (modelled), but how many there are, what they look like and where they stand are invented.' + (wild ? '' : ' No wild animals are drawn.'),
+    );
+  }
+  if (wild) {
+    imagined.push('wild herds');
+    how.push(
+      'Wild herds passing the camps are imagined: which animal comes from the natural ranges and extinction dates of large animals (modelled), but that a herd came by, its size, its looks and its path are invented.',
     );
   }
   return {

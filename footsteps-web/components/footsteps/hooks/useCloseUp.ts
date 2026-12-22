@@ -67,8 +67,8 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }
     people: {
       dwellings: rules.dwellings ? dwellings : null,
       homes3d: rules.homes3d && !!dwellings,
-      // The groups in view (`inView`), for the land round them and their herds.
-      fields: rules.fields || rules.herds,
+      // The groups in view (`inView`), for the land round them, their herds and the wild herds passing them.
+      fields: rules.fields || rules.herds || rules.wild,
       smoke: rules.hearths,
       banks,
     },

@@ -85,6 +85,12 @@ export const ICON_GLYPHS = {
   close: '✕',
   warning: '⚠️',
   performance: '⚡',
+
+  // Close-up prototypes (docs/ops/close-up-alive.md)
+  'wild-herd': '🐾',
+  play: '▶',
+  'sound-on': '🔊',
+  'sound-off': '🔇',
 } as const;
 
 export type IconName = keyof typeof ICON_GLYPHS;

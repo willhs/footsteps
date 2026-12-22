@@ -75,6 +75,11 @@ export function setSolarClockAt(ms: number): void {
   for (const listener of listeners) listener();
 }
 
+/** The same without telling anyone: for each frame of a day being played (hooks/useFollowDay.ts), which only the shaders need. */
+export function slideSolarClockTo(ms: number): void {
+  bend = { start: ms, realStart: Date.now(), warp: 0 };
+}
+
 /** Forget the bend (tests). */
 export function resetSolarClock(): void {
   bend = null;

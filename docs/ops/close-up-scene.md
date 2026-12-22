@@ -317,7 +317,7 @@ from the primary checkout; `--scene id,year,lat,lon,zoom` adds one, `--query` ad
 ## Herds (`?herds=1`, off until reviewed)
 
 A small herd by each herders' camp and village in view, seen from straight above, from zoom 15 (fully in at 16). A narrower
-retry of the standing figures and animals of `?figures=1`, removed at review on 2026-11-28: domestic herds only, no wild animals.
+retry of the standing figures and animals of `?figures=1`, removed at review on 2026-11-28: domestic herds only, no wild animals (those are `?wild=1`, [close-up-alive.md](close-up-alive.md)).
 
 | Part | Source | Label |
 |---|---|---|

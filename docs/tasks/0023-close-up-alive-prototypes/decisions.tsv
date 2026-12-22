@@ -2,3 +2,9 @@ ts	phase	decision	why	evidence	result
 2026-12-22T17:18:36Z	frame	Built follow-a-day, wild herds passing and sound	Each answers a different question (who, what else, what was it like); the day dial exists already and Will removed seasons and the tour	docs/ops/flags.md Reviewed 2026-11-28; docs/log.md:1159	chosen from eight
 2026-12-22T17:18:36Z	frame	Wild herds get their own top-level layer, not a tile feature	A tile feature belongs to one ground tile, so an animal would vanish at its edge	layers/close3d/tileFeature.ts	decided
 2026-12-22T17:18:36Z	frame	Sound is synthesised, no recordings	No licences and no download	plan.md Design options	decided
+2026-12-22T17:20:58Z	phase-2	A herd starts 40 m short of the camp when you first see it	On a fixed clock most visits would find it at the far end of its loop	lib/wildHerds.ts FIRST_SEEN_M	decided
+2026-12-22T17:52:36Z	phase-2	Animals and their gaps grow up to 4x when far out	At zoom 16 a zebra was 3 px beside people drawn far larger	browser shots	built
+2026-12-22T17:52:36Z	phase-3	Follow and sound load as components on demand	The hook in the page added 4 kB to everyone's first load; now 2 kB in all	build: 488, 492, 490 kB	built
+2026-12-22T17:52:36Z	phase-4	All sound loops get a 25 Hz high-pass	A test found a steady offset in the hoof loop	lib/soundTextures.test.ts	fixed
+2026-12-22T17:52:36Z	phase-5	The off check loads each scene once first and ignores 1/255 steps	The base build differed from itself by the same 503 and 43 pixels	alive-shots.mjs off	0 pixels differ in 4 scenes
+2026-12-22T17:52:36Z	phase-5	On phones the card column hides while a day plays	The Stop button was covered	phone shot	fixed; its first version lost the column's width on desktop, caught by the hands check

@@ -59,3 +59,6 @@ footsteps-web/phone-out/
 footsteps-web/pastwater-shots/
 footsteps-web/sky-shots/
 footsteps-web/time-of-day-shots/
+
+# close-up prototype checks (scripts/alive-shots.mjs)
+footsteps-web/alive-shots/

@@ -1,6 +1,7 @@
 // What the close-up shows for one view and one set of flags: the rules, in one place (docs/ops/close-up-scene.md).
 // Pure; components/footsteps/hooks/useCloseUp.ts reads the flags and builds the layer from these answers.
 import { CLOSE3D_ZOOM } from './close3d';
+import { smoothstep } from './math';
 import type { Shelter } from '@/components/footsteps/layers/shelters';
 import type { TreeClearing } from './trees';
 
@@ -17,6 +18,7 @@ export type CloseUpFlags = Readonly<{
   rivers: boolean;
   terrain_tiles: boolean;
   herds: boolean;
+  wild: boolean;
 }>;
 
 /** Everything off: the static HTML and the first client render know nothing about the address. */
@@ -32,6 +34,7 @@ export const NO_CLOSE_UP_FLAGS: CloseUpFlags = {
   rivers: false,
   terrain_tiles: false,
   herds: false,
+  wild: false,
 };
 
 /** The 3D ground is mounted half a zoom before CLOSE3D_ZOOM, so it is there on arrival. */
@@ -45,6 +48,11 @@ export function herdFade(zoom: number): number {
   const t = Math.min(1, Math.max(0, (zoom - HERD_ZOOM.from) / (HERD_ZOOM.full - HERD_ZOOM.from)));
   return t * t * (3 - 2 * t);
 }
+
+/** Passing wild herds fade in over this zoom: they are bigger than the domestic ones, and cross the whole view. */
+export const WILD_ZOOM = { from: 14, full: 14.8 } as const;
+/** 0 below WILD_ZOOM, 1 above, smoothly. */
+export const wildFade = (zoom: number): number => smoothstep(WILD_ZOOM.from, WILD_ZOOM.full, zoom);
 
 export type CloseUpRules = Readonly<{
   /** The map may show the 3D ground at some zoom: the flag is on and the map is flat (not the globe). */
@@ -61,6 +69,8 @@ export type CloseUpRules = Readonly<{
   fields: boolean;
   /** Domestic herds by the camps and villages in view, from HERD_ZOOM. */
   herds: boolean;
+  /** Wild herds passing the groups in view, from WILD_ZOOM (`?wild=1`). */
+  wild: boolean;
   /** The hearths in view are wanted, for smoke and firelight (the flat map has them too). */
   hearths: boolean;
 }>;
@@ -78,6 +88,7 @@ export function closeUpRules(flags: CloseUpFlags, view: { zoom: number; globe: b
     homes3d: on && homes,
     fields: on && flags.fields && view.settlements,
     herds: on && flags.herds && view.settlements && view.zoom > HERD_ZOOM.from,
+    wild: on && flags.wild && view.settlements && view.zoom > WILD_ZOOM.from,
     hearths: flags.smoke && view.settlements,
   };
 }

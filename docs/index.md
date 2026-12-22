@@ -95,6 +95,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0027-prs-184-189-sceptical-review/research.md`](research/0027-prs-184-189-sceptical-review/research.md) — PRs #184-189 checked: #185 and #189 hold; stale gap-fills and dropped corrections on the cards (#186), 🙏 for "absent or not reported" (#187), crash reads as behind (#184), small #188 bugs; 7 tasks filed
 - [`research/0031-imagined-names-and-scripts/research.md`](research/0031-imagined-names-and-scripts/research.md) — imagined names from a plausible sound system, spelled in a script in use there then: four sound tiers (PHOIBLE, WALS, Glottolog), a 68-row sourced script table, 31 spelling rules, font subsets 1-45 KB per script; prototype with 20 samples; no writing means romanised only (Will to decide)
 - [`research/0030-sceptical-review-11-12-dec/research.md`](research/0030-sceptical-review-11-12-dec/research.md) — sceptical review of the 11-12 Dec landings: atlas ways of life and the gap-fill key hold on a full replay; fire hours, farmer-settled islands and Kola herding filed
+- [`research/architecture-review-2026-12/research.md`](research/architecture-review-2026-12/research.md) — architecture review of the world and close-up code: five rules spread over several files, ranked, with first slices and guards; six bugs found (the ground picture shows foragers where the map draws herders)
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

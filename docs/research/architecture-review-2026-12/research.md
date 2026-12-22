@@ -67,7 +67,7 @@ const world = worldFrom({ seaLevel: 0, lake });
 // count those where world.wet(lon, lat, 300)
 ```
 
-I did not look for a real village where this shows, so how often it happens is unknown.
+**On the real Mega-Chad shore** [Direct]: take `mega_chad.json` and its mask, year -7000, and put a made-up village of 200 about 110 m on the dry side, at 39 points along the shore. All 39 had people in the lake (1,164 of 6,240). A band of 25 placed the same way had none. These are chosen spots, not groups the settlement model placed, so how often it happens on screen is unknown, and I have not seen it in a browser.
 
 **C.** Open the link in A at zoom 9: the label says "trees ... imagined", but trees start at zoom 11 (`treeFeature.ts:14`). For the rest, compare `closeUpRules(...)` with `close3dNote(...)` for `?settlements=0&herds=1`: the rules say no fields and no herds, the label names both. Before 10,000 BCE fields are never drawn (`useLand.ts:98`), yet the default label names them [Direct, from code].
 
@@ -257,6 +257,6 @@ Terrain and habitat images are the ones still not done (bug F).
 ## What was not checked
 
 - Bugs B, D and E were shown in Jest, not in a browser. E's memory figure is a calculation from the image size.
-- How often bug B happens at real lakes, coasts and ice edges.
+- How often bug B happens to groups the model places at real lakes, coasts and ice edges.
 - The measurements used local HYDE images from 9-10 November and the Python port of the map's rules, not the browser's output. The two prod checks for bug A agree with them.
 - `/api` code beyond the atlas rules, and the phone layout.

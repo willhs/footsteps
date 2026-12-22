@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-23] add | Architecture review of the world and close-up code
+
+[Report only](research/architecture-review-2026-12/research.md): five rules spread over several files, ranked. First: how people
+lived, where the hover card's ground picture shows foragers in about half of herder cells (seen on prod). Then dataset addresses and
+versions, where things may stand, the close-up label, and fetch-once loaders. Six bugs with ways to reproduce them; none fixed here.
+
 ## [2026-12-22] update | AGENTS.md cut to under 8 KB
 
 The subsystem-by-subsystem section of `AGENTS.md` moved to [architecture.md](architecture.md), the API secrets steps to the

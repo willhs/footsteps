@@ -27,7 +27,7 @@ Code at `8370138`, which was also what prod ran on 22 December. Line numbers are
 | 4 | What the close-up says it is showing | Worth exploring | S | S |
 | 5 | Fetch a file once, decode it, keep it | Worth exploring | S | M |
 
-**Do first:** the ground picture bug under candidate 1. It is on prod now, anyone hovering can see it, and the fix is XS. It is a bug fix, not a refactor. Then the first slice of candidate 2.
+**Do first:** the ground picture bug under candidate 1. It is on prod now, anyone hovering can see it, and the rule fix is XS. It is a bug fix, not a refactor. Outside steppe it corrects only the caption, because there is no herding painting to show. Then the first slice of candidate 2.
 
 **The three places you asked about:**
 
@@ -117,11 +117,13 @@ What the split costs, measured by running the Python port over all 30 HYDE years
 
 **Guard.**
 
-- *Jest:* for every `WayOfLife` value and a spread of land-use shares, the picture's era matches the map's class. It catches: a new way of life, or a new limit in `lifeKind`, that the picture does not follow. It fails today for herders and towns.
+- *Jest:* for every `WayOfLife` value and a spread of land-use shares, the picture's era matches the map's class. It catches: a new way of life, or a new limit in `lifeKind`, that the picture does not follow. It fails today for farmers, herders and towns. It checks the era, not which painting is shown.
 - *Pytest:* the atlas and `classify_cells` differ on no more than a recorded share of cells. It catches: one set of limits edited alone.
 - Both run in CI already (`pnpm test`, `pytest footstep-generator`).
 
-**Bug fix, separate (XS).** `settledLife` should follow `people.way` whenever it is known, and use `lifeKind` only when it is not. This changes pictures on purpose, so it should not be mixed with the slice above.
+**Bug fix, separate (XS).** `settledLife` should follow `people.way` whenever it is known, and use `lifeKind` only when it is not. This changes what the card shows on purpose, so it should not be mixed with the slice above.
+
+**What that fix does not do** [Direct, `lib/groundScenes.json` and `lib/groundScene.ts:45-58`]: only steppe has a herding painting. In savanna, both places in bug A, a herder cell would still show `savanna-holocene.webp`; the caption would say "herding" and "Nearest picture: warm-period". Showing herders in other landscapes needs new paintings, a separate choice with a generation cost. Farming paintings exist only for savanna, steppe and temperate forest.
 
 ## 2. Where a dataset lives and its version (Strong)
 
@@ -131,7 +133,7 @@ What the split costs, measured by running the Python port over all 30 HYDE years
 
 - **Versions** are in `lib/constants.ts:20,24,50`, `lib/terrainDetail.ts:19`, `lib/adjustedSpread.ts:27`, `lib/fauna.ts:16`, `lib/habitat.ts:21`, and typed straight into `hooks/useFood.ts:17` and `hooks/useLanguageExpansions.ts:12`.
 - **Addresses** are built in `hooks/gridData.ts:57,63` and `hooks/useTerrainLayers.ts:62,66`, then again in `lib/firstLoadPreload.ts:72-79`.
-- **Other languages read the TypeScript as text:** `smoke.sh` (five versions, with `sed`), `anthropology/build.py:49`, `scripts/verify-prehistory-arrivals.mjs`.
+- **Other languages read the TypeScript as text:** `smoke.sh` (five versions, with `sed`), `anthropology/build.py:49`, `footsteps-web/scripts/verify-prehistory-arrivals.mjs`.
 - **Lists of datasets** are in `deploy-budgie.sh`, `check_data_drift.py`, `smoke.sh` and the Caddyfile. `AGENTS.md` asks people to keep the first three in step by hand. Food, animals and dated sites are published and in the drift check, but not in smoke.
 - **Cached for a day with no version:** `/water/water_distance.webp`, `/water/rivers.json` and `/ground/index.json`. A changed file can be served stale. `ground/index.json` is the file that carries the pictures' version.
 - The comment at `lib/constants.ts:17-20` still implies the HYDE years have no version. They do.
@@ -226,7 +228,7 @@ Terrain and habitat images are the ones still not done (bug F).
 
 - **Loaders:** `lib/rivers.ts:88`, `lib/dwellings.ts:41`, `lib/settlements.ts:211`, `lib/theirGroup.ts:84`, `hooks/useFood.ts:17`, `hooks/useFauna.ts:14`, `hooks/useNameBook.ts:15`, `hooks/useLand.ts:24`, `hooks/useGroundIndex.ts:16` and others.
 - **They differ on failure:** most clear the promise so a later call can retry. `useGroundIndex.ts` keeps the failure (bug D).
-- **Decoding numbers from an image** needs the same exact options every time, or the browser may alter the values. They are typed out in `lib/pastWater.ts:72`, `lib/habitatImages.ts:9`, `lib/terrainDetail.ts:153`, `lib/demTiles.ts:56`, `hooks/useLand.ts:26`, `hooks/gridData.ts:76` and `layers/TerrainDetailLayer.ts:122`.
+- **Decoding numbers from an image** needs the same exact options every time, or the browser may alter the values. They are typed out in `lib/pastWater.ts:72`, `lib/habitatImages.ts:9`, `lib/terrainDetail.ts:153`, `lib/demTiles.ts:56`, `hooks/useLand.ts:26`, `hooks/gridData.ts:76`, `layers/TerrainDetailLayer.ts:122` and `layers/TerrainReliefLayer.ts:241`.
 - **Nothing sets a limit:** `useCloseUpGround.ts:19` keeps every image (bug E).
 
 **Past bugs.** `93a7bb2`: the background warm-up asked for one missing year 443 times in two minutes. Only one past bug is why this ranks last.
@@ -235,9 +237,9 @@ Terrain and habitat images are the ones still not done (bug F).
 
 **First slice (S).** Add `readDataImage` and move `lib/pastWater.ts` and `lib/habitatImages.ts` to it.
 
-**Prove nothing changed.** `scripts/verify-webp-decode.mjs` in a real browser, plus both files' existing tests. Jest alone is not enough: it has no real image decoder.
+**Prove nothing changed.** `footsteps-web/scripts/verify-webp-decode.mjs` in a real browser, plus both files' existing tests. Jest alone is not enough: it has no real image decoder.
 
-**Guard.** A Jest source scan: `colorSpaceConversion` appears only in the helper and a short allow-list (the terrain layers, which need a cancel signal). It catches: a new loader with its own decode options.
+**Guard.** A Jest source scan: `colorSpaceConversion` appears only in the helper and a short allow-list (the terrain layers, which need a cancel signal or pass the options to deck.gl's loader). It catches: a new loader with its own decode options.
 
 **Bug fixes, separate (XS each).** Clear the promise in `useGroundIndex.ts` when it fails. Keep only the last few years in `pixels`.
 

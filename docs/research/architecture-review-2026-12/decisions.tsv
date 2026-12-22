@@ -1,0 +1,10 @@
+ts	phase	decision	why	evidence	result
+2026-12-22T14:47:36Z	premise	Go ahead with the review	The task's claim and target had to hold first	git log --since=2026-12-09: 82 commits; target folder absent	Premise true
+2026-12-22T14:49:54Z	evidence	Check cache behaviour on prod headers, not from the Caddyfile alone	Whether plain and ?v= addresses are cached apart is a fact about the edge	curl -I on 14 addresses: habitat plain MISS, ?v=1 age 253320	Bug F and candidate 2 supported
+2026-12-22T14:51:16Z	scope	Refer to world corrections, do not rank it	Steady 85c11d25 covers it and it has landed	b72d37f, cell-for-cell tests	Listed under leave alone
+2026-12-22T14:52:00Z	evidence	Run the suspected bugs in a scratch Jest test, then delete it	Reading alone had not shown them	6 probes ran and passed; first two runs failed to load (tiny-sdf, wrong mock path)	Bugs B, C, D, E shown; missing reindeer shown harmless today
+2026-12-22T14:53:23Z	evidence	Measure picture against map over all HYDE years to 1900	One odd case would not justify rank 1	3448097 of 38388545 peopled cell-years differ (9.0%); herder cells 41-73% from 0 to 1800 CE	Candidate 1 raised to first
+2026-12-22T14:54:30Z	evidence	Confirm bug A on prod in Chrome	The measure uses the Python port, not the app	2.75N 45.25E and 2.25S 37.25E, year 1000: picture savanna-holocene, row Herding	Confirmed at both places; also showed the label naming trees at zoom 9
+2026-12-22T14:57:00Z	ranking	Rank datasets second, standing third, label fourth, loaders last	Ordered by repeated past bugs and what a visitor sees	Commit ids in each section	Two Strong, three Worth exploring
+2026-12-22T14:57:00Z	ranking	Keep bug fixes apart from first slices	A slice must prove nothing changed; a fix changes something	Each section has both	A fix can land without its refactor
+2026-12-22T14:57:00Z	scope	Leave useGridLayer.ts out of the five	Busiest file, but its commits are separate features	13 commits read by subject	Listed under leave alone

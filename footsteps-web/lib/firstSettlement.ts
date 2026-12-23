@@ -5,7 +5,7 @@
 //
 // The islands are in firstSettlement.json, which the climate-adjusted spread (footstep-generator/hyde_climate_spread.py) reads
 // too: it moves nobody into or out of a box before its year, so emptying the cells here takes the same people from both images.
-// After changing a box or year, regenerate and republish the adjusted images and bump ADJUSTED_VERSION (lib/adjustedSpread.ts);
+// After changing a box or year, regenerate and republish the adjusted images and bump adjustedSpread's version (lib/dataFiles.json);
 // docs/ops/hyde-climate-spread.md.
 //
 // Boxes are drawn tight round the islands so no mainland coast falls inside one. `year` is the first HYDE year that keeps

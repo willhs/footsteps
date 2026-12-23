@@ -34,6 +34,9 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "footstep-generator"))
+import data_files  # noqa: E402  where each file lives: the app's own table
+
 PROD = "https://footsteps.willhs.me"
 GEN = "footstep-generator"
 REQUEST_TIMEOUT_S = 20
@@ -45,7 +48,7 @@ CACHE_BUST_KEY = "drift-check"
 @dataclass(frozen=True)
 class Dataset:
     name: str
-    probe: str  # one file of the dataset on prod; every file of a set is written in the same run
+    probe: str  # one file of the dataset on prod (data_files.path); every file of a set is written in the same run
     inputs: tuple[str, ...]  # repo paths whose changes mean the dataset needs regenerating
     publish: str  # how to rebuild it (the generator; deploy-budgie.sh then publishes)
     # A commit prod's copy is known to include although the file looks older: it was generated on a branch or
@@ -57,7 +60,7 @@ class Dataset:
 DATASETS: tuple[Dataset, ...] = (
     Dataset(
         "Modelled people before 10,000 BCE",
-        "grid/humans_-50000.webp",
+        data_files.path("modelledGrids", "people", year=-50000),
         (f"{GEN}/prehistory_population.py", f"{GEN}/prehistory/", f"{GEN}/grid_image.py",
          f"{GEN}/terrain_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/prehistory_population.py",
@@ -66,7 +69,7 @@ DATASETS: tuple[Dataset, ...] = (
     ),
     Dataset(
         "HYDE people grids",
-        "grid/humans_1500.webp",
+        data_files.path("hydeGrids", "people", year=1500),
         (f"{GEN}/grid_image.py",),
         f"{GEN}/grid_image.py",
         # b72d37f (#205) only updated a comment in grid_image.py (gridData.ts -> peopleLevels.ts).
@@ -74,7 +77,7 @@ DATASETS: tuple[Dataset, ...] = (
     ),
     Dataset(
         "People 1950-2025",
-        "grid/humans_2000.webp",
+        data_files.path("hydeGrids", "people", year=2000),
         (f"{GEN}/modern_population.py", f"{GEN}/grid_image.py"),
         f"{GEN}/modern_population.py",
         # 713b9fb (GHS-POP from 1980) was committed by Will 8 h after generating; the 1950/2000/2025 images
@@ -83,7 +86,7 @@ DATASETS: tuple[Dataset, ...] = (
     ),
     Dataset(
         "Climate-adjusted spread (?spread=1)",
-        "grid/adjusted/humans_-8000.webp",
+        data_files.path("adjustedSpread", "people", year=-8000),
         (f"{GEN}/hyde_climate_spread.py", f"{GEN}/prehistory_population.py", f"{GEN}/prehistory/",
          f"{GEN}/terrain_image.py", f"{GEN}/grid_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/hyde_climate_spread.py",
@@ -93,7 +96,7 @@ DATASETS: tuple[Dataset, ...] = (
     ),
     Dataset(
         "Terrain images",
-        "terrain/earth_-10000.webp",
+        data_files.path("terrain", "earth", year=-10000),
         (f"{GEN}/terrain_image.py", f"{GEN}/climate_series.py"),
         f"{GEN}/terrain_image.py",
         # Prod's images were made the minute 30ccfd6 (coasts at Spratt sea level) landed; every later change to these
@@ -102,14 +105,14 @@ DATASETS: tuple[Dataset, ...] = (
     ),
     Dataset(
         "Past-water terrain images",
-        "terrain/pastwater/earth_-6000.webp",
+        data_files.path("terrain", "pastWater", year=-6000),
         (f"{GEN}/terrain_image.py", f"{GEN}/climate_series.py", f"{GEN}/past_water*.py",
          "footsteps-web/public/pastwater/"),
         f"{GEN}/terrain_image.py --pastwater",
     ),
     Dataset(
         "Habitat lookups",
-        "habitat/bp_0.webp",
+        data_files.path("habitat", "biome", ka=0),
         (f"{GEN}/habitat_lookup.py",),
         f"{GEN}/habitat_lookup.py",
         # d0d245f added habitat_lookup.py 11 minutes after the published files were made.
@@ -117,19 +120,19 @@ DATASETS: tuple[Dataset, ...] = (
     ),
     Dataset(
         "Animals (fauna)",
-        "fauna/species.json",
+        data_files.path("fauna", "species"),
         (f"{GEN}/fauna/", f"{GEN}/habitat_lookup.py"),
         f"{GEN}/fauna/export_web.py",
     ),
     Dataset(
         "Food",
-        "food/food.json",
+        data_files.path("food", "table"),
         (f"{GEN}/food/", f"{GEN}/habitat_lookup.py"),
         f"{GEN}/food/build.py, then food/export_web.py",
     ),
     Dataset(
         "Dated sites (?evidence=1)",
-        "evidence/p3k14c_sites.json.gz",  # fetched by EvidenceNearby (footsteps-web/lib/evidence.ts)
+        data_files.path("evidence", "sites"),  # fetched by EvidenceNearby (footsteps-web/lib/evidence.ts)
         (f"{GEN}/evidence/p3k14c.py", f"{GEN}/evidence/regions.py", f"{GEN}/evidence/calibrate.py",
          f"{GEN}/prehistory/arrivals.yaml"),
         f"{GEN}/evidence/p3k14c.py",
@@ -168,7 +171,7 @@ def last_change(ds: Dataset) -> tuple[datetime | None, str]:
 
 def prod_made(base: str, probe: str) -> datetime:
     bust = f"{CACHE_BUST_KEY}={time.time_ns()}"
-    req = urllib.request.Request(f"{base}/{probe}?{bust}", method="HEAD",
+    req = urllib.request.Request(f"{base}{probe}?{bust}", method="HEAD",
                                  headers={"User-Agent": "footsteps-data-drift-check"})
     with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT_S) as resp:
         header = resp.headers.get("Last-Modified")

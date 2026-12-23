@@ -1,6 +1,6 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
-import { HYDE_GRID_VERSION, MODELLED_GRID_VERSION } from '@/lib/constants';
+import { dataUrl } from '@/lib/dataFiles';
 import { yearSource } from '@/lib/provenance';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
@@ -54,13 +54,13 @@ const isModelled = (year: number) => yearSource(year) === 'model';
 
 export function gridUrl(year: number, adjusted = false) {
   if (adjusted) return adjustedGridUrl(year);
-  return isModelled(year) ? `/grid/humans_${year}.webp?v=${MODELLED_GRID_VERSION}` : `/grid/humans_${year}.webp?v=${HYDE_GRID_VERSION}`;
+  return dataUrl(isModelled(year) ? 'modelledGrids' : 'hydeGrids', 'people', { year });
 }
 
 /** HYDE land use for a year: same 4320 × 2160 cells; R = cropland share, G = grazing share
  * (0–255 = 0–1). Written by `grid_image.py --landuse` (docs/ops/grid-images.md). */
 export function landUseUrl(year: number) {
-  return `/grid/landuse_${year}.png?v=${HYDE_GRID_VERSION}`;
+  return dataUrl('hydeGrids', 'landUse', { year });
 }
 
 export type Pixels = { width: number; height: number; data: Uint8ClampedArray };
@@ -204,7 +204,7 @@ function loadSiteTerrain() {
 let waterDistance: Promise<{ width: number; height: number; planes: Uint8Array[] }> | undefined;
 function loadWaterDistance() {
   if (!waterDistance) {
-    waterDistance = readChannels('/water/water_distance.webp', 'Water distance', [0]);
+    waterDistance = readChannels(dataUrl('water', 'distance'), 'Water distance', [0]);
     waterDistance.catch(() => (waterDistance = undefined));
   }
   return waterDistance;

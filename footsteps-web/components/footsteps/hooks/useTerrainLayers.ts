@@ -8,7 +8,8 @@ import { lazy, useLazy } from '@/lib/lazyModule';
 import { COORDINATE_SYSTEM, type Layer } from '@deck.gl/core';
 import { PathLayer } from '@deck.gl/layers';
 import ViewBitmapLayer from '../layers/ViewBitmapLayer';
-import { TERRAIN_VERSION, TERRAIN_YEARS } from '@/lib/constants';
+import { TERRAIN_YEARS } from '@/lib/constants';
+import { dataUrl } from '@/lib/dataFiles';
 import { clampTime, terrainBracket } from '@/lib/time';
 import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
@@ -29,7 +30,6 @@ const DETAIL_MODULE = lazy(() => import('../layers/TerrainDetailLayer'));
 // One natural-colour Earth per terrain year (footstep-generator/terrain_image.py).
 // The two images either side of `time` are drawn as an opaque lower image and the
 // upper one at opacity f: an exact cross-fade, no shader needed.
-// TERRAIN_VERSION (lib/constants.ts) busts Cloudflare's day-long cache when the images are regenerated.
 // `?pastwater=1`: the years the past-water scenarios repaint come from /terrain/pastwater/ (terrain_image.py --pastwater); the flag is fixed for the page load.
 const pastWaterOn = () => typeof window !== 'undefined' && flags().enabled('pastwater');
 // `?ice=1`: the dated ice sheets (lib/iceSheets.ts) as their own layer over the flat terrain and as ice in the close-up ground.
@@ -59,11 +59,11 @@ function loadIceEpoch(epoch: IceEpoch): Promise<LoadedIce> {
 // The past-water Earth images may not be published on this server. The first one asked for answers for all of them, and the
 // rest wait on it: one 404 a session at most, not one a year (several years load at once). A missing one falls back to the
 // ordinary image, so the terrain never goes blank for the flag.
-const plainUrl = (year: number) => `/terrain/earth_${year}.webp?v=${TERRAIN_VERSION}`;
+const plainUrl = (year: number) => dataUrl('terrain', 'earth', { year });
 let pastWaterPublished: Promise<boolean> | null = null;
 function fetchTerrain(year: number): Promise<Response> {
   if (!pastWaterOn() || !pastWaterTerrainYear(year)) return fetch(plainUrl(year));
-  const url = `/terrain/pastwater/earth_${year}.webp?v=${TERRAIN_VERSION}`;
+  const url = dataUrl('terrain', 'pastWater', { year });
   const orPlain = (r: Response) => (r.ok ? r : fetch(plainUrl(year)));
   if (pastWaterPublished) return pastWaterPublished.then((ok) => (ok ? fetch(url).then(orPlain) : fetch(plainUrl(year))));
   const first = fetch(url);

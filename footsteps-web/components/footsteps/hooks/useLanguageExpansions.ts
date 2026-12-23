@@ -3,13 +3,14 @@
 import { flags } from '@/lib/flags';
 
 import { useEffect, useState } from 'react';
+import { dataUrl } from '@/lib/dataFiles';
 import { type ExpansionData } from '@/lib/languageExpansions';
 
 let pending: Promise<ExpansionData> | null = null;
 
 /** The one fetch of the table, shared by the hover card and imagined names (hooks/useNameBook.ts). */
 export function loadExpansions(): Promise<ExpansionData> {
-  if (!pending) pending = fetch('/languages/expansions.json?v=1').then((response) => {
+  if (!pending) pending = fetch(dataUrl('languageExpansions', 'table')).then((response) => {
     if (!response.ok) throw new Error(`language expansions: HTTP ${response.status}`);
     return response.json() as Promise<ExpansionData>;
   }).catch((error) => { pending = null; throw error; });

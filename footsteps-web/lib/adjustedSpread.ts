@@ -3,6 +3,7 @@
 // Baked by footstep-generator/hyde_climate_spread.py into data/tiles/grid_adjusted/, served at /grid/adjusted/ in the same
 // encoding as /grid/. This file owns the images, their check and the counter's note; which years have them and what the people are
 // called is lib/provenance.ts's (`yearSource`). See docs/ops/hyde-climate-spread.md.
+import { dataUrl } from './dataFiles';
 import { HYDE_TOTALS } from './time';
 import { ADJUSTED_SPREAD_LABEL, ADJUSTED_SPREAD_YEARS, yearSource } from './provenance';
 
@@ -22,12 +23,8 @@ export function adjustedSpreadYear(year: number): boolean {
   return yearSource(year, { spread: true }) === 'adjusted';
 }
 
-/** Bump when the adjusted images change. The edge also kept 404s for the bare URLs from before they were published
- * (2026-11-21), so the versioned URL is what reaches the files. */
-export const ADJUSTED_VERSION = 3;
-
 export function adjustedGridUrl(year: number): string {
-  return `/grid/adjusted/humans_${year}.webp?v=${ADJUSTED_VERSION}`;
+  return dataUrl('adjustedSpread', 'people', { year });
 }
 
 /** Does a decoded adjusted image keep HYDE's world total for its year? False for a year with no HYDE total. */

@@ -36,22 +36,13 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
 import atlas as anth  # noqa: E402  the runtime shares eras, cells and source names
+import data_files  # noqa: E402  the app's own addresses
 import grid_image  # noqa: E402
 import world_corrections  # noqa: E402  the map's corrections to HYDE, from the app's own tables
 
 GRID = ROOT / "data" / "tiles" / "grid"
 PREHISTORY = ROOT / "data" / "tiles" / "prehistory"
 USER_AGENT = "footsteps-anthropology-build"  # the site's front end refuses a bare urllib request (holocene_shares.py)
-CONSTANTS_TS = ROOT / "footsteps-web" / "lib" / "constants.ts"
-
-
-def grid_version(name: str) -> int:
-    """A cache buster the app puts on grid URLs (`?v=`), read from lib/constants.ts so the build fetches what the app does:
-    the edge keeps old copies of reused URLs."""
-    match = re.search(rf"export const {name} = (\d+);", CONSTANTS_TS.read_text())
-    if not match:
-        raise SystemExit(f"{name} not found in {CONSTANTS_TS}")
-    return int(match.group(1))
 RAW = Path(os.environ.get("FOOTSTEPS_RAW") or ROOT / "data" / "raw")  # FOOTSTEPS_RAW: a scratch copy, e.g. in a job workspace
 OUT = ROOT / "deploy" / "budgie" / "api" / "anthropology.json.gz"
 VERSION = 1
@@ -162,8 +153,10 @@ class Images:
             if name in self.fetched:
                 return self.fetched[name]
             year = int(re.search(r"_(-?\d+)\.", name).group(1))
-            version = grid_version("HYDE_GRID_VERSION" if year >= anth.HYDE_FIRST else "MODELLED_GRID_VERSION")
-            request = urllib.request.Request(f"{self.base}/grid/{name}?v={version}", headers={"User-Agent": USER_AGENT})
+            # What the app asks for, ?v= and all: the edge keeps old copies of reused URLs.
+            dataset = "hydeGrids" if year >= anth.HYDE_FIRST else "modelledGrids"
+            address = data_files.url(dataset, "people" if name.startswith("humans_") else "landUse", year=year)
+            request = urllib.request.Request(f"{self.base}{address}", headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(request) as response:
                 self.fetched[name] = response.read()
             return self.fetched[name]

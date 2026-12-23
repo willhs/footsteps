@@ -68,9 +68,9 @@ When regeneration runs in a worktree, copy its entire `data/tiles/prehistory/` d
 into the main checkout before deploying from main. Compare SHA-256 hashes against the
 regeneration manifest; merging code does not copy these gitignored images.
 `GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`). The one-day image cache would otherwise serve the old population even after the origin
-files are replaced, so the app asks for these images as `/grid/humans_{year}.webp?v=N` (`MODELLED_GRID_VERSION` in
-`lib/constants.ts`, the way `TERRAIN_VERSION` and `DETAIL_VERSION` work; years from 10,000 BCE keep bare URLs). **After
-regenerating and publishing, bump `MODELLED_GRID_VERSION`**, then compare the public response bytes of the versioned URLs
+files are replaced, so the app asks for these images as `/grid/humans_{year}.webp?v=N` (`modelledGrids` in
+`footsteps-web/lib/dataFiles.json`, one version per dataset; years from 10,000 BCE have their own, `hydeGrids`). **After
+regenerating and publishing, bump `modelledGrids`' version**, then compare the public response bytes of the versioned URLs
 with the regenerated files (`curl .../grid/humans_-40000.webp?v=N | cmp - data/tiles/prehistory/humans_-40000.webp`).
 The bare URLs stay cached at the edge until they expire (a day) or are purged in Cloudflare
 (Caching → Configuration → Custom Purge → URL, at most 30 per request); only an old tab or a script still asks for them.

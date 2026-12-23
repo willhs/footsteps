@@ -1,6 +1,7 @@
 // Habitat and climate per 0.5° cell, read from the images footstep-generator/habitat_lookup.py
 // writes (docs/ops/habitat-lookup.md). Pure: decoding to RGBA lives in habitatImages.ts.
 import meta from '../public/habitat_meta.json';
+import { dataUrl } from './dataFiles';
 
 export type Surface = 'sea' | 'land' | 'ice';
 
@@ -17,17 +18,14 @@ export type LandUse = { crop: number; grazing: number };
 
 const BP_ZERO = 1950;
 const BYTES_PER_PIXEL = 4; // decoded RGBA
-/** Bump when the images are regenerated: Cloudflare caches /habitat for a day. */
-const HABITAT_VERSION = 1;
-
 /** The Krapp step (thousands of years BP) nearest a calendar year; same rule as habitat_lookup.year_to_ka. */
 export function habitatStep(year: number): number {
   const bp = BP_ZERO - year;
   return Math.min(meta.maxKa, Math.max(0, Math.floor(bp / meta.stepYears + 0.5)));
 }
 
-export const habitatUrl = (ka: number) => `/habitat/bp_${ka}.webp?v=${HABITAT_VERSION}`;
-export const landUseUrl = (year: number) => `/habitat/use_${year}.webp?v=${HABITAT_VERSION}`;
+export const habitatUrl = (ka: number) => dataUrl('habitat', 'biome', { ka });
+export const landUseUrl = (year: number) => dataUrl('habitat', 'landUse', { year });
 
 /** Byte offset of the cell holding lon/lat in a decoded RGBA image (north up, column 0 = 180W). */
 export function cellOffset(lon: number, lat: number): number {

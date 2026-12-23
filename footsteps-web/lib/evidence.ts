@@ -1,6 +1,8 @@
 // Dated archaeological sites (p3k14c), for the "evidence nearby" list in the details panel.
 // The file is large (~1 MB gzip), so it loads only when the panel opens.
 
+import { dataUrl } from './dataFiles';
+
 export interface EvidenceDoc {
   meta: { dataset: string; licence: string; caveat: string };
   sources: string[];
@@ -36,7 +38,7 @@ export interface NearbySite {
   uncertainCarbon: boolean;
 }
 
-export const EVIDENCE_URL = '/evidence/p3k14c_sites.json.gz';
+export const EVIDENCE_URL = dataUrl('evidence', 'sites');
 export const DEFAULT_RADIUS_KM = 150;
 export const DEFAULT_HALF_WINDOW_YEARS = 500;
 

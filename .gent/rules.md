@@ -32,8 +32,8 @@ Rules that cross files:
   port: change both (tests compare them).
 - Keep WebP encoding/decoding constants (`LEVELS`, `MAX_PEOPLE`) in sync. The images encode numbers: lossless only.
 - Units positions within cells are invented, stable representations, not measured settlement locations.
-- A new dataset published by `scripts/deploy-budgie.sh` is also added to `scripts/smoke.sh` and
-  `scripts/check_data_drift.py`.
+- Data addresses and their `?v=` live in `footsteps-web/lib/dataFiles.json`; bump the version after republishing.
+  A new dataset published by `scripts/deploy-budgie.sh` is added there, to `scripts/smoke.sh` and `scripts/check_data_drift.py`.
 
 ## Data and development
 

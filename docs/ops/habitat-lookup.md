@@ -74,8 +74,8 @@ poetry run python footstep-generator/habitat_lookup.py --ka 0 82  # just some st
 poetry run pytest footstep-generator/tests/test_habitat_lookup.py -q
 ```
 
-If you change the encoding, regenerate everything and bump `HABITAT_VERSION` in
-`lib/habitat.ts` (Cloudflare caches `/habitat` for a day).
+If you change the encoding, regenerate everything and bump `habitat`'s version in
+`footsteps-web/lib/dataFiles.json` (Cloudflare caches `/habitat` for a day).
 
 ## Publish
 

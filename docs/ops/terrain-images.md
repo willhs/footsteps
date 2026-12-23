@@ -206,7 +206,7 @@ done; cd -
 poetry run python footstep-generator/terrain_tiles.py     # ~4 min, 4 workers, fetches Natural Earth if missing
 ```
 
-Bump `DETAIL_VERSION` in `lib/terrainDetail.ts` when the tiles change (Cloudflare caches `/terrain` for a day).
+Bump `terrainDetail`'s version in `footsteps-web/lib/dataFiles.json` when the tiles change (Cloudflare caches `/terrain` for a day).
 `node footsteps-web/scripts/terrain-detail-shots.mjs footsteps-web/out <dir>` takes before/after screenshots (tiles off/on).
 
 ## Publish

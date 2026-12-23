@@ -2,6 +2,8 @@
 // writes (docs/ops/fauna.md). Pure: fetching lives in hooks/useFauna.ts. Modelled: a species is listed
 // when its natural range holds the cell and no extinction has happened yet, not because anyone saw it.
 
+import { dataUrl } from './dataFiles';
+
 export type Species = { common: string; kg: number; role: 'prey' | 'predator' | 'herd'; extinct: boolean };
 export type FaunaBlock = {
   /** cell id -> [species id, first step shown, ...] */
@@ -12,11 +14,9 @@ export type FaunaBlock = {
 
 /** Degrees per block file; keep in sync with export_web.py. */
 const BLOCK = 30;
-/** Bump when the files are regenerated: Cloudflare caches /fauna for a day. */
-const FAUNA_VERSION = 1;
 export const MAX_ANIMALS = 4;
 
-export const speciesUrl = () => `/fauna/species.json?v=${FAUNA_VERSION}`;
+export const speciesUrl = () => dataUrl('fauna', 'species');
 
 /** Cell id (row * 360 + col, row 0 = 90N..89N, col 0 = 180W) of the 1° cell holding lon/lat; null south of the grid. */
 export function faunaCell(lon: number, lat: number): number | null {
@@ -30,7 +30,7 @@ export function blockKey(cell: number): string {
   return `${Math.floor(row / BLOCK)}_${Math.floor((cell % 360) / BLOCK)}`;
 }
 
-export const blockUrl = (key: string) => `/fauna/r_${key}.json?v=${FAUNA_VERSION}`;
+export const blockUrl = (key: string) => dataUrl('fauna', 'block', { block: key });
 
 /** Species ids present in a cell at a 1 ka step (0 = 1900 CE). */
 export function presentAt(block: FaunaBlock, cell: number, ka: number): number[] {

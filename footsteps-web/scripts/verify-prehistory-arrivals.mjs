@@ -8,11 +8,9 @@ import path from 'node:path';
 const [base = 'http://localhost:4444', out] = process.argv.slice(2);
 if (!out) throw new Error('Pass an evidence directory outside the repository');
 await fs.mkdir(out, { recursive: true });
-// The app asks for `?v=MODELLED_GRID_VERSION` (lib/constants.ts); so does this check, or a stale edge copy of the bare URL would pass for it.
-const modelledVersion = /export const MODELLED_GRID_VERSION = (\d+);/.exec(
-  await fs.readFile(new URL('../lib/constants.ts', import.meta.url), 'utf8'),
-)?.[1];
-if (!modelledVersion) throw new Error('MODELLED_GRID_VERSION not found in lib/constants.ts');
+// The app's own address, ?v= and all (lib/dataFiles.json), or a stale edge copy of the bare URL would pass for it.
+const { modelledGrids } = JSON.parse(await fs.readFile(new URL('../lib/dataFiles.json', import.meta.url), 'utf8'));
+const modelledUrl = `${modelledGrids.files.people}?v=${modelledGrids.version}`;
 const browser = await chromium.launch({
   headless: true,
   args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'],
@@ -29,8 +27,8 @@ try {
       await page.locator('canvas').first().waitFor();
       await page.waitForFunction(() => document.body.innerText.includes('modelled'));
       // Read the served WebP with the same colour-preserving browser path as gridData.ts.
-      const cells = await page.evaluate(async ({ year, version }) => {
-        const response = await fetch(`/grid/humans_${year}.webp?v=${version}`);
+      const cells = await page.evaluate(async ({ url }) => {
+        const response = await fetch(url);
         if (!response.ok) throw new Error(`Population image: HTTP ${response.status}`);
         const bmp = await createImageBitmap(await response.blob(), {
           colorSpaceConversion: 'none', premultiplyAlpha: 'none',
@@ -46,7 +44,7 @@ try {
           const level = pixels[i] * 256 + pixels[i + 1];
           return { place, level, people: Math.expm1(level / 1023 * Math.log1p(5000000)) };
         });
-      }, { year, version: modelledVersion });
+      }, { url: modelledUrl.replace('{year}', String(year)) });
       for (const cell of cells) {
         if (year < -30000) assert.equal(cell.level, 0, `${year} ${cell.place}: before arrival`);
         else assert.ok(cell.people > 0, `${year} ${cell.place}: after arrival`);

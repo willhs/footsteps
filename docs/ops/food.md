@@ -127,7 +127,7 @@ After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDAT
 
 ## Hover row
 
-On by default (`?food=0` off). The card fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump the number when the export is republished). Up to four possible foods,
+On by default (`?food=0` off). The card fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump `food`'s version in `lib/dataFiles.json` when the export is republished). Up to four possible foods,
 with two crops and two food animals preferred, carry individual confidence and
 “checked” or “not verified” labels; the whole row is modelled. Availability
 comes from the arrival table, not HYDE's farming gate: early Levantine farming

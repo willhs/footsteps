@@ -15,6 +15,8 @@ Vision alignment: Footsteps, the close-up scene.
 
 Question: in the world and close-up code, which rules are spread over several files, and which are worth pulling together? Report only, no code changes.
 
+**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)). Candidates 1, 3, 4 and 5 are open.
+
 Code at `8370138`, which was also what prod ran on 22 December. Line numbers are for that commit. Paths without a folder are under `footsteps-web/` (`lib/`, or `components/footsteps/` for `hooks/`, `layers/` and `overlays/`). Tags: [Direct] seen in code, history or a run; [Inferred] my reading of it.
 
 ## Answer
@@ -22,7 +24,7 @@ Code at `8370138`, which was also what prod ran on 22 December. Line numbers are
 | # | Rule | Strength | First slice | Whole |
 | --- | --- | --- | --- | --- |
 | 1 | How people lived in a place, and which animals had arrived | Strong | XS | M |
-| 2 | Where a dataset lives, its version, and how it is checked | Strong | S | M |
+| 2 | Where a dataset lives, its version, and how it is checked (**done**) | Strong | S | M |
 | 3 | Where something may stand in the close-up | Worth exploring | S | M |
 | 4 | What the close-up says it is showing | Worth exploring | S | S |
 | 5 | Fetch a file once, decode it, keep it | Worth exploring | S | M |
@@ -126,6 +128,13 @@ What the split costs, measured by running the Python port over all 30 HYDE years
 **What that fix does not do** [Direct, `lib/groundScenes.json` and `lib/groundScene.ts:45-58`]: only steppe has a herding painting. In savanna, both places in bug A, a herder cell would still show `savanna-holocene.webp`; the caption would say "herding" and "Nearest picture: warm-period". Showing herders in other landscapes needs new paintings, a separate choice with a generation cost. Farming paintings exist only for savanna, steppe and temperate forest.
 
 ## 2. Where a dataset lives and its version (Strong)
+
+**Done 23 December 2026.** The whole candidate, not only the first slice. The table is `footsteps-web/lib/dataFiles.json`; the app reads it through `lib/dataFiles.ts`, and `smoke.sh`, the drift check and `build.py` through `footstep-generator/data_files.py`. The text below describes the code before that.
+
+- **Same output:** every address the app and the head preload script build, for every year, is identical before and after. The drift check prints the same report. The ten `pnpm visual` scenes match the old build to the pixel. `smoke.sh` asks for the same 346 files, and now adds `?v=` for terrain, habitat and language expansions.
+- **Guards:** `lib/dataFiles.test.ts` (no address typed into the app) and `footstep-generator/tests/test_data_files.py` (the table, the deploy script and the drift check cover the same folders).
+- **Differs from the plan:** no file-type field (the extension says it). One drift-probe test per published folder, not per dataset, so the terrain colour pyramid (`terrain/detail/`) still has no drift probe.
+- **Bug F is half fixed:** food, animals and dated sites are still not in `smoke.sh`.
 
 **Problem.** To publish or regenerate a dataset you must know its address, its `?v=`, whether the edge caches it, and which scripts check it. No single place says.
 

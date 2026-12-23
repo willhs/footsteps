@@ -3,6 +3,7 @@
 import { flags } from '@/lib/flags';
 
 import { useEffect, useState } from 'react';
+import { dataUrl } from '@/lib/dataFiles';
 import { type FoodData } from '@/lib/food';
 
 let pending: Promise<FoodData> | null = null;
@@ -14,7 +15,7 @@ export default function useFood(hovering: boolean, always = false): FoodData | n
   useEffect(() => {
     if (!enabled || !hovering) return;
     let live = true;
-    if (!pending) pending = fetch('/food/food.json?v=2').then((response) => {
+    if (!pending) pending = fetch(dataUrl('food', 'table')).then((response) => {
       if (!response.ok) throw new Error(`food: HTTP ${response.status}`);
       return response.json();
     }).catch((error) => { pending = null; throw error; });

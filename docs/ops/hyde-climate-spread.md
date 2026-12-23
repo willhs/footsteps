@@ -54,7 +54,7 @@ before their first settlers ([grid-images.md](grid-images.md)). The generator re
 rule (`unsettled_cells`): those cells keep HYDE's own pixel values, their land holds no capacity, and nobody is moved into
 or out of them. So the app takes the same people from both images. Without this the spread put 39,206 people (against
 HYDE's 2,217) on them at 10,000 BCE, mostly in the Greater Antilles, New Zealand and the Bahamas. **After changing a box or
-year, regenerate, republish and bump `ADJUSTED_VERSION`**, then run the real-data decoder test (below).
+year, regenerate, republish and bump `adjustedSpread`'s version in `footsteps-web/lib/dataFiles.json`**, then run the real-data decoder test (below).
 
 ## How strong (the open call)
 

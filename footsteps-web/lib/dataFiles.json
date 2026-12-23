@@ -1,0 +1,95 @@
+{
+  "modelledGrids": {
+    "version": 2,
+    "published": true,
+    "note": "Modelled people before HYDE (footstep-generator/prehistory_population.py). v2: the Philippines row (Tabon, 47 ka) reached the published images (2026-12-06).",
+    "files": {
+      "people": "/grid/humans_{year}.webp"
+    }
+  },
+  "hydeGrids": {
+    "version": 2,
+    "published": true,
+    "note": "HYDE years and the 1950-2025 maps (grid_image.py, modern_population.py). v2: the 1950-2025 maps were republished (GHS blend) while Cloudflare still held the old ones and a cached 404 for 1950.",
+    "files": {
+      "people": "/grid/humans_{year}.webp",
+      "landUse": "/grid/landuse_{year}.png"
+    }
+  },
+  "adjustedSpread": {
+    "version": 3,
+    "published": true,
+    "note": "Climate-adjusted HYDE spread (hyde_climate_spread.py). The edge also kept 404s for the bare addresses from before they were published (2026-11-21).",
+    "files": {
+      "people": "/grid/adjusted/humans_{year}.webp"
+    }
+  },
+  "terrain": {
+    "version": 3,
+    "published": true,
+    "note": "Earth images (terrain_image.py). v3: farmland calibrated to the Blue Marble photo (2026-11-11).",
+    "files": {
+      "earth": "/terrain/earth_{year}.webp",
+      "pastWater": "/terrain/pastwater/earth_{year}.webp"
+    }
+  },
+  "terrainDetail": {
+    "version": 2,
+    "published": true,
+    "note": "Terrain colour pyramid (terrain_tiles.py).",
+    "files": {
+      "tile": "/terrain/detail/{z}/{x}/{y}.webp",
+      "ref": "/terrain/detail/ref.webp",
+      "manifest": "/terrain/detail/manifest.png"
+    }
+  },
+  "habitat": {
+    "version": 1,
+    "published": true,
+    "note": "Hover card lookups (habitat_lookup.py).",
+    "files": {
+      "biome": "/habitat/bp_{ka}.webp",
+      "landUse": "/habitat/use_{year}.webp"
+    }
+  },
+  "fauna": {
+    "version": 1,
+    "published": true,
+    "note": "Hover card animals (fauna/export_web.py).",
+    "files": {
+      "species": "/fauna/species.json",
+      "block": "/fauna/r_{block}.json"
+    }
+  },
+  "food": {
+    "version": 2,
+    "published": true,
+    "note": "Food row and fields (food/export_web.py).",
+    "files": {
+      "table": "/food/food.json"
+    }
+  },
+  "evidence": {
+    "published": true,
+    "note": "Dated sites (evidence/p3k14c.py).",
+    "files": {
+      "sites": "/evidence/p3k14c_sites.json.gz"
+    }
+  },
+  "water": {
+    "published": false,
+    "note": "Committed under footsteps-web/public/, so it ships with the code.",
+    "files": {
+      "distance": "/water/water_distance.webp",
+      "rivers": "/water/rivers.json"
+    }
+  },
+  "languageExpansions": {
+    "version": 1,
+    "published": false,
+    "note": "Committed under footsteps-web/public/, so it ships with the code.",
+    "files": {
+      "table": "/languages/expansions.json"
+    }
+  }
+}

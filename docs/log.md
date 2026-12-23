@@ -4,6 +4,20 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-23] refactor | Data addresses and versions in one table
+
+Candidate 2 of the [architecture review](research/architecture-review-2026-12/research.md). Each dataset's file addresses and
+`?v=` are now in `footsteps-web/lib/dataFiles.json`, read by the app (`lib/dataFiles.ts`) and by `smoke.sh`, the drift check
+and the atlas build (`footstep-generator/data_files.py`). Seven version constants and the `sed` scraping of TypeScript are gone.
+To bump a version, edit the table.
+
+The app asks for the same addresses as before (every year compared). `smoke.sh` now asks for terrain, habitat and language
+expansions with the app's `?v=`, which the edge caches apart from the bare address; 346 ok against prod. Still open: food,
+animals and dated sites are not in `smoke.sh`, and the terrain colour pyramid has no drift probe.
+
+The committed `pnpm visual` baselines already differed from `main` before this change (9 of 10 scenes), so before and after
+were compared with baselines shot from the old build, which were not committed.
+
 ## [2026-12-23] add | Three close-up prototypes behind flags: follow a day, wild herds, sound
 
 `?follow=1` plays one person's day in about a minute, `?wild=1` walks a herd of the place's large animals past the camp, `?sound=1` adds a

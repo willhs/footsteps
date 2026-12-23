@@ -11,15 +11,14 @@
 // `recolour` is the rule both the flat map's shader (layers/TerrainDetailLayer.ts, `RECOLOUR_GLSL`) and the
 // close-up 3D ground (lib/close3d.ts via useCloseUpGround.ts) apply: change one, change the other.
 
+import { dataUrl } from './dataFiles';
 import { smoothstep } from './math';
 
 export const DETAIL_MIN_ZOOM = 3;
 export const DETAIL_MAX_ZOOM = 8;
-/** Bump when the pyramid is regenerated: Cloudflare caches /terrain for a day. */
-export const DETAIL_VERSION = 2;
-export const detailTileUrl = (z: number, x: number, y: number) => `/terrain/detail/${z}/${x}/${y}.webp?v=${DETAIL_VERSION}`;
-export const DETAIL_REF_URL = `/terrain/detail/ref.webp?v=${DETAIL_VERSION}`;
-export const DETAIL_MANIFEST_URL = `/terrain/detail/manifest.png?v=${DETAIL_VERSION}`;
+export const detailTileUrl = (z: number, x: number, y: number) => dataUrl('terrainDetail', 'tile', { z, x, y });
+export const DETAIL_REF_URL = dataUrl('terrainDetail', 'ref');
+export const DETAIL_MANIFEST_URL = dataUrl('terrainDetail', 'manifest');
 /** Below this view zoom the flat map draws the pyramid one zoom coarser (`zoomOffset` -1): 2 screen px per texel, the goal's
  * limit, from a quarter of the tiles. At zoom 4 that is ~8 tiles instead of ~32, so the globe-to-continent zooms are not kept
  * waiting for tiles; from 4.5 up the tiles are 1:1 again. */

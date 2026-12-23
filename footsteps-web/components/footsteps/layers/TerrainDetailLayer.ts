@@ -2,6 +2,7 @@ import { COORDINATE_SYSTEM, CompositeLayer, type UpdateParameters } from '@deck.
 import { TileLayer } from '@deck.gl/geo-layers';
 import type { BitmapLayer, BitmapLayerProps } from '@deck.gl/layers';
 import ViewBitmapLayer from './ViewBitmapLayer';
+import { dataTemplate } from '@/lib/dataFiles';
 import {
   DETAIL_MAX_ZOOM,
   DETAIL_MIN_ZOOM,
@@ -159,7 +160,7 @@ export default class TerrainDetailLayer extends CompositeLayer<TerrainDetailProp
     const zoomOffset = detailZoomOffset(this.context.viewport.zoom);
     this.state.zoomOffset = zoomOffset;
     return new TileLayer<ImageBitmap | null>(this.getSubLayerProps({ id: 'tiles' }), {
-      data: '/terrain/detail/{z}/{x}/{y}.webp',
+      data: dataTemplate('terrainDetail', 'tile'),
       tileSize: 256,
       zoomOffset,
       minZoom: DETAIL_MIN_ZOOM,

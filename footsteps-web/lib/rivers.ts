@@ -6,6 +6,7 @@
 // million source is good to a few hundred metres to a km, so a river can sit on a valley side rather than its floor. Rivers are not
 // drawn under the ice sheet, in the sea or in past water.
 import { EXAGGERATION, MESH_STEP, meshTop, type Bbox, type Ground } from './close3d';
+import { dataUrl } from './dataFiles';
 import { ICE_BIOME, type WorldAt } from './worldAt';
 
 type RiversFile = { version: 1; scale: number; rivers: number[][] };
@@ -85,7 +86,7 @@ export function decodeRivers(file: RiversFile): Rivers {
 let loading: Promise<Rivers> | null = null;
 /** The rivers, fetched once per page load. */
 export function loadRivers(): Promise<Rivers> {
-  loading ??= fetch('/water/rivers.json')
+  loading ??= fetch(dataUrl('water', 'rivers'))
     .then((r) => {
       if (!r.ok) throw new Error(`rivers.json: HTTP ${r.status}`);
       return r.json() as Promise<RiversFile>;

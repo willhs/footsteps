@@ -132,5 +132,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   `scripts/smoke.sh [--quick] [base-url]`: app and API, then the file signature of every served dataset (grid, terrain and detail, habitat, pastwater, water, sites, ice, other humans, languages, ground, prehistory totals).
   `scripts/check_data_drift.py` (daily, `.github/workflows/data-drift.yml`) keeps a `data-drift` issue open while a dataset on prod is older than
   its generator on `main`; add a dataset there when `deploy-budgie.sh` publishes a new one.
+- `footsteps-web/lib/dataFiles.json`: every data file's address and `?v=`, one entry per dataset (what is regenerated together).
+  The app builds its addresses through `lib/dataFiles.ts`; `smoke.sh`, the drift check and the atlas build read the same table
+  (`footstep-generator/data_files.py`). Bump a version there after republishing. Tests fail on an address typed into the app,
+  and on a published folder with no table entry or drift probe.
 
 - Features menu (map controls, top right): the features behind flags as checkboxes, remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

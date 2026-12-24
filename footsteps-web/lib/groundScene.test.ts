@@ -2,7 +2,7 @@ import meta from '../public/habitat_meta.json';
 import { GLACIAL_END, SCENE_IDS, eraFor, groundImageUrl, groundView, landscapeOf, sceneFor } from './groundScene';
 import { lifeKind, wayOfLife, type HabitatCell } from './habitat';
 import { settledLife } from './hoverCard';
-import { WayOfLife } from './waysOfLife';
+import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 
 const land = (biome: string, tempC: number | null = 5): HabitatCell => ({ surface: 'land', biome, tempC, precipMm: 500 });
 const sea: HabitatCell = { surface: 'sea', biome: null, tempC: null, precipMm: null };
@@ -84,4 +84,24 @@ test('settledLife is HYDE land use only where people are counted', () => {
   const bare = { crop: 0, grazing: 0 };
   expect(settledLife({ people: { count: 100, source: 'hyde', cellDeg: 0.08, way: WayOfLife.Farmer }, landUse: bare })).toBe('farming');
   expect(settledLife({ people: { count: 100, source: 'hyde', cellDeg: 0.08, way: WayOfLife.Forager }, landUse: bare })).toBe('foraging');
+});
+
+// Architecture review 2026-12, bug A: the picture asked its own rule about HYDE's land use on a coarser cell, so hovering herders often showed
+// foragers above a row that said Herding.
+describe('the picture follows the way of life the map draws, whatever the land use around it', () => {
+  const USES = [0, 0.005, 0.02, 0.05, 0.1, 0.5].flatMap((crop) => [0, 0.02, 0.05, 0.1, 0.5].map((grazing) => ({ crop, grazing })));
+  const CASES: readonly (readonly [name: string, way: WayOfLifeValue, scene: string, word: string])[] = [
+    ['foragers', WayOfLife.Forager, 'steppe-holocene', 'foraging'],
+    ['farmers', WayOfLife.Farmer, 'steppe-farming', 'farming'],
+    ['herders', WayOfLife.Herder, 'steppe-herding', 'herding'],
+    ['townspeople', WayOfLife.Urban, 'steppe-farming', 'farming'],
+  ];
+
+  it.each(CASES)('%s', (_, way, scene, word) => {
+    for (const landUse of USES) {
+      const life = settledLife({ people: { count: 40, source: 'hyde', cellDeg: 0.08, way }, landUse });
+      const view = groundView({ time: 1000, habitat: land('Temperate grassland'), life, peopleModelled: false });
+      expect([landUse, view?.scene, view?.basis[view.basis.length - 1]]).toEqual([landUse, scene, word]);
+    }
+  });
 });

@@ -126,13 +126,21 @@ export function settledUse(i: Pick<HoverCardInput, 'people' | 'landUse'>): LandU
   return i.people && i.people.source !== 'model' && i.people.count > 0 ? i.landUse : null;
 }
 
+/** What the ground picture shows people doing. A town is fed by farms (the map calls a cell a town only once crops had arrived). */
+const LIFE_OF_WAY: Record<WayOfLifeValue, LifeKind> = {
+  [WayOfLife.Forager]: 'foraging',
+  [WayOfLife.Farmer]: 'farming',
+  [WayOfLife.Herder]: 'herding',
+  [WayOfLife.Urban]: 'farming',
+};
+
+/** How the people here live, for the ground picture: the map's class where known, so the picture never disagrees with the card's row,
+ * else HYDE's land use alone. */
 export function settledLife(i: Pick<HoverCardInput, 'people' | 'landUse'>): LifeKind | null {
   const use = settledUse(i);
   if (!use) return null;
-  const kind = lifeKind(use);
-  // The map also counts farmers where land use alone reads foraging (crowded cells, islands first settled by farmers):
-  // the ground picture follows the map, or a card that says Farming would show foragers.
-  return i.people?.way === WayOfLife.Farmer && (kind === 'foraging' || kind === 'mostly-foraging') ? 'farming' : kind;
+  const way = i.people?.way;
+  return way !== undefined && way !== null ? LIFE_OF_WAY[way] : lifeKind(use);
 }
 
 export function hoverCardRows(i: HoverCardInput): CardRow[] {

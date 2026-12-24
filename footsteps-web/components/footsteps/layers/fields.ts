@@ -43,7 +43,7 @@ export type LandTown = TownInView & { crop: number; cellShare: number; water: Wa
 export type LandContext = {
   /** Crop ids around a place at the year (lib/food.ts `cropsAround`); empty when unknown. */
   crops: (lon: number, lat: number) => readonly string[];
-  /** Whether grazing animals had reached a place (lib/food.ts `herdsAround`); unset means unknown, and pasture is drawn as before. */
+  /** Whether grazing animals had reached a place (lib/waysOfLife.ts `herdsAround`); unset means unknown, and pasture is drawn as before. */
   herds?: (lon: number, lat: number) => boolean;
 };
 

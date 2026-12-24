@@ -1,10 +1,9 @@
-import { domesticatesAt, gateEra, gatedLandUse } from './domesticatesGate';
+// What had arrived where and when (lib/waysOfLife.ts): the 1° table behind the ways of life, and the hover card's land use through it.
+import { arrivedAt as at, gatedLandUse } from './waysOfLife';
 
-const at = (lon: number, lat: number, year: number) => domesticatesAt(lon, lat, gateEra(year));
-
-describe('domesticatesGate', () => {
+describe('arrivedAt', () => {
   it('has nothing domesticated in the modelled deep past', () => {
-    expect(gateEra(-20000)).toBe(-1);
+    expect(at(36, 33, -10001)).toEqual({ crops: false, herds: false });
     expect(at(36, 33, -20000)).toEqual({ crops: false, herds: false });
   });
 

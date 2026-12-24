@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Where farming and herding were possible at all: the first HYDE era any crop, and any herd animal, had reached each 1° cell.
 
-    poetry run python footstep-generator/food/gate.py   # -> footsteps-web/lib/domesticatesGate.json
+    poetry run python footstep-generator/food/gate.py   # -> footsteps-web/lib/domesticatesGate.json, herdAnimals.json
 
 HYDE's land use is allocated from population with per-capita rules, so it puts cropland and grazing land where no crop or herd
 animal had yet arrived (grazing in Australia before 1788, cropland in the Americas and Europe at 10,000 BCE). The web app
@@ -14,6 +14,9 @@ it (its centre and four points 0.25° in from its corners), so a 5° claim box i
 Output: `{"version", "eras", "crop", "herd"}`; `crop` and `herd` are 180 strings (rows north to south, 90N first) of 360
 characters (columns west to east, 180W first): the index of the first era (`A` = eras[0] ... ) or `.` for none by 1900,
 run-length encoded as `<count><character>` pairs (`360.` is a row with neither).
+
+`herdAnimals.json` is HERD_IDS, sorted: which of the food table's animals count as a herd, for the app's 5° question. A file of its
+own, because domesticatesGate.json is hashed into the person cards' atlas (world_corrections.tables_digest).
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from food.model import ERAS, Taxon, era_bp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "footsteps-web" / "lib" / "domesticatesGate.json"
+HERD_OUT = OUT.with_name("herdAnimals.json")
 
 # Animals kept in herds on grazing land. Not dogs (companions), pigs, guinea pigs or poultry, which are kept round the house.
 HERD_IDS = {"sheep", "goat", "cattle", "zebu", "horse", "donkey", "dromedary", "bactrian", "llama", "water_buffalo", "reindeer"}
@@ -96,10 +100,15 @@ def build() -> dict:
     return {"version": 1, "eras": ERAS, "crop": grid(crops), "herd": grid(herds)}
 
 
+def herd_list() -> str:
+    return json.dumps(sorted(HERD_IDS), separators=(",", ":")) + "\n"
+
+
 def main() -> None:
     data = build()
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n")
-    print(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB)")
+    HERD_OUT.write_text(herd_list())
+    print(f"wrote {OUT} ({OUT.stat().st_size // 1024} KB) and {HERD_OUT}")
 
 
 if __name__ == "__main__":

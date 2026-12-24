@@ -1,6 +1,7 @@
 """world_corrections.py is a port of the map's corrections (footsteps-web/lib/*.ts). worldCorrections.json carries the
 answers the TS gives at chosen places and years (lib/worldCorrections.test.ts writes them); the Python must give the same."""
 import gzip
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -217,6 +218,23 @@ def test_the_port_draws_the_maps_world_cell_for_cell(case):
              for c, mine, theirs in zip(cells, world.ways, ways) if mine != theirs]
     assert wrong == [], "way of life differs (place, port, map)"
     assert float(world.people.sum()) == pytest.approx(case["total"], rel=CHECK_RTOL)
+
+
+def test_every_mix_of_inputs_is_classed_as_the_map_classes_it():
+    sweep = CHECK["sweep"]
+    no_yes = [False, True]
+    axes = [sweep["people"], sweep["crop"], sweep["grazing"], no_yes, no_yes, no_yes, no_yes]
+    mixes = [np.array(axis).reshape(-1) for axis in np.meshgrid(*axes, indexing="ij")]
+    ways = "".join(map(str, wc.classify_cells(*mixes)))
+    assert len(ways) == len(sweep["ways"]) and set(ways) == set("0123")
+    assert [m for m, (mine, theirs) in enumerate(zip(ways, sweep["ways"])) if mine != theirs] == []
+
+
+def test_the_same_crops_and_herds_had_arrived_in_every_cell_and_year():
+    digest = hashlib.sha256()
+    for year in CHECK["arrivals"]["years"]:
+        digest.update(wc.arrivals(year).tobytes())
+    assert digest.hexdigest() == CHECK["arrivals"]["sha256"]
 
 
 def test_the_way_of_life_reads_the_people_before_the_renormalisation():

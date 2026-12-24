@@ -9,7 +9,7 @@
 // Archaeol Oceania 40:67); yam, sweet potato, taro and gourd gardens at Te Niu, Rapa Nui (Horrocks & Wozniak 2008,
 // J Archaeol Sci 35:126). Elsewhere the settlers are Norse, Canarian (from North Africa) and European farmers.
 //
-// The flag also stands in for the crop gate (lib/domesticatesGate.ts): the food table's boxes miss some of these islands
+// The flag also stands in for the crop gate (lib/waysOfLife.ts `arrivedAt`): the food table's boxes miss some of these islands
 // (Rapa Nui at 109° W is outside eastern Polynesia's, so its gate opened only in 1500).
 //
 // Left out: New Zealand (crops failed in much of the South Island, where Māori foraged), the Antilles (foragers first),

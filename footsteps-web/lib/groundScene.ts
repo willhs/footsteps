@@ -1,7 +1,8 @@
 // Which painted scene fits a spot at a year, for the hover card's ground view (docs/ops/ground-view.md).
 // The pictures are imagined; this only chooses one and says which facts it was chosen from.
 import scenes from './groundScenes.json';
-import type { HabitatCell, LifeKind } from './habitat';
+import type { HabitatCell } from './habitat';
+import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 
 export type Era = keyof typeof scenes.eras;
 export type SceneId = `${string}-${Era}`;
@@ -23,10 +24,19 @@ export function landscapeOf(h: HabitatCell): string | null {
   return h.surface === 'land' && h.biome ? (LANDSCAPE_OF_BIOME.get(h.biome) ?? null) : null;
 }
 
-/** The era that decides the picture: what people were doing where known, else the climate age. */
-export function eraFor(time: number, life: LifeKind | null): Era {
-  if (life === 'farming') return 'farming';
-  if (life === 'herding') return 'herding';
+/** What the people of each way of life are doing in the picture. A town is fed by farms (the map calls a cell a town only once crops had
+ * arrived), and has no picture of its own. */
+const DOING: Record<WayOfLifeValue, 'foraging' | 'farming' | 'herding'> = {
+  [WayOfLife.Forager]: 'foraging',
+  [WayOfLife.Farmer]: 'farming',
+  [WayOfLife.Herder]: 'herding',
+  [WayOfLife.Urban]: 'farming',
+};
+
+/** The era that decides the picture: farming or herding where people lived by it, else the climate age. */
+export function eraFor(time: number, way: WayOfLifeValue | null): Era {
+  const doing = way === null ? null : DOING[way];
+  if (doing === 'farming' || doing === 'herding') return doing;
   return time < GLACIAL_END ? 'glacial' : 'holocene';
 }
 
@@ -34,11 +44,11 @@ export function eraFor(time: number, life: LifeKind | null): Era {
 export function sceneFor(
   h: HabitatCell | null,
   time: number,
-  life: LifeKind | null,
+  way: WayOfLifeValue | null,
 ): { id: SceneId; era: Era; landscape: string } | null {
   const landscape = h && landscapeOf(h);
   if (!landscape) return null;
-  const wanted = eraFor(time, life);
+  const wanted = eraFor(time, way);
   for (const era of new Set<Era>([wanted, 'holocene', 'glacial'])) {
     const id = `${landscape}-${era}` as SceneId;
     if (SCENE_IDS.has(id)) return { id, era, landscape };
@@ -64,20 +74,18 @@ const ERA_NAME: Record<Era, string> = {
 export function groundView(i: {
   time: number;
   habitat: HabitatCell | null;
-  /** Way of life where HYDE says people live here; null otherwise. */
-  life: LifeKind | null;
-  /** Foragers are assumed (modelled) where there are people but no land use. */
-  peopleModelled: boolean;
+  /** The people's way of life as the map draws it (lib/waysOfLife.ts); null where no one lives. */
+  way: WayOfLifeValue | null;
 }): GroundView | null {
-  const found = sceneFor(i.habitat, i.time, i.life);
+  const found = sceneFor(i.habitat, i.time, i.way);
   if (!i.habitat || !found) return null;
   const { habitat: h } = i;
   const basis = [
     h.surface === 'ice' ? 'Land ice' : (h.biome ?? 'Land'),
     h.tempC !== null ? `${h.tempC.toFixed(1).replace('-', '−')} °C` : null,
-    i.life ? (i.life === 'farming' ? 'farming' : i.life === 'herding' ? 'herding' : 'foraging') : i.peopleModelled ? 'foraging' : null,
+    i.way === null ? null : DOING[i.way],
   ].filter((b): b is string => b !== null);
-  const wanted = eraFor(i.time, i.life);
+  const wanted = eraFor(i.time, i.way);
   return {
     scene: found.id,
     basis,

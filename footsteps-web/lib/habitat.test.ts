@@ -7,7 +7,6 @@ import {
   habitatStep,
   readHabitat,
   readLandUse,
-  wayOfLife,
 } from './habitat';
 
 /** A blank decoded image (RGBA) with one cell set. */
@@ -97,16 +96,5 @@ describe('climate change against today', () => {
   test('nothing to compare when today has no cell or no values', () => {
     expect(climateChange(cell(1, 1), null)).toBeNull();
     expect(climateChange(cell(1, 1), cell(null, null))).toBeNull();
-  });
-});
-
-describe('way of life', () => {
-  test.each([
-    [{ crop: 0.3, grazing: 0.1 }, 'Farming'],
-    [{ crop: 0.01, grazing: 0.4 }, 'Herding and grazing'],
-    [{ crop: 0.01, grazing: 0.05 }, 'Foraging, with a little farming or herding'],
-    [{ crop: 0, grazing: 0 }, 'Foraging'],
-  ])('%j -> %s', (use, label) => {
-    expect(wayOfLife(use)).toBe(label);
   });
 });

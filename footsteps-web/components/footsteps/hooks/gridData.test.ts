@@ -1,9 +1,9 @@
 import { decodeYearGrid, gridDataFrom, gridUrl } from './gridData';
-let mockEverythingDomesticated = false;
-jest.mock('../../../lib/domesticatesGate', () => {
-  const actual = jest.requireActual('../../../lib/domesticatesGate');
-  // The map reads the gate through cellGate (the `classify` step of correctWorld.ts).
-  return { ...actual, cellGate: (lon: number, lat: number, era: number, farmers: boolean) => (mockEverythingDomesticated ? 3 : actual.cellGate(lon, lat, era, farmers)) };
+// The fixtures' cells sit in open sea and at the Amazon mouth. Let every domesticate be everywhere from HYDE's first year, so the tests
+// are about reading land use; what had arrived is tested in lib/arrivals.test.ts.
+jest.mock('../../../lib/domesticatesGate.json', () => {
+  const everywhere = Array.from({ length: 180 }, () => '360A');
+  return { ...jest.requireActual('../../../lib/domesticatesGate.json'), crop: everywhere, herd: everywhere };
 });
 import { UnitKind } from '../layers/units';
 import { WayOfLife } from '@/lib/waysOfLife';
@@ -114,15 +114,6 @@ function mockImages(given: Record<string, Uint8ClampedArray | 'missing'>, width:
 }
 
 describe('way of life from HYDE land use', () => {
-  // These four cells sit at 0°N on 135°W, 45°W, 45°E, 135°E: open sea and the Amazon mouth. Let every domesticate be there, so
-  // the test is about reading land use; the gate itself is tested in lib/domesticatesGate.test.ts.
-  beforeAll(() => {
-    mockEverythingDomesticated = true;
-  });
-  afterAll(() => {
-    mockEverythingDomesticated = false;
-  });
-
   const level = (q: number) => [q >> 8, q & 255, 0, 255];
   // Three cells of ~100 people and one of ~2,000 (too crowded for foraging).
   const people = [level(306), level(306), level(306), level(505)].flat();

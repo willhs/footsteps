@@ -2,7 +2,8 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { MESH_STEP } from '@/lib/close3d';
 import { worldFrom } from '@/lib/worldAt';
-import { cropsAround, herdsAround, type FoodData } from '@/lib/food';
+import { cropsAround, type FoodData } from '@/lib/food';
+import { herdsAround } from '@/lib/waysOfLife';
 import {
   CROP_LOOK,
   FARM_RADIUS_M,

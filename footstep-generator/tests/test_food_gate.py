@@ -22,6 +22,10 @@ def test_committed_gate_is_current_and_well_formed():
         assert all(len(gate.unrle(r)) == 360 for r in committed[key])
 
 
+def test_committed_herd_list_is_what_the_generator_writes():
+    assert gate.HERD_OUT.read_text() == gate.herd_list()
+
+
 def test_first_era_examples():
     crops = [t for t in gate.CROPS if t.kind == "crop"]
     herds = [t for t in gate.ANIMALS if t.id in gate.HERD_IDS]

@@ -1,8 +1,6 @@
 import { CORRECTION_STEPS, correctWorld, runSteps, startWorld } from './correctWorld';
-import { cellGate, gateEra, gatedLandUse, CROPS, HERDS } from '@/lib/domesticatesGate';
-import { farmerSettledCells } from '@/lib/farmerIslands';
 import { levelToPeople, peopleToLevel, LEVELS, MAX_PEOPLE } from '@/lib/peopleLevels';
-import { WayOfLife } from '@/lib/waysOfLife';
+import { gatedLandUse, WayOfLife } from '@/lib/waysOfLife';
 
 const W = 4320;
 const cellOf = (lon: number, lat: number) => Math.floor((90 - lat) * 12) * W + Math.floor((lon + 180) * 12);
@@ -74,16 +72,18 @@ describe('the gate the hover card reads', () => {
     [2.35, 48.85, -6000], // Paris before crops
   ];
 
-  it.each(POINTS)('is the map\'s gate for the 5′ cell holding (%d, %d) in %d', (lon, lat, year) => {
-    const { pixels, landUse } = world([[lon, lat, 100, 0.5, 0.5]]);
-    const grid = correctWorld(year, pixels, landUse);
-    const i = Array.from(grid.cellIds).indexOf(cellOf(lon, lat));
-    expect(i).toBeGreaterThanOrEqual(0);
-    const map = cellGate(grid.positions[i * 2], grid.positions[i * 2 + 1], gateEra(year), farmerSettledCells(W)[grid.cellIds[i]] === 1);
+  it.each(POINTS)('is the map\'s for the 5′ cell holding (%d, %d) in %d', (lon, lat, year) => {
+    const wayOn = (crop: number, grazing: number) => {
+      const { pixels, landUse } = world([[lon, lat, 100, crop, grazing]]);
+      const grid = correctWorld(year, pixels, landUse);
+      const i = Array.from(grid.cellIds).indexOf(cellOf(lon, lat));
+      expect(i).toBeGreaterThanOrEqual(0);
+      return grid.ways[i];
+    };
     const card = gatedLandUse({ crop: 0.5, grazing: 0.5 }, lon, lat, year);
-    expect(card).toEqual({ crop: map & CROPS ? 0.5 : 0, grazing: map & HERDS ? 0.5 : 0 });
-    // and the map draws what the gated land use says: farmers where crops count, herders on grazing alone, else foragers
-    expect(grid.ways[i]).toBe(card.crop ? WayOfLife.Farmer : card.grazing ? WayOfLife.Herder : WayOfLife.Forager);
+    // The map draws what the card's land use says: farmers where crops count, herders on grazing alone, else foragers.
+    expect(wayOn(0.5, 0.5)).toBe(card.crop ? WayOfLife.Farmer : card.grazing ? WayOfLife.Herder : WayOfLife.Forager);
+    expect(wayOn(0, 0.5) === WayOfLife.Herder).toBe(card.grazing === 0.5);
   });
 });
 

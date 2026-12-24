@@ -8,9 +8,8 @@
 //   regionTotals       regions whose HYDE total moves toward a published figure (lib/regionTotals.ts), HYDE's grid only, measured
 //                      on the image after the steps above
 //   continentalShares  continental totals across the hand-over to HYDE, 13,000-4,000 BCE (lib/holoceneShares.ts)
-//   classify           each cell's way of life (lib/waysOfLife.ts classifyCell) from its people, HYDE land use and the
-//                      domesticates gate (lib/domesticatesGate.ts: nothing before 10,000 BCE), towns begun (lib/firstCities.ts) and
-//                      islands first settled by farmers (lib/farmerIslands.ts)
+//   classify           each cell's way of life (lib/waysOfLife.ts `waysIn`) from its people, HYDE land use, what had arrived there
+//                      (nothing before 10,000 BCE), towns begun and farmer islands
 //   renormalise        the world total back to the image's own after the continental shares
 //
 // Classification reads the people after the continental shares and before the renormalisation: one world-wide constant, near 1
@@ -19,11 +18,8 @@
 // same steps in the same order, and does the same; lib/worldCorrectionsCheck.test.ts exports this pipeline's output on small
 // synthetic worlds, and footstep-generator/tests/test_world_corrections.py compares the port with it cell for cell.
 import { yearSource } from '@/lib/provenance';
-import { classifyCell, URBAN_MIN_CELL } from '@/lib/waysOfLife';
-import { citiesBy } from '@/lib/firstCities';
-import { CROPS, HERDS, cellGate, gateEra } from '@/lib/domesticatesGate';
-import { unsettledCells } from '@/lib/firstSettlement';
-import { farmerSettledCells } from '@/lib/farmerIslands';
+import { waysIn } from '@/lib/waysOfLife';
+import { MIN_WORLD_WIDTH, unsettledCells } from '@/lib/firstSettlement';
 import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { shareFactors } from '@/lib/holoceneShares';
 import { mergedScales, regionScales } from '@/lib/regionTotals';
@@ -34,9 +30,6 @@ import type { GridData, Pixels } from './gridData';
 
 /** HYDE's grid: 4320 × 2160 5′ cells. Every year is drawn on it; the forager model's 0.5° images are 6 × 6 blocks of it. */
 export const HYDE_WIDTH = 4320;
-/** The boxes of the island, abandonment and farmer-island tables are finer than a coarse image's cells: those steps apply only
- * to images at least as fine as the forager model's 0.5° (720 wide); a smaller test image is drawn as it is. */
-const MIN_WORLD_WIDTH = 720;
 
 const isModelled = (year: number) => yearSource(year) === 'model';
 
@@ -219,28 +212,14 @@ function scaleContinentalShares(world: WorldInProgress): void {
   world.totalBeforeShares = before;
 }
 
-/** Each drawn cell's way of life (classifyCell). Farming and herding only where a crop / herd animal had arrived (none before
- * HYDE's first year; the hover card reads the same `cellGate`), a city glow only where towns had begun, and islands first settled
- * by farmers are never foragers. */
+/** Each drawn cell's way of life (lib/waysOfLife.ts `waysIn`), from its people now and HYDE's land use. */
 function classify(world: WorldInProgress): void {
-  const cells = drawnCells(world, 'classify');
-  const { year, landUse, width } = world;
-  const era = gateEra(year);
-  const farmerSettled = width >= MIN_WORLD_WIDTH ? farmerSettledCells(width) : null;
-  const land = landUse?.data ?? null;
-  const { positions, cellIds, exact, ways } = cells;
-  for (let i = 0; i < cells.length; i++) {
-    const people = exact[i];
-    const lon = positions[i * 2];
-    const lat = positions[i * 2 + 1];
-    const farmers = farmerSettled?.[cellIds[i]] === 1;
-    const can = cellGate(lon, lat, era, farmers);
-    // Checked only for cells full enough to be a town.
-    const canCity = people < URBAN_MIN_CELL || citiesBy(lon, lat, year);
+  const { positions, cellIds, exact, ways, length } = drawnCells(world, 'classify');
+  const land = world.landUse?.data ?? null;
+  const wayOf = waysIn(world.year, world.width);
+  for (let i = 0; i < length; i++) {
     const px = cellIds[i] * 4;
-    ways[i] = land
-      ? classifyCell(people, land[px] / 255, land[px + 1] / 255, (can & CROPS) !== 0, (can & HERDS) !== 0, canCity, farmers)
-      : classifyCell(people, 0, 0, (can & CROPS) !== 0, (can & HERDS) !== 0, canCity, farmers);
+    ways[i] = wayOf(cellIds[i], positions[i * 2], positions[i * 2 + 1], exact[i], land ? land[px] / 255 : 0, land ? land[px + 1] / 255 : 0);
   }
 }
 

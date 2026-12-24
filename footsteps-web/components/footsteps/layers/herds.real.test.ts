@@ -3,7 +3,8 @@
 // the shipped table: FOOTSTEPS_FOOD=/path/to/footsteps-web/public/food/food.json pnpm exec jest herds.real
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import fs from 'node:fs';
-import { animalsAround, type FoodData } from '@/lib/food';
+import type { FoodData } from '@/lib/food';
+import { animalsAround } from '@/lib/waysOfLife';
 import { HERD_SPECIES, herdSpecies } from './herds';
 
 const FILE = process.env.FOOTSTEPS_FOOD ?? '';

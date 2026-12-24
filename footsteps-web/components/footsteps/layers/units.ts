@@ -5,7 +5,7 @@
 // count only sets how many. Positions inside a cell are invented but stable:
 // they are seeded by the cell alone, so a band stays put as you scrub through time.
 import { rng } from '@/lib/rng';
-import { WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { LOOKS, WayOfLife, type WayOfLifeValue, type WayWord } from '@/lib/waysOfLife';
 
 export const BAND_SIZE = 30; // people in a band
 // Residential forager groups are roughly 15–50 people (Pearce 2014, Table 1):
@@ -35,6 +35,8 @@ export const WAY_OF_KIND: Record<UnitKindValue, WayOfLifeValue> = {
   [UnitKind.Camp]: WayOfLife.Herder,
   [UnitKind.Glow]: WayOfLife.Urban,
 };
+/** That way of life in one word (`LOOKS`), as the wardrobe and the daily routine key their tables; a kind not known forages. */
+export const wayWord = (kind: number): WayWord => LOOKS[WAY_OF_KIND[kind as UnitKindValue] ?? WayOfLife.Forager].word;
 
 const SLOT_BASE: Record<UnitKindValue, number> = {
   [UnitKind.Band]: 0,

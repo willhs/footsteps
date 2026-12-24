@@ -1,14 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { gatedLandUse } from '@/lib/domesticatesGate';
 import { biomeNoteAt } from '@/lib/biomeNotes';
 import { Icon } from '@/components/ui/Icon';
 import type { HoverPoint } from '../hooks/useHoverPoint';
 import useHabitatLookups from '../hooks/useHabitatLookups';
 import useFood from '../hooks/useFood';
 import { foodHere } from '@/lib/food';
-import { WayOfLife } from '@/lib/waysOfLife';
+import { gatedLandUse, WayOfLife } from '@/lib/waysOfLife';
 import useFauna from '../hooks/useFauna';
 import useLanguages from '../hooks/useLanguages';
 import useLanguageExpansions from '../hooks/useLanguageExpansions';
@@ -18,7 +17,7 @@ import { groundingFacts } from '../layers/grounding';
 import type { GridData } from '../hooks/gridData';
 import { readHabitat, readLandUse } from '@/lib/habitat';
 import { gameAnimals, notableAnimals } from '@/lib/fauna';
-import { formatPlace, hoverCardRows, settledLife, type CardRow } from '@/lib/hoverCard';
+import { formatPlace, hoverCardRows, type CardRow } from '@/lib/hoverCard';
 import { groundImageUrl, groundView, type GroundView } from '@/lib/groundScene';
 import { hasLandUse } from '@/lib/provenance';
 import useIceAt from '../hooks/useIceAt';
@@ -98,7 +97,7 @@ export default function HoverCard({
       habitat: lookups.step ? readHabitat(lookups.step, point.lon, point.lat) : null,
       today: lookups.today ? readHabitat(lookups.today, point.lon, point.lat) : null,
       people: facts && { count: facts.people, source: facts.source, cellDeg: facts.cellDeg, way: facts.way },
-      // Read as farming or herding only where a crop / herd animal had arrived: the map's gate for the 5′ cell (lib/domesticatesGate.ts cellGate).
+      // Cropland and grazing only where a crop / herd animal had arrived, as the map reads the 5′ cell.
       landUse: lookups.landUse ? gatedLandUse(readLandUse(lookups.landUse, point.lon, point.lat), point.lon, point.lat, year) : null,
       animals: fauna ? notableAnimals(fauna.species, fauna.ids) : null,
     };
@@ -112,15 +111,14 @@ export default function HoverCard({
         expansions: expansionData ? expansionsHere(expansionData, point.lon, point.lat, time) : null,
         region, largest, food: food ? foodHere(food, point.lon, point.lat, time, input.habitat, fauna ? gameAnimals(fauna.species, fauna.ids) : null, facts?.way === WayOfLife.Forager) : null,
       }),
-      // In HYDE years the way of life picks the scene, so wait for it rather than flash the wrong picture.
+      // In HYDE years the picture waits for the people and the land use, to come in with the card's way-of-life row.
       view:
         hasLandUse(year) && !(input.landUse && input.people)
           ? null
           : groundView({
               time,
               habitat: input.habitat,
-              life: settledLife(input),
-              peopleModelled: input.people?.source === 'model' && input.people.count > 0,
+              way: input.people?.way ?? null,
             }),
     };
   }, [point, time, year, grid, lookups.step, lookups.today, lookups.landUse, fauna, food, languages, ice, expansionData, region, largest]);

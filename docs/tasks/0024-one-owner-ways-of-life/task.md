@@ -37,11 +37,11 @@ cell, so herders got a foragers' picture (bug A, on prod).
 
 ## Success Criteria
 
-- [ ] The picture's era follows the map's way of life for every class (Jest).
-- [ ] No second rule or herd list outside the owner.
-- [ ] The comparison is in the note, every difference explained.
-- [ ] Full Jest, pytest, lint, tsc and a production build pass.
-- [ ] The review marks candidate 1 done.
+- [x] The picture's era follows the map's way of life for every class (Jest).
+- [x] No second rule or herd list outside the owner.
+- [x] The comparison is in the note, every difference explained.
+- [x] Full Jest, pytest, lint, tsc and a production build pass.
+- [x] The review marks candidate 1 done.
 
 ## References
 

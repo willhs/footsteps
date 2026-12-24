@@ -3,7 +3,7 @@
 // The herds round the camps and villages in view (`?herds=1`; layers/herds.ts): which animals had reached each place comes from the
 // food table. Built once per view box and data year (useGridLayer's `inView`), never per frame. Nothing is fetched while off.
 import { useEffect, useMemo, useState } from 'react';
-import { animalsAround } from '@/lib/food';
+import { animalsAround } from '@/lib/waysOfLife';
 import type { RiverBanks } from '@/lib/riverBanks';
 // layers/herds.ts is the close-up's (it reads the corral from layers/fields.ts): loaded when the flag is on, not in the first chunk.
 import type { LandSet } from '../layers/close3d/landFeature';

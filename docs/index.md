@@ -97,6 +97,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0031-imagined-names-and-scripts/research.md`](research/0031-imagined-names-and-scripts/research.md) — imagined names from a plausible sound system, spelled in a script in use there then: four sound tiers (PHOIBLE, WALS, Glottolog), a 68-row sourced script table, 31 spelling rules, font subsets 1-45 KB per script; prototype with 20 samples; no writing means romanised only (Will to decide)
 - [`research/0030-sceptical-review-11-12-dec/research.md`](research/0030-sceptical-review-11-12-dec/research.md) — sceptical review of the 11-12 Dec landings: atlas ways of life and the gap-fill key hold on a full replay; fire hours, farmer-settled islands and Kola herding filed
 - [`research/architecture-review-2026-12/research.md`](research/architecture-review-2026-12/research.md) — architecture review of the world and close-up code: five rules spread over several files, ranked, with first slices and guards; six bugs found (the ground picture shows foragers where the map draws herders)
+- [`research/architecture-review-2026-12/ways-of-life-comparison.md`](research/architecture-review-2026-12/ways-of-life-comparison.md) — old against new answers over 123 years when one module took over how people lived and what had arrived; every difference explained
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 
@@ -127,6 +128,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0021-cited-timeline-audit-gaps/task.md`](tasks/0021-cited-timeline-audit-gaps/task.md) ([plan](tasks/0021-cited-timeline-audit-gaps/plan.md)) — cited rows for the timeline-audit gaps: dated region targets, Siberia and Norse Greenland
 - [`tasks/0022-close-up-tests-sleep-cycle/task.md`](tasks/0022-close-up-tests-sleep-cycle/task.md) ([plan](tasks/0022-close-up-tests-sleep-cycle/plan.md)) — sleep-cycle tests for the Dec 20 close-up changes: herds in the draw order and by zoom, index fragments in the docs check, dead `evidenceAt` removed
 - [`tasks/0023-close-up-alive-prototypes/task.md`](tasks/0023-close-up-alive-prototypes/task.md) ([plan](tasks/0023-close-up-alive-prototypes/plan.md)) — three small ways to make the close-up feel alive, each behind its own flag
+- [`tasks/0024-one-owner-ways-of-life/task.md`](tasks/0024-one-owner-ways-of-life/task.md) ([plan](tasks/0024-one-owner-ways-of-life/plan.md)) — one module for how people lived and which animals had arrived (review candidate 1)
 
 ## Design
 

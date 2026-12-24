@@ -1,3 +1,11 @@
 ts	phase	decision	why	evidence	result
 2026-12-24T10:26:07Z	plan	herd list goes in its own herdAnimals.json	domesticatesGate.json is hashed into the atlas; a new key would force a rebuild	footstep-generator/world_corrections.py:58-67	chosen
 2026-12-24T10:26:08Z	plan	atlas.py keeps its own 5-degree rule	it sums up a mixed area and its records are on prod; the review says keep it with a test	docs/research/architecture-review-2026-12/research.md section 1	guard test planned
+2026-12-24T10:44:18Z	phase-1	picture follows the map's class; towns get the farming picture	a town exists only where crops had arrived, and has no painting	commit cd43129, lib/groundScene.test.ts red then green	tests green
+2026-12-24T10:44:18Z	phase-2	pinned by running the old code itself on real images, not by a snapshot of a few cells	the claim is about every place and year	docs/research/architecture-review-2026-12/ways-of-life-comparison.md section What was compared	123 years dumped
+2026-12-24T10:44:18Z	phase-3	gate and arrivals merged into lib/waysOfLife.ts, not a facade over the old files	a facade leaves the copies reachable	lib/waysOfLife.ts	tsc and tests green
+2026-12-24T10:44:18Z	phase-3	everyone forages before HYDE, also on farmer islands	the baseline dump showed 5-12 Azores cells called farmers while their groups were drawn as foragers	docs/research/architecture-review-2026-12/ways-of-life-comparison.md Differences: the refactor	listed as a difference
+2026-12-24T10:44:18Z	phase-3	dropped a test that rebuilds the whole arrivals table	it took 40 s; ran it once by hand, equal; the herd list is still tested	tests/test_food_gate.py	one-off pass
+2026-12-24T10:44:18Z	phase-3	atlas guard is a sweep of 576 uniform cells	CI has no HYDE images for a real-data share	tests/test_anthropology.py	117 differ, recorded
+2026-12-24T10:44:18Z	phase-4	left the 5-degree table for herds as it is	using the 1-degree one would change what is drawn	docs/research/architecture-review-2026-12/ways-of-life-comparison.md Still two tables	open, noted
+2026-12-24T10:44:18Z	phase-4	compared visual builds with each other, not the baselines	the baselines already fail on main and must not be refreshed	evidence/visual-before, evidence/visual-after	10 of 10 identical

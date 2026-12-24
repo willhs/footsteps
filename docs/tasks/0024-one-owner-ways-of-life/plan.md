@@ -57,31 +57,33 @@ groundView({ time, habitat, way });                      // picture and its capt
 - The herd list goes in its own `herdAnimals.json`, not `domesticatesGate.json` as the review says: that file is hashed into the
   atlas (`tables_digest`), so a new key would force an atlas rebuild for no change in numbers.
 - A town uses the farming picture and the caption "farming": the map calls a cell a town only where crops had arrived.
+- Before HYDE's first year everyone forages, on the farmer islands too: the groups were already drawn so; the fires and the panel now agree.
+- The atlas guard sweeps uniform cells instead of comparing real ones: CI has no HYDE images.
 - The bug fix is committed first and alone; the refactor follows in later commits.
 
 ## Phase 1: Bug fix
 
-- [ ] `settledLife` follows `people.way` whenever it is known; test every way against a spread of land use. Commit alone.
+- [x] `settledLife` follows `people.way` whenever it is known; test every way against a spread of land use. Commit alone.
 
 ## Phase 2: Pin
 
-- [ ] Harness that dumps old answers from an export of the base commit over real images (outside git, `evidence/`).
+- [x] Harness that dumps old answers from an export of the base commit over real images (outside git, `evidence/`).
 
 ## Phase 3: Owner and callers
 
-- [ ] Merge the gate and arrivals into `lib/waysOfLife.ts`; delete `lib/domesticatesGate.ts`.
-- [ ] Picture and card take the way; delete the 0.5° rule.
-- [ ] `gate.py` writes `herdAnimals.json`; `herdsAround` reads it; every herd animal is drawn or listed as not drawn.
-- [ ] One word per way for routine, wardrobe and icons.
-- [ ] Python: same "before HYDE" rule; sweep of the rule and hash of every arrival compared with TypeScript.
-- [ ] Pytest: how far the atlas's 5° rule may differ.
+- [x] Merge the gate and arrivals into `lib/waysOfLife.ts`; delete `lib/domesticatesGate.ts`.
+- [x] Picture and card take the way; delete the 0.5° rule.
+- [x] `gate.py` writes `herdAnimals.json`; `herdsAround` reads it; every herd animal is drawn or listed as not drawn.
+- [x] One word per way for routine, wardrobe and icons.
+- [x] Python: same "before HYDE" rule; sweep of the rule and hash of every arrival compared with TypeScript.
+- [x] Pytest: how far the atlas's 5° rule may differ.
 
 ## Phase 4: Proof and docs
 
-- [ ] Compare old and new; explain every difference in `docs/research/architecture-review-2026-12/ways-of-life-comparison.md`.
-- [ ] Update architecture, ops docs and the review; log and index fragments.
-- [ ] Full Jest, pytest, lint, tsc, build; browser check of bug A's two places.
+- [x] Compare old and new; explain every difference in `docs/research/architecture-review-2026-12/ways-of-life-comparison.md`.
+- [x] Update architecture, ops docs and the review; log and index fragments.
+- [x] Full Jest, pytest, lint, tsc, build; browser check of bug A's two places.
 
 ## Phase 5: Wrap
 
-- [ ] Commit; worktree clean.
+- [x] Commit; worktree clean.

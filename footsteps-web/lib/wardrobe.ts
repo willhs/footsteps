@@ -16,6 +16,7 @@
 // A number with no source at all is a modelling choice: it is named, marked unverified and says so in its basis.
 // Colours in `palette` and the mesh choices are illustration, not claims, and are not sourced.
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
+import type { WayWord } from './waysOfLife';
 
 export type Top = 'none' | 'vest' | 'short' | 'long';
 export type Bottom = 'none' | 'loin' | 'short' | 'knee' | 'long' | 'strings' | 'trousers';
@@ -57,7 +58,7 @@ export type Region =
 export type Climate = 'cold' | 'mild' | 'hot';
 /** How the person lives. 'town' is a town or city's people (UnitKind.Glow): they take a town row where the table has one
  * for the place and era, and otherwise the farmers' row there (`rowFor`). */
-export type Way = 'forager' | 'farmer' | 'herder' | 'town';
+export type Way = WayWord;
 
 export type Status = 'checked' | 'unverified';
 export type Source = { cite: string; doi?: string; status: Status; note?: string };

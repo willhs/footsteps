@@ -14,6 +14,10 @@
 // see lib/worldCorrections.test.ts.
 import firstSettlements from './firstSettlement.json';
 
+/** The boxes of the island, abandonment and farmer-island tables are finer than a coarse image's cells: those steps apply only
+ * to images at least as fine as the forager model's 0.5° (720 wide); a smaller test image is drawn as it is. */
+export const MIN_WORLD_WIDTH = 720;
+
 export type FirstSettlement = {
   name: string;
   /** [west, east, south, north], degrees. */

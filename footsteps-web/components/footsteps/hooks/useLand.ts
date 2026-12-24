@@ -4,7 +4,8 @@
 // its 0.5° cell, the crops around its 5° cell, distance and way to fresh water) and builds the patches once per view box (useGridLayer's
 // `inView`), never per frame. Nothing is fetched while the flag is off.
 import { useEffect, useMemo, useState } from 'react';
-import { cropsAround, herdsAround } from '@/lib/food';
+import { cropsAround } from '@/lib/food';
+import { herdsAround } from '@/lib/waysOfLife';
 import { dataTemplate, dataUrl } from '@/lib/dataFiles';
 import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
 import { hasLandUse } from '@/lib/provenance';

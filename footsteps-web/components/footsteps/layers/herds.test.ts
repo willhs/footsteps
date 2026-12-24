@@ -5,13 +5,15 @@ jest.mock('@deck.gl/layers', () => ({
   },
 }));
 import { worldFrom } from '@/lib/worldAt';
-import { animalsAround, type FoodData } from '@/lib/food';
+import type { FoodData } from '@/lib/food';
+import { animalsAround } from '@/lib/waysOfLife';
 import type { RiverBanks } from '@/lib/riverBanks';
 import { corralOf, villageCore, type AreaPatch, type Corner, type LandPatch } from './fields';
 import { herdFeature, herdOn } from './close3d/herdFeature';
 import type { CloseUpContext, GroundTile } from './close3d/tileFeature';
 import type { StandingAnimal } from './HerdLayer';
-import { HERD_SIZE, herdSpecies, herdsForGroups, MAX_ANIMALS, type Animal } from './herds';
+import herdAnimals from '@/lib/herdAnimals.json';
+import { HERD_SIZE, HERD_SPECIES, herdSpecies, herdsForGroups, MAX_ANIMALS, type Animal } from './herds';
 import { groupSeed } from './people';
 import type { ShelterGroup } from './shelters';
 import { UnitKind } from './units';
@@ -144,4 +146,9 @@ test('a tile draws its standing herd only from the herd zoom (lib/closeUp.ts HER
   expect(drawn(17).map((p) => p.opacity)).toEqual([1]);
   const wants = (animals: Animal[]) => herdFeature({ key: 'h', animals }).wants?.(tile, {} as CloseUpContext);
   expect([wants([]), wants([{ ...standing[0], position: [0.01, 0.01] }])]).toEqual([false, true]);
+});
+
+test('every animal that makes a place herding country is drawn in herds, but the donkey (a pack animal, kept singly)', () => {
+  expect(herdAnimals.filter((id) => !(id in HERD_SPECIES))).toEqual(['donkey']);
+  expect(Object.keys(HERD_SPECIES).filter((id) => !herdAnimals.includes(id))).toEqual([]);
 });

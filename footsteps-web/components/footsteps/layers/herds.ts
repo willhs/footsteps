@@ -64,7 +64,7 @@ export type Animal = {
 export type HerdSet = { key: string; animals: readonly Animal[] };
 
 export type HerdContext = {
-  /** The domestic animals that had reached a place (lib/food.ts `animalsAround`). */
+  /** The domestic animals that had reached a place (lib/waysOfLife.ts `animalsAround`). */
   animalsAt: (lon: number, lat: number) => readonly string[];
   /** The drawn rivers' banks: no animal stands in one. */
   banks?: RiverBanks;

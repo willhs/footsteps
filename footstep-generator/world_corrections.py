@@ -4,7 +4,7 @@ The app corrects the people it draws in named steps, run in a fixed order (CORRE
 footsteps-web/components/footsteps/hooks/correctWorld.ts): islands emptied before their first settlers and ice-age
 abandonments (lib/firstSettlement.ts), islands HYDE misses (lib/missingIslands.ts), the forager model's blocks spread to their
 land, regional totals moved toward published figures (lib/regionTotals.ts), continental shares across the hand-over to HYDE
-(lib/holoceneShares.ts), each cell's way of life (classifyCell, with the domesticates gate of lib/domesticatesGate.ts), and the
+(lib/holoceneShares.ts), each cell's way of life (lib/waysOfLife.ts), and the
 world total kept after the shares. The anthropology atlas behind the person cards (anthropology/build.py, deep.py) reads the
 same images, so it runs the same steps here (`correct_world`, CORRECTION_STEPS), from the same tables, and the card and the
 map describe one world.
@@ -15,8 +15,8 @@ Tables, all in footsteps-web/lib/ (one source of truth):
     domesticatesGate.json       first era any crop / herd animal reached each 1 degree cell (food/gate.py)
     worldCorrections.json       abandonments, missing islands, region totals: exported from the TS tables by
                                 lib/worldCorrections.test.ts, with answers the TS gives (tests/test_world_corrections.py checks them)
-    worldCorrectionsCheck.json  classifyCell's thresholds and the first cities, and what the map draws for small synthetic
-                                worlds, cell for cell (lib/worldCorrectionsCheck.test.ts; the same test file compares)
+    worldCorrectionsCheck.json  classifyCell's thresholds and answers, the first cities, a hash of every arrival, and what the map
+                                draws for small synthetic worlds, cell for cell (lib/worldCorrectionsCheck.test.ts; the same test file compares)
 
 Grids are whole-world, north-up, column 0 at 180 W, as grid_image.py writes them: HYDE's 5' (4320 x 2160) or the forager
 model's 0.5 degree (720 x 360).
@@ -232,7 +232,7 @@ def region_factors(year: int, cells: np.ndarray, people: np.ndarray, height: int
     return factors
 
 
-# --- farming and herding only where a domesticate had arrived (lib/domesticatesGate.ts) --------------------------------
+# --- farming and herding only where a domesticate had arrived (lib/waysOfLife.ts `arrivedAt`) --------------------------
 
 def gate_era(year: int) -> int:
     """Index of the HYDE era holding `year`, -1 before them (nothing domesticated in the modelled deep past)."""
@@ -260,7 +260,7 @@ def _gate_grid(kind: str) -> np.ndarray:
 
 
 def domesticates_bits(lon: float, lat: float, year: int) -> int:
-    """1 when a crop, 2 when a herd animal (both: 3) had reached the 1 degree cell holding the point (`domesticatesBits`)."""
+    """1 when a crop, 2 when a herd animal (both: 3) had reached the 1 degree cell holding the point (`arrivedAt`)."""
     era = gate_era(year)
     if era < 0:
         return 0
@@ -297,6 +297,14 @@ def gate_masks(year: int, height: int, width: int) -> tuple[np.ndarray, np.ndarr
     crops = (_gate_grid("crop")[np.ix_(rows, cols)] <= era) | farmer_settled_mask(height, width)
     herds = _gate_grid("herd")[np.ix_(rows, cols)] <= era
     return crops, herds
+
+
+def arrivals(year: int) -> np.ndarray:
+    """`domesticates_bits` for every 1 degree cell of the world (180 rows from the north, 360 columns from 180 W)."""
+    era = gate_era(year)
+    if era < 0:
+        return np.zeros((GATE_ROWS, GATE_COLS), dtype=np.uint8)
+    return ((_gate_grid("crop") <= era) + 2 * (_gate_grid("herd") <= era)).astype(np.uint8)
 
 
 def gated_landuse(landuse: np.ndarray, year: int) -> np.ndarray:
@@ -471,7 +479,8 @@ def classify(world: World) -> None:
         cols = np.clip(np.floor(lon + 180).astype(int), 0, GATE_COLS - 1)
         can_farm = _gate_grid("crop")[rows, cols] <= era
         can_herd = _gate_grid("herd")[rows, cols] <= era
-    farmers = farmer_settled_mask(height, world.width).reshape(-1)[world.cells]
+    # Nobody farms before HYDE's first year, on the settlers' islands either (`waysIn`).
+    farmers = farmer_settled_mask(height, world.width).reshape(-1)[world.cells] & (era >= 0)
     if world.landuse is not None:
         use = world.landuse.reshape(-1, world.landuse.shape[-1])[world.cells]
         crop, grazing = use[:, CROPLAND], use[:, GRAZING]

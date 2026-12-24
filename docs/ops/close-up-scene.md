@@ -308,7 +308,7 @@ from the primary checkout; `--scene id,year,lat,lon,zoom` adds one, `--query` ad
 - **Which crop leads**: `cropsAround` (lib/food.ts) orders a cell's crops by how long they had been grown there (earliest era first),
   side crops (squash, beans, pulses, soybean, sugarcane) last. In table order Old World crops led wherever they had reached: central
   Mexico at 1600 farmed wheat and barley before maize.
-- **No pasture without grazing animals**: `herdsAround` says whether any sheep, goat, cattle, horse, donkey, camel, llama or buffalo had
+- **No pasture without grazing animals**: `herdsAround` says whether any sheep, goat, cattle, horse, donkey, camel, llama, buffalo or reindeer (`lib/herdAnimals.json`) had
   reached the 5° cell; where none had (the pre-Columbian Americas outside the Andes, Oceania), the pasture share is fallow instead.
 - **Swidden**: in the tropics, where a root or tree crop (cassava, yam, taro, banana, sweet potato) leads, a village's land is scattered
   round clearings cut from the forest, a third going back to bush, not 150 m strip blocks (Conklin 1957). Not where rice (paddies) or
@@ -321,7 +321,7 @@ retry of the standing figures and animals of `?figures=1`, removed at review on 
 
 | Part | Source | Label |
 |---|---|---|
-| Which animals | the food table: those that had reached the place's 5° cell by the year (`animalsAround`, `lib/food.ts`); nothing before HYDE | modelled |
+| Which animals | the food table: those that had reached the place's 5° cell by the year (`animalsAround`, `lib/waysOfLife.ts`); nothing before HYDE | modelled |
 | How many, what they look like, where they stand, how they move | `layers/herds.ts`, `layers/HerdLayer.ts` | imagined |
 
 - Herded: sheep, goats, cattle, zebu, water buffalo, horses, dromedaries, Bactrian camels, llamas, reindeer. One kind per herd,

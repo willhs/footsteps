@@ -98,7 +98,7 @@ herd animal where herding was real (1900 HYDE people with grazing, measured by r
 (no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles.
 The Kola Peninsula east of 35°E (`EAST_KOLA` box) has Sami reindeer from ~1450 CE: Istomin 2023 (doi:10.1186/s13570-023-00273-9, read)
 has small transport herds there "for centuries" before Komi-Izhma and Nenets herders arrived in 1884; the date itself is recalled.
-After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDATE_WORLD_CORRECTIONS=1 pnpm --dir footsteps-web exec jest lib/worldCorrections.test.ts`,
+After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDATE_WORLD_CORRECTIONS=1 pnpm --dir footsteps-web exec jest lib/worldCorrections`,
 `poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
 
 ## Limits (read before using it)

@@ -38,10 +38,11 @@
 // (GLSL `gait` in components/footsteps/layers/people.ts) from the plan's numbers as attributes and the
 // sun hour as a uniform. KEEP IN SYNC: change one, change the other; lib/routine.test.ts and
 // lib/gait.test.ts pin values.
-import { UnitKind } from '@/components/footsteps/layers/units';
+import { wayWord } from '@/components/footsteps/layers/units';
 import { rng } from './rng';
 import { keptSunrise, sunPosition } from './sunTime';
 import type { LaneHome } from './townPlan';
+import type { WayWord } from './waysOfLife';
 
 /** Walking pace on a trip, metres a second (assumed; the shader has the same number). */
 export const WALK_MS = 1.2;
@@ -60,7 +61,6 @@ export type TripKind =
   | 'fetching water'
   | 'visiting neighbours';
 
-export type WayKind = 'forager' | 'farmer' | 'herder' | 'town';
 
 /** What the routine needs to know about a person (a `Person` from layers/people.ts has all of it). */
 export type RoutineSubject = {
@@ -114,15 +114,6 @@ export type State =
 export function styleOf(s: State): 0 | 1 | 2 | 3 {
   return s.activity === 'asleep' ? 1 : s.activity === 'playing' ? 2 : s.activity === 'trip' && s.leg === 'there' ? 3 : 0;
 }
-
-export const hearthWay = (groupKind: number): WayKind =>
-  groupKind === UnitKind.Village
-    ? 'farmer'
-    : groupKind === UnitKind.Camp
-      ? 'herder'
-      : groupKind === UnitKind.Glow
-        ? 'town'
-        : 'forager';
 
 // --- the table of trips ---------------------------------------------------------------------------
 
@@ -195,7 +186,7 @@ const ADULT_GO = 0.6; // between Lee's ~0.35 (2.5 working days in 7) and the Had
 
 type Odds = [TripKind, number][];
 
-function oddsFor(way: WayKind, role: string, female: boolean, age: number): Odds {
+function oddsFor(way: WayWord, role: string, female: boolean, age: number): Odds {
   if (age < 13) return [];
   if (way === 'town') return townOdds(role, female, age);
   if (age >= 55 || role === 'elder') return [['fetching water and wood', 0.25]];
@@ -311,7 +302,7 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   const roll = today();
   let acc = 0;
   let trip: TripKind | null = null;
-  for (const [kind, odds] of oddsFor(hearthWay(p.groupKind), p.role, p.female, p.age)) {
+  for (const [kind, odds] of oddsFor(wayWord(p.groupKind), p.role, p.female, p.age)) {
     acc += odds;
     if (roll < acc) {
       trip = kind;
@@ -396,7 +387,7 @@ const DOING_BY_ROLE: Record<string, string[]> = {
   builder: ['mending a wall', 'building'],
   milker: ['milking', 'making cheese'],
 };
-const DOING_BY_WAY: Record<WayKind, string[]> = {
+const DOING_BY_WAY: Record<WayWord, string[]> = {
   forager: ['cooking', 'eating', 'talking', 'sharing food', 'resting'],
   farmer: ['cooking', 'grinding grain', 'eating', 'talking', 'mending tools', 'resting'],
   herder: ['cooking', 'eating', 'talking', 'mending tack', 'resting'],
@@ -421,7 +412,7 @@ function kilometres(m: number) {
 
 /** The state in words, for the person card: "gathering, about 2 km from camp". Lower case, no full stop. */
 export function describeState(p: RoutineSubject, state: State, localHour: number): string {
-  const way = hearthWay(p.groupKind);
+  const way = wayWord(p.groupKind);
   const place = way === 'town' ? 'town' : way === 'farmer' ? 'village' : 'camp';
   switch (state.activity) {
     case 'asleep':

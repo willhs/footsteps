@@ -4,7 +4,7 @@ type: research
 purpose: "Five places where one rule is spread over several files, ranked, with the bugs each has caused, a first slice, a proof and a guard; plus the bugs found on the way and what to leave alone"
 date: 2026-12-23
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [research, architecture, close-up, flags, data-loading, caching]
 related: ["architecture.md", "ops/close-up-scene.md", "ops/flags.md"]
 ---
@@ -15,7 +15,7 @@ Vision alignment: Footsteps, the close-up scene.
 
 Question: in the world and close-up code, which rules are spread over several files, and which are worth pulling together? Report only, no code changes.
 
-**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)). Candidates 1, 3, 4 and 5 are open.
+**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)); candidate 1 and bug A, on 24 December ([its section](#1-how-people-lived-and-what-had-arrived-strong)). Candidates 3, 4 and 5 are open.
 
 Code at `8370138`, which was also what prod ran on 22 December. Line numbers are for that commit. Paths without a folder are under `footsteps-web/` (`lib/`, or `components/footsteps/` for `hooks/`, `layers/` and `overlays/`). Tags: [Direct] seen in code, history or a run; [Inferred] my reading of it.
 
@@ -23,7 +23,7 @@ Code at `8370138`, which was also what prod ran on 22 December. Line numbers are
 
 | # | Rule | Strength | First slice | Whole |
 | --- | --- | --- | --- | --- |
-| 1 | How people lived in a place, and which animals had arrived | Strong | XS | M |
+| 1 | How people lived in a place, and which animals had arrived (**done**) | Strong | XS | M |
 | 2 | Where a dataset lives, its version, and how it is checked (**done**) | Strong | S | M |
 | 3 | Where something may stand in the close-up | Worth exploring | S | M |
 | 4 | What the close-up says it is showing | Worth exploring | S | S |
@@ -43,7 +43,7 @@ World corrections as named steps (Steady 85c11d25, landed as `b72d37f`) is not r
 
 ## Bugs found
 
-None are fixed here.
+None are fixed here. A was fixed on 24 December.
 
 | Bug | What happens | How it was shown |
 | --- | --- | --- |
@@ -80,6 +80,12 @@ const world = worldFrom({ seaLevel: 0, lake });
 **F.** `grep -n 'terrain/earth_\|habitat/' scripts/smoke.sh`, then compare `curl -sI` for `/habitat/bp_0.webp` with and without `?v=1`. On 22 December the plain address was a cache MISS while the app's was 253,320 seconds old.
 
 ## 1. How people lived, and what had arrived (Strong)
+
+**Done 24 December 2026.** Bug A first, then the whole candidate. `footsteps-web/lib/waysOfLife.ts` answers both questions; `lib/domesticatesGate.ts`, `lifeKind` and the hand-written herd list are gone. The text below describes the code before that.
+
+- **Same output:** compared over every peopled cell and 123 years, with every difference explained: [ways-of-life-comparison.md](ways-of-life-comparison.md).
+- **Differs from the plan:** the herd list is its own file, `lib/herdAnimals.json`. `domesticatesGate.json` is hashed into the person cards' atlas, so a new key there would have forced a rebuild.
+- **Still open:** some herders' camps get no animals with `?herds=1` (the 5° table), and only steppe has a herding painting.
 
 **Problem.** "Were these people farmers, herders or foragers?" is answered by separate rules with separate limits. "Had herd animals arrived?" is asked of two tables at different scales.
 

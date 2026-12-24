@@ -1,6 +1,5 @@
 import { farmerSettledCell, farmerSettledCells } from './farmerIslands';
-import { gatedLandUse } from './domesticatesGate';
-import { WayOfLife } from './waysOfLife';
+import { gatedLandUse, WayOfLife } from './waysOfLife';
 import { gridDataFrom } from '@/components/footsteps/hooks/gridData';
 
 const W = 4320;

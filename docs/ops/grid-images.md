@@ -88,13 +88,13 @@ the people still load and are classed by head count alone (console warning). Sha
 by class at 10,000 BCE, 1000 BCE and 1900 CE, and the threshold choices, are in `docs/log.md`.
 
 **Gated by what had arrived** (2026-11-28). HYDE allocates land use and people from per-capita rules, so a cell can show
-cropland before any crop reached it. `classifyCell` takes two more inputs from `lib/domesticatesGate.ts`: whether any crop,
-and any herd animal (sheep, goat, cattle, zebu, horse, donkey, camels, llama, water buffalo), had reached the 1° cell by
+cropland before any crop reached it. `classifyCell` takes two more inputs from `arrivedAt` in the same file: whether any crop,
+and any herd animal (sheep, goat, cattle, zebu, horse, donkey, camels, llama, water buffalo, reindeer), had reached the 1° cell by
 that HYDE year, from the food table's dated claims (`footstep-generator/food/gate.py` → `lib/domesticatesGate.json`, 9 KB,
 regenerate when `crops.py`/`animals.py` change; `test_food_gate.py` checks it is current). Without a crop, cropland is not
 read as farming; without a herd animal, grazing is not read as herding; a crowded cell with neither stays foragers (the
-Northwest Coast, the Calusa and Jōmon villages were dense foragers). Reindeer are not in the table, so Arctic herding reads
-as foraging. Checked on the served images: HYDE's grazing is already 0 in Australia before 1900 and in eastern North
+Northwest Coast, the Calusa and Jōmon villages were dense foragers). Reindeer were added later, so the Arctic reads as
+herding once they were kept. Checked on the served images: HYDE's grazing is already 0 in Australia before 1900 and in eastern North
 America before 1700, so the gate mostly changes trace cropland and the crowded-cell fallback.
 
 **Herders are sparse; a little land use is still farming** (2026-11-28). On the served images Germany at 1000 CE had 2,331
@@ -129,7 +129,7 @@ Rows flagged `settled_by_farmers` (`firstSettlement.json`) or `settledByFarmers`
 Hawaii, the Canaries, Vanuatu, New Caledonia, Fiji, Tonga, Samoa, Madeira, Cape Verde, Bermuda, St Helena, Seychelles, the
 Society Islands, the Marquesas, Rapa Nui, the Azores, and the Bahamas with Turks and Caicos (three boxes that follow the
 islands and leave out northern Cuba). On their cells `classifyCell` (the map; the hover card's land use
-reads the same gate, `cellGate`) and `world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
+reads the same table, `gatedLandUse`) and `world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
 farmer; HYDE grazing still reads as herding. The flag stands in for the crop gate too, because the food table's boxes miss
 some of these islands (no Polynesian crop claim reaches Rapa Nui, so its gate opened only in 1500; Cape Verde's never does).
 `lib/farmerIslands.ts` builds the cells; the hover card's ground picture follows the map's class.

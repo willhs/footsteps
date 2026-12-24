@@ -91,6 +91,40 @@ def test_way_of_life_from_hyde_land_use(people, land, crop, graze, settled, way)
     assert atlas.way_of_life(people, land, crop, graze, settled) == way
 
 
+# The person cards sum up a 5-degree cell by way_of_life; the map classes each 5' cell by classifyCell (lib/waysOfLife.ts, ported in
+# world_corrections). On a 5-degree cell that is the same all over, both can answer. They are meant to differ in part (mixed farming,
+# thin land use), by this much. If this fails, one set of limits was edited alone: change the other, or record the new share here.
+PEOPLE_PER_CELL = (5, 20, 60, 149, 150, 400, 599, 600, 5_000)
+CROP_SHARES = GRAZING_SHARES = (0, 0.004, 0.005, 0.01, 0.02, 0.05, 0.1, 0.3)
+CELL_KM2 = 80
+CELLS = 60 * 60  # 5' cells in a 5-degree cell
+NAMES = {world_corrections.FORAGER: "foragers", world_corrections.FARMER: "farmers", world_corrections.HERDER: "herders"}
+# (on the card, on the map): how many of the 576 mixes
+RECORDED_DIFFERENCES = {
+    ("herders", "farmers"): 55,  # crowded grazing land: mixed farming on the map
+    ("farmers", "herders"): 28,
+    ("farmers", "foragers"): 20,  # few people: even a trace of cropland is 0.1 ha each
+    ("foragers", "farmers"): 10,
+    ("foragers", "herders"): 4,  # grazing from 2% on the map, 5% on the card
+}
+MAP_WAY = {"foraging": world_corrections.FORAGER, "farming": world_corrections.FARMER, "mixed": world_corrections.FARMER, "herding": world_corrections.HERDER}
+
+
+def test_the_atlas_reads_a_uniform_cell_as_the_map_does_but_for_a_recorded_share():
+    differ = {}
+    for people in PEOPLE_PER_CELL:
+        for crop in CROP_SHARES:
+            for graze in GRAZING_SHARES:
+                settled = float(people >= world_corrections.classification()["settled_min_cell"])
+                card = MAP_WAY[atlas.way_of_life(people * CELLS, CELL_KM2 * CELLS, crop, graze, settled)]
+                yes, no = np.array([True]), np.array([False])
+                on_map = int(world_corrections.classify_cells(np.array([people]), np.array([crop]), np.array([graze]), yes, yes, no, no)[0])
+                if card != on_map:
+                    pair = NAMES[card], NAMES[on_map]
+                    differ[pair] = differ.get(pair, 0) + 1
+    assert differ == RECORDED_DIFFERENCES
+
+
 # --- the real atlas -------------------------------------------------------------------------
 
 def test_every_land_cell_and_era_has_a_sourced_record():

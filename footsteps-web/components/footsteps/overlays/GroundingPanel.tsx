@@ -8,11 +8,10 @@ import Portrait from './Portrait';
 import { AVATAR_3D } from './avatarLazy';
 import { FIGURE_NOTE, type CardFact, type Person, type PersonCard } from '../layers/people';
 import { FactList, useInfoNotes } from './CardFacts';
-import type { IconName } from '@/lib/icons';
 import { THEIR_GROUP_LABEL, type TheirGroup } from '@/lib/theirGroup';
 import { KNEW_LABEL, KNEW_NOTES, knewLines, type WhoTheyKnew } from '@/lib/whoTheyKnew';
 import { CloseIcon } from '@/components/ui/icons';
-import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { LOOKS } from '@/lib/waysOfLife';
 import { useLazy } from '@/lib/lazyModule';
 import { provenance } from '@/lib/provenance';
 import { useState, type ReactNode } from 'react';
@@ -167,14 +166,6 @@ function KnewBlock({ knew }: { knew: WhoTheyKnew }) {
   );
 }
 
-/** An icon per way of life, for the cell's facts. */
-const WAY_ICON: Record<WayOfLifeValue, IconName> = {
-  [WayOfLife.Forager]: 'forager',
-  [WayOfLife.Farmer]: 'farmer',
-  [WayOfLife.Herder]: 'herder',
-  [WayOfLife.Urban]: 'town',
-};
-
 /** The cell's counts as icon rows; the caveats sit behind the ⓘ. */
 function cellFacts(facts: GroundingFacts, modelled: boolean, count: (n: number) => string): CardFact[] {
   return [
@@ -182,6 +173,6 @@ function cellFacts(facts: GroundingFacts, modelled: boolean, count: (n: number) 
     { icon: 'spread', text: `≈ ${count(facts.neighbourhoodPeople)} around (3×3)`, label: 'Neighbourhood' },
     facts.way === null
       ? { icon: 'people', text: 'No one recorded', label: 'Way of life' }
-      : { icon: WAY_ICON[facts.way], text: LOOKS[facts.way].name, label: 'Way of life' },
+      : { icon: LOOKS[facts.way].word, text: LOOKS[facts.way].name, label: 'Way of life' },
   ];
 }

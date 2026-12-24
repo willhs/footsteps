@@ -96,9 +96,9 @@ The Caddyfile serves `/habitat/*` with the same one-day cache as `/grid` and `/t
   The card leaves the line out rather than guess.
 - Temperature is clipped at −50 °C and precipitation at 10,000 mm/yr (nothing in the source
   reaches either). Precipitation is quantised on a log scale: within ±2%.
-- Way of life is a display class from the share of the 0.5° cell that HYDE puts under crops or
-  grazing, with coarse thresholds (`wayOfLife` in `lib/habitat.ts`). It does not say how any one
-  group lived, and 0.5° averages hide a lone village.
+- Way of life is the map's display class for the 5′ cell (`lib/waysOfLife.ts`). It does not say how any one
+  group lived. The cropland and grazing shares beside it are averages of the 0.5° cell, so they can look
+  at odds with it: "Herding" over "0% grazing" is a grazed 10 km cell in an ungrazed 55 km one.
 - The people count is the cell under the cursor (about 10 km for HYDE, 55 km for the model);
   an empty pixel means zero in the image, not proof that no one was there.
 - Not built: a region name, animals, and a picture of the ground.

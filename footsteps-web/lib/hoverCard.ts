@@ -1,7 +1,7 @@
 // What the hover card says for one spot at one year, and where it sits. Pure: the hook
 // gathers the inputs (cursor position, decoded lookups, the people grid), this decides the
 // words. Every row carries the kind of claim it is (docs/philosophy/vision.md).
-import { climateChange, lifeKind, wayOfLife, type HabitatCell, type LandUse, type LifeKind } from './habitat';
+import { climateChange, type HabitatCell, type LandUse } from './habitat';
 import { seaLevelLabel } from './climate';
 import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 import type { BiomeNote } from './biomeNotes';
@@ -36,8 +36,9 @@ export type HoverCardInput = {
   /** The same cell at 0 BP, for "vs today". */
   today: HabitatCell | null;
   /** Head counts from the decoded population grid; null while it loads. `source`: whose counts they are (lib/provenance.ts).
-   * `way`: the cell's way of life as the map draws it (lib/waysOfLife.ts `classifyCell`), so the card and the marks agree. */
-  people: { count: number; source: Source; cellDeg: number; way?: WayOfLifeValue | null } | null;
+   * `way`: the cell's way of life as the map draws it (lib/waysOfLife.ts), so the card, its picture and the marks agree; null only where no
+   * one lives. */
+  people: { count: number; source: Source; cellDeg: number; way: WayOfLifeValue | null } | null;
   /** HYDE land use for the same cell, only for HYDE years. */
   landUse: LandUse | null;
   /** `?settlements=1` only: the modelled regional group this cell belongs to (lib/regionalGroup.ts), people in it. */
@@ -120,27 +121,10 @@ function peopleRow(p: NonNullable<HoverCardInput['people']>): CardRow {
   return { id: 'people', text: p.count <= 0 ? NO_ONE[p.source] : count, detail, evidence: SOURCE_TIER[p.source] };
 }
 
-/** HYDE's way of life, only where it counted people living here (the adjusted spread keeps HYDE's land use). Null before HYDE and
+/** HYDE's land use, only where it counted people living here (the adjusted spread keeps HYDE's land use). Null before HYDE and
  * where no one lives. */
-export function settledUse(i: Pick<HoverCardInput, 'people' | 'landUse'>): LandUse | null {
+function settledUse(i: Pick<HoverCardInput, 'people' | 'landUse'>): LandUse | null {
   return i.people && i.people.source !== 'model' && i.people.count > 0 ? i.landUse : null;
-}
-
-/** What the ground picture shows people doing. A town is fed by farms (the map calls a cell a town only once crops had arrived). */
-const LIFE_OF_WAY: Record<WayOfLifeValue, LifeKind> = {
-  [WayOfLife.Forager]: 'foraging',
-  [WayOfLife.Farmer]: 'farming',
-  [WayOfLife.Herder]: 'herding',
-  [WayOfLife.Urban]: 'farming',
-};
-
-/** How the people here live, for the ground picture: the map's class where known, so the picture never disagrees with the card's row,
- * else HYDE's land use alone. */
-export function settledLife(i: Pick<HoverCardInput, 'people' | 'landUse'>): LifeKind | null {
-  const use = settledUse(i);
-  if (!use) return null;
-  const way = i.people?.way;
-  return way !== undefined && way !== null ? LIFE_OF_WAY[way] : lifeKind(use);
 }
 
 export function hoverCardRows(i: HoverCardInput): CardRow[] {
@@ -156,12 +140,11 @@ export function hoverCardRows(i: HoverCardInput): CardRow[] {
   const emptySea = i.habitat?.surface === 'sea' && (i.people?.count ?? 0) <= 0;
   if (i.people && !emptySea) rows.push(peopleRow(i.people));
   const use = settledUse(i);
-  if (use) {
-    const way = i.people?.way;
+  const way = i.people?.way ?? null;
+  if (use && way !== null) {
     rows.push({
       id: 'life',
-      // The map's class when known (it also weighs head count and what had been domesticated), else HYDE's land use alone.
-      text: way !== undefined && way !== null ? WAY_TEXT[way] : wayOfLife(use),
+      text: WAY_TEXT[way],
       detail: `${share(use.crop)} cropland, ${share(use.grazing)} grazing`,
       evidence: 'modelled',
     });

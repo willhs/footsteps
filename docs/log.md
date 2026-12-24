@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-24] fix | The ground picture follows the map's way of life
+
+Hovering herders often showed a foragers' picture captioned "foraging" above a row that said "Herding" (bug A of the
+[architecture review](research/architecture-review-2026-12/research.md)). The picture and caption now take the map's class for the cell.
+It changes 9.8% of peopled cells' cards. Outside steppe only the caption changes for herders: there is no other herding painting.
+
+## [2026-12-24] refactor | One owner for how people lived and what had arrived
+
+`footsteps-web/lib/waysOfLife.ts` answers both, for the map, card, picture, fields, herds, clothes and routine (review candidate 1). The old gate module, the
+0.5° rule and the hand-written herd list are gone; `food/gate.py` writes `lib/herdAnimals.json`. TypeScript and Python are compared on every limit and every
+1° cell. Old and new answers over 123 years: [ways-of-life-comparison](research/architecture-review-2026-12/ways-of-life-comparison.md).
+
 ## [2026-12-23] refactor | Data addresses and versions in one table
 
 Candidate 2 of the [architecture review](research/architecture-review-2026-12/research.md). Each dataset's file addresses and

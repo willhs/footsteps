@@ -1,6 +1,6 @@
 // Marauder's Map name tags: at the closest zoom each of a handful of people gets a small tag
 // ("𒀭𒈾 Anna · potter, 34") beside their newest footprint. IMAGINED, like the people: role and age are drawn
-// from a typical population (people.ts), the name from the sounds of the place and time (lib/names.ts).
+// from a typical population (peopleGen.ts), the name from the sounds of the place and time (lib/names.ts).
 // Which people, and where their tags sit, is decided here from plain data; overlays/MapLabels.tsx runs it
 // a few times a second and draws them.
 import { newestPrint } from '@/lib/gait';
@@ -9,7 +9,7 @@ import { nameId, personNamed } from '@/lib/nameId';
 import { localHourAt, planOf } from '@/lib/routine';
 import { TAG_FONT_PX, TAG_PAD_PX } from './labelStyle';
 import { clear, labelParts, labelWidth, type Box, type LabelParts, type MeasureText, type Project, type Projected } from './mapLabels';
-import type { Person } from './people';
+import type { Person } from './peopleGen';
 
 /** Tags fade in over this zoom range (flat map; ~0.35 m per pixel at the top at 30°N). */
 export const TAG_ZOOM = { from: 16.6, full: 17.4 } as const;

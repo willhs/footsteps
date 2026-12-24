@@ -1,6 +1,6 @@
 import { flags } from '@/lib/flags';
-import type { Person } from '../layers/people';
-import { personCard } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
+import { personCard } from '../layers/personCard';
 import { FactList } from './CardFacts';
 import { Icon } from '@/components/ui/Icon';
 import ClickOrTap from '@/components/ui/ClickOrTap';

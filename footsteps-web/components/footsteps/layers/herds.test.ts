@@ -14,7 +14,7 @@ import type { CloseUpContext, GroundTile } from './close3d/tileFeature';
 import type { StandingAnimal } from './HerdLayer';
 import herdAnimals from '@/lib/herdAnimals.json';
 import { HERD_SIZE, HERD_SPECIES, herdSpecies, herdsForGroups, MAX_ANIMALS, type Animal } from './herds';
-import { groupSeed } from './people';
+import { groupSeed } from './peopleGen';
 import type { ShelterGroup } from './shelters';
 import { UnitKind } from './units';
 

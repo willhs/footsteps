@@ -1,7 +1,7 @@
 import { GREY_HAIR, personSeed, portraitLooks, SKIN_DEEP, SKIN_LIGHT } from './avatar';
 import { avatarSpec } from './avatarSpec';
 import { wayWord } from '@/components/footsteps/layers/units';
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 const base: Person = {

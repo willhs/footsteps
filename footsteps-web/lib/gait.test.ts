@@ -2,7 +2,7 @@ import { gaitAt, gaitSeed, LANE_SWAY_M, newestPrint, routineGaitAt } from './gai
 import { DOORSTEP_SIDE_M, LANE_HALF_WIDTH_M } from './townPlan';
 import type { DayPlan } from './routine';
 
-// These pin the TS port to the `gait` GLSL in components/footsteps/layers/people.ts. If you change
+// These pin the TS port to the `gait` GLSL in components/footsteps/layers/PeopleLayer.ts. If you change
 // either, change both and re-pin: a name tag stands where the shader draws the newest print.
 describe('gaitAt', () => {
   const at = (h: number, clock: number, k = 0) => gaitAt(h, clock, k);
@@ -89,7 +89,7 @@ describe('newestPrint', () => {
   });
 });
 
-// The routine's styles, pinned to the shader's (people.ts `gait`: style 1 asleep, 2 playing, 3 working away, and
+// The routine's styles, pinned to the shader's (PeopleLayer.ts `gait`: style 1 asleep, 2 playing, 3 working away, and
 // the transit branch). Hours are local sun hours; the plan below wakes at 5, bed at 21, is out 8 to 14.
 describe('routineGaitAt', () => {
   const trip = (bearing = 0): DayPlan => ({

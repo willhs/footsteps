@@ -1,4 +1,4 @@
-import type { Person } from './layers/people';
+import type { Person } from './layers/peopleGen';
 import type { ShelterHover } from './layers/shelters';
 import type { OtherHumansHover } from './hooks/useOtherHumansLayer';
 import { personSelection, selectionFromClick } from './selection';

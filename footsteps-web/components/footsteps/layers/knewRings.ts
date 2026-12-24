@@ -25,7 +25,7 @@ export function knewRingsLayer(knew: WhoTheyKnew | null) {
     lineWidthUnits: 'pixels',
     getLineWidth: RING_LINE_PX,
     pickable: false,
-    // Over the close-up ground, like the people (layers/people.ts).
+    // Over the close-up ground, like the people (layers/PeopleLayer.ts).
     parameters: { depthCompare: 'always', depthWriteEnabled: false },
   });
 }

@@ -48,7 +48,7 @@ const CASES = {
   'people-in-lakes': {
     mistake: 'people standing in a past lake (review bug B)',
     check: 'footsteps-web/lib/guards/dryGround.test.ts',
-    edit: ['footsteps-web/components/footsteps/layers/people.ts', 'const standing = stands(wet, p.position, p.dwelling);', 'const standing = true;'],
+    edit: ['footsteps-web/components/footsteps/layers/peopleGen.ts', 'const standing = stands(wet, p.position, p.dwelling);', 'const standing = true;'],
     expect: ['people: none in the lake'],
   },
   'huts-in-lakes': {

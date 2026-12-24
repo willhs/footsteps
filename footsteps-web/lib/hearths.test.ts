@@ -1,7 +1,7 @@
 // Generation only; the layer classes need WebGL and are not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { UnitKind } from '@/components/footsteps/layers/units';
-import { groupSeed } from '@/components/footsteps/layers/people';
+import { groupSeed } from '@/components/footsteps/layers/peopleGen';
 import { HOUSEHOLD_SPACING_M, householdsOf } from '@/components/footsteps/layers/households';
 import { sheltersForGroups } from '@/components/footsteps/layers/shelters';
 import {

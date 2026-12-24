@@ -12,7 +12,7 @@
 //   SCCS1  food from trade (Murdock & Morrow 1970, doi:10.2307/3773028)
 //   SCCS1733 / SCCS1734 markets within / outside the community: 10 none, 20-22 present, 22 with far-off goods
 //          (the D-PLACE codebook; its source paper not checked)
-import type { CardFact } from '@/components/footsteps/layers/people';
+import type { CardFact } from '@/components/footsteps/layers/personCard';
 import type { GroupSociety } from './theirGroup';
 
 /**

@@ -1,6 +1,6 @@
 // The plan of a town or city in the close-up: a market at the town's spot and a few lanes running out from it to the
 // fields. Roofs keep off the lanes (layers/shelters.ts), the lanes are drawn on the ground (layers/fields.ts), and the
-// town's people live along them and walk them (layers/people.ts, lib/routine.ts).
+// town's people live along them and walk them (layers/peopleGen.ts, lib/routine.ts).
 //
 // WHAT IS MEASURED, WHAT IS IMAGINED. How many people a town has is modelled (the cell's urban people, or a named city's
 // figures). The plan is IMAGINED: no source gives the street plan of a modelled town, so every town gets simple lanes from a
@@ -87,7 +87,7 @@ export type TownPlan = {
   sector: [number, number] | null;
 };
 
-/** The seed a town's plan is drawn from; the same mix as layers/people.ts `groupSeed`, so a town is the same everywhere it is read. */
+/** The seed a town's plan is drawn from; the same mix as layers/peopleGen.ts `groupSeed`, so a town is the same everywhere it is read. */
 export const townSeed = (lon: number, lat: number) =>
   (Math.round(lon * 1e4) * 73856093) ^ (Math.round(lat * 1e4) * 19349663);
 

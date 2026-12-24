@@ -4,7 +4,7 @@
 // Everything is a pure function of the groups in view (seeded by `groupSeed`, as households are), so a place always has the same herd.
 import { corralOf, patchArea, villageCore, type AreaPatch, type Corner, type LandPatch } from './fields';
 import { offsetByMetres } from './households';
-import { groupSeed, nominalPeople } from './people';
+import { groupSeed, nominalPeople } from './peopleGen';
 import type { ShelterGroup } from './shelters';
 import { UnitKind } from './units';
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';

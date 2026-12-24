@@ -9,7 +9,8 @@
 //
 // The data is `public/groups.json` (footstep-generator/anthropology/settlements.py `build_groups`): codes from D-PLACE's
 // Binford (B009, B011, B013) and Ethnographic Atlas (EA012, EA031, EA033) datasets; the words for them are here.
-import type { CardFact, Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
+import type { CardFact } from '@/components/footsteps/layers/personCard';
 import { WAY_OF_KIND } from '@/components/footsteps/layers/units';
 import { loadDwellings, type DwellingTable } from './dwellings';
 import { LOOKS } from './waysOfLife';
@@ -129,7 +130,7 @@ export type TheirGroup = {
   /** "Their group", or "How they lived" when only the belief, conflict and trade rows are on. */
   heading: string;
   /** The household and group drawn here: imagined and modelled, not from the analog. Left out where the card's own head
-   * count is smaller than the household (a thin cell, people.ts `nominalPeople`), which would read as a contradiction. */
+   * count is smaller than the household (a thin cell, peopleGen.ts `nominalPeople`), which would read as a contradiction. */
   household?: CardFact;
   /** "Recorded for the Hadza (East Tropical Africa, 1920s)": who the rows below are about. */
   recordedFor: string;

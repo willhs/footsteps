@@ -164,7 +164,7 @@ def test_a_refused_request_does_not_use_up_the_budget(server, monkeypatch, path)
 # --- the page's own values are all accepted ----------------------------------------------------
 
 def test_every_role_the_page_draws_is_accepted():
-    source = (WEB / "components/footsteps/layers/people.ts").read_text()
+    source = (WEB / "components/footsteps/layers/peopleGen.ts").read_text()
     drawn = set()
     for name in ("BAND_ROLES", "CAMP_ROLES", "VILLAGE_ROLES"):
         block = re.search(rf"const {name} = \[(.*?)\];", source, re.S).group(1)

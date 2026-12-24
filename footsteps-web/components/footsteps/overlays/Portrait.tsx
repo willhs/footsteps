@@ -6,7 +6,7 @@
 // anthropology atlas record for their place and era. Deterministic per person and
 // record. An illustration of the kind of person, never a likeness.
 
-import type { Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { useAnthropology } from '../hooks/useAnthropology';
 import { portraitLooks } from '@/lib/avatar';

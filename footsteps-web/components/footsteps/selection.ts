@@ -4,7 +4,7 @@ import type { DayRequest } from './overlays/PersonDay';
 import type { OtherHumansHover } from './hooks/useOtherHumansLayer';
 import type { GridData } from './hooks/gridData';
 import { groundingFacts } from './layers/grounding';
-import type { Person } from './layers/people';
+import type { Person } from './layers/peopleGen';
 import type { ShelterHover } from './layers/shelters';
 
 /** What was standing there in `year`; at another year it may not be, so its card shows only in that one. */

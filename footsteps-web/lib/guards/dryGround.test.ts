@@ -14,7 +14,7 @@ import type { CloseUpFeatureOptions } from '@/components/footsteps/layers/close3
 import type { LandPatch } from '@/components/footsteps/layers/fields';
 import { drapeLand } from '@/components/footsteps/layers/fieldsDrape';
 import type { Animal } from '@/components/footsteps/layers/herds';
-import { peopleForGroups, standingPeople } from '@/components/footsteps/layers/people';
+import { peopleForGroups, standingPeople } from '@/components/footsteps/layers/peopleGen';
 import { sheltersForGroups } from '@/components/footsteps/layers/shelters';
 import { UnitKind } from '@/components/footsteps/layers/units';
 

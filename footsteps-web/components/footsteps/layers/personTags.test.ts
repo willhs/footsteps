@@ -1,7 +1,7 @@
 // Selection only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { UnitKind } from './units';
-import { peopleForGroups, type Person } from './people';
+import { peopleForGroups, type Person } from './peopleGen';
 import { epochHour, planDay } from '@/lib/routine';
 import { MAX_TAGS, MIN_TAG_SCALE, TAG_GAP_PX, TAG_ZOOM, chooseTags, groundProjector, tagText, tagVisibility } from './personTags';
 import { WebMercatorViewport } from '@deck.gl/core';

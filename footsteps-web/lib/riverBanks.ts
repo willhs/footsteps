@@ -2,7 +2,7 @@
 // width (lib/rivers.ts `riverWidthM`) of its line, the same line riversForTile draws. Trees and field patches that are in one are
 // left out (lib/trees.ts, layers/fieldsDrape.ts); households, which have to stand somewhere, move to the bank (layers/households.ts
 // `ashoreHousehold`); towns move so their market is dry, leave out the roofs that would be in the water and keep doorsteps off it
-// (layers/shelters.ts, layers/people.ts). Lanes and tracks may cross: a ford or bridge is left undrawn.
+// (layers/shelters.ts, layers/peopleGen.ts). Lanes and tracks may cross: a ford or bridge is left undrawn.
 //
 // A river is deliberately not `WorldAt.wet`: riversForTile breaks its own runs where the world is wet, so they would be erased.
 import { binKey, riverWidthM, type Rivers } from './rivers';

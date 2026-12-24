@@ -23,10 +23,10 @@
 //  - Who goes where: hunting mostly male, gathering and water and fuel mostly female, herding mostly
 //    male is the cross-cultural tendency in Murdock & Provost 1973 (Ethnology 12:203) and the SCCS
 //    (D-PLACE). `recalled`, not opened; used as odds that tilt a role, never as a rule (roles are drawn
-//    without sex in people.ts, so a "hunter" can be a woman). time_use.yaml splits no figure by sex.
+//    without sex in peopleGen.ts, so a "hunter" can be a woman). time_use.yaml splits no figure by sex.
 //  - Herding has no figure in time_use.yaml (its `gap`): herd trips of 6-9 h are an assumption.
 //  - Trip distances (one way, km), chore lengths, and the 1.2 m/s walking pace are assumed.
-//  - Towns (a glow cell or a named city, layers/people.ts): every trip runs along the person's own lane (lib/townPlan.ts,
+//  - Towns (a glow cell or a named city, layers/peopleGen.ts): every trip runs along the person's own lane (lib/townPlan.ts,
 //    imagined): in to the market (they stand there while there), out past the town's edge to the fields, to water (the
 //    market's well or out past the edge), or to neighbours along the lane. The trips, their odds (`oddsFor` 'town') and
 //    their hours are IMAGINED: no time-use study of a pre-modern town is in time_use.yaml. Farmers keep the farming
@@ -35,7 +35,7 @@
 //
 // THE SHAPE. A person's day is a `DayPlan` (a sleep window and at most one `away` spell). `stateAt`
 // reads it at a local sun hour and gives a `State`. The footprint shader runs the same maths
-// (GLSL `gait` in components/footsteps/layers/people.ts) from the plan's numbers as attributes and the
+// (GLSL `gait` in components/footsteps/layers/PeopleLayer.ts) from the plan's numbers as attributes and the
 // sun hour as a uniform. KEEP IN SYNC: change one, change the other; lib/routine.test.ts and
 // lib/gait.test.ts pin values.
 import { wayWord } from '@/components/footsteps/layers/units';
@@ -62,7 +62,7 @@ export type TripKind =
   | 'visiting neighbours';
 
 
-/** What the routine needs to know about a person (a `Person` from layers/people.ts has all of it). */
+/** What the routine needs to know about a person (a `Person` from layers/peopleGen.ts has all of it). */
 export type RoutineSubject = {
   /** Hash of their spot (lib/gait.ts `gaitSeed`): the seed. */
   gait: number;

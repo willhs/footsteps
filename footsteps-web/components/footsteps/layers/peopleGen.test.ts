@@ -1,6 +1,8 @@
 // Generation only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, newPeopleCache, allotDrawn, standingPeople, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
+import { type GroupInView, peopleForGroups, peopleForMorph, newPeopleCache, allotDrawn, standingPeople, MAX_PER_GROUP, MAX_PEOPLE } from './peopleGen';
+import { describePerson, personCard, TOWN_NOTE } from './personCard';
+import { footprintData, PRINTS } from './PeopleLayer';
 import type { RiverBanks } from '@/lib/riverBanks';
 import { UnitKind } from './units';
 import { TOWN_MAX_DRAWN, doorstepOf, inTheWay, nearestLane, planSize, townPeopleDrawn, townPlan } from '@/lib/townPlan';

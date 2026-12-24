@@ -9,7 +9,7 @@ import type { NameBook } from '@/lib/nameBook';
 import useFollowDay from '../hooks/useFollowDay';
 import type { ViewContext } from '../hooks/viewContext';
 import type { MapCameraState } from '../views/MapCamera';
-import type { Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
 
 const NOTE = 'Imagined. The pattern of the day is modelled from time-use studies of small-scale societies; this person and their day are invented.';
 const BUTTON = 'ov-seg-btn pointer-events-auto border border-[var(--ov-border)]';

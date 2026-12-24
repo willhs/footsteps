@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { OTHER_HUMANS, kaToYear, lastSeenLabel, otherHumansAt, presenceAt, siteAgeLabel } from './otherHumans';
 import { bandShare, siteActive, walkersOf, type BandDatum } from '@/components/footsteps/hooks/useOtherHumansLayer';
-import { describePerson } from '@/components/footsteps/layers/people';
+import { describePerson } from '@/components/footsteps/layers/personCard';
 import { bandStepKa, bandsAt, type BandsFile } from './otherHumanBands';
 
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));

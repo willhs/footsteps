@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import Portrait from './Portrait';
-import type { Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
 
 const person: Person = {
   id: 1,

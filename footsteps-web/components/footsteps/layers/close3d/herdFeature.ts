@@ -50,7 +50,7 @@ export function herdFeature(herds: HerdSet): TileFeature<StandingAnimal[]> {
           data: standing,
           opacity,
           ...standingLight(ctx, ctx.inherited),
-          // Drawn over the ground without a depth test, as people are (people.ts): a flat quad would be cut by the ground's bumps
+          // Drawn over the ground without a depth test, as people are (PeopleLayer.ts): a flat quad would be cut by the ground's bumps
           // and hidden under the draped fields, which lie higher.
           parameters: { depthCompare: 'always', depthWriteEnabled: false },
         }),

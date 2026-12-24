@@ -51,7 +51,7 @@ type PuffProps = {
 };
 
 /** A plume's puffs as sprites. Camera-facing (`billboard`), so a plume reads from any tilt. Drawn over the ground without a depth test, as the people's footprints
- * are (layers/people.ts): they stand at sea-level height, below the raised close-up ground. */
+ * are (layers/PeopleLayer.ts): they stand at sea-level height, below the raised close-up ground. */
 export class SmokeLayer extends ScatterplotLayer<Puff, PuffProps> {
   static layerName = 'SmokeLayer';
   static defaultProps = {

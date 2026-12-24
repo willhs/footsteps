@@ -14,7 +14,7 @@ import { useNameVersion } from '../hooks/useNameBook';
 import { TAG_CORNER_PX, TAG_FONT_PX, TAG_PAD_PX, TAG_WEIGHT } from '../layers/labelStyle';
 import { VILLAGE_LIFT_PX, chooseVillageLabels, type LabelParts, type MeasureText, type Village } from '../layers/mapLabels';
 import { TAG_GAP_PX, chooseTags, groundProjector } from '../layers/personTags';
-import type { Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
 import type { ViewContext } from '../hooks/viewContext';
 
 /** How often tags follow their walkers. A walker moves ~1.4 m/s: ~4 px/s at the closest zoom, so

@@ -1,6 +1,6 @@
 // A followed day, tested through real people's plans.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { peopleForGroups } from '@/components/footsteps/layers/people';
+import { peopleForGroups } from '@/components/footsteps/layers/peopleGen';
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { beatZoom, dayBeats, momentAt, playSeconds, progressAt } from './followDay';
 import { epochHour, planOf, stateAt, type DayPlan } from './routine';

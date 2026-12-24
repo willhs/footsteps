@@ -1,4 +1,4 @@
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import { personKey, pickFeatured, samePerson } from './featuredPerson';
 
 const p = (lon: number, lat: number) => ({ position: [lon, lat] as [number, number] });

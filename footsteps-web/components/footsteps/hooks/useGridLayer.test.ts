@@ -6,10 +6,13 @@ import type { Units } from '../layers/units';
 // Exercise the hook's layer inputs without requiring WebGL in jsdom.
 // TextLayer pulls an ESM-only font dependency; the default (unflagged) path never builds city layers.
 jest.mock('../layers/cityLayers', () => ({ __esModule: true, cityLayers: () => [] }));
-jest.mock('../layers/people', () => ({
+jest.mock('../layers/peopleGen', () => ({
   __esModule: true,
   peopleForMorph: () => ({ steady: [], leaving: [], entering: [] }),
   newPeopleCache: () => ({ groups: new Map(), nextId: 0 }),
+}));
+jest.mock('../layers/PeopleLayer', () => ({
+  __esModule: true,
   footprintData: (people: unknown[]) => people,
   PeopleLayer: class {
     props: Record<string, unknown>;

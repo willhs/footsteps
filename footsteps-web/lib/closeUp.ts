@@ -46,7 +46,7 @@ export const CLOSE_UP_FROM_ZOOM = CLOSE3D_ZOOM - 0.5;
 export const TREES_FROM_ZOOM = 11;
 
 /** Herd animals fade in over this zoom: from where a flock reads as animals rather than specks (a person is a print until
- * people.ts FIGURE_ZOOM, but an animal is several times a person's size). */
+ * PeopleLayer.ts FIGURE_ZOOM, but an animal is several times a person's size). */
 export const HERD_ZOOM = { from: 15, full: 16 } as const;
 /** 0 below HERD_ZOOM, 1 above, smoothly. */
 export function herdFade(zoom: number): number {

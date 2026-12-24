@@ -26,7 +26,7 @@ export function isMorphPoints(
 }
 
 /** A group's footprint radius in metres at its typical size, about where its people stand at street zoom
- * (people.ts: a village's houses spread ~520 m, a band's or camp's hearths ~260 m). The mark's radius is this
+ * (peopleGen.ts: a village's houses spread ~520 m, a band's or camp's hearths ~260 m). The mark's radius is this
  * times sqrt(people / typical), so the shader reads a group's head count back from its radius
  * (unitMorphVertex.ts, `GROUP_GLSL`). */
 export const FOOTPRINT_M = { band: 250, village: 500, camp: 250 } as const;

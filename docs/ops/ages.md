@@ -20,7 +20,7 @@ scenario. Modelled age structure; individual speculative."
 | Build-time asset, validated | `poetry run python footstep-generator/anthropology/demography_asset.py` → `footsteps-web/lib/demography.json` (3 KB, committed). `--check` fails when it is stale (a pytest does the same). It validates shares sum to 1, the bins tile 0–50, source ids exist. e0/e15/TFR are **not** copied: they were never jointly calibrated with the shares. |
 | Regional transition evidence | `demography_asset.py --onset data/food/food.json.gz` → `footsteps-web/lib/farmingOnset.json` (13 KB, committed): the year the earliest modelled crop reaches each 5° cell, from the [food model](food.md) (modelled, partly unchecked claims). |
 | Profile choice and sampler | `footsteps-web/lib/demography.ts` (`ageStructureFor`, `sampleLivingAge`, `ageDraws`) |
-| Use | `layers/people.ts` `generate`; tests `layers/peopleAges.test.ts`, `footstep-generator/tests/test_demography_asset.py`; browser check `scripts/verify-ages.mjs` |
+| Use | `layers/peopleGen.ts` `generate`; tests `layers/peopleAges.test.ts`, `footstep-generator/tests/test_demography_asset.py`; browser check `scripts/verify-ages.mjs` |
 
 ## Which structure a group gets
 

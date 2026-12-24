@@ -12,7 +12,7 @@
 // catches it). Anything new draws from its own generator (`avatarSpec` in lib/avatarSpec.ts, kept apart so it loads only
 // with the 3D viewer, never in the first load).
 
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import { rng } from './rng';
 

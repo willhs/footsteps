@@ -1,13 +1,13 @@
 // Herd animals seen from straight above (`?herds=1`, herds.ts): one instanced quad on the ground per animal, its body, neck, head,
 // horns, humps and tail drawn in the fragment shader from the species table, with a shadow from the sun clock. Each grazes: it stands,
 // then walks a few steps round a small loop, worked out in the vertex shader from the time uniform and the animal's seed, so a frame
-// does no CPU work. Drawn to the people's scale (people.ts): enlarged as they are while a person is only a few pixels wide.
+// does no CPU work. Drawn to the people's scale (PeopleLayer.ts): enlarged as they are while a person is only a few pixels wide.
 import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import { animClock } from '@/lib/gait';
 import { sunShadowNow } from '@/lib/sunShadow';
 import { HERD_SPECIES, ROAM_M, type Animal } from './herds';
-import { FIGURE_MIN_PX, SHOULDERS_M } from './people';
+import { FIGURE_MIN_PX, SHOULDERS_M } from './PeopleLayer';
 
 /** Animals are enlarged at most this much (people go further): beyond it a herd's animals would lie on top of each other. */
 export const HERD_GROW_MAX = 4;

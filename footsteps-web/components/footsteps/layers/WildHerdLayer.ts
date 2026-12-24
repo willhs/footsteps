@@ -6,7 +6,7 @@ import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import { animClock } from '@/lib/gait';
 import { sunShadowNow } from '@/lib/sunShadow';
 import { GROW_MAX, ROUTE_FADE_M, ROUTE_HALF_M, WIND_LENGTH_M, WIND_M, type Member, type WildHerd } from '@/lib/wildHerds';
-import { FIGURE_MIN_PX, SHOULDERS_M } from './people';
+import { FIGURE_MIN_PX, SHOULDERS_M } from './PeopleLayer';
 
 /** The quad reaches this many body lengths from the middle: tusks, antlers and tail lie inside. */
 const REACH_LENGTHS = 1.45;
@@ -146,7 +146,7 @@ export default class WildHerdLayer extends ScatterplotLayer<unknown, WildProps> 
     stroked: false,
     antialiasing: false,
     pickable: false,
-    // Over the ground without a depth test, as people are (people.ts).
+    // Over the ground without a depth test, as people are (PeopleLayer.ts).
     parameters: { depthCompare: 'always', depthWriteEnabled: false },
     getPosition: (w: unknown) => as(w).position,
     getFillColor: (w: unknown) => as(w).member.rgb,

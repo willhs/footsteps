@@ -35,7 +35,7 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(outputText, filename);
 };
 
-const people = require('../components/footsteps/layers/people.ts');
+const people = { ...require('../components/footsteps/layers/peopleGen.ts'), ...require('../components/footsteps/layers/PeopleLayer.ts') };
 const { UnitKind } = require('../components/footsteps/layers/units.ts');
 const { decodeRivers } = require('../lib/rivers.ts');
 const { riverBanks } = require('../lib/riverBanks.ts');

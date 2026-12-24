@@ -6,7 +6,7 @@ import { drawnGroundZ } from '@/lib/demTiles';
 import { animClock } from '@/lib/gait';
 import { clamp } from '@/lib/math';
 import { GROW_MAX, memberAt, type WildHerd } from '@/lib/wildHerds';
-import { FIGURE_MIN_PX, SHOULDERS_M } from '../layers/people';
+import { FIGURE_MIN_PX, SHOULDERS_M } from '../layers/PeopleLayer';
 import { TAG_CORNER_PX, TAG_FONT_PX, TAG_PAD_PX, TAG_WEIGHT } from '../layers/labelStyle';
 import type { ViewContext } from '../hooks/viewContext';
 

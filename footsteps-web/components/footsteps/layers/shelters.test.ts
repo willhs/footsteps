@@ -2,7 +2,7 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { NO_SOCIETY, parseDwellings, type DwellingFile } from '@/lib/dwellings';
 import { HEARTH_FROM_HOME_M, householdsOf, HOUSEHOLD_SPACING_M, offsetByMetres, ROUND_THE_HEARTH_M } from './households';
-import { groupSeed, peopleForGroups } from './people';
+import { groupSeed, peopleForGroups } from './peopleGen';
 import { shelterMeshes, sheltersForGroups, sheltersForTown, townRadius, townRoofs, SHAPE_SIZE } from './shelters';
 import { UnitKind } from './units';
 import { inTheWay, nearestLane, townPlan } from '@/lib/townPlan';

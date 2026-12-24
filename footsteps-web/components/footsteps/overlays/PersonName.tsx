@@ -6,7 +6,7 @@ import { personNamed, type Named } from '@/lib/nameId';
 import { OTHER_HUMANS } from '@/lib/otherHumans';
 import { scriptFontStack } from '@/lib/scriptFonts';
 import { useNameVersion } from '../hooks/useNameBook';
-import type { Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 
 const villageOf = (person: Person): Named | null =>

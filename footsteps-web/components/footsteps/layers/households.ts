@@ -6,7 +6,7 @@
 //
 // Everything here is a pure function of the group's seed, and the household sequence never looks at the
 // group's size, so person i of a group keeps their household and place when the group grows or shrinks
-// (people.ts relies on this for the year morph's steady/leaving/entering split).
+// (peopleGen.ts relies on this for the year morph's steady/leaving/entering split).
 import { rng } from '@/lib/rng';
 import type { RiverBanks } from '@/lib/riverBanks';
 

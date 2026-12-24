@@ -31,17 +31,8 @@ import useHandover from './useHandover';
 import useCatchUp from './useCatchUp';
 import { bracket } from '@/lib/time';
 import GridYearLayer from '../layers/GridYearLayer';
-import {
-  PeopleLayer,
-  figureBlend,
-  footprintData,
-  newPeopleCache,
-  peopleForMorph,
-  routineProps,
-  standingPeople,
-  type MorphGroupInView,
-  type Person,
-} from '../layers/people';
+import { PeopleLayer, figureBlend, footprintData, routineProps } from '../layers/PeopleLayer';
+import { newPeopleCache, peopleForMorph, standingPeople, type MorphGroupInView, type Person } from '../layers/peopleGen';
 
 /** Zoom levels before the groups start to fade in (ZOOM.unitsIn) at which their data starts building, so it is ready on arrival. */
 export const UNITS_PREFETCH_ZOOMS = 0.8;
@@ -600,7 +591,7 @@ export default function useGridLayer({
             // Prints are drawn in pixels (7.5 px for an adult): full size from zoom 16, smaller further out, so a village's hundreds of
             // people do not merge into one pale patch at zoom 12-14 (before 2026-11-28 they kept 7.5 px down to zoom 11.5).
             radiusScale: Math.min(1, Math.max(0.35, 2 ** ((view.zoom - 16) * 0.6))),
-            // Close in the newest print becomes the person seen from above, with a shadow (people.ts FIGURE_ZOOM).
+            // Close in the newest print becomes the person seen from above, with a shadow (PeopleLayer.ts FIGURE_ZOOM).
             topdown: figureBlend(view.zoom),
             opacity: blend.people * (part === 0 ? 1 : part === 1 ? 1 - morphProgress : morphProgress),
             visible: blend.people > 0 && (part === 0 || (part === 1 ? morphProgress < 1 : morphProgress > 0)),

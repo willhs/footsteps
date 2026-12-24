@@ -7,7 +7,7 @@ import { MATERIALS, NO_SOCIETY, shelterSpec, townMix, type DwellingTable, type S
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import { hash2 as hash } from '@/lib/rng';
 import { HOUSEHOLD_SPACING_M, ashoreHousehold, facingOf, hearthOf, householdsOf, offsetByMetres } from './households';
-import { groupSeed, nominalPeople, peopleDrawn } from './people';
+import { groupSeed, nominalPeople, peopleDrawn } from './peopleGen';
 
 export { nominalPeople };
 import { UnitKind } from './units';
@@ -75,7 +75,7 @@ function shelter(
   };
 }
 
-/** Dwellings for the bands, camps and villages in view, one per household in the order `people.ts` fills them (so each
+/** Dwellings for the bands, camps and villages in view, one per household in the order `peopleGen.ts` fills them (so each
  * stands where its household's people do). `year` is the data year the groups are read at. */
 export function sheltersForGroups(groups: readonly ShelterGroup[], year: number, table: DwellingTable | null, banks: RiverBanks = NO_RIVERS): Shelter[] {
   const out: Shelter[] = [];

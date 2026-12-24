@@ -2,7 +2,7 @@
 // and at night (the local sun clock) each hearth casts a warm flickering pool of light on the ground.
 //
 // The data shape is `Hearth`: one per household (or per roof of a town), standing where the household's dwelling does
-// (layers/shelters.ts, which takes them from layers/households.ts `householdsOf`, the order people.ts fills them in). Everything
+// (layers/shelters.ts, which takes them from layers/households.ts `householdsOf`, the order peopleGen.ts fills them in). Everything
 // here is pure and a function of the hearth's place, so the same place always smokes the same way. IMAGINED: where a hearth is,
 // how it burns and which way the wind blows. Nothing is measured; the note says so.
 //

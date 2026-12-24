@@ -4,7 +4,7 @@
 // (lib/featuredPerson.ts). Zooming in narrows the frame, so the choice narrows with it.
 import { useEffect, useMemo, useRef } from 'react';
 import { personKey, pickFeatured, samePerson } from '@/lib/featuredPerson';
-import type { Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
 import { screenBox, type ViewContext } from './viewContext';
 
 /** `on`: someone may be featured now (people drawn on the flat map, nothing selected). */

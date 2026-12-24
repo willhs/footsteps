@@ -168,7 +168,7 @@ def db() -> sqlite3.Connection:
 # --- the day request ----------------------------------------------------------------------------
 # The page builds a request from its own data (FootstepsViz.tsx), so each field has a closed set or a range.
 
-# Roles drawn by footsteps-web/components/footsteps/layers/people.ts.
+# Roles drawn by footsteps-web/components/footsteps/layers/peopleGen.ts.
 ROLES = frozenset({
     "young child", "child", "elder",
     "forager", "hunter", "gatherer", "toolmaker", "fire-keeper", "fisher",

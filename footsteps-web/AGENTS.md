@@ -33,7 +33,9 @@ ground, lazy loading, load caches and proof-script flags. When one fails, fix th
   gives the hovered place a regional-group hover-card line (the soft tint was removed 2026-11-28) (docs/ops/settlements.md "Households and a regional group").
   Farming groups also follow their analogs' EA030 pattern (`layers/settlementLayout.ts`: scattered, hamlet cluster, villages apart), and `lib/rankSize.ts` + `hooks/useLargestSettlement.ts` add the hover card's
   "largest settlement around here" line (assumed rank-size exponent, labelled imagined; docs/ops/settlements.md "Farm layouts and the largest settlement").
-  Towns and named cities (`lib/townPlan.ts`, `docs/ops/settlements.md`) draw one of four seeded street forms around a market square, keep roofs off the lanes, and put a thinned walking crowd along them (`people.ts`, `lib/routine.ts`).
+  Towns and named cities (`lib/townPlan.ts`, `docs/ops/settlements.md`) draw one of four seeded street forms around a market square, keep roofs off the lanes, and put a thinned walking crowd along them (`layers/peopleGen.ts`, `lib/routine.ts`).
+- People have one owner per job, in `components/footsteps/layers/`: `peopleGen.ts` (who stands where), `personCard.ts` (the card's words) and
+  `PeopleLayer.ts` (drawing: footprints and the top-down figure). Clothing is `lib/wardrobe/` (docs/ops/avatar.md "The wardrobe").
 - Unit marks represent at least 15 people. A cell under 15 holds one whole group
   (band/camp/village size) with probability people ÷ group size, seeded per cell, so
   thin forager land is not empty close in and expected head count stays right. Individual people use the
@@ -110,7 +112,7 @@ ground, lazy loading, load caches and proof-script flags. When one fails, fix th
 - Name tags (Marauder's Map): from zoom ~16.6 (full at 17.4), flat map only, each of up to 150 people nearest the view centre
   gets a tag "script name · role, age" ("𒀭𒈾 Anna · potter, 34") beside their newest footprint. Imagined, like the people (the person card says so).
   Village names show from zoom 9.5 ([docs/ops/names.md](../docs/ops/names.md) "On the map").
-  The tag follows the walker because `lib/gait.ts` is a TS port of the footprint shader's `gait` GLSL in `layers/people.ts`:
+  The tag follows the walker because `lib/gait.ts` is a TS port of the footprint shader's `gait` GLSL in `layers/PeopleLayer.ts`:
   **change one, change the other** (`lib/gait.test.ts` pins values). The one thing they do not share is the hash `h`: GPU `sin` of a
   big number differs between cards, so `gaitSeed` computes it in TS (`Person.gait`) and the shader reads it as an attribute.
   `layers/personTags.ts` picks the tags (pure; skips overlaps in screen space, prefers people tagged last time, drops tags that a
@@ -121,13 +123,13 @@ ground, lazy loading, load caches and proof-script flags. When one fails, fix th
 - Daily routine (on by default, `?routine=0` off; `lib/routine.ts`, docs/ops/routine.md): each person at street zoom is asleep, at the hearth,
   playing (children 5-12) or away on a trip (gathering, hunting, fishing, fields, herding, water and wood, visiting another camp) by the *local sun time*
   (`lib/sunTime.ts`; today's date and clock, the slider's year has none). A `DayPlan` per person per sun-clock hour (`planOf`, seeded by the spot hash `Person.gait`, not the id)
-  reaches the footprint shader as two vec4 attributes (`routineProps` in `layers/people.ts`) and the shader runs `stateAt` itself per print (asleep = still, paired feet; out/back = straight road at 1.2 m/s; there = small loop
+  reaches the footprint shader as two vec4 attributes (`routineProps` in `layers/PeopleLayer.ts`) and the shader runs `stateAt` itself per print (asleep = still, paired feet; out/back = straight road at 1.2 m/s; there = small loop
   at the destination). **`stateAt`/`routineGaitAt` (TS) and the `gait` GLSL are one piece of maths: change both** (`lib/gait.test.ts`, `lib/routine.test.ts` pin values).
-  Name tags follow people along their trips (`chooseTags` `routine`), the person card adds "Now: gathering, about 2 km from camp. Imagined: …" (`describePerson(p, ms)`).
+  Name tags follow people along their trips (`chooseTags` `routine`), the person card adds "Now: gathering, about 2 km from camp. Imagined: …" (`describePerson(p, ms)` in `layers/personCard.ts`).
   Pattern modelled from time-use studies (hours in `lib/routine.ts` must equal `time_use.yaml`; a test reads `time_use.json`), this person's day imagined; sources and what is assumed are in docs/ops/routine.md.
   The time-of-day dial in the map controls (`components/ui/TimeOfDayDial.tsx`, `lib/timeOfDay.ts`) replaced the Day/night switch: it sets one sun for the whole Earth from the local hour it is turned to at the view's centre, so panning and zooming never move the night side (default 10:30; `?hour=22` opens at 10 pm), and the light, night shading, firelight and routine follow.
   `?utc=6.5` starts the sun clock at 06:30 UTC and `?warp=60` speeds it up (`lib/solarClock.ts`; also moves the stats panel's sun time and the night shading) until the dial is turned, for checking day and night.
-  Our own and other kinds of human both use it; totals, ids and positions per group are untouched. A unit whose cell holds fewer than 15 people is still one whole group: at street zoom it is drawn as a typical group of its kind (band 30, camp 60, village 300; `nominalPeople` in `layers/people.ts`), members and dwellings alike, so it does not vanish when its fire hands over (fixed 2026-11-24).
+  Our own and other kinds of human both use it; totals, ids and positions per group are untouched. A unit whose cell holds fewer than 15 people is still one whole group: at street zoom it is drawn as a typical group of its kind (band 30, camp 60, village 300; `nominalPeople` in `layers/peopleGen.ts`), members and dwellings alike, so it does not vanish when its fire hands over (fixed 2026-11-24).
 - `components/ui/TimeBar.tsx`: time navigation, one fixed log-of-years-ago track. Its scale, key steps,
   typed-year parsing and speed-based fine drag live in `lib/timeScale.ts` (tested); the readout above it is
   `TimeReadout.tsx`. `?bar=old` still shows the previous two-strip `TimeNavigator.tsx` for comparison:

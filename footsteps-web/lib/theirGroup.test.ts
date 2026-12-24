@@ -2,7 +2,8 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import fs from 'fs';
 import path from 'path';
-import { peopleForMorph, personCard, type Person } from '@/components/footsteps/layers/people';
+import { peopleForMorph, type Person } from '@/components/footsteps/layers/peopleGen';
+import { personCard } from '@/components/footsteps/layers/personCard';
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { NO_SOCIETY, parseDwellings, type DwellingFile } from './dwellings';
 import { LEVELS_ABOVE_WORDS, RESIDENCE_WORDS, COMMUNITY_SIZE_WORDS, parseGroups, type GroupFile } from './theirGroup';
@@ -70,7 +71,7 @@ describe('their group on the person card', () => {
   });
 
   it('does not claim a household larger than the group it is said to be in', () => {
-    // Generated groups are never this small (people.ts draws a thin cell as a typical group), so set the size by hand.
+    // Generated groups are never this small (peopleGen.ts draws a thin cell as a typical group), so set the size by hand.
     const p = { ...someone(indexOf('!Kung'), UnitKind.Band, 1), groupPeople: 1 };
     expect(card(p)!.household).toBeUndefined();
     expect(card(p)!.rows.length).toBeGreaterThan(0);

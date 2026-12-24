@@ -11,7 +11,8 @@ import { flags } from '@/lib/flags';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FIGURE_NOTE, type Person } from '../layers/people';
+import type { Person } from '../layers/peopleGen';
+import { FIGURE_NOTE } from '../layers/personCard';
 import { useAnthropology } from '../hooks/useAnthropology';
 import Portrait from './Portrait';
 import { mountAvatar } from './avatarScene';

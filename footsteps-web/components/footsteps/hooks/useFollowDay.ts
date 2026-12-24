@@ -11,7 +11,8 @@ import { animClock, newestPrint } from '@/lib/gait';
 import { describeState, epochHour, localHourAt, planOf, stateAt, type DayPlan } from '@/lib/routine';
 import { setSolarClockAt, slideSolarClockTo } from '@/lib/solarClock';
 import { dialInstant, wrapHour } from '@/lib/timeOfDay';
-import { PeopleLayer, footprintData, routineProps, type Person } from '../layers/people';
+import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
+import type { Person } from '../layers/peopleGen';
 import type { MapCameraState } from '../views/MapCamera';
 import type { ViewContext } from './viewContext';
 

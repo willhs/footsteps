@@ -3,7 +3,7 @@
 // Other kinds of human (Neanderthals, Denisovans, H. floresiensis, H. luzonensis), drawn like our own people:
 // each guessed band is a flickering fire (FireLayer), thinned far out by the same one-fire-per-so-many-people
 // rule, all bands shown once the people view switches to groups, and at street zoom each band in view becomes
-// its people walking in footprints (layers/people.ts), as ours do. Colour is the only difference. Key dated
+// its people walking in footprints (layers/PeopleLayer.ts), as ours do. Colour is the only difference. Key dated
 // sites sit above them. On by default; the View panel or ?humans=0 turns it off.
 // Data and sources: lib/otherHumans.ts, lib/otherHumanBands.ts.
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -16,7 +16,8 @@ import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import FireLayer, { FIRE_BLEND, fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
-import { PeopleLayer, footprintData, peopleForGroups, routineProps, type Person } from '../layers/people';
+import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
+import { peopleForGroups, type Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { stands } from '../layers/households';
 
@@ -48,10 +49,10 @@ export function bandShare(bandPeople: number, year: number, zoom: number, far: n
 }
 
 // On the flat map (and its close-up 3D relief, which writes depth) bands and sites always draw over the ground, as our own
-// group marks do (people.ts). On the globe they stay depth-tested so the far side does not show through.
+// group marks do (PeopleLayer.ts). On the globe they stay depth-tested so the far side does not show through.
 const OVER_GROUND = { depthCompare: 'always', depthWriteEnabled: false } as const;
 
-/** Walkers' colours by age, as ours (people.ts) but lavender: child, elder, adult. */
+/** Walkers' colours by age, as ours (peopleGen.ts) but lavender: child, elder, adult. */
 const WALKER_RGBA = {
   child: [238, 228, 255, 235],
   elder: [212, 202, 232, 235],
@@ -62,7 +63,7 @@ const WALKER_ID_BASE = 50_000_000;
 /** Cap on walkers in view (ours: MAX_PEOPLE). */
 const MAX_WALKERS = 6_000;
 
-/** The people of each guessed band in `box`, generated as ours are (people.ts) and tinted lavender. */
+/** The people of each guessed band in `box`, generated as ours are (peopleGen.ts) and tinted lavender. */
 export function walkersOf(
   bands: readonly BandDatum[],
   box: { west: number; south: number; east: number; north: number },

@@ -2,7 +2,8 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import fs from 'fs';
 import path from 'path';
-import { peopleForMorph, personCard, type Person } from '@/components/footsteps/layers/people';
+import { peopleForMorph, type Person } from '@/components/footsteps/layers/peopleGen';
+import { personCard } from '@/components/footsteps/layers/personCard';
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { parseDwellings, type DwellingFile } from './dwellings';
 import { parseGroups, type GroupFile, type GroupSociety } from './theirGroup';

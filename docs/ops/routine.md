@@ -10,7 +10,7 @@ purpose: "How people at street zoom follow a daily routine (asleep, hearth, play
 On by default since 2026-11-28; `?routine=0` turns it off. Each person at street zoom (our own people and the
 other kinds of human) has a state for the **local sun time** where they stand (`lib/sunTime.ts`, the same clock the stats
 panel shows): asleep, at the hearth, playing, or away on a trip. The state drives the footprints
-(`layers/people.ts` `gait` GLSL), the name tags and the person card.
+(`layers/PeopleLayer.ts` `gait` GLSL), the name tags and the person card.
 
 **Modelled and imagined.** The *pattern* (how long people sleep, how many hours a day go on food getting, who tends
 to do which job) is modelled from studies of recorded small-scale societies. *This person's day* (which trip, how far,
@@ -90,7 +90,7 @@ mothers staying with infants.
 
 **Seen in the browser** (production build, real data): Nile 1500 CE village at 31.076°E 30.890°N, `zoom=17`: at 3 am (`utc=1`) everyone is at home, still, paired feet; at midday (`utc=10`)
 adults are away (at zoom 13 they are scattered through the fields up to 2 km out), children play, tags show who is left. A forager band could not be shown: a band whose cell has fewer than 15
-people drew no individuals at street zoom before 2026-11-24 (`peopleDrawn` in `layers/people.ts`; Kalahari 1800 CE was such a place); it is now drawn as a typical band (`nominalPeople`), so the forager schedule can be seen there too.
+people drew no individuals at street zoom before 2026-11-24 (`peopleDrawn` in `layers/peopleGen.ts`; Kalahari 1800 CE was such a place); it is now drawn as a typical band (`nominalPeople`), so the forager schedule can be seen there too.
 
 Tests: `lib/routine.test.ts` (share of people in each state by hour for a forager band, a farming village and a herding
 camp; deterministic; food-getting hours equal the yaml's), `lib/gait.test.ts` (`routineGaitAt`), `lib/solarClock.test.ts`,

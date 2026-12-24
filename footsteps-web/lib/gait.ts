@@ -1,6 +1,6 @@
 // Where a person's footprints are, in metres from their spot, at a moment of the clock.
 //
-// THE SAME MATHS RUNS ON THE GPU: the `gait` GLSL string in components/footsteps/layers/people.ts
+// THE SAME MATHS RUNS ON THE GPU: the `gait` GLSL string in components/footsteps/layers/PeopleLayer.ts
 // draws the prints from this. Change one, change the other (lib/gait.test.ts pins values). The
 // one thing not shared is the person's hash `h`: GPU `sin` of a large number differs between
 // cards, so `gaitSeed` is computed here and sent to the shader as an attribute.

@@ -2,7 +2,7 @@
 // from the same looks the SVG portrait draws (lib/avatar.ts `portraitLooks`), the wardrobe (lib/wardrobe/) and
 // the role's work (lib/avatarWork.ts). Only the lazy-loaded viewer imports this, so it stays out of the first load.
 
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import type { State } from './routine';
 import { OTHER_HUMANS } from './otherHumans';

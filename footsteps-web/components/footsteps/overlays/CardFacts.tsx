@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { CardFact } from '../layers/people';
+import type { CardFact } from '../layers/personCard';
 import { Icon } from '@/components/ui/Icon';
 
 /** A card's facts as icon + short label rows (a picture first, words second). */

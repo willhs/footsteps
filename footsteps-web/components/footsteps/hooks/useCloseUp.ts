@@ -22,6 +22,7 @@ import useCloseUpGround from './useCloseUpGround';
 import useHerds from './useHerds';
 import useLand from './useLand';
 import type { GridData } from './gridData';
+import type { PeopleMode } from './peopleView';
 import type { GroupsInView } from './useGridLayer';
 import type { TerrainEra } from './useTerrainLayers';
 
@@ -30,16 +31,22 @@ const CLOSE3D_MODULE = lazy(() => import('../layers/Close3DLayer'));
 const NIGHT = new NightExtension();
 
 /** `flags` and `dwellingLook` are the page's (usePageFlags.ts, read after mount so the first client render matches the static HTML). */
-export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }: {
+export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, mode, year }: {
   flags: CloseUpFlags;
   dwellingLook: DwellingLook;
   zoom: number;
   globe: boolean;
   settlements: boolean;
+  mode: PeopleMode;
+  year: number;
 }) {
-  const rules = closeUpRules(on, { zoom, globe, settlements });
+  // One object while nothing in it changes, so what reads it (the stats panel's note) is not redrawn on every pointer move.
+  const rules = useMemo(() => closeUpRules(on, { zoom, globe, settlements, mode, year }), [on, zoom, globe, settlements, mode, year]);
   /** The same rules at another zoom (the camera asks whether a view it is moved to will be lit). */
-  const rulesAt = useCallback((at: number) => closeUpRules(on, { zoom: at, globe, settlements }), [on, globe, settlements]);
+  const rulesAt = useCallback(
+    (at: number) => closeUpRules(on, { zoom: at, globe, settlements, mode, year }),
+    [on, globe, settlements, mode, year],
+  );
   // The close-up's code is not in the first load; fetch it once the first people are drawn, so zooming in does not wait.
   useEffect(() => (on.close3d ? prefetchAfterFirstPeople(CLOSE3D_MODULE) : undefined), [on.close3d]);
   const [dwellings, setDwellings] = useState<DwellingTable | null>(null);
@@ -48,7 +55,7 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements }
   }, [on.shelters, on.trees]);
   // Nothing stands in a drawn river (lib/riverBanks.ts): the same file the rivers are drawn from, so `?rivers=0` places as before.
   const [banks, setBanks] = useState<RiverBanks>(NO_RIVERS);
-  const wantBanks = rules.on && on.rivers;
+  const wantBanks = rules.rivers;
   useEffect(() => {
     // A failed load leaves placement as it is; the rivers are not drawn either.
     if (wantBanks) loadRivers().then((r) => setBanks(riverBanks(r))).catch(() => undefined);
@@ -104,8 +111,8 @@ export function useCloseUpScene({
   const { shelters, clearings } = useMemo(() => standingOnGround(on, inViewShelters), [on, inViewShelters]);
   // What stands on the 3D ground, in draw order (layers/close3d/features.ts): kept while nothing in it changes, so a render costs nothing.
   const features = useMemo(
-    () => code?.closeUpFeatures({ rivers: on.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook, herds }) ?? null,
-    [code, on.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook, herds],
+    () => code?.closeUpFeatures({ rivers: rules.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook, herds }) ?? null,
+    [code, rules.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook, herds],
   );
   // The dwelling under the cursor is gone when the set changes (a pan, zoom out or scrub): drop its card rather than leave it stale.
   const [shelterHover, setShelterHover] = useState<ShelterHover | null>(null);
@@ -130,8 +137,8 @@ export function useCloseUpScene({
         extensions: [NIGHT],
         ...ground,
         colourTiles: on.terrain_tiles,
-        detail: on.ground,
-        weather: on.weather,
+        detail: rules.ground,
+        weather: rules.weather,
         light,
         groundTop: lift,
         features,

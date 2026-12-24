@@ -1,15 +1,16 @@
 // The close-up's evidence note (its label and hover text): what on screen is measured, and which drawn layers are imagined
-// (overlays/SupportingText.tsx).
+// (overlays/SupportingText.tsx). Built from what is on screen (lib/closeUp.ts `closeUpRules`), never from the flags.
+import type { CloseUpRules } from './closeUp';
 
 const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level.";
 
 /** The imagined layers drawn over the measured relief. */
-export type Imagined = { ground?: boolean; weather?: boolean; trees?: boolean; sky?: boolean; fields?: boolean; herds?: boolean; wild?: boolean };
+export type Imagined = Partial<Pick<CloseUpRules, 'ground' | 'weather' | 'trees' | 'lit' | 'fields' | 'herds' | 'wild'>>;
 
 /** `rivers`: not imagined but of the wrong date, so it adds to the hover text only. */
-type Drawn = Imagined & { rivers?: boolean };
+type Drawn = Imagined & Partial<Pick<CloseUpRules, 'rivers'>>;
 
-export function close3dNote({ ground = false, weather = false, trees = false, sky = false, fields = false, herds = false, wild = false, rivers = false }: Drawn = {}): { label: string; title: string } {
+export function close3dNote({ ground = false, weather = false, trees = false, lit = false, fields = false, herds = false, wild = false, rivers = false }: Drawn = {}): { label: string; title: string } {
   const imagined: string[] = [];
   const how: string[] = [];
   if (rivers) how.push("Rivers are today's measured courses, not the past's.");
@@ -17,7 +18,7 @@ export function close3dNote({ ground = false, weather = false, trees = false, sk
     imagined.push('trees');
     how.push('Tree types follow modelled biomes; individual trees, heights, density and household clearings are imagined.');
   }
-  if (sky) {
+  if (lit) {
     imagined.push('light');
     how.push(
       "The sun stands where the local sun clock puts it, but the light's colour, the haze, the sky and the moving water are imagined presentation, not data.",

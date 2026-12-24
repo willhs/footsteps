@@ -111,7 +111,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   // Zoomed in, the close-up: the 3D landscape and what stands on it (hooks/useCloseUp.ts, rules in lib/closeUp.ts). Its camera (the
   // lift, the far plane and zooming onto the ground) is views/MapCamera.tsx.
-  const closeUp = useCloseUp({ flags: page.closeUp, dwellingLook: page.dwellingLook, zoom: viewState.zoom, globe: is3DMode, settlements });
+  const closeUp = useCloseUp({
+    flags: page.closeUp, dwellingLook: page.dwellingLook, zoom: viewState.zoom, globe: is3DMode, settlements, mode: renderMode, year,
+  });
   const close3d = closeUp.rules.on;
   const size = screenSize();
   const camera = useMapCamera({ view: viewState, onViewStateChange, rules: closeUp.rules, rulesAt: closeUp.rulesAt, heightPx: size?.height });
@@ -369,7 +371,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         countLabel={renderMode === 'grid' ? 'Cells, whole map' : 'Groups, whole map'}
         totalPopulation={populationAt(time)}
         viewState={viewState}
-        close3d={close3d}
+        closeUp={closeUp.rules}
         pastWater={page.pastwater ? pastWaterNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved, scenariosInView.water) : null}
         ice={page.ice && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
         spread={page.spread ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null}

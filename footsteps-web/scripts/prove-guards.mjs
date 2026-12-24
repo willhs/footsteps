@@ -36,14 +36,14 @@ const CASES = {
   'label-silent-layer': {
     mistake: 'rivers and town streets drawn with no label (df642bf)',
     check: 'footsteps-web/lib/guards/closeUpNote.test.tsx',
-    whole: { rev: 'df642bf~1', folder: 'footsteps-web' },
+    edit: ['footsteps-web/lib/close3dNote.ts', 'if (rivers) how.push(', 'if (false) how.push('],
     expect: ['"rivers"'],
   },
   'label-undrawn-layer': {
-    mistake: 'the label names trees, fields and herds that are not drawn (review bug C, still open)',
+    mistake: 'the label names trees, fields or herds that are not drawn (review bug C)',
     check: 'footsteps-web/lib/guards/closeUpNote.test.tsx',
-    edit: ['footsteps-web/lib/guards/closeUpNote.test.tsx', "['trees', 'herds', 'wild']", '[]'],
-    expect: ['"trees"'],
+    edit: ['footsteps-web/lib/closeUp.ts', 'fields: groups && flags.fields && hasLandUse(view.year),', 'fields: flags.fields,'],
+    expect: ['zoomed out to 9', 'before HYDE'],
   },
   'people-in-lakes': {
     mistake: 'people standing in a past lake (review bug B, still open)',

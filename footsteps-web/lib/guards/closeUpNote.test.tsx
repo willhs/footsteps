@@ -1,14 +1,13 @@
 /** @jest-environment jsdom */
 // The words on screen agree with what is drawn (docs/guides/common-mistakes.md). Past mistakes: rivers and town streets drawn with no
-// label (df642bf); the close-up label naming trees, fields and herds that are not drawn (architecture review 2026-12, bug C, open).
-// The real stats panel is rendered under each URL, and its close-up note compared with the rules in lib/closeUp.ts.
+// label (df642bf); the close-up label naming trees, fields and herds that are not drawn (architecture review 2026-12, bug C).
+// The real stats panel is rendered under each URL and view, from the same rules (lib/closeUp.ts) the close-up is drawn by.
 import { cleanup, render, screen } from '@testing-library/react';
 import SupportingText from '@/components/footsteps/overlays/SupportingText';
-import { TREES_FROM_ZOOM } from '@/components/footsteps/layers/close3d/treeFeature';
-import { closeUpRules, NO_CLOSE_UP_FLAGS, type CloseUpFlags, type CloseUpRules } from '@/lib/closeUp';
+import { closeUpRules, NO_CLOSE_UP_FLAGS, type CloseUpFlags } from '@/lib/closeUp';
 import type { Imagined } from '@/lib/close3dNote';
-import { resetFlags } from '@/lib/flags';
-import { hasLandUse } from '@/lib/provenance';
+import { flags, resetFlags } from '@/lib/flags';
+import { readPageFlags } from '@/lib/pageFlags';
 
 afterEach(() => {
   cleanup();
@@ -16,15 +15,18 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-/** The close-up note's label and hover text at an address. */
-function noteAt(query: string): { label: string; title: string } {
+/** The close-up note's label and hover text at an address and view. */
+function noteAt(query: string, at: { zoom: number; year: number } = { zoom: 16, year: 1000 }): { label: string; title: string } {
   cleanup();
   resetFlags();
   window.history.replaceState(null, '', `/?${query}`);
-  const view = { zoom: 16, longitude: 0, latitude: 0 };
-  render(<SupportingText dotCount={1} totalPopulation={1} viewState={view} year={1000} now={new Date('2026-06-21T12:00:00Z')} close3d />);
-  const note = screen.getByTestId('close3d-note');
-  return { label: note.textContent ?? '', title: note.getAttribute('title') ?? '' };
+  // As the page does it (FootstepsViz): the address's flags, the rules for the view, and the panel built from them.
+  const page = readPageFlags(flags());
+  const rules = closeUpRules(page.closeUp, { zoom: at.zoom, globe: false, settlements: page.settlements, mode: page.renderMode, year: at.year });
+  const view = { zoom: at.zoom, longitude: 0, latitude: 0 };
+  render(<SupportingText dotCount={1} totalPopulation={1} viewState={view} year={at.year} now={new Date('2026-06-21T12:00:00Z')} closeUp={rules} />);
+  const note = screen.queryByTestId('close3d-note');
+  return { label: note?.textContent ?? '', title: note?.getAttribute('title') ?? '' };
 }
 
 const FLAG_NAMES = Object.keys(NO_CLOSE_UP_FLAGS) as (keyof CloseUpFlags)[];
@@ -32,7 +34,6 @@ const flagsAt = (on: boolean) => FLAG_NAMES.map((name) => `${name}=${on ? 1 : 0}
 
 /** Close-up flags the note says nothing about, and why that is honest. A new layer that draws something belongs in the note. */
 const SILENT: Partial<Record<keyof CloseUpFlags, string>> = {
-  close3d: 'the note shows only while the close-up is on screen',
   shelters: 'dwellings are described in the settlement note (SettlementNote)',
   smoke: 'hearth smoke is described in the settlement note (SettlementNote)',
   terrain_tiles: 'measured photo colour, nothing imagined',
@@ -48,43 +49,33 @@ test('every close-up flag changes what the note says, or is listed with why it n
   expect(silent.sort()).toEqual(Object.keys(SILENT).sort());
 });
 
-type View = { zoom: number; settlements: boolean; year: number };
-
-/** How the label names each imagined layer, and when that layer is really drawn. A new one in `Imagined` must be given both. */
-const LAYERS: Record<keyof Imagined, { said: RegExp; drawn: (rules: CloseUpRules, view: View) => boolean }> = {
-  ground: { said: /surface/, drawn: (r) => r.on },
-  weather: { said: /weather/, drawn: (r) => r.on },
-  trees: { said: /trees/, drawn: (r, v) => r.on && v.zoom >= TREES_FROM_ZOOM },
-  sky: { said: /light/, drawn: (r) => r.lit },
-  fields: { said: /fields and paths/, drawn: (r, v) => r.fields && hasLandUse(v.year) },
-  herds: { said: /(?<!wild )herds/, drawn: (r) => r.herds },
-  wild: { said: /wild herds/, drawn: (r) => r.wild },
+/** How the label names each imagined layer. A new one in `Imagined` must be given its words. */
+const LAYERS: Record<keyof Imagined, RegExp> = {
+  ground: /surface/,
+  weather: /weather/,
+  trees: /trees/,
+  lit: /light/,
+  fields: /fields and paths/,
+  herds: /(?<!wild )herds/,
+  wild: /wild herds/,
 };
 
-/** Street zoom, past where each layer has started (TREES_FROM_ZOOM, lib/closeUp.ts HERD_ZOOM and WILD_ZOOM). */
-const STREET_ZOOM = 17;
-const EVERYTHING: View = { zoom: STREET_ZOOM, settlements: true, year: 1000 };
+/** Street zoom, past where each layer has started (lib/closeUp.ts TREES_FROM_ZOOM, HERD_ZOOM and WILD_ZOOM). */
+const EVERYTHING = { zoom: 17, year: 1000 };
 
-/** The layers the label names at a view where they are not drawn. */
-function namedButNotDrawn(view: View): string[] {
-  const { label } = noteAt([...flagsAt(true), `settlements=${view.settlements ? 1 : 0}`].join('&'));
-  const flags = Object.fromEntries(FLAG_NAMES.map((name) => [name, true])) as CloseUpFlags;
-  const rules = closeUpRules(flags, { zoom: view.zoom, globe: false, settlements: view.settlements });
-  return (Object.keys(LAYERS) as (keyof Imagined)[]).filter((name) => LAYERS[name].said.test(label) && !LAYERS[name].drawn(rules, view));
-}
-
-it('names every imagined layer, and no undrawn one, where all of them are drawn', () => {
-  const { label } = noteAt(flagsAt(true).join('&'));
-  for (const [name, { said }] of Object.entries(LAYERS)) expect([name, said.test(label)]).toEqual([name, true]);
-  expect(namedButNotDrawn(EVERYTHING)).toEqual([]);
+it('names every imagined layer where all of them are drawn', () => {
+  const { label } = noteAt(flagsAt(true).join('&'), EVERYTHING);
+  for (const [name, said] of Object.entries(LAYERS)) expect([name, said.test(label)]).toEqual([name, true]);
 });
 
-// KNOWN FAILURES (bug C): the label is built from the flags alone, so it ignores zoom, year and ?settlements=. Fixing it changes words
-// on screen, so it is recorded here. Delete an entry when it is fixed; never add one for a new layer.
+// Bug C (architecture review 2026-12): the label was built from the flags alone, so it ignored zoom, year and ?settlements=.
 test.each([
-  ['zoomed out to 9', { ...EVERYTHING, zoom: 9 }, ['trees', 'herds', 'wild']],
-  ['with ?settlements=0', { ...EVERYTHING, settlements: false }, ['fields', 'herds', 'wild']],
-  ['before HYDE, when there is no land use', { ...EVERYTHING, year: -20000 }, ['fields']],
-])('%s, the label names only the recorded layers it does not draw', (_, view, known) => {
-  expect(namedButNotDrawn(view)).toEqual(known);
+  ['zoomed out to 9', '', { ...EVERYTHING, zoom: 9 }, 'light and surface and weather'],
+  ['at 11.2, before the people and their land', '', { ...EVERYTHING, zoom: 11.2 }, 'trees and light and surface and weather'],
+  ['at street zoom', '', EVERYTHING, 'trees and light and surface and weather and fields and paths and herds and wild herds'],
+  ['with ?settlements=0', 'settlements=0', EVERYTHING, 'trees and light and surface and weather'],
+  ['with ?mode=grid, which draws no people', 'mode=grid', EVERYTHING, 'trees and light and surface and weather'],
+  ['before HYDE, when there is no land use', '', { ...EVERYTHING, year: -20000 }, 'trees and light and surface and weather and herds and wild herds'],
+])('%s, the label names what is drawn', (_, query, view, named) => {
+  expect(noteAt([...flagsAt(true), query].join('&'), view).label).toBe(`3D: ground measured, ${named} imagined`);
 });

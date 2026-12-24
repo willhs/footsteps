@@ -17,7 +17,7 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 
 | Cause | Count | Check (all run in CI) | Proof case |
 |---|---|---|---|
-| Words on screen disagree with what is drawn or counted (df642bf, cd43129, fd11f8c, 9428799, bug C ...) | 10 | **new** `lib/guards/closeUpNote.test.tsx` (close-up label). Ground picture: typed, a wrong way of life no longer compiles (98f5688) | `label-silent-layer`, `label-undrawn-layer` |
+| Words on screen disagree with what is drawn or counted (df642bf, cd43129, fd11f8c, 9428799, bug C ...) | 10 | **new** `lib/guards/closeUpNote.test.tsx` (close-up label, built from `closeUpRules`). Ground picture: typed, a wrong way of life no longer compiles (98f5688) | `label-silent-layer`, `label-undrawn-layer` |
 | A dataset missing from one of its lists: address, `?v=`, mount, smoke, drift (9a291c4, 97dc388, 6da19a4, 68feb4b, 5b9b97e, bug F ...) | 10 | **new** `footstep-generator/tests/test_deploy_wiring.py`, three new `smoke.sh` lines; existing `lib/dataFiles.test.ts`, `test_data_files.py` | `mount-missing`, `mount-twice`, `smoke-misses`, `typed-address` |
 | A proof script proving nothing, or stale (a8f4318, 039a8b9, bcb31a2, 3eb7859 ...) | 8 | **new** `lib/guards/proofScripts.test.ts`: no script compares a default-on flag with `?flag=1`. Stale selectors and wording: none (needs data and a GPU) | `on-with-on` |
 | Something drawn where nothing can stand (f00b67c, 892c0be, 41a4d97, 18224df, bug B) | 5 | **new** `lib/guards/dryGround.test.ts` (sea, lake, ice); existing `lib/riverPlacement.test.ts` (rivers) | `people-in-lakes`, `huts-in-lakes` |
@@ -46,7 +46,6 @@ Fix one, delete its entry from the list in the test.
 
 | Check | Recorded failures |
 |---|---|
-| `closeUpNote` `test.each` (bug C) | the label names trees, fields or herds that are not drawn: zoomed out, with `?settlements=0`, before HYDE |
 | `dryGround` `STILL_WET` (bug B) | people stand in past lakes, ice and sea |
 | `loaders` known list | `siteRankers` (`hooks/gridData.ts`), `pastWaterPublished` (`useTerrainLayers`), `loads` (`lib/scriptFonts.ts`) |
 

@@ -1,6 +1,7 @@
 // Biome trees (`?trees=0` off; layers/TreeLayer.ts, lib/trees.ts): placed once per tile and ground key, thinned with distance on the GPU,
 // hidden in the clearings round the homes in view, with their crowns' shadows first from SHADOW_ZOOM. The tree code loads on first use.
 import type { Bbox } from '@/lib/close3d';
+import { TREES_FROM_ZOOM } from '@/lib/closeUp';
 import type { TreeClearing, TreeInstance } from '@/lib/trees';
 import { SHADOW_DEPTH, SHADOW_ZOOM, standingLight } from './look';
 import { withSnowLine, type CloseUpContext, type TileFeature } from './tileFeature';
@@ -10,8 +11,6 @@ type TreeModule = typeof import('../TreeLayer');
  * `rank` changes identity only when the tile's clearings do, so deck rebuilds that one attribute and nothing else. */
 type TileTrees = { trees: TreeInstance[]; clearingsKey: string; rank: (t: TreeInstance, info: { index: number }) => number };
 
-/** Trees are drawn from this zoom. */
-export const TREES_FROM_ZOOM = 11;
 const NO_CLEARINGS: readonly TreeClearing[] = [];
 
 let loaded: TreeModule | null = null;

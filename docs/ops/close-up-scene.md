@@ -23,6 +23,10 @@ triggers, per-tile build cached under its own key, and sublayers) over one share
 draw order in `layers/close3d/features.ts`. A new feature is added there, with no new prop or key on the layer. The camera (lift, far plane, pitch cap) is `views/MapCamera.tsx` (`useMapCamera`, pure rules in `lib/mapCamera.ts`); smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
+The stats panel's label ("3D: ground measured, ... imagined") is built from the same `closeUpRules` answer that decides what is drawn
+(`lib/close3dNote.ts`), so it names a layer only where the zoom, the year, `?mode=` and `?settlements=` let it be drawn. It does not
+know about the place: herds are still named where no herd animal had arrived, and fields where there is no cropland.
+
 With the sky's light the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
 moved with, so the camera never jumps: before 2026-11-24 a new lift was worked out for each new centre and zoom, which moved the camera and
 slid the whole view by up to a few hundred pixels over mountains (the Alps at zoom 12-13: 4.8-6.3 km). (A re-description of the view on

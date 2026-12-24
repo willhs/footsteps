@@ -2,6 +2,8 @@
 // Pure; components/footsteps/hooks/useCloseUp.ts reads the flags and builds the layer from these answers.
 import { CLOSE3D_ZOOM } from './close3d';
 import { smoothstep } from './math';
+import { hasLandUse } from './provenance';
+import { viewBlend, type PeopleMode } from '@/components/footsteps/hooks/peopleView';
 import type { Shelter } from '@/components/footsteps/layers/shelters';
 import type { TreeClearing } from './trees';
 
@@ -40,6 +42,9 @@ export const NO_CLOSE_UP_FLAGS: CloseUpFlags = {
 /** The 3D ground is mounted half a zoom before CLOSE3D_ZOOM, so it is there on arrival. */
 export const CLOSE_UP_FROM_ZOOM = CLOSE3D_ZOOM - 0.5;
 
+/** Trees are drawn from this zoom. */
+export const TREES_FROM_ZOOM = 11;
+
 /** Herd animals fade in over this zoom: from where a flock reads as animals rather than specks (a person is a print until
  * people.ts FIGURE_ZOOM, but an animal is several times a person's size). */
 export const HERD_ZOOM = { from: 15, full: 16 } as const;
@@ -54,6 +59,10 @@ export const WILD_ZOOM = { from: 14, full: 14.8 } as const;
 /** 0 below WILD_ZOOM, 1 above, smoothly. */
 export const wildFade = (zoom: number): number => smoothstep(WILD_ZOOM.from, WILD_ZOOM.full, zoom);
 
+/** What the close-up knows of the view. `mode`: the people look (`?mode=grid` draws no people, so nothing that stands round them).
+ * `year`: the data year the land round the groups is read at. */
+export type CloseUpView = { zoom: number; globe: boolean; settlements: boolean; mode: PeopleMode; year: number };
+
 export type CloseUpRules = Readonly<{
   /** The map may show the 3D ground at some zoom: the flag is on and the map is flat (not the globe). */
   onMap: boolean;
@@ -61,11 +70,19 @@ export type CloseUpRules = Readonly<{
   on: boolean;
   /** Lit by the sun clock, hazed into a sky, with the camera lifted over high ground (`?sky=`). */
   lit: boolean;
+  /** The biome's surface painted on the ground (`?ground=`). */
+  ground: boolean;
+  /** Cloud shadows and gusts (`?weather=`). */
+  weather: boolean;
+  /** Today's rivers on the ground (`?rivers=`). */
+  rivers: boolean;
+  /** Biome trees (`?trees=`), from TREES_FROM_ZOOM. */
+  trees: boolean;
   /** The dwellings in view are wanted: to draw them, or for the trees to clear round them. */
   dwellings: boolean;
   /** 3D dwellings stand in for the households' flat house icons. */
   homes3d: boolean;
-  /** Fields, gardens and paths round the groups in view. */
+  /** Fields, gardens and paths round the groups in view: where people are drawn, in the years with land use. */
   fields: boolean;
   /** Domestic herds by the camps and villages in view, from HERD_ZOOM. */
   herds: boolean;
@@ -75,20 +92,27 @@ export type CloseUpRules = Readonly<{
   hearths: boolean;
 }>;
 
-/** `settlements`: the settlement model is on; homes, fields and hearths are all part of it. */
-export function closeUpRules(flags: CloseUpFlags, view: { zoom: number; globe: boolean; settlements: boolean }): CloseUpRules {
+/** What is on screen (the close-up's label is built from this, lib/close3dNote.ts) and what must be built for it. `settlements`: the
+ * settlement model is on; homes, fields and hearths are all part of it. */
+export function closeUpRules(flags: CloseUpFlags, view: CloseUpView): CloseUpRules {
   const onMap = flags.close3d && !view.globe;
   const on = onMap && view.zoom >= CLOSE_UP_FROM_ZOOM;
   const homes = flags.shelters && view.settlements;
+  /** The groups' people are drawn, and with them what stands or lies round each group. */
+  const groups = on && view.settlements && viewBlend(view.zoom, view.mode).people > 0;
   return {
     onMap,
     on,
     lit: on && flags.sky,
+    ground: on && flags.ground,
+    weather: on && flags.weather,
+    rivers: on && flags.rivers,
+    trees: on && flags.trees && view.zoom >= TREES_FROM_ZOOM,
     dwellings: on && (homes || flags.trees),
     homes3d: on && homes,
-    fields: on && flags.fields && view.settlements,
-    herds: on && flags.herds && view.settlements && view.zoom > HERD_ZOOM.from,
-    wild: on && flags.wild && view.settlements && view.zoom > WILD_ZOOM.from,
+    fields: groups && flags.fields && hasLandUse(view.year),
+    herds: groups && flags.herds && view.zoom > HERD_ZOOM.from,
+    wild: groups && flags.wild && view.zoom > WILD_ZOOM.from,
     hearths: flags.smoke && view.settlements,
   };
 }

@@ -1,7 +1,5 @@
 'use client';
 
-import { flags } from '@/lib/flags';
-
 import React, { useEffect, useRef, useState } from 'react';
 import { populationRangeAt, populationRangeLabel } from '@/lib/time';
 import { tierAt } from '@/lib/provenance';
@@ -10,6 +8,7 @@ import { sunTimeLabel } from '@/lib/sunTime';
 import { Icon } from '@/components/ui/Icon';
 import { ZOOM } from '../hooks/peopleView';
 import { close3dNote } from '@/lib/close3dNote';
+import type { CloseUpRules } from '@/lib/closeUp';
 import usePublishHeight from '../hooks/usePublishHeight';
 
 interface Props {
@@ -20,7 +19,7 @@ interface Props {
   viewState: { zoom: number; longitude?: number; latitude?: number };
   now: Date;
   year: number; // Current year being rendered
-  close3d?: boolean; // the tilted 3D close-up is on screen
+  closeUp?: CloseUpRules; // what the 3D close-up shows (lib/closeUp.ts); its note shows while the ground is on screen
   names?: boolean; // imagined names are on the map (tags or village names)
   /** `?pastwater=1`: what the past-water scenarios say at this date and mode (lib/pastWater.ts `pastWaterNote`); null when the flag is off. */
   pastWater?: { label: string; title: string } | null;
@@ -78,7 +77,7 @@ function SupportingText({
   totalPopulation,
   viewState,
   year,
-  close3d = false,
+  closeUp,
   pastWater = null,
   ice = null,
   spread = null,
@@ -90,29 +89,13 @@ function SupportingText({
   usePublishHeight(panelRef, '--ov-stats-h');
   // Small screens only (globals.css): the notes and counts are folded until asked for, as they took 44% of a phone screen.
   const [moreOpen, setMoreOpen] = useState(false);
-  const [note, setNote] = useState(() => close3dNote({}));
-  useEffect(() => {
-    const f = flags();
-    setNote(
-      close3dNote({
-        ground: f.enabled('ground'),
-        weather: f.enabled('weather'),
-        trees: f.enabled('trees'),
-        sky: f.enabled('sky'),
-        fields: f.enabled('fields'),
-        rivers: f.enabled('rivers'),
-        herds: f.enabled('herds'),
-        wild: f.enabled('wild'),
-      }),
-    );
-  }, []);
-
   const displayPopulation = useDebouncedPositive(totalPopulation);
   const displayDotCount = useDebouncedPositive(dotCount);
   const yearFlash = useFlash(year, YEAR_FLASH_MS);
   const popFlash = useFlash(displayPopulation, METRIC_FLASH_MS);
   const dotsFlash = useFlash(displayDotCount, METRIC_FLASH_MS);
 
+  const note = closeUp?.on ? close3dNote(closeUp) : null;
   // Before HYDE the total is the model's range, never a single figure.
   const modelled = tierAt(year) === 'modelled';
   return (
@@ -183,7 +166,7 @@ function SupportingText({
             Names imagined
           </div>
         )}
-        {close3d && (
+        {note && (
           <div
             className="ov-note ov-tip mt-0.5"
             data-testid="close3d-note"

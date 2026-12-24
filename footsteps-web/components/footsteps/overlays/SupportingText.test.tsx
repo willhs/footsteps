@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import SupportingText from './SupportingText';
+import { closeUpRules, NO_CLOSE_UP_FLAGS } from '@/lib/closeUp';
 import { resetFlags } from '@/lib/flags';
 
 const NOW = new Date('2026-06-21T12:00:00Z');
@@ -73,11 +74,13 @@ it('shows the modelled population range before HYDE, and sun time at group zoom'
 });
 
 it('renders optional spread, past-water, ice, names, and close-up flag notes', () => {
-  window.history.replaceState(null, '', '/?trees=0&weather=0');
   render(
     <SupportingText
       {...BASE}
-      close3d
+      closeUp={closeUpRules(
+        { ...NO_CLOSE_UP_FLAGS, close3d: true, sky: true, ground: true, fields: true },
+        { zoom: 16, globe: false, settlements: true, mode: 'auto', year: 1000 },
+      )}
       names
       spread={{ label: 'Spread label', title: 'Spread title' }}
       pastWater={{ label: 'Lake label', title: 'Lake title' }}

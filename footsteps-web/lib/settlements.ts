@@ -3,6 +3,7 @@ import { distanceKm } from './geo';
 import { readHabitat } from './habitat';
 import { WayOfLife } from './waysOfLife';
 import { yearSource } from './provenance';
+import { once } from './loadOnce';
 
 export type SettlementComponent = {
   weight: number;
@@ -205,14 +206,11 @@ export function profileAt(
   return regionalProfile(catalog, lon, lat, way);
 }
 
-let catalogRequest: Promise<SettlementCatalog> | undefined;
 /** The catalog (`/settlements.json`, about 4 MB), fetched once per page and thread. A failed fetch is retried by the next caller. */
-export function loadSettlementCatalog(): Promise<SettlementCatalog> {
-  if (!catalogRequest) catalogRequest = fetch('/settlements.json').then(async (response) => {
-    if (!response.ok) throw new Error(`Settlements: HTTP ${response.status}`);
-    const catalog: SettlementCatalog = await response.json();
-    if (catalog.version !== 1) throw new Error('Unsupported settlement catalog');
-    return catalog;
-  }).catch((error) => { catalogRequest = undefined; throw error; });
-  return catalogRequest;
-}
+export const loadSettlementCatalog = once(async (): Promise<SettlementCatalog> => {
+  const response = await fetch('/settlements.json');
+  if (!response.ok) throw new Error(`Settlements: HTTP ${response.status}`);
+  const catalog: SettlementCatalog = await response.json();
+  if (catalog.version !== 1) throw new Error('Unsupported settlement catalog');
+  return catalog;
+});

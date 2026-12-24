@@ -5,8 +5,10 @@
 // See docs/ops/ice-sheets.md.
 import manifestJson from '../public/ice/ice_sheets.json';
 import {
-  PIXELS_ACROSS, PIXELS_DOWN, lakeShareAt, peopleNotDrawn, readImage, type LakeMask, type Patch, type PeopleMode, type Unresolved,
+  PIXELS_ACROSS, PIXELS_DOWN, lakeShareAt, peopleNotDrawn, type LakeMask, type Patch, type PeopleMode, type Unresolved,
 } from './pastWater';
+import { readDataImage } from './dataImage';
+import { loads } from './loadOnce';
 
 export type IceRegion = 'Eurasia' | 'North_America' | 'Patagonia';
 /** One (epoch, region) mask patch. `id` is unique across ice patches and past-water epochs (past water < 100), so one id names one exclusion. */
@@ -72,23 +74,18 @@ export function iceMaskFrom(p: IcePatch, img: { width: number; height: number; d
 
 /** One store per page and thread: patches load an epoch at a time, when a year first needs it. */
 export const iceLayers: IceLayers = { patches: ICE.epochs.flatMap((e) => e.patches), masks: new Map() };
-const pending = new Map<number, Promise<IceMask[]>>();
+const epochMasks = loads<number, IceMask[]>();
 /** The masks of the epoch a year shows (fetched once; a failed fetch is retried by the next caller). Empty before 80 ka. */
 export function loadIceAt(year: number, store: IceLayers = iceLayers): Promise<IceMask[]> {
   const epoch = iceEpochAt(year);
   if (!epoch) return Promise.resolve([]);
-  let p = pending.get(epoch.bp);
-  if (!p) {
-    p = Promise.all(epoch.patches.map(async (patch) => {
-      const have = store.masks.get(patch.id);
-      if (have) return have;
-      const mask = iceMaskFrom(patch, await readImage(`/ice/${patch.file}`, 'Ice'));
-      store.masks.set(patch.id, mask);
-      return mask;
-    })).catch((error) => { pending.delete(epoch.bp); throw error; });
-    pending.set(epoch.bp, p);
-  }
-  return p;
+  return epochMasks.get(epoch.bp, () => Promise.all(epoch.patches.map(async (patch) => {
+    const have = store.masks.get(patch.id);
+    if (have) return have;
+    const mask = iceMaskFrom(patch, await readDataImage(`/ice/${patch.file}`, 'Ice'));
+    store.masks.set(patch.id, mask);
+    return mask;
+  })));
 }
 
 /** Ice share (0..1) around a point: `lakeShareAt`'s bilinear mix, the highest over the masks given. */

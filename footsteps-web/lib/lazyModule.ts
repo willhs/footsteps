@@ -6,6 +6,7 @@
 //   if (mod) layers.push(new mod.default({...}));
 import { useEffect, useState } from 'react';
 import { FIRST_PEOPLE, marked } from './firstLoadMarks';
+import { once } from './loadOnce';
 
 export type Lazy<T> = {
   /** Starts the download once; later calls share it. */
@@ -15,17 +16,10 @@ export type Lazy<T> = {
 };
 
 export function lazy<T>(importer: () => Promise<T>): Lazy<T> {
-  let promise: Promise<T> | null = null;
   let value: T | null = null;
   return {
-    load: () =>
-      (promise ??= importer().then(
-        (m) => (value = m),
-        (error) => {
-          promise = null; // a failed chunk (offline, a deploy in between) can be tried again
-          throw error;
-        },
-      )),
+    // A failed chunk (offline, a deploy in between) can be tried again.
+    load: once(async () => (value = await importer())),
     current: () => value,
   };
 }

@@ -25,7 +25,8 @@ Pure code, no network per hover: `footsteps-web/lib/groundScene.ts`.
 3. Scene id = `landscape-era`. 19 scenes are listed; when the exact one is not painted the nearest era stands in
    (`rainforest-farming` shows `rainforest-holocene`) and the caption says "Nearest picture: warm-period".
 4. Open sea gets no picture. The card first fetches `/ground/index.json` (once, on first hover). A scene not listed there
-   shows no picture and no tag, so a half-generated set is safe.
+   shows no picture and no tag, so a half-generated set is safe. A 404 means there are no pictures; any other failure is asked
+   again the next time the card opens.
 
 Animals are deliberately **not** in the pictures (research 0004: models draw them badly and the picture would claim more than the
 data does), and neither are people. The caption lists only measured or modelled inputs. The fauna dataset ([fauna](fauna.md)) is not read by the

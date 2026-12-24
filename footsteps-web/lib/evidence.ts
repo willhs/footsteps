@@ -2,6 +2,7 @@
 // The file is large (~1 MB gzip), so it loads only when the panel opens.
 
 import { dataUrl } from './dataFiles';
+import { once } from './loadOnce';
 
 export interface EvidenceDoc {
   meta: { dataset: string; licence: string; caveat: string };
@@ -109,20 +110,10 @@ export function referenceUrl(reference: string): string | null {
   return m ? `https://doi.org/${m[1]}` : null;
 }
 
-let loading: Promise<EvidenceDoc> | null = null;
-
 /** Fetch and unzip the site file once; a failure is not cached, so reopening the panel retries. */
-export function loadEvidence(): Promise<EvidenceDoc> {
-  if (!loading) {
-    loading = (async () => {
-      const res = await fetch(EVIDENCE_URL);
-      if (!res.ok || !res.body) throw new Error(`evidence file: HTTP ${res.status}`);
-      const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
-      return (await new Response(stream).json()) as EvidenceDoc;
-    })().catch((e) => {
-      loading = null;
-      throw e;
-    });
-  }
-  return loading;
-}
+export const loadEvidence = once(async (): Promise<EvidenceDoc> => {
+  const res = await fetch(EVIDENCE_URL);
+  if (!res.ok || !res.body) throw new Error(`evidence file: HTTP ${res.status}`);
+  const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+  return (await new Response(stream).json()) as EvidenceDoc;
+});

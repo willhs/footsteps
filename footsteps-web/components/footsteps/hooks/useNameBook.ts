@@ -1,31 +1,23 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { lazy } from '@/lib/lazyModule';
+import { once } from '@/lib/loadOnce';
 import type { NameSounds } from '@/lib/names';
 import type { NameBook } from '@/lib/nameBook';
 import { loadExpansions } from './useLanguageExpansions';
 
 const CHUNK = lazy(() => import('@/lib/nameBook'));
-let pending: Promise<NameBook> | null = null;
-
 /** The name library, its sound data (~100 KB compressed) and the expansions table, once. A failed load is tried again. */
-function loadNameBook(): Promise<NameBook> {
-  if (!pending) {
-    pending = Promise.all([
-      CHUNK.load(),
-      fetch('/names/sounds.json').then((response) => {
-        if (!response.ok) throw new Error(`names: HTTP ${response.status}`);
-        return response.json() as Promise<NameSounds>;
-      }),
-      loadExpansions(),
-    ])
-      .then(([{ NameBook }, sounds, expansions]) => new NameBook({ sounds, expansions }))
-      .catch((error) => {
-        pending = null;
-        throw error;
-      });
-  }
-  return pending;
-}
+const loadNameBook = once(async (): Promise<NameBook> => {
+  const [{ NameBook }, sounds, expansions] = await Promise.all([
+    CHUNK.load(),
+    fetch('/names/sounds.json').then((response) => {
+      if (!response.ok) throw new Error(`names: HTTP ${response.status}`);
+      return response.json() as Promise<NameSounds>;
+    }),
+    loadExpansions(),
+  ]);
+  return new NameBook({ sounds, expansions });
+});
 
 /** The name book once `wanted` has been true and it has loaded; null before, and when names are not wanted. */
 export default function useNameBook(wanted: boolean): NameBook | null {

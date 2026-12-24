@@ -47,6 +47,9 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
   colours). Assets in `public/avatar/` come from `../footstep-generator/avatar/build.mjs` (pinned sha256, vertex colours, no textures).
   `node scripts/avatar-shots.mjs <dir>` shoots three people flag off/on and measures bytes, first frame and fps.
 - `?mode=units|grid` is a debug override and shows the mode button.
+- A file the app fetches, decodes and keeps goes through `lib/loadOnce.ts` (`once`, `loads`, `recent`): shared, retried after a
+  failure, limited if asked. Never catch inside the load (the fallback would be kept). An image that carries numbers is read
+  with `lib/dataImage.ts`. `node scripts/verify-fetch-cache.mjs` checks a failed fetch recovers and close-up memory stays bounded.
 - Every image on the map is a `layers/ViewBitmapLayer.ts`, not a plain `BitmapLayer`: a plain one keeps its flat-map mesh on the globe and vanishes.
 - Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map, seen from straight above (it never tilts by itself; a right-drag tilts it), `layers/Close3DLayer.ts`
   (elevation tiles one zoom coarser at `MESH_STEP` 2, over both S3 hostnames `DEM_TILE_URLS`; every elevation tile is loaded, decoded and cached by `lib/demTiles.ts`, which also answers `heightAt` for the drawn tiles, far tiles merged by `lib/demLod.ts`, meshed a frame's budget at a time; `docs/ops/close-up-scene.md` "How the ground streams in")

@@ -14,6 +14,7 @@ import { WAY_OF_KIND } from '@/components/footsteps/layers/units';
 import { loadDwellings, type DwellingTable } from './dwellings';
 import { LOOKS } from './waysOfLife';
 import { LIVED_NOTES, livedRows } from './howTheyLived';
+import { once } from './loadOnce';
 
 export type GroupSociety = {
   name: string;
@@ -75,26 +76,19 @@ export function parseGroups(file: GroupFile, dwellings: Pick<DwellingTable, 'soc
   return { caveat: file.caveat, societies: dwellings.societies.map((s) => byId.get(s.id)) };
 }
 
-let request: Promise<GroupTable> | undefined;
 /** `/groups.json` (about 30 KB) with the dwelling table that indexes it, fetched once per page. A failed fetch is retried. */
-export function loadGroups(): Promise<GroupTable> {
-  if (!request)
-    request = Promise.all([
-      loadDwellings(),
-      fetch('/groups.json').then(async (response) => {
-        if (!response.ok) throw new Error(`Groups: HTTP ${response.status}`);
-        const file: GroupFile = await response.json();
-        if (file.version !== 1) throw new Error('Unsupported groups table');
-        return file;
-      }),
-    ])
-      .then(([dwellings, file]) => parseGroups(file, dwellings))
-      .catch((error) => {
-        request = undefined;
-        throw error;
-      });
-  return request;
-}
+export const loadGroups = once(async (): Promise<GroupTable> => {
+  const [dwellings, file] = await Promise.all([
+    loadDwellings(),
+    fetch('/groups.json').then(async (response) => {
+      if (!response.ok) throw new Error(`Groups: HTTP ${response.status}`);
+      const file: GroupFile = await response.json();
+      if (file.version !== 1) throw new Error('Unsupported groups table');
+      return file;
+    }),
+  ]);
+  return parseGroups(file, dwellings);
+});
 
 /** EA031, as whole sentences. Codes 1-5 are typical community sizes; 6-8 are not: in the codebook they say whether an
  * indigenous town or city existed (6: communities over 1,000 but no town over 5,000; 7: a town of 5,000-50,000; 8: a city

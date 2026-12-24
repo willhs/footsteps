@@ -2,30 +2,32 @@
 
 // The close-up's ground for the year (part of useCloseUp.ts): the era images' colours with the habitat lookup's biomes and
 // climate, and the year's world (lib/worldAt.ts: sea level, past water and ice). Nothing is fetched or decoded until the 3D ground is on screen.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { flags } from '@/lib/flags';
 import { biomeCorrectionKey, withBiomeCorrections } from '@/lib/biomeNotes';
 import { clampTime } from '@/lib/time';
 import type { Ground } from '@/lib/close3d';
-import { makeGround } from '@/lib/eraGround';
+import { makeGround, type EraImages } from '@/lib/eraGround';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
 import { loadLookup } from '@/lib/habitatImages';
+import { recent } from '@/lib/loadOnce';
 import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
 import type { RiverBanks } from '@/lib/riverBanks';
 import { closeUpSeaLevel, worldAt, type WorldAt } from '@/lib/worldAt';
 import type { TerrainEra } from './useTerrainLayers';
 
+/** Era images held as pixels: the two either side of the year, and two more so a step back costs nothing. Each is
+ * 2048 × 1024 × 4 = 8.4 MB, and one kept for every year visited came to hundreds of MB. */
+const ERA_PIXELS_KEPT = 4;
 // Era images as pixels, for the ground's colours (decoded only when it is on).
-const pixels = new Map<number, Uint8ClampedArray>();
+const pixels = recent<number, Uint8ClampedArray>(ERA_PIXELS_KEPT);
 function eraPixels(year: number, bmp: ImageBitmap): Uint8ClampedArray {
-  const hit = pixels.get(year);
-  if (hit) return hit;
-  const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(bmp, 0, 0);
-  const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
-  pixels.set(year, data);
-  return data;
+  return pixels.get(year, () => {
+    const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(bmp, 0, 0);
+    return ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+  });
 }
 
 export type CloseUpGround = {
@@ -69,6 +71,9 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the world depends on the sea level, the active epochs and the ice epoch, not on every tick of `time`
   const world = useMemo(() => worldAt(clampTime(time), { pastWater: lakeLayers, ice: iceShown, banks }), [lakeLayers, epochs, sea, iceShown, banks]);
 
+  // What every ground of the close-up reads its colours from: one holder, moved on with the year. deck.gl keeps the first instance of
+  // a long-lived layer, and the ground it was given, so a ground with its own images pinned 17 MB for every year a layer was made in.
+  const images = useRef<EraImages>({ lower: new Uint8ClampedArray(), upper: new Uint8ClampedArray() }).current;
   const shown = era?.shown ?? null;
   const refPixels = era?.refPixels ?? null;
   // Blend weight quantised so the 3D ground is rebuilt at most ~20 times across a terrain step.
@@ -80,13 +85,13 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
   const built = useMemo(() => {
     if (!on || !era || !habitat) return null;
     const { y0, y1 } = era.shown;
-    const lo = eraPixels(y0, era.lower);
-    const hi = eraPixels(y1, era.upper);
+    images.lower = eraPixels(y0, era.lower);
+    images.upper = eraPixels(y1, era.upper);
     return {
       // The sea level gates the shelf rule in `recolour`: the close-up's rounded level, so the ground is rebuilt with the meshes, not every frame.
       key: `${y0}-${y1}-${fq}-${habitat.ka}-${biomeKey}-${refPixels ? `d${sea}` : ''}`,
       // Known biases of the biome model (the Green Sahara, the Sahel, the prairie, the mammoth steppe) corrected for the trees and ground cover.
-      ground: withBiomeCorrections(makeGround(lo, hi, era.lower.width, era.lower.height, fq, habitat.rgba, refPixels, sea), biomeYear),
+      ground: withBiomeCorrections(makeGround(images, era.lower.width, era.lower.height, fq, habitat.rgba, refPixels, sea), biomeYear),
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `era` is a new object each render, its images change with `shown`; biomeYear matters only through biomeKey
   }, [on, shown, habitat, fq, refPixels, sea, biomeKey]);

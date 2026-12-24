@@ -44,11 +44,15 @@ export function baseLook(c: Rgb): Rgb {
   ];
 }
 
+/** The pixels of the two era images, read at every sample: whoever owns them may move them on to newer images, and a
+ * superseded ground then reads those too, holding none of its own. */
+export type EraImages = { lower: Uint8ClampedArray; upper: Uint8ClampedArray };
+
 /** What the close-up 3D ground needs to know about the year: its Earth colour (the two era images
  * blended, with the flat map's tint), Krapp biome and temperature per 0.5° cell. With the reference photo
  * (`ref`, lib/terrainDetail.ts) it can also take a pyramid tile's detail, as the flat map's tiles do. */
 export function makeGround(
-  lower: Uint8ClampedArray, upper: Uint8ClampedArray, w: number, h: number, f: number, habitat: Uint8ClampedArray,
+  era: EraImages, w: number, h: number, f: number, habitat: Uint8ClampedArray,
   ref: { rgba: Uint8ClampedArray; width: number; height: number } | null, seaLevel: number,
 ): Ground {
   // photoWeight averaged over the shader's five taps (TerrainDetailLayer), per endpoint. It changes on the era image's
@@ -66,8 +70,8 @@ export function makeGround(
       let w1 = 0;
       for (const [ox, oy] of [[0, 0], [dx, 0], [-dx, 0], [0, dy], [0, -dy]]) {
         const rr = sampleEra(ref!.rgba, ref!.width, ref!.height, cl + ox, ct + oy);
-        w0 += photoWeight(sampleEra(lower, w, h, cl + ox, ct + oy), rr);
-        w1 += photoWeight(sampleEra(upper, w, h, cl + ox, ct + oy), rr);
+        w0 += photoWeight(sampleEra(era.lower, w, h, cl + ox, ct + oy), rr);
+        w1 += photoWeight(sampleEra(era.upper, w, h, cl + ox, ct + oy), rr);
       }
       hit = [w0 / 5, w1 / 5];
       weights.set(key, hit);
@@ -78,8 +82,8 @@ export function makeGround(
   const lo: Rgb = [0, 0, 0];
   const hi: Rgb = [0, 0, 0];
   const colourAt = (lon: number, lat: number, tile?: DetailPixels, weights?: Map<number, [number, number]>): Rgb => {
-    sampleEraInto(lo, lower, w, h, lon, lat);
-    sampleEraInto(hi, upper, w, h, lon, lat);
+    sampleEraInto(lo, era.lower, w, h, lon, lat);
+    sampleEraInto(hi, era.upper, w, h, lon, lat);
     let a: Rgb = lo;
     let b: Rgb = hi;
     if (tile && ref && weights) {

@@ -12,6 +12,8 @@
 // The drawn-tile registry holds only the tiles the close-up meshes (Close3DLayer calls `rememberGround`), never the coarse tiles: `heightAt`
 // answers from the newest covering tile, which is the finest, and must agree with the mesh under the dwellings.
 import { EXAGGERATION, meshTop, type Bbox } from './close3d';
+import { readDataImage } from './dataImage';
+import { loads } from './loadOnce';
 import type { WorldAt } from './worldAt';
 
 /** AWS Terrarium elevation tiles. The bucket answers on two hostnames with the same bytes; both serve HTTP/1.1 only, so the
@@ -51,19 +53,12 @@ float terrariumHeight(vec3 rgb) {
 
 /** A tile's heights (m), fetched and decoded on a canvas, untouched by colour management. Not cached. */
 export async function fetchDemHeights(url: string, signal?: AbortSignal): Promise<Float32Array> {
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error(`DEM ${r.status}`);
-  const bitmap = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  return terrariumHeights(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+  return terrariumHeights((await readDataImage(url, 'DEM', signal)).data);
 }
 
 /** Coarse tiles kept for `demTile`, newest last (each 256 KB). */
 const MAX_CACHED = 16;
-const cached = new Map<string, Promise<Float32Array>>();
+const cached = loads<string, Float32Array>(MAX_CACHED);
 let fetchHeights: (url: string) => Promise<Float32Array> = (url) => fetchDemHeights(url);
 
 /** Tests: load tiles with this instead of the network. */
@@ -74,20 +69,7 @@ export function setDemFetcher(fetcher: (url: string) => Promise<Float32Array>): 
 
 /** One tile's heights, cached (a failed fetch is forgotten, so the next ask tries again). */
 export function demTile(z: number, x: number, y: number): Promise<Float32Array> {
-  const key = `${z}/${x}/${y}`;
-  let p = cached.get(key);
-  if (p) {
-    cached.delete(key);
-    cached.set(key, p);
-    return p;
-  }
-  p = fetchHeights(demTileUrl(z, x, y));
-  p.catch(() => {
-    if (cached.get(key) === p) cached.delete(key);
-  });
-  cached.set(key, p);
-  if (cached.size > MAX_CACHED) cached.delete(cached.keys().next().value as string);
-  return p;
+  return cached.get(`${z}/${x}/${y}`, () => fetchHeights(demTileUrl(z, x, y)));
 }
 
 /** The tile at zoom `z` holding a point, and the point's pixel inside it. */

@@ -136,5 +136,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   The app builds its addresses through `lib/dataFiles.ts`; `smoke.sh`, the drift check and the atlas build read the same table
   (`footstep-generator/data_files.py`). Bump a version there after republishing. Tests fail on an address typed into the app,
   and on a published folder with no table entry or drift probe.
+- `footsteps-web/lib/loadOnce.ts`: how a fetched and decoded file is kept. `once` (one file) and `loads` (by key, optional
+  limit) share a load in flight, keep the answer and forget a failure; `recent` is the limit on its own (the close-up keeps
+  4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
+  options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
 
 - Features menu (map controls, top right): the features behind flags as checkboxes, remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

@@ -1,6 +1,8 @@
 import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
 import { dataUrl } from '@/lib/dataFiles';
+import { fetchDataBitmap } from '@/lib/dataImage';
+import { once } from '@/lib/loadOnce';
 import { yearSource } from '@/lib/provenance';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
@@ -71,12 +73,7 @@ async function openImageCanvas(
   label: string,
   bandHeight?: number,
 ): Promise<{ bmp: ImageBitmap; ctx: OffscreenCanvasRenderingContext2D }> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${label}: HTTP ${response.status}`);
-  const bmp = await createImageBitmap(await response.blob(), {
-    colorSpaceConversion: 'none',
-    premultiplyAlpha: 'none',
-  });
+  const bmp = await fetchDataBitmap(url, label);
   const canvas = new OffscreenCanvas(bmp.width, bandHeight ?? bmp.height);
   const ctx = canvas.getContext('2d', bandHeight ? { willReadFrequently: true } : undefined);
   if (!ctx) {
@@ -183,32 +180,20 @@ async function readChannels(url: string, label: string, channels: number[]): Pro
 
 /** The baked site terrain (docs/ops/site-terrain.md), read once per worker: it places groups under `?settlements=1` and, for every
  * modelled year, says which sub-cells of a 0.5° block are land. Without it modelled people are shared equally; a failed fetch never loses them. */
-let siteTerrain: Promise<{ terrain: SiteTerrain; width: number; height: number } | null> | undefined;
+const readSiteTerrain = once(async (): Promise<{ terrain: SiteTerrain; width: number; height: number }> => {
+  const t = await readChannels('/sites/site_terrain.webp', 'Site terrain', [0, 1]);
+  // Each HYDE cell must be a whole number of terrain pixels across; anything else is a bad file.
+  if (t.width % HYDE_WIDTH !== 0 || t.height * 2 !== t.width) throw new Error(`site terrain is ${t.width}×${t.height}`);
+  return { width: t.width, height: t.height, terrain: { width: t.width, height: t.height, depth: t.planes[0], packed: t.planes[1] } };
+});
 function loadSiteTerrain() {
-  if (!siteTerrain) {
-    siteTerrain = readChannels('/sites/site_terrain.webp', 'Site terrain', [0, 1])
-      .then((t) => {
-        // Each HYDE cell must be a whole number of terrain pixels across; anything else is a bad file.
-        if (t.width % HYDE_WIDTH !== 0 || t.height * 2 !== t.width) throw new Error(`site terrain is ${t.width}×${t.height}`);
-        return { width: t.width, height: t.height, terrain: { width: t.width, height: t.height, depth: t.planes[0], packed: t.planes[1] } };
-      })
-      .catch((error) => {
-        console.warn('[grid] no site terrain; modelled people are not kept off the sea, groups keep their old positions', error);
-        siteTerrain = undefined;
-        return null;
-      });
-  }
-  return siteTerrain;
+  return readSiteTerrain().catch((error) => {
+    console.warn('[grid] no site terrain; modelled people are not kept off the sea, groups keep their old positions', error);
+    return null;
+  });
 }
 
-let waterDistance: Promise<{ width: number; height: number; planes: Uint8Array[] }> | undefined;
-function loadWaterDistance() {
-  if (!waterDistance) {
-    waterDistance = readChannels(dataUrl('water', 'distance'), 'Water distance', [0]);
-    waterDistance.catch(() => (waterDistance = undefined));
-  }
-  return waterDistance;
-}
+const loadWaterDistance = once(() => readChannels(dataUrl('water', 'distance'), 'Water distance', [0]));
 /** Start reading the ranker's images early (decodeYearGrid), while the year's own image decodes; failures surface in loadSiteRanker. */
 function warmSiteImages() {
   return Promise.all([loadSiteTerrain(), loadWaterDistance().catch(() => null)]);

@@ -9,6 +9,7 @@
 //
 // Pure helpers only; the instanced meshes are in layers/shelters.ts and the drawing in layers/Close3DLayer.ts.
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { once } from './loadOnce';
 
 export type DwellingCodes = { plan: number | null; walls: number | null; roof: number | null };
 export type DwellingSociety = DwellingCodes & { id: string; name: string; year: number | null };
@@ -34,23 +35,14 @@ export function parseDwellings(file: DwellingFile): DwellingTable {
   return { caveat: file.caveat, codes: file.codes, societies, index: new Map(societies.map((s, i) => [s.id, i])) };
 }
 
-let request: Promise<DwellingTable> | undefined;
 /** `/dwellings.json` (about 15 KB), fetched once per page and thread. A failed fetch is retried by the next caller. */
-export function loadDwellings(): Promise<DwellingTable> {
-  if (!request)
-    request = fetch('/dwellings.json')
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Dwellings: HTTP ${response.status}`);
-        const file: DwellingFile = await response.json();
-        if (file.version !== 1) throw new Error('Unsupported dwellings table');
-        return parseDwellings(file);
-      })
-      .catch((error) => {
-        request = undefined;
-        throw error;
-      });
-  return request;
-}
+export const loadDwellings = once(async (): Promise<DwellingTable> => {
+  const response = await fetch('/dwellings.json');
+  if (!response.ok) throw new Error(`Dwellings: HTTP ${response.status}`);
+  const file: DwellingFile = await response.json();
+  if (file.version !== 1) throw new Error('Unsupported dwellings table');
+  return parseDwellings(file);
+});
 
 // --- What is drawn -------------------------------------------------------------------------------------------------
 

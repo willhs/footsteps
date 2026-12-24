@@ -6,7 +6,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cropsAround } from '@/lib/food';
 import { herdsAround } from '@/lib/waysOfLife';
-import { dataTemplate, dataUrl } from '@/lib/dataFiles';
+import { dataUrl } from '@/lib/dataFiles';
+import { fetchDataBitmap } from '@/lib/dataImage';
+import { loads, once } from '@/lib/loadOnce';
 import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
 import { hasLandUse } from '@/lib/provenance';
 import type { LandSet } from '../layers/close3d/landFeature';
@@ -16,31 +18,20 @@ import type { GroupsInView } from './useGridLayer';
 import useFood from './useFood';
 
 type GridImage = { width: number; height: number; ctx: OffscreenCanvasRenderingContext2D };
-const images = new Map<string, Promise<GridImage>>();
-/** What every land-use address starts with, whatever its year. */
-const LAND_USE_PREFIX = dataTemplate('hydeGrids', 'landUse').split('{')[0];
 /** A 5′ grid image (4320 × 2160, row 0 at 90°N, column 0 at 180°W), drawn once into a canvas; windows are read from it per view box (a few
- * dozen cells, not 9 million). The water image is kept for the page; land-use images only for the latest year. */
-function loadGridImage(url: string, keep = false): Promise<GridImage> {
-  let p = images.get(url);
-  if (!p) {
-    p = (async () => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-      const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-      const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new Error('grid images need a 2D canvas');
-      ctx.drawImage(bmp, 0, 0);
-      bmp.close();
-      return { width: canvas.width, height: canvas.height, ctx };
-    })();
-    p.catch(() => images.delete(url));
-    if (!keep) for (const key of [...images.keys()]) if (key.startsWith(LAND_USE_PREFIX)) images.delete(key);
-    images.set(url, p);
-  }
-  return p;
+ * dozen cells, not 9 million). */
+async function readGridImage(url: string): Promise<GridImage> {
+  const bmp = await fetchDataBitmap(url, 'Land grid');
+  const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('grid images need a 2D canvas');
+  ctx.drawImage(bmp, 0, 0);
+  bmp.close();
+  return { width: canvas.width, height: canvas.height, ctx };
 }
+// The water image is kept for the page; land-use images only for the latest year asked for.
+const waterImage = once(() => readGridImage(dataUrl('water', 'distance')));
+const landUseImages = loads<string, GridImage>(1);
 
 type GridWindow = { col0: number; row0: number; width: number; height: number; r: Uint8Array; g: Uint8Array };
 /** The cells of a grid image under a lon/lat box, with a margin of two cells. */
@@ -95,7 +86,7 @@ export default function useLand({ enabled, inView, grid }: { enabled: boolean; i
   }, [wantFields]);
   const [water, setWater] = useState<GridImage | null>(null);
   useEffect(() => {
-    if (enabled) loadGridImage(dataUrl('water', 'distance'), true).then(setWater).catch((error) => console.warn('[fields] no water distance; no paths to water', error));
+    if (enabled) waterImage().then(setWater).catch((error) => console.warn('[fields] no water distance; no paths to water', error));
   }, [enabled]);
   // HYDE land use of the year at 5′ (the image the grid worker classes ways of life by; the browser has it cached), not the hover card's 0.5°
   // average, which blurs a river valley's fields into the desert beside it.
@@ -104,7 +95,9 @@ export default function useLand({ enabled, inView, grid }: { enabled: boolean; i
   useEffect(() => {
     if (useYear === null) return;
     let live = true;
-    loadGridImage(landUseUrl(useYear))
+    const url = landUseUrl(useYear);
+    landUseImages
+      .get(url, () => readGridImage(url))
       .then((img) => live && setLandUse({ year: useYear, img }))
       .catch((error) => console.warn('[fields] no land use', useYear, error));
     return () => {

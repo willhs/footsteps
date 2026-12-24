@@ -23,6 +23,7 @@ import {
   blobPixels,
   type DetailManifest,
 } from '@/lib/terrainDetail';
+import { loads, once } from '@/lib/loadOnce';
 
 // The colour pyramid's layer loads on first use (lib/lazyModule.ts, docs/ops/first-load.md).
 const DETAIL_MODULE = lazy(() => import('../layers/TerrainDetailLayer'));
@@ -35,15 +36,8 @@ const pastWaterOn = () => typeof window !== 'undefined' && flags().enabled('past
 // `?ice=1`: the dated ice sheets (lib/iceSheets.ts) as their own layer over the flat terrain and as ice in the close-up ground.
 const iceOn = () => typeof window !== 'undefined' && flags().enabled('ice');
 /** The overlay picture of each ice patch, made once per patch (id) from its mask. */
-const iceBitmaps = new Map<number, Promise<ImageBitmap>>();
-function iceBitmap(m: IceMask): Promise<ImageBitmap> {
-  let p = iceBitmaps.get(m.id);
-  if (!p) {
-    p = createImageBitmap(new ImageData(iceOverlayPixels(m), m.width, m.height));
-    iceBitmaps.set(m.id, p);
-  }
-  return p;
-}
+const iceBitmaps = loads<number, ImageBitmap>();
+const iceBitmap = (m: IceMask) => iceBitmaps.get(m.id, () => createImageBitmap(new ImageData(iceOverlayPixels(m), m.width, m.height)));
 
 /** An epoch's ice, ready to draw: its masks (also the close-up's ice) and their overlay pictures. */
 type LoadedIce = { bp: number; masks: IceMask[]; bitmaps: ImageBitmap[] };
@@ -77,56 +71,36 @@ const DESATURATE = TERRAIN_DESATURATE;
 const COAST_COLOUR: [number, number, number, number] = [255, 255, 255, 46];
 
 const bitmaps = new Map<number, ImageBitmap>();
-const loading = new Map<number, Promise<ImageBitmap>>();
+const loading = loads<number, ImageBitmap>();
 
 function loadTerrain(year: number): Promise<ImageBitmap> {
-  let p = loading.get(year);
-  if (!p) {
-    p = fetchTerrain(year)
-      .then((r) => {
-        if (!r.ok) throw new Error(`terrain ${year}: HTTP ${r.status}`);
-        return r.blob();
-      })
-      .then((blob) => createImageBitmap(blob))
-      .then((bitmap) => {
-        bitmaps.set(year, bitmap);
-        return bitmap;
-      })
-      .catch((err) => {
-        loading.delete(year); // allow a retry on the next request
-        throw err;
-      });
-    loading.set(year, p);
-  }
-  return p;
+  return loading.get(year, async () => {
+    const response = await fetchTerrain(year);
+    if (!response.ok) throw new Error(`terrain ${year}: HTTP ${response.status}`);
+    const bitmap = await createImageBitmap(await response.blob()); // a picture, not data: decoded as any image
+    bitmaps.set(year, bitmap);
+    return bitmap;
+  });
 }
 
 type Pair = { y0: number; y1: number };
 
 /** The pyramid's manifest and reference photo, loaded once (null until both are in, or when tiles are off). */
 type DetailSource = { manifest: DetailManifest; ref: ImageBitmap; refPixels: { rgba: Uint8ClampedArray; width: number; height: number } };
-let detailPromise: Promise<DetailSource> | null = null;
-function loadDetailSource(): Promise<DetailSource> {
-  if (detailPromise) return detailPromise;
+const loadDetailSource = once(async (): Promise<DetailSource> => {
   // The reference photo is fetched once: a bitmap for the flat map's shader and its stored bytes for the close-up 3D ground.
   const refBlob = fetch(DETAIL_REF_URL).then((r) => {
     if (!r.ok) throw new Error(`detail ref: HTTP ${r.status}`);
     return r.blob();
   });
-  detailPromise = Promise.all([loadDetailManifest(), refBlob.then((b) => createImageBitmap(b)), refBlob.then(blobPixels)])
-    .then(([manifest, ref, refPixels]) => ({ manifest, ref, refPixels }))
-    .catch((err) => {
-      detailPromise = null;
-      throw err;
-    });
-  return detailPromise;
-}
+  const [manifest, ref, refPixels] = await Promise.all([loadDetailManifest(), refBlob.then((b) => createImageBitmap(b)), refBlob.then(blobPixels)]);
+  return { manifest, ref, refPixels };
+});
 
 /** The modern coastline as paths: land-polygon rings, minus the artificial edges
  * Natural Earth adds along the dateline and the south pole. */
-let coastPromise: Promise<[number, number][][]> | null = null;
-function loadCoastline(): Promise<[number, number][][]> {
-  coastPromise ??= fetch('/world-simple.geojson')
+const fetchCoastline = once((): Promise<[number, number][][]> =>
+  fetch('/world-simple.geojson')
     .then((r) => r.json())
     .then((gj: { features: { geometry: { type: string; coordinates: unknown } }[] }) => {
       const paths: [number, number][][] = [];
@@ -156,13 +130,8 @@ function loadCoastline(): Promise<[number, number][][]> {
         for (const poly of polys) addRing(poly[0]);
       }
       return paths;
-    })
-    .catch(() => {
-      coastPromise = null;
-      return [];
-    });
-  return coastPromise;
-}
+    }),
+);
 
 /** The era on screen, for the close-up 3D ground (useCloseUpGround.ts). */
 export type TerrainEra = {
@@ -244,7 +213,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
   useEffect(() => {
     // The modern coastline (Natural Earth 110m) is off: its long straight segments read as solid lines close in,
     // and in the Ice Age it sits inland. `?coast=1` draws it.
-    if (flags().enabled('coast')) loadCoastline().then(setCoast);
+    if (flags().enabled('coast')) fetchCoastline().then(setCoast, () => {});
   }, []);
 
   const detailModule = useLazy(DETAIL_MODULE, !!detail && !close3d);

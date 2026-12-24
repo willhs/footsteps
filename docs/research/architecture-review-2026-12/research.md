@@ -4,7 +4,7 @@ type: research
 purpose: "Five places where one rule is spread over several files, ranked, with the bugs each has caused, a first slice, a proof and a guard; plus the bugs found on the way and what to leave alone"
 date: 2026-12-23
 created: 2026-12-23
-updated: 2026-12-24
+updated: 2026-12-25
 tags: [research, architecture, close-up, flags, data-loading, caching]
 related: ["architecture.md", "ops/close-up-scene.md", "ops/flags.md"]
 ---
@@ -15,7 +15,7 @@ Vision alignment: Footsteps, the close-up scene.
 
 Question: in the world and close-up code, which rules are spread over several files, and which are worth pulling together? Report only, no code changes.
 
-**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)); candidate 1 and bug A, on 24 December ([its section](#1-how-people-lived-and-what-had-arrived-strong)). Candidates 3, 4 and 5 are open.
+**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)); candidate 1 and bug A, on 24 December ([its section](#1-how-people-lived-and-what-had-arrived-strong)); candidate 5 with bugs D and E, on 25 December ([its section](#5-fetch-once-decode-keep-worth-exploring)). Candidates 3 and 4 are open.
 
 Code at `8370138`, which was also what prod ran on 22 December. Line numbers are for that commit. Paths without a folder are under `footsteps-web/` (`lib/`, or `components/footsteps/` for `hooks/`, `layers/` and `overlays/`). Tags: [Direct] seen in code, history or a run; [Inferred] my reading of it.
 
@@ -43,7 +43,7 @@ World corrections as named steps (Steady 85c11d25, landed as `b72d37f`) is not r
 
 ## Bugs found
 
-None are fixed here. A was fixed on 24 December.
+None are fixed here. A was fixed on 24 December, D and E on 25 December.
 
 | Bug | What happens | How it was shown |
 | --- | --- | --- |
@@ -236,6 +236,16 @@ Terrain and habitat images are the ones still not done (bug F).
 **Bug fix, separate (S).** Build the label from the rules, zoom and year included.
 
 ## 5. Fetch once, decode, keep (Worth exploring)
+
+**Done 25 December 2026.** Bugs D and E, then the whole candidate. `footsteps-web/lib/loadOnce.ts` shares, retries and limits; `lib/dataImage.ts` decodes numbers from images. The text below describes the code before that.
+
+- **Same output:** the ten `pnpm visual` scenes match the old build to the pixel (the hover scene moved 20 pixels in some runs; eight more shots, four from each build, were identical). Habitat images decode to the same bytes through the new helper.
+- **Retry:** in a real browser, with the first `/ground/index.json` request failed, hovering again asks again and shows the picture. The old build asked once.
+- **Memory:** after 40 terrain years in the 3D ground, panning before each, 4 era images are held (34 MB of pixels), down from 42 (352 MB). All array buffers: 1,081 MB, down from 1,358 MB. `node scripts/verify-fetch-cache.mjs` checks both.
+- **Bug E was two bugs.** Limiting the cache alone left 22 images held after 20 years with panning: deck.gl keeps the first instance of each long-lived layer, and the ground it was given held its own two images. Every ground now reads one shared pair.
+- **Still open, same cause:** old layers also keep each year's population grid through their hover handler (about 250 MB of 681 MB after 20 years with panning, by heap snapshot).
+- **Still open, other:** the flat map keeps every terrain image it has shown (decoded bitmaps, about 8 MB a year visited, not counted above), and the habitat lookups have no limit (about 1 MB each). A failed water-distance fetch still leaves that worker's groups unranked until reload (`gridData.ts` `loadSiteRanker`), and a network failure on the first past-water terrain image turns those images off until reload (`useTerrainLayers.ts` `fetchTerrain`).
+- **Not moved:** the grid loader and its worker (their own protocol), font and snow-line loads, and the other-humans bands (kept in component state).
 
 **Problem.** "Ask once, share the answer, try again if it failed" is written by hand in about 15 loaders, and they do not all do it. `lib/lazyModule.ts` already does exactly this, but only for code.
 

@@ -39,6 +39,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { AvatarSpec } from '@/lib/avatarSpec';
+import { loads } from '@/lib/loadOnce';
 import { LOOPS, workPose, workWeight } from '@/lib/avatarWork';
 import type { Material } from '@/lib/wardrobe';
 import { rng } from '@/lib/rng';
@@ -84,18 +85,9 @@ const START_AZIMUTH = 0.35;
 export const AVATAR_REQUESTED = 'footsteps:avatar-requested';
 export const AVATAR_FIRST_FRAME = 'footsteps:avatar-first-frame';
 
-const files = new Map<string, Promise<GLTF>>();
+const files = loads<string, GLTF>();
 /** One download per file for the whole visit; a failure can be retried. */
-function load(name: string): Promise<GLTF> {
-  let p = files.get(name);
-  if (!p) {
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    p = loader.loadAsync(`${BASE}${name}.glb`);
-    p.catch(() => files.delete(name));
-    files.set(name, p);
-  }
-  return p;
-}
+const load = (name: string): Promise<GLTF> => files.get(name, () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${BASE}${name}.glb`));
 
 const linear = (css: string) => new Color().setStyle(css, SRGBColorSpace);
 

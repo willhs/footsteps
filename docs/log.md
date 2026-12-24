@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] update | One module fetches, decodes and keeps files; close-up memory is bounded
+
+Candidate 5 of the [architecture review](research/architecture-review-2026-12/research.md#5-fetch-once-decode-keep-worth-exploring),
+with its bugs D and E. About twenty hand-written caches now go through `lib/loadOnce.ts`, and the images that carry numbers
+are read through `lib/dataImage.ts`. A failed request for the ground pictures is asked again. The close-up holds 4 era images
+as pixels however many years are visited (34 MB, was 352 MB after 40): limiting the cache was not enough, because deck.gl
+keeps each long-lived layer's first ground, so every ground now reads one shared pair of images. Nothing looks different.
+
 ## [2026-12-24] fix | The ground picture follows the map's way of life
 
 Hovering herders often showed a foragers' picture captioned "foraging" above a row that said "Herding" (bug A of the

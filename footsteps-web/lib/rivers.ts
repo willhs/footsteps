@@ -7,6 +7,7 @@
 // drawn under the ice sheet, in the sea or in past water.
 import { EXAGGERATION, MESH_STEP, meshTop, type Bbox, type Ground } from './close3d';
 import { dataUrl } from './dataFiles';
+import { once } from './loadOnce';
 import { ICE_BIOME, type WorldAt } from './worldAt';
 
 type RiversFile = { version: 1; scale: number; rivers: number[][] };
@@ -83,21 +84,12 @@ export function decodeRivers(file: RiversFile): Rivers {
   return { lines, bins };
 }
 
-let loading: Promise<Rivers> | null = null;
 /** The rivers, fetched once per page load. */
-export function loadRivers(): Promise<Rivers> {
-  loading ??= fetch(dataUrl('water', 'rivers'))
-    .then((r) => {
-      if (!r.ok) throw new Error(`rivers.json: HTTP ${r.status}`);
-      return r.json() as Promise<RiversFile>;
-    })
-    .then(decodeRivers)
-    .catch((error) => {
-      loading = null;
-      throw error;
-    });
-  return loading;
-}
+export const loadRivers = once(async (): Promise<Rivers> => {
+  const response = await fetch(dataUrl('water', 'rivers'));
+  if (!response.ok) throw new Error(`rivers.json: HTTP ${response.status}`);
+  return decodeRivers((await response.json()) as RiversFile);
+});
 
 export type RiverPath = { path: [number, number, number][]; width: number };
 

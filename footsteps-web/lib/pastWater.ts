@@ -12,6 +12,8 @@ import megaChadJson from '../public/pastwater/mega_chad.json';
 import lgmEuropeJson from '../public/pastwater/lgm_europe.json';
 import mesopotamiaJson from '../public/pastwater/mesopotamia.json';
 import texcocoJson from '../public/pastwater/texcoco.json';
+import { readDataImage } from './dataImage';
+import { once } from './loadOnce';
 
 /** A rectangle of a grid: column and row of its north-west pixel in the full grid, and its size. */
 export type Patch = { x0: number; y0: number; width: number; height: number };
@@ -65,22 +67,6 @@ export const PIXELS_ACROSS = 8640;
 export const PIXELS_DOWN = 4320;
 const LEVEL_OFFSET = 32768; // a 'pixel' level mask: metres = green * 256 + blue - LEVEL_OFFSET
 
-/** The pixels of a small image, exactly as stored (no colour management, no premultiplication): RGBA. `what` names it in errors. */
-export async function readImage(url: string, what: string): Promise<{ width: number; height: number; data: Uint8ClampedArray }> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${what} ${url}: HTTP ${response.status}`);
-  const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const { width, height } = bmp;
-  const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-  if (!ctx) {
-    bmp.close();
-    throw new Error(`${what} needs a 2D canvas`);
-  }
-  ctx.drawImage(bmp, 0, 0);
-  bmp.close();
-  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
-}
-
 /** One epoch's layers from its decoded images (RGBA), checked against the manifest. Shared by the browser loader and the Node measure. */
 type Pixels = { width: number; height: number; data: ArrayLike<number> };
 export function epochLayersFrom(epoch: EpochMeta, mask: Pixels, distance: Pixels | null, shoreImage: Pixels | null = null): EpochLayers {
@@ -114,25 +100,19 @@ export function epochLayersFrom(epoch: EpochMeta, mask: Pixels, distance: Pixels
   return { id: epoch.id, lake: { x0: m.x0, y0: m.y0, width: m.width, height: m.height, wet, level, shore }, water, level: epoch.level };
 }
 
-let layers: Promise<PastWaterLayers> | undefined;
 /** Every epoch's patches (about 105 KB together, most of it the LGM distance patch), fetched once per page and thread; a failed fetch is
  * retried by the next caller. */
-export function loadPastWater(): Promise<PastWaterLayers> {
-  if (!layers) {
-    layers = Promise.all(EPOCHS.map(async ({ epoch }) => {
-      const read = (file: string) => readImage(`/pastwater/${file}`, 'Past water');
-      const [mask, distance, shore] = await Promise.all([
-        read(epoch.mask.file),
-        epoch.distance ? read(epoch.distance.file) : null,
-        epoch.shore ? read(epoch.shore.file) : null,
-      ]);
-      return epochLayersFrom(epoch, mask, distance, shore);
-    }))
-      .then((epochs) => ({ epochs }))
-      .catch((error) => { layers = undefined; throw error; });
-  }
-  return layers;
-}
+export const loadPastWater = once(async (): Promise<PastWaterLayers> => ({
+  epochs: await Promise.all(EPOCHS.map(async ({ epoch }) => {
+    const read = (file: string) => readDataImage(`/pastwater/${file}`, 'Past water');
+    const [mask, distance, shore] = await Promise.all([
+      read(epoch.mask.file),
+      epoch.distance ? read(epoch.distance.file) : null,
+      epoch.shore ? read(epoch.shore.file) : null,
+    ]);
+    return epochLayersFrom(epoch, mask, distance, shore);
+  })),
+}));
 
 /** Water share (0..1) around a point: the bilinear mix of the four 2.5′ pixel centres. 0 outside the patch. */
 export function lakeShareAt(lake: Patch & { wet: Uint8Array }, lon: number, lat: number, scale = 1): number {

@@ -1,0 +1,3 @@
+ts	phase	decision	why	evidence	result
+2026-12-24T10:26:07Z	plan	herd list goes in its own herdAnimals.json	domesticatesGate.json is hashed into the atlas; a new key would force a rebuild	footstep-generator/world_corrections.py:58-67	chosen
+2026-12-24T10:26:08Z	plan	atlas.py keeps its own 5-degree rule	it sums up a mixed area and its records are on prod; the review says keep it with a test	docs/research/architecture-review-2026-12/research.md section 1	guard test planned

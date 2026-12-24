@@ -57,6 +57,12 @@ const CASES = {
     edit: ['footsteps-web/components/footsteps/layers/close3d/shelterFeature.ts', 'if (h === null || !stands(wet, shelter.position)) continue;', 'if (h === null) continue;'],
     expect: ['dwellings: none in the lake'],
   },
+  'big-file': {
+    mistake: 'the wardrobe as one file of 58 KB (split in December 2026)',
+    check: 'footsteps-web/lib/guards/fileSize.test.ts',
+    from: { rev: '72168a9', files: ['footsteps-web/lib/wardrobe.ts'] },
+    expect: ['lib/wardrobe.ts is'],
+  },
   'on-with-on': {
     mistake: 'scripts that compared a default-on flag "on" with "on" (039a8b9)',
     check: 'footsteps-web/lib/guards/proofScripts.test.ts',

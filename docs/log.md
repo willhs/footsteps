@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] refactor | Clothing and figures each have one owner
+
+`lib/wardrobe.ts` (58 KB) is now `lib/wardrobe/`: the rows, sources, numbers and region boxes (what people wore), `choose.ts`
+and `atlas.ts` (choosing) and `pieces.ts` (which meshes draw it). `layers/people.ts` (46 KB) is now `peopleGen.ts` (who stands
+where), `personCard.ts` (the card's words) and `PeopleLayer.ts` (drawing). The largest new file is 21 KB. Code was moved, not
+rewritten; wardrobe answers, generated people, card words and shader source compare identical before and after.
+See [avatar](ops/avatar.md#the-wardrobe-libwardrobe).
+
+New check `lib/guards/fileSize.test.ts`: a source file is at most 25 KB. There was no size check before. Three older files are
+over and listed with ceilings (`fields.ts`, `useGridLayer.ts`, `FootstepsViz.tsx`); see
+[common mistakes](guides/common-mistakes.md).
+
 ## [2026-12-25] fix | Nobody stands in water, and the close-up label names only what is drawn
 
 Candidates 4 and 3 of the [architecture review](research/architecture-review-2026-12/research.md), which is now all done.

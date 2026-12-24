@@ -10,7 +10,7 @@
 // wobble, size, strength) and the place's wind; the vertex shader (layers/SmokeLayer.ts) turns a time uniform into a
 // position, size and fade, so a frame costs no CPU work.
 import { UnitKind } from '@/components/footsteps/layers/units';
-import { HOUSEHOLD_SPACING_M } from '@/components/footsteps/layers/households';
+import { HOUSEHOLD_SPACING_M, stands, type Wet } from '@/components/footsteps/layers/households';
 import { snowHousesAt } from './dwellings';
 import { smoothstep } from './math';
 import { NO_RIVERS, type RiverBanks } from './riverBanks';
@@ -32,7 +32,12 @@ export type Hearth = {
   kind: HearthKind;
   /** Households it stands for: 1 in a camp or village, more for a town roof. */
   homes: number;
+  /** Where its household's dwelling stands: the hearth and its smoke go with it (households.ts `stands`). */
+  home: [number, number];
 };
+
+/** The hearths that stand: none under water or ice, nor of a home that is. */
+export const standingHearths = (hearths: readonly Hearth[], wet: Wet): Hearth[] => hearths.filter((h) => stands(wet, [h.lon, h.lat], h.home));
 
 /** A hearth with the height it stands at, metres: 0, where the people are drawn (the close-up ground is raised above that; see `Close3DLayer`'s `hearthsStandingOn`). */
 export type StandingHearth = Hearth & { z: number };
@@ -97,6 +102,7 @@ export function hearthsForView(groups: readonly ShelterGroup[], towns: readonly 
       seed: hearthSeed(s.position[0], s.position[1]),
       kind: lampsAt(s.position[0], s.position[1], year, s.group.kind) ? 'lamp' : KIND_OF[s.group.kind] ?? 'camp',
       homes: s.homes,
+      home: s.position,
     })),
   );
 }

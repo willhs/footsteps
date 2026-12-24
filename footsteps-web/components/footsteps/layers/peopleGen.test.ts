@@ -1,6 +1,6 @@
 // Generation only; the layer class needs WebGL and is not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, newPeopleCache, allotDrawn, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
+import { describePerson, personCard, footprintData, type GroupInView, peopleForGroups, peopleForMorph, newPeopleCache, allotDrawn, standingPeople, MAX_PER_GROUP, MAX_PEOPLE, PRINTS, TOWN_NOTE } from './people';
 import type { RiverBanks } from '@/lib/riverBanks';
 import { UnitKind } from './units';
 import { TOWN_MAX_DRAWN, doorstepOf, inTheWay, nearestLane, planSize, townPeopleDrawn, townPlan } from '@/lib/townPlan';
@@ -351,5 +351,38 @@ describe('a rebuild after a pan (PeopleCache)', () => {
     for (const [year, layout, rivers] of builds) {
       expect(looks(peopleForMorph(villages, year, layout, rivers, cache))).toEqual(looks(peopleForMorph(villages, year, layout, rivers)));
     }
+  });
+});
+
+describe('who stands on the close-up ground (standingPeople)', () => {
+  const nile = { lon: 31.25, lat: 30.05 };
+  const morph = (kind: number, from: number, to: number) => peopleForMorph([{ ...nile, kind, from, to }], -3000, 'households');
+  const westOf = (shore: number) => (lon: number) => lon < shore;
+
+  it('is the same object when everyone does', () => {
+    const people = morph(UnitKind.Village, 200, 200);
+    expect(standingPeople(people, () => false)).toBe(people);
+  });
+
+  it('leaves out a household whose home is in water, even its members on the dry side, and keeps no one in water', () => {
+    const wet = westOf(nile.lon);
+    const { steady } = morph(UnitKind.Village, 160, 160);
+    const left = standingPeople({ steady, leaving: [], entering: [] }, wet).steady;
+    expect(left.length).toBeGreaterThan(0);
+    expect(left.filter((p) => wet(p.position[0]) || wet(p.dwelling![0]))).toEqual([]);
+    expect(steady.some((p) => !wet(p.position[0]) && wet(p.dwelling![0]))).toBe(true);
+  });
+
+  it.each([
+    ['growing', 40_000, 60_000],
+    ['shrinking', 60_000, 40_000],
+    ['gone by the later year', 60_000, 0],
+  ])('takes those left out off a %s town\'s "N drawn"', (_, from, to) => {
+    const people = morph(UnitKind.Glow, from, to);
+    const left = standingPeople(people, westOf(nile.lon));
+    // Those drawn at the end the card's figure is read at: the later year, or the earlier for a town gone by then.
+    const counted = to > 0 ? [...left.steady, ...left.entering] : left.leaving;
+    expect(counted.length).toBeLessThan(townPeopleDrawn(to || from));
+    expect(new Set([...left.steady, ...left.leaving, ...left.entering].map((p) => p.groupShown))).toEqual(new Set([counted.length]));
   });
 });

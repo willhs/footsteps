@@ -19,6 +19,8 @@ import { personCard, type Person } from '@/components/footsteps/layers/people';
 import { nearestDataYear, populationAt } from '@/lib/time';
 import { provenance, tierAt } from '@/lib/provenance';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
+import useCloseUpGround from '@/components/footsteps/hooks/useCloseUpGround';
+import useGroundWet from '@/components/footsteps/hooks/useGroundWet';
 import useWildHerds from '@/components/footsteps/hooks/useWildHerds';
 
 import useGridLayer from '@/components/footsteps/hooks/useGridLayer';
@@ -117,11 +119,13 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const close3d = closeUp.rules.on;
   const size = screenSize();
   const camera = useMapCamera({ view: viewState, onViewStateChange, rules: closeUp.rules, rulesAt: closeUp.rulesAt, heightPx: size?.height });
-  // What every map hook needs to know about the view, built once (hooks/viewContext.ts).
-  const ctx: ViewContext = { view: viewState, camera: camera.viewState, size, globe: is3DMode, routineEpoch, onGround: close3d };
-
   // The Earth of each era is the only background (the flat "Plain" fill was removed on 2026-11-28).
   const terrain = useTerrainLayers(time, close3d, viewState.zoom);
+  // The close-up's ground for the year, and where it is water or ice (lib/worldAt.ts): what stands there is judged by it.
+  const closeUpGround = useCloseUpGround(time, close3d, terrain.era, closeUp.banks);
+  const wet = useGroundWet(closeUpGround.world, close3d);
+  // What every map hook needs to know about the view, built once (hooks/viewContext.ts).
+  const ctx: ViewContext = { view: viewState, camera: camera.viewState, size, globe: is3DMode, routineEpoch, onGround: close3d, wet };
   // The 3D person (`?avatar=0` off): fetch its code once the people are up, so a click shows the figure without waiting for it.
   useEffect(() => (page.avatar ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), [page.avatar]);
 
@@ -191,9 +195,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     [grid, knewAt?.[0], knewAt?.[1]]);
   const knewLayer = useMemo(() => knewRingsLayer(knew), [knew]);
 
-  const { layers: sceneBackground, light, shelterHover, world } = useCloseUpScene({
+  const { layers: sceneBackground, light, shelterHover } = useCloseUpScene({
     closeUp,
-    time,
+    ground: closeUpGround,
     backdrop: terrain.layers,
     era: terrain.era,
     now,
@@ -205,10 +209,10 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     grid,
   });
 
-  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, ctx, world });
+  const smokeLayers = useSmokeLayer({ enabled: closeUp.flags.smoke && !is3DMode && blend.people > 0, hearths, ctx, world: closeUpGround.world });
 
   // Close-up prototypes, off until Will picks (docs/ops/close-up-alive.md).
-  const wild = useWildHerds({ enabled: closeUp.rules.wild, inView, ctx, world, time, now });
+  const wild = useWildHerds({ enabled: closeUp.rules.wild, inView, ctx, world: closeUpGround.world, time, now });
   const sound = useLazy(SOUND_BUTTON, page.sound);
   const followDay = useLazy(FOLLOW_DAY, page.follow);
   const [followLayers, setFollowLayers] = useState<Layer[]>([]);
@@ -471,7 +475,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
           <ControlRow label="Time of day">
             <TimeOfDayDial hour={shownHour} phase={shownPhase} onChange={turnDial} />
           </ControlRow>
-          {sound && <sound.default view={viewState} time={time} inView={inView} world={world} herds={wild.herds} />}
+          {sound && <sound.default view={viewState} time={time} inView={inView} world={closeUpGround.world} herds={wild.herds} />}
           {/* Without the sheet an open card starts below these controls (upright), so it gets the height back instead. */}
           {touch && !is3DMode && (sheet || !selectedPlace) && (
             <CameraButtons

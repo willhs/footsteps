@@ -16,7 +16,7 @@ import { rng } from '@/lib/rng';
 import { ROUTINE_NOTE, WALK_MS, planAttributes, planOf, routineLine, routineNow } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
 import { sunShadowNow } from '@/lib/sunShadow';
-import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, ashoreHousehold, hearthOf, householdsOf, type Household } from './households';
+import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, ashoreHousehold, hearthOf, householdsOf, offsetByMetres, stands, type Household, type Wet } from './households';
 import { OTHER_HUMANS, type OtherHuman } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { NO_SOCIETY } from '@/lib/dwellings';
@@ -47,6 +47,8 @@ export type Person = {
   household?: number;
   /** That household's size (households.ts), imagined. */
   householdSize?: number;
+  /** Where that household's dwelling stands (layers/shelters.ts): they go with it (households.ts `stands`). */
+  dwelling?: [number, number];
   /** The analog society their group was drawn from, as `Units.society` (settlement model only; lib/theirGroup.ts). */
   society?: number;
   /** Their group's own spot, where its unit mark is (never moved by river siting or layout), and their index in it.
@@ -227,6 +229,32 @@ function personAt({ people, more }: CachedGroup, i: number, shown: number): Pers
   return person;
 }
 
+/** A year morph's people (`peopleForMorph`). */
+export type MorphPeople = Readonly<{ steady: Person[]; leaving: Person[]; entering: Person[] }>;
+
+/** The people who stand on the close-up ground (households.ts `stands`): nobody in the sea, past water or ice, and nobody of a household
+ * whose home is. The same object when everyone does. A town's card says how many of it are drawn, so those left out come off that. */
+export function standingPeople(people: MorphPeople, wet: Wet): MorphPeople {
+  const lost = new Set<Person>();
+  const dry = (p: Person) => {
+    const standing = stands(wet, p.position, p.dwelling);
+    if (!standing) lost.add(p);
+    return standing;
+  };
+  const out = { steady: people.steady.filter(dry), leaving: people.leaving.filter(dry), entering: people.entering.filter(dry) };
+  if (!lost.size) return people;
+  // A town's figure is read at the later year of the pair, or the earlier for a town gone by then (`shown` in peopleForMorph).
+  const town = (p: Person) => p.home.join();
+  const later = [...people.steady, ...people.entering];
+  const stillThere = new Set(later.map(town));
+  const off = new Map<string, number>();
+  for (const p of [...later, ...people.leaving.filter((p) => !stillThere.has(town(p)))])
+    if (p.groupShown !== undefined && lost.has(p)) off.set(town(p), (off.get(town(p)) ?? 0) + 1);
+  if (!off.size) return out;
+  const recount = (p: Person) => (off.has(town(p)) ? { ...p, groupShown: p.groupShown! - off.get(town(p))! } : p);
+  return { steady: out.steady.map(recount), leaving: out.leaving.map(recount), entering: out.entering.map(recount) };
+}
+
 /** How many of each group to draw under the view's cap, MAX_PEOPLE. Each entry is [kind, drawn at the pair's first year,
  * at its second] (`peopleDrawn`). Bands, camps and villages come first and are drawn in full (a view of them alone is cut in
  * order at MAX_PEOPLE, as before towns had people). Towns share what is left, each thinned by the same factor (keeping at
@@ -286,6 +314,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
       ? householdsOf(groupSeed(g.lon, g.lat), g.kind === UnitKind.Village ? HOUSEHOLD_SPACING_M.village : HOUSEHOLD_SPACING_M.camp)
       : null;
   let home: Household | null = null;
+  let dwelling: [number, number] | undefined;
   let room = 0;
   for (let i = 0; ; i++) {
     let x: number;
@@ -304,6 +333,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
       if (room === 0) {
         home = ashoreHousehold(g.lon, g.lat, households.next().value as Household, banks);
         room = home.size;
+        dwelling = offsetByMetres(g.lon, g.lat, home.x, home.y);
       }
       room--;
       // The same three draws as the hearth layout takes, so age, sex and role come out as they do without households.
@@ -354,7 +384,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
       ...(town && { groupShown: shown, lane }),
       color: child ? [255, 244, 222, 235] : elder ? [222, 214, 200, 235] : [255, 226, 170, 245],
       radius: child ? 5 : 7.5,
-      ...(home && { household: home.index, householdSize: home.size }),
+      ...(home && { household: home.index, householdSize: home.size, dwelling }),
       ...(g.society !== undefined && g.society !== NO_SOCIETY && { society: g.society }),
       // Its own stream, so adding it left everyone's place, age and role as they were.
       footwear: footwearFor({ year, lat: g.lat, lon: g.lon, kind: g.kind, age, roll: rng(groupSeed(g.lon, g.lat) + i * 104729 + 1)() }),

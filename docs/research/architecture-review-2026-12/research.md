@@ -15,7 +15,7 @@ Vision alignment: Footsteps, the close-up scene.
 
 Question: in the world and close-up code, which rules are spread over several files, and which are worth pulling together? Report only, no code changes.
 
-**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)); candidate 1 and bug A, on 24 December ([its section](#1-how-people-lived-and-what-had-arrived-strong)); candidate 5 with bugs D and E, on 25 December ([its section](#5-fetch-once-decode-keep-worth-exploring)). Candidates 3 and 4 are open.
+**Done since:** candidate 2, on 23 December (see [its section](#2-where-a-dataset-lives-and-its-version-strong)); candidate 1 and bug A, on 24 December ([its section](#1-how-people-lived-and-what-had-arrived-strong)); candidate 5 with bugs D and E, on 25 December ([its section](#5-fetch-once-decode-keep-worth-exploring)); candidates 4 and 3 with bugs C and B, on 25 December. All five are done.
 
 Code at `8370138`, which was also what prod ran on 22 December. Line numbers are for that commit. Paths without a folder are under `footsteps-web/` (`lib/`, or `components/footsteps/` for `hooks/`, `layers/` and `overlays/`). Tags: [Direct] seen in code, history or a run; [Inferred] my reading of it.
 
@@ -43,7 +43,7 @@ World corrections as named steps (Steady 85c11d25, landed as `b72d37f`) is not r
 
 ## Bugs found
 
-None are fixed here. A was fixed on 24 December, D and E on 25 December.
+None are fixed here. A was fixed on 24 December; B, C, D and E on 25 December.
 
 | Bug | What happens | How it was shown |
 | --- | --- | --- |
@@ -177,6 +177,14 @@ Terrain and habitat images are the ones still not done (bug F).
 **Bug fix, separate (XS).** Add food, animals and dated sites to `smoke.sh`.
 
 ## 3. Where something may stand (Worth exploring)
+
+**Done 25 December 2026.** Bug B and one rule for households. `stands` (`components/footsteps/layers/households.ts`) is asked for huts, hearths, smoke and people; `lib/guards/dryGround.test.ts` no longer records any failure. The text below describes the code before that.
+
+- **Same output:** the huts and hearths in the close-up tests are unchanged; smoke now also goes when its home is in water.
+- **Listed fixes:** people (our own and other kinds of human) are no longer drawn in the sea, past lakes or on ice on the close-up ground, nor with a home that is; a town card's "N drawn" comes down by those left out.
+- **Decided:** those left out are not moved ashore, as huts were not. A group's head count on the card stays the modelled one.
+- **Not pulled together:** trees, fields, herds and wild herds keep their own checks against the same `WorldAt`: they belong to no household.
+- **Still open:** trips and walking loops can cross water; no rule about cliffs for homes or people.
 
 **Problem.** `lib/worldAt.ts` knows where sea, lakes and ice are, and `lib/riverBanks.ts` knows the rivers. But each thing that is drawn has to remember to ask, and they ask different questions.
 

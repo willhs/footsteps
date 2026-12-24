@@ -9,6 +9,7 @@ import { groundAt } from '@/lib/demTiles';
 import { dwellingGrow, PLAIN_LOOK, roofColour, YARD_RADIUS, YARD_RGBA, type DwellingLook } from '@/lib/dwellingLook';
 import type { WorldAt } from '@/lib/worldAt';
 import { FORM_OF, GroundShadowLayer, ShelterLook, SURFACE_OF, hearthMeshes } from '../campLook';
+import { stands, type Wet } from '../households';
 import { shelterMeshes, type Shelter } from '../shelters';
 import { FLAT_MATERIAL, SHADOW_DEPTH, SHADOW_ZOOM, standingLight } from './look';
 import type { TileFeature } from './tileFeature';
@@ -25,13 +26,20 @@ const SHELTER_LIFT_M = 1;
 
 type Standing = { shelter: Shelter; position: [number, number, number] };
 
+/** Wet by this tile's own heights; a point off the tile is not judged. */
+const tileWet = (heights: Float32Array, bbox: Bbox, world: WorldAt): Wet => (lon, lat) => {
+  const h = groundAt(heights, bbox, lon, lat);
+  return h !== null && world.wet(lon, lat, h);
+};
+
 /** Every dwelling inside a tile, lifted to the tile's ground height there; those the world calls sea, past water or ice are left out. */
 function standingOn(heights: Float32Array, bbox: Bbox, shelters: readonly Shelter[], world: WorldAt): Standing[] {
   const out: Standing[] = [];
+  const wet = tileWet(heights, bbox, world);
   for (const shelter of shelters) {
     const [lon, lat] = shelter.position;
     const h = groundAt(heights, bbox, lon, lat);
-    if (h === null || world.wet(lon, lat, h)) continue;
+    if (h === null || !stands(wet, shelter.position)) continue;
     out.push({ shelter, position: [lon, lat, h * EXAGGERATION + SHELTER_LIFT_M] });
   }
   return out;
@@ -113,7 +121,7 @@ export function shelterFeature(shelters: readonly Shelter[], look: DwellingLook 
           const at = s.shelter.hearth;
           if (!at) continue;
           const h = groundAt(heights, bbox, at[0], at[1]);
-          if (h === null || world.wet(at[0], at[1], h)) continue;
+          if (h === null || !stands(tileWet(heights, bbox, world), at, s.shelter.position)) continue;
           hearths.push({ position: [at[0], at[1], h * EXAGGERATION + HEARTH_LIFT_M], yaw: s.shelter.yaw });
         }
         const fade = Math.min(1, Math.max(0, zoom - (HEARTH_ZOOM - 0.5)));

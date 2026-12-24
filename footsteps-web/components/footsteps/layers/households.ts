@@ -65,6 +65,15 @@ const M_PER_DEG = 111_320;
 /** Metres in a degree of longitude and of latitude at `lat`. */
 const metresPerDegree = (lat: number): [number, number] => [M_PER_DEG * Math.max(0.2, Math.cos((lat * Math.PI) / 180)), M_PER_DEG];
 
+/** Whether a point of the ground is sea, past water or ice. Each asker says how it knows the height there (shelterFeature.ts by its
+ * tile, people and smoke by the drawn tiles, lib/demTiles.ts `wetAt`). */
+export type Wet = (lon: number, lat: number) => boolean;
+
+/** Whether something stands. A household is dry or not as a whole, by `home` (where its dwelling stands): its hearth, smoke and people
+ * go with it, and each of them stands only where its own `spot` is dry too. With no household, the spot alone. */
+export const stands = (wet: Wet, spot: readonly [number, number], home: readonly [number, number] = spot): boolean =>
+  !wet(spot[0], spot[1]) && (home === spot || !wet(home[0], home[1]));
+
 /** A point `x` metres east and `y` north of a spot, as lon/lat (longitude scaled by latitude), as people stand round it. */
 export function offsetByMetres(lon: number, lat: number, x: number, y: number): [number, number] {
   const [mPerDegLon, mPerDegLat] = metresPerDegree(lat);

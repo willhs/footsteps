@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] fix | Nobody stands in water, and the close-up label names only what is drawn
+
+Candidates 4 and 3 of the [architecture review](research/architecture-review-2026-12/research.md), which is now all done.
+
+- **Label (bug C):** built from the same `closeUpRules` answer that decides what is drawn. It no longer names trees zoomed out, fields
+  before 10,000 BCE, or fields and herds with `?settlements=0` or `?mode=grid`.
+- **People in water (bug B):** one rule, `stands`, for huts, hearths, smoke and people: a household is dry or not as a whole
+  ([close-up scene](ops/close-up-scene.md#nothing-stands-in-the-sea-a-past-lake-or-on-the-ice)).
+
 ## [2026-12-25] chore | Mistakes made twice now fail a check
 
 - Added codebase-wide checks in `footsteps-web/lib/guards/` (close-up label, dry ground, lazy loading, load caches, proof-script

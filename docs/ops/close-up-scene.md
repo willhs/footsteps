@@ -368,8 +368,21 @@ half its drawn width of its line. Rivers are not made `world.wet`, because `rive
 | Lanes and tracks, and people walking them | cross (no ford or bridge is drawn) |
 
 `?rivers=0` leaves placement as it was. `WorldAt.banks` carries the check to trees and fields; the people and dwellings take it from
-`useCloseUp`. Known gaps: where a river's bed is at or below the year's sea level it is drawn as sea, wider than the river's line, and
-town people are not checked against the sea; households moved from the water can crowd the bank.
+`useCloseUp`. Known gaps: where a river's bed is at or below the year's sea level it is drawn as sea, wider than the river's line;
+households moved from the water can crowd the bank.
+
+## Nothing stands in the sea, a past lake or on the ice
+
+One rule, `stands` in `layers/households.ts`: a household is dry or not as a whole, by where its dwelling stands. Its hut, hearth, smoke
+and people go with it, and each of them also needs its own spot dry (a shore household's hearth or a member can be in the water).
+Huts and hearths are judged by their tile's heights (`layers/close3d/shelterFeature.ts`); people, other kinds of human and smoke by the
+drawn tiles (`lib/demTiles.ts` `wetAt`, `hooks/useGroundWet.ts`). Those left out are not moved (rivers move them to the bank; water here
+needs the ground's height, which comes after placing). Town people are judged one by one, and the card's "N drawn" comes down with them;
+a group's head count on the card stays the modelled one.
+
+Limits: before a tile has loaded nobody is judged by it; on the flat map (`?close3d=0`, globe) people are not judged; a trip or a walking
+loop (`lib/routine.ts`) can still cross water, as it can a river. No rule keeps a home or a person off a cliff (only fields have a slope
+limit).
 
 ## Trees
 

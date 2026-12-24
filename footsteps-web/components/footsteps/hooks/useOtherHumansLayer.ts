@@ -18,6 +18,7 @@ import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
 import { PeopleLayer, footprintData, peopleForGroups, routineProps, type Person } from '../layers/people';
 import { UnitKind } from '../layers/units';
+import { stands } from '../layers/households';
 
 // Lavender: cool like the evidence marks (blue, teal) but distinct; our own people are the warm colours.
 export const OTHER_HUMANS_RGB: [number, number, number] = [190, 150, 255];
@@ -96,7 +97,7 @@ export default function useOtherHumansLayer({
   /** The drawn rivers' banks (lib/riverBanks.ts). */
   banks?: RiverBanks;
 }) {
-  const { view, size, globe, routineEpoch } = ctx;
+  const { view, size, globe, routineEpoch, wet } = ctx;
   const zoom = view.zoom;
   const [hover, setHover] = useState<OtherHumansHover | null>(null);
   const year = Math.round(time);
@@ -199,11 +200,13 @@ export default function useOtherHumansLayer({
   const snap = (v: number) => Math.round(v / 0.02) * 0.02;
   const box = walkersOn ? viewBounds(view, size!.width, size!.height) : null;
   const boxKey = box ? [box.west, box.south, box.east, box.north].map(snap).join() : '';
-  const walkers = useMemo(
+  const placed = useMemo(
     () => (box ? walkersOf(data.bands, box, year, banks) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [data, boxKey, Math.round(year / 1000), banks],
   );
+  // As our own people: none under water or ice on the close-up ground (layers/households.ts `stands`).
+  const walkers = useMemo(() => (wet ? placed.filter((p) => stands(wet, p.position)) : placed), [placed, wet]);
   const walkerLayer = useMemo(
     // The id starts with 'people', so a click picks a walker as it picks one of ours (FootstepsViz).
     () => (walkers.length ? new PeopleLayer({ id: 'people-other-humans', data: footprintData(walkers), ...routineProps(routineEpoch) }) : null),

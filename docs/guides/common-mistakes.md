@@ -46,7 +46,6 @@ Fix one, delete its entry from the list in the test.
 
 | Check | Recorded failures |
 |---|---|
-| `dryGround` `STILL_WET` (bug B) | people stand in past lakes, ice and sea |
 | `loaders` known list | `siteRankers` (`hooks/gridData.ts`), `pastWaterPublished` (`useTerrainLayers`), `loads` (`lib/scriptFonts.ts`) |
 
 Also fixed while adding the checks: three verify scripts passed a no-op `?settlements=1`, and the smoke test never asked for

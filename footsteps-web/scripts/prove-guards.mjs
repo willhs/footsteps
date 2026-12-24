@@ -46,15 +46,15 @@ const CASES = {
     expect: ['zoomed out to 9', 'before HYDE'],
   },
   'people-in-lakes': {
-    mistake: 'people standing in a past lake (review bug B, still open)',
+    mistake: 'people standing in a past lake (review bug B)',
     check: 'footsteps-web/lib/guards/dryGround.test.ts',
-    edit: ['footsteps-web/lib/guards/dryGround.test.ts', "['people in lake', 'people in ice', 'people in sea']", '[]'],
+    edit: ['footsteps-web/components/footsteps/layers/people.ts', 'const standing = stands(wet, p.position, p.dwelling);', 'const standing = true;'],
     expect: ['people: none in the lake'],
   },
   'huts-in-lakes': {
     mistake: 'huts drawn without asking where the water is (41a4d97)',
     check: 'footsteps-web/lib/guards/dryGround.test.ts',
-    edit: ['footsteps-web/components/footsteps/layers/close3d/shelterFeature.ts', 'if (h === null || world.wet(lon, lat, h)) continue;', 'if (h === null) continue;'],
+    edit: ['footsteps-web/components/footsteps/layers/close3d/shelterFeature.ts', 'if (h === null || !stands(wet, shelter.position)) continue;', 'if (h === null) continue;'],
     expect: ['dwellings: none in the lake'],
   },
   'on-with-on': {

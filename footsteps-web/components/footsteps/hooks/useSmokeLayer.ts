@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { drawnGroundZ, groundVersion, subscribeGround, wetAt } from '@/lib/demTiles';
 import { lazy, useLazy } from '@/lib/lazyModule';
-import { smokeCloseFade, smokeOpacity, type Hearth } from '@/lib/hearths';
+import { smokeCloseFade, smokeOpacity, standingHearths, type Hearth } from '@/lib/hearths';
 import type { WorldAt } from '@/lib/worldAt';
 import type { ViewContext } from './viewContext';
 
@@ -21,7 +21,7 @@ export default function useSmokeLayer({ enabled, hearths, ctx, world }: { enable
   const ground = useSyncExternalStore(subscribeGround, groundVersion, groundVersion);
   const props = useMemo(() => {
     if (!layers || !enabled || !hearths.length) return null;
-    const standing = hearths.filter((h) => !wetAt(h.lon, h.lat, world)).map((h) => ({ ...h, z: onGround ? drawnGroundZ(h.lon, h.lat) : 0 }));
+    const standing = standingHearths(hearths, (lon, lat) => wetAt(lon, lat, world)).map((h) => ({ ...h, z: onGround ? drawnGroundZ(h.lon, h.lat) : 0 }));
     return { smoke: layers.smokeProps(standing, 1), light: layers.firelightProps(standing, 1) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layers, enabled, hearths, world.key, ground, onGround]);

@@ -1,9 +1,11 @@
 // Nothing stands in the sea, a past lake or on the ice (docs/guides/common-mistakes.md). Past mistakes: groups (f00b67c), far-out
-// firelight (892c0be) and huts (41a4d97) drawn on past lakes; people in them still (architecture review 2026-12, bug B, open).
+// firelight (892c0be), huts (41a4d97) and then their people (architecture review 2026-12, bug B) drawn on past lakes.
 // Each thing the close-up stands on the ground is generated over one tile whose west half is under water or ice. Rivers have
 // their own copy of this check (lib/riverPlacement.test.ts). A new close-up feature must be added here (tsc and the last test say so).
 import type { Layer } from '@deck.gl/core';
 import type { Ground } from '@/lib/close3d';
+import { groundAt } from '@/lib/demTiles';
+import { hearthsForView, standingHearths } from '@/lib/hearths';
 import { treesForTile } from '@/lib/trees';
 import { worldFrom, type WorldAt } from '@/lib/worldAt';
 import Close3DLayer, { closeUpFeatures } from '@/components/footsteps/layers/Close3DLayer';
@@ -12,7 +14,7 @@ import type { CloseUpFeatureOptions } from '@/components/footsteps/layers/close3
 import type { LandPatch } from '@/components/footsteps/layers/fields';
 import { drapeLand } from '@/components/footsteps/layers/fieldsDrape';
 import type { Animal } from '@/components/footsteps/layers/herds';
-import { peopleForGroups } from '@/components/footsteps/layers/people';
+import { peopleForGroups, standingPeople } from '@/components/footsteps/layers/people';
 import { sheltersForGroups } from '@/components/footsteps/layers/shelters';
 import { UnitKind } from '@/components/footsteps/layers/units';
 
@@ -71,9 +73,17 @@ const square = (lon: number): LandPatch => {
   return { kind: 'field', corners: [[lon - d, LAT - d], [lon + d, LAT - d], [lon + d, LAT + d], [lon - d, LAT + d]], rgb: [170, 150, 80], wash: false };
 };
 
+/** What the drawn tile says is water or ice (lib/demTiles.ts `wetAt` in the app). */
+const wetIn = ({ heights, world }: Scene) => (lon: number, lat: number) => {
+  const h = groundAt(heights, bbox, lon, lat);
+  return h !== null && world.wet(lon, lat, h);
+};
+
 /** Everything that stands on the ground, as the longitudes it is drawn at in a scene. */
 const STANDING: Record<string, (scene: Scene) => number[]> = {
-  people: () => peopleForGroups(groups, -7000, 'households').map((p) => p.position[0]),
+  people: (scene) =>
+    standingPeople({ steady: peopleForGroups(groups, -7000, 'households'), leaving: [], entering: [] }, wetIn(scene)).steady.map((p) => p.position[0]),
+  smoke: (scene) => standingHearths(hearthsForView(groups, [], -7000), wetIn(scene)).map((h) => h.lon),
   dwellings: (scene) => drawnByTheLayer(scene, 'shelters'),
   hearths: (scene) => drawnByTheLayer(scene, 'hearths'),
   trees: ({ heights, world }) => treesForTile(heights, bbox, [0, 0, 13], world, ground).map((t) => t.position[0]),
@@ -87,10 +97,6 @@ const STANDING: Record<string, (scene: Scene) => number[]> = {
     ),
 };
 
-/** KNOWN FAILURES (bug B): people are placed without asking the world. Leaving them out changes what is drawn and the head counts,
- * so it is recorded here. Delete an entry when it is fixed; never add one for a new thing. */
-const STILL_WET = ['people in lake', 'people in ice', 'people in sea'];
-
 afterEach(() => jest.restoreAllMocks());
 
 const cases = Object.keys(STANDING).flatMap((thing) => Object.keys(SCENES).map((scene) => [thing, scene] as [string, keyof typeof SCENES]));
@@ -98,7 +104,7 @@ const cases = Object.keys(STANDING).flatMap((thing) => Object.keys(SCENES).map((
 test.each(cases)('%s: none in the %s', (thing, scene) => {
   const drawn = STANDING[thing](SCENES[scene]);
   expect(drawn.filter((lon) => lon > SHORE).length).toBeGreaterThan(0); // it is drawn at all
-  expect(drawn.some((lon) => lon < SHORE)).toBe(STILL_WET.includes(`${thing} in ${scene}`));
+  expect(drawn.filter((lon) => lon < SHORE)).toEqual([]);
 });
 
 test('every close-up feature is checked here', () => {

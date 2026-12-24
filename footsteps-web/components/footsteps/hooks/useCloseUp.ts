@@ -2,7 +2,7 @@
 
 // The close-up scene (what you would see standing there), built in one place: the 3D ground of the year, the sky's light, the
 // dwellings, the clearings the trees leave, and the fields, as one finished Close3DLayer. The rules are in lib/closeUp.ts.
-// Two hooks, because the people (useGridLayer) are built between them:
+// Two hooks, because the year's ground (useCloseUpGround.ts) and then the people (useGridLayer) are built between them:
 //   `useCloseUp`       view + the page's flags → what is on, and what useGridLayer must build for it
 //   `useCloseUpScene`  → the finished background: the flat Earth, or the 3D ground with everything standing on it
 // The smoke is not part of the layer: it is drawn over every ground tile (useSmokeLayer.ts).
@@ -18,7 +18,7 @@ import { sceneLight } from '@/lib/sky';
 import { sunPosition } from '@/lib/sunTime';
 import NightExtension from '../layers/NightExtension';
 import { shelterHoverOf, type Shelter, type ShelterHover } from '../layers/shelters';
-import useCloseUpGround from './useCloseUpGround';
+import type { CloseUpGround } from './useCloseUpGround';
 import useHerds from './useHerds';
 import useLand from './useLand';
 import type { GridData } from './gridData';
@@ -83,10 +83,11 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, 
 }
 
 export function useCloseUpScene({
-  closeUp, time, backdrop, era, now, longitude, latitude, lift, shelters: inViewShelters, inView, grid,
+  closeUp, ground, backdrop, era, now, longitude, latitude, lift, shelters: inViewShelters, inView, grid,
 }: {
   closeUp: ReturnType<typeof useCloseUp>;
-  time: number;
+  /** The year's ground and world (useCloseUpGround.ts): made before the people, who stand by the same answer. */
+  ground: CloseUpGround;
   /** The flat Earth and the era it shows (useTerrainLayers). */
   backdrop: readonly Layer[];
   era: TerrainEra | null;
@@ -104,7 +105,6 @@ export function useCloseUpScene({
 }) {
   const { flags: on, rules } = closeUp;
   const code = useLazy(CLOSE3D_MODULE, rules.on);
-  const ground = useCloseUpGround(time, rules.on, era, closeUp.banks);
   const land = useLand({ enabled: rules.fields, inView, grid });
   const herds = useHerds({ enabled: rules.herds, inView, banks: closeUp.banks, land });
   const light = useMemo(() => (rules.lit ? sceneLight(longitude, latitude, now.getTime()) : null), [rules.lit, longitude, latitude, now]);
@@ -146,5 +146,5 @@ export function useCloseUpScene({
       }),
     );
   }
-  return { layers, light, shelterHover, world: ground.world };
+  return { layers, light, shelterHover };
 }

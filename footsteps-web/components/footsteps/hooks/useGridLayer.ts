@@ -38,6 +38,7 @@ import {
   newPeopleCache,
   peopleForMorph,
   routineProps,
+  standingPeople,
   type MorphGroupInView,
   type Person,
 } from '../layers/people';
@@ -217,7 +218,7 @@ export default function useGridLayer({
   /** The groups of the continuous-time morph are drawn (the `first-groups` load mark). */
   groupsShown: boolean;
 } {
-  const { view, globe, routineEpoch, onGround } = ctx;
+  const { view, globe, routineEpoch, onGround, wet } = ctx;
   const size = ctx.size ?? DEFAULT_SIZE;
   const blend = viewBlend(view.zoom, mode);
   const style: GridStyle = mode === 'grid' ? 'grid' : 'units';
@@ -495,13 +496,15 @@ export default function useGridLayer({
   const bounds = peopleBox.current;
   // Each group's people from the last build, so a pan generates only the groups new to the box (idempotent, as peopleBox).
   const [peopleCache] = useState(newPeopleCache);
-  const people = useMemo(() => {
+  const placed = useMemo(() => {
     if (!(peopleOn && morphScene && bounds)) {
       peopleCache.groups.clear();
       return null;
     }
     return peopleForMorph(morphGroupsInView(morphScene, bounds, sited), morphScene.y1, households ? 'households' : 'hearths', banks, peopleCache);
   }, [peopleOn, morphScene, bounds, households, sited, banks, peopleCache]);
+  // On the close-up ground, only those who stand: judged apart from their placing, so a tile landing does not place them again.
+  const people = useMemo(() => (placed && wet ? standingPeople(placed, wet) : placed), [placed, wet]);
   const nearerPart = morphProgress < 0.5 ? 'leaving' : 'entering';
   // Not just the steady ones: at an exact data year the pair runs from the year before, and everyone new that year is drawn.
   const shownPeople = useMemo(() => people ? [...people.steady, ...people[nearerPart]] : NO_PEOPLE, [people, nearerPart]);

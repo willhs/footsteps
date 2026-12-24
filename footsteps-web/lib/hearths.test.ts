@@ -15,7 +15,7 @@ import { emberShareAt } from './hearths';
 
 const band = { lon: 20.5, lat: -20.2, kind: UnitKind.Band, people: 30, society: 0 };
 const village = { lon: -3.7, lat: 40.4, kind: UnitKind.Village, people: 180, society: -1 };
-const hearth = (over: Partial<Hearth> = {}): Hearth => ({ lon: -3.7, lat: 40.4, seed: hearthSeed(-3.7, 40.4), kind: 'village', homes: 1, ...over });
+const hearth = (over: Partial<Hearth> = {}): Hearth => ({ lon: -3.7, lat: 40.4, seed: hearthSeed(-3.7, 40.4), kind: 'village', homes: 1, home: [-3.7, 40.4], ...over });
 
 describe('hearths of the groups in view', () => {
   it('stand at the households of a group, before the doors of its dwellings in a camp (under the roof in a village), with no dwelling table', () => {

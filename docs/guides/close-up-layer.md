@@ -14,7 +14,7 @@ animal once per tile, asks the year's world what is dry, fades in by zoom and li
 | Write `<name>Feature.ts` returning a `TileFeature`, and add it to the list (list order is draw order) | `layers/close3d/features.ts` | nothing draws |
 | Add its flag, on by default once finished | `lib/flagRegistry.js`, then `CloseUpFlags` and `closeUpRules` in `lib/closeUp.ts` | `lib/flags.test.ts` ([flags](../ops/flags.md)) |
 | Say when it is on screen (zoom, year, settlement model), and name it in the close-up label from that answer | `CloseUpRules` in `lib/closeUp.ts`, then `lib/close3dNote.ts` | `lib/guards/closeUpNote.test.tsx` |
-| Stand nothing in sea, lakes, ice or a drawn river: ask `ctx.world.wet` and `ctx.world.banks` | your `build` | `lib/guards/dryGround.test.ts`, `lib/riverPlacement.test.ts` |
+| Stand nothing in sea, lakes, ice or a drawn river: ask `ctx.world.wet` and `ctx.world.banks`; what belongs to a household asks `stands` | your `build`, `layers/households.ts` | `lib/guards/dryGround.test.ts`, `lib/riverPlacement.test.ts` |
 | Load its code or file on demand (`import()` or `prepare`) | the feature, or a hook in `components/footsteps/hooks/` | `lib/guards/firstLoad.test.ts` (add the module to `LAZY`) |
 | Draw a flat image on the map with `ViewBitmapLayer`, not `BitmapLayer` (it vanishes on the globe) | `layers/ViewBitmapLayer.ts` | no check |
 

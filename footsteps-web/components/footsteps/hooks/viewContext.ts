@@ -2,6 +2,7 @@
 // arguments to each hook (useGridLayer, useOtherHumansLayer, useScenariosInView, useSmokeLayer, overlays/MapLabels).
 import { WebMercatorViewport } from '@deck.gl/core';
 import type { Region } from './unitRegion';
+import type { Wet } from '../layers/households';
 
 export type ScreenSize = { width: number; height: number };
 
@@ -23,6 +24,9 @@ export type ViewContext = Readonly<{
   routineEpoch: number | null;
   /** The close-up 3D ground is drawn: people, tags and smoke stand on its drawn height (lib/demTiles.ts). */
   onGround: boolean;
+  /** With that ground drawn: whether a point of it is under water or ice this year, so no one is drawn there (layers/households.ts
+   * `stands`). A new function when the world or the loaded ground changes. */
+  wet?: Wet | null;
 }>;
 
 /** A whole-world flat view on a 1440 × 900 screen: what a hook assumes when it is given no view (its own tests). */

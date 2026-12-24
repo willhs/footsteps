@@ -107,6 +107,8 @@ export function groundAt(heights: Float32Array, bbox: Bbox, lon: number, lat: nu
 /** The close-up keeps about this many tiles (Close3DLayer `maxCacheSize`); so does this, newest last. */
 const MAX_TILES = 128;
 const loaded = new Map<string, { bbox: Bbox; heights: Float32Array }>();
+/** `loaded`, newest first: kept, as `heightAt` is asked for every person on screen. */
+let newest: { bbox: Bbox; heights: Float32Array }[] = [];
 const listeners = new Set<() => void>();
 let version = 0;
 let pending = false;
@@ -116,6 +118,7 @@ export function rememberGround(key: string, bbox: Bbox, heights: Float32Array): 
   loaded.delete(key);
   loaded.set(key, { bbox, heights });
   if (loaded.size > MAX_TILES) loaded.delete(loaded.keys().next().value as string);
+  newest = [...loaded.values()].reverse();
   if (pending) return;
   pending = true;
   setTimeout(() => {
@@ -134,9 +137,8 @@ export const groundVersion = () => version;
 
 /** The ground height (m, unexaggerated) under a point in the newest drawn tile covering it (the finest), or null where none is loaded. */
 export function heightAt(lon: number, lat: number): number | null {
-  const tiles = [...loaded.values()];
-  for (let i = tiles.length - 1; i >= 0; i--) {
-    const h = groundAt(tiles[i].heights, tiles[i].bbox, lon, lat);
+  for (const tile of newest) {
+    const h = groundAt(tile.heights, tile.bbox, lon, lat);
     if (h !== null) return h;
   }
   return null;

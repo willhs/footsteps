@@ -1,5 +1,5 @@
 // The 3D figure for a person (`?avatar=3d`, docs/ops/avatar.md): body, build, clothes, hair, ornaments, tool and work,
-// from the same looks the SVG portrait draws (lib/avatar.ts `portraitLooks`), the wardrobe table (lib/wardrobe.ts) and
+// from the same looks the SVG portrait draws (lib/avatar.ts `portraitLooks`), the wardrobe (lib/wardrobe/) and
 // the role's work (lib/avatarWork.ts). Only the lazy-loaded viewer imports this, so it stays out of the first load.
 
 import type { Person } from '@/components/footsteps/layers/people';
@@ -8,7 +8,11 @@ import type { State } from './routine';
 import { OTHER_HUMANS } from './otherHumans';
 import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
 import { rng } from './rng';
-import { pieceFiles, regionOf, rowIsFirm, wardrobeFor, type HairDo, type Material, type Ornament, type Outfit } from './wardrobe';
+import { rowIsFirm } from './wardrobe/atlas';
+import { wardrobeFor } from './wardrobe/choose';
+import { pieceFiles } from './wardrobe/pieces';
+import { regionOf } from './wardrobe/regions';
+import type { HairDo, Material, Ornament, Outfit } from './wardrobe/types';
 import { LOOPS, routineWork, workFor, type Loop, type Tool } from './avatarWork';
 import { wayWord } from '@/components/footsteps/layers/units';
 
@@ -44,7 +48,7 @@ export type AvatarSpec = {
   trim: string;
   /** Beads, pins and torcs. */
   accent: string;
-  /** What they wear (lib/wardrobe.ts) and the piece files it needs (`piece_<name>_<body>.glb`). */
+  /** What they wear (lib/wardrobe/) and the piece files it needs (`piece_<name>_<body>.glb`). */
   outfit: Outfit;
   pieces: string[];
   /** The wardrobe row it came from, for the card and tests. */

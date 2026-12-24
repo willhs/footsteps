@@ -3,7 +3,7 @@
 // visible, at most 30 frames a second, and gives its GPU context back when the card closes.
 //
 // Assets come from public/avatar/ (footstep-generator/avatar/build.mjs): a body per sex, a hair mesh per style, and the
-// clips on the same 65-joint skeleton, and garment pieces (lib/wardrobe.ts) bound to it. Meshes carry COLOR_0 = (shade /
+// clips on the same 65-joint skeleton, and garment pieces (lib/wardrobe/pieces.ts) bound to it. Meshes carry COLOR_0 = (shade /
 // SHADE_MAX, garment, trim); this file turns that into the person's skin and cloth colours on the CPU, so there are no
 // textures to fetch. Tools, ornaments and caps are primitives fixed to bones (avatarProps.ts); work loops are the pack's
 // clips plus keyframed bone turns (lib/avatarWork.ts).
@@ -41,7 +41,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import type { AvatarSpec } from '@/lib/avatarSpec';
 import { loads } from '@/lib/loadOnce';
 import { LOOPS, workPose, workWeight } from '@/lib/avatarWork';
-import type { Material } from '@/lib/wardrobe';
+import type { Material } from '@/lib/wardrobe/types';
 import { rng } from '@/lib/rng';
 import { STILL_SECONDS } from '@/lib/still';
 import { potOnGround, REF_BONES, toolProps, wornProps, type Placed } from './avatarProps';

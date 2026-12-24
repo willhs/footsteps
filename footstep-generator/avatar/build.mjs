@@ -228,7 +228,7 @@ async function bakeBody(io, dir, sex) {
 }
 
 /**
- * One garment piece as its own file: the body's skeleton and skin, and one skinned mesh (lib/wardrobe.ts PIECE_FILES).
+ * One garment piece as its own file: the body's skeleton and skin, and one skinned mesh (lib/wardrobe/pieces.ts PIECE_FILES).
  * Read the body afresh, drop its meshes, add the piece bound to the same skin.
  */
 async function bakePiece(io, dir, sex, name) {

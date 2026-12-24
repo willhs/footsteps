@@ -104,7 +104,17 @@ bodies lack.
   their build differed." No body-proportion change is applied: none was both cited and cheap enough. They wear a draped
   hide or fur cape, never fitted clothes (Collard et al. 2016), whatever the atlas model says.
 
-## The wardrobe (`lib/wardrobe.ts`)
+## The wardrobe (`lib/wardrobe/`)
+
+That folder owns clothing. Paths here are inside it.
+
+| Part | Files | A change there |
+|---|---|---|
+| What people wore, by place and time | `rowsAnywhere.ts`, `rowsByRegion.ts` (joined, in that order, by `table.ts`), `sources.ts`, `figures.ts`, `regions.ts`; shapes in `types.ts` | a new culture, date or source |
+| Choosing it | `choose.ts` (`rowFor`, `wardrobeFor`), `atlas.ts` (the atlas over the table) | how a row or garment wins |
+| Drawing it | `pieces.ts` (which meshes), then `overlays/avatarScene.ts` | a new garment mesh |
+
+The footprints' top-down clothes colours are a drawing of their own, in `layers/PeopleLayer.ts` (`CLOTHES_GLSL`).
 
 An outfit is pieces by slot, `top` (none, vest, short or long sleeves), `bottom` (none, loin, short, knee, long, string
 skirt, trousers), `over` (cape, cloak, drape), `head` (hood, cap, head cloth), in one material (fur, hide, bark, plant

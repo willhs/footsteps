@@ -569,7 +569,7 @@ const STANDING_M = 1.65;
 /** Clothes seen from above: hides and leather, undyed plant fibre and wool, ochre-dyed (imagined palette). */
 // Seen from above, the clothes' colour: earthy undyed and plant-dyed cloth, or for a town's people (\`town\` 1) the dyed
 // cloth of a market (indigo, madder red, weld yellow, bleached linen, green), as the 3D wardrobe's town rows
-// (lib/wardrobe.ts). Illustration, not a source.
+// (lib/wardrobe/rowsByRegion.ts). Illustration, not a source.
 const CLOTHES_GLSL = `
 vec3 topClothes(float h, float town) {
   float i = floor(fract(h * 5.3) * 5.0);

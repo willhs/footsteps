@@ -1,4 +1,11 @@
-import { atlasPieces, climateOf, FIGURES, PAINT, pieceFiles, regionOf, rowFor, SRC, WARDROBE, wardrobeFor, type Figure, type Source, type WardrobeQuery } from './wardrobe';
+import { atlasPieces } from './wardrobe/atlas';
+import { rowFor, wardrobeFor, type WardrobeQuery } from './wardrobe/choose';
+import { FIGURES, PAINT, type Figure } from './wardrobe/figures';
+import { pieceFiles } from './wardrobe/pieces';
+import { climateOf, regionOf } from './wardrobe/regions';
+import { SRC } from './wardrobe/sources';
+import { WARDROBE } from './wardrobe/table';
+import type { Source } from './wardrobe/types';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 const q = (over: Partial<WardrobeQuery>): WardrobeQuery => ({ year: 0, lat: 0, lon: 0, way: 'farmer', female: false, age: 30, otherHuman: false, roll: 0.3, ...over });

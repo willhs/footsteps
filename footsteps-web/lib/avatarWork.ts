@@ -7,7 +7,7 @@
 // without WebGL.
 import { rng } from './rng';
 import type { State, TripKind } from './routine';
-import type { Region } from './wardrobe';
+import type { Region } from './wardrobe/types';
 
 export const TOOLS = ['none', 'spear', 'harpoon', 'digging-stick', 'basket', 'hammerstone', 'quern', 'spindle', 'pot', 'crook', 'sickle', 'torch', 'staff', 'scraper'] as const;
 export type Tool = (typeof TOOLS)[number];

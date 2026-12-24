@@ -3,7 +3,7 @@
 // facing +z, T-pose arms along x, right hand at x -0.71, 1.455 m up) and then fixed to a bone, so it moves with it.
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, Color, SRGBColorSpace, type BufferGeometry, type Object3D } from 'three';
 import type { Tool } from '@/lib/avatarWork';
-import type { Ornament } from '@/lib/wardrobe';
+import type { Ornament } from '@/lib/wardrobe/types';
 
 export type Placed = { object: Object3D; bone: string | null };
 

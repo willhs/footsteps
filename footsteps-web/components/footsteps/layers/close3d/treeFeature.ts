@@ -11,7 +11,7 @@ type TreeModule = typeof import('../TreeLayer');
 type TileTrees = { trees: TreeInstance[]; clearingsKey: string; rank: (t: TreeInstance, info: { index: number }) => number };
 
 /** Trees are drawn from this zoom. */
-const TREES_FROM_ZOOM = 11;
+export const TREES_FROM_ZOOM = 11;
 const NO_CLEARINGS: readonly TreeClearing[] = [];
 
 let loaded: TreeModule | null = null;

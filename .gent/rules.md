@@ -35,6 +35,14 @@ Rules that cross files:
 - Data addresses and their `?v=` live in `footsteps-web/lib/dataFiles.json`; bump the version after republishing.
   A new dataset published by `scripts/deploy-budgie.sh` is added there, to `scripts/smoke.sh` and `scripts/check_data_drift.py`.
 
+## Common changes
+
+One short guide each, with a good example and the check that fails on a miss:
+[a close-up layer](docs/guides/close-up-layer.md), [a dataset](docs/guides/new-dataset.md),
+[a historical rule](docs/guides/historical-rule.md). Repeat mistakes and their checks
+(`footsteps-web/lib/guards/`): [common mistakes](docs/guides/common-mistakes.md). A mistake made twice gets a check, not
+another sentence here.
+
 ## Data and development
 
 [README.md](README.md) has setup and deployment commands. Paths in this file are repository-relative.

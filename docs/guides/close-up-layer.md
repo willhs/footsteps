@@ -1,0 +1,25 @@
+---
+id: guide-close-up-layer
+type: guide
+purpose: "How to add a layer to the close-up 3D ground: one good example, the steps, and the check that fails on each miss"
+---
+
+# Adding a close-up layer
+
+**Copy this:** [`herdFeature.ts`](../../footsteps-web/components/footsteps/layers/close3d/herdFeature.ts). It is small, stands each
+animal once per tile, asks the year's world what is dry, fades in by zoom and lights like the ground.
+
+| Step | Where | If you miss it |
+|---|---|---|
+| Write `<name>Feature.ts` returning a `TileFeature`, and add it to the list (list order is draw order) | `layers/close3d/features.ts` | nothing draws |
+| Add its flag, on by default once finished | `lib/flagRegistry.js`, then `CloseUpFlags` and `closeUpRules` in `lib/closeUp.ts` | `lib/flags.test.ts` ([flags](../ops/flags.md)) |
+| Name it in the close-up label, only when it is drawn | `lib/close3dNote.ts`, `overlays/SupportingText.tsx` | `lib/guards/closeUpNote.test.tsx` |
+| Stand nothing in sea, lakes, ice or a drawn river: ask `ctx.world.wet` and `ctx.world.banks` | your `build` | `lib/guards/dryGround.test.ts`, `lib/riverPlacement.test.ts` |
+| Load its code or file on demand (`import()` or `prepare`) | the feature, or a hook in `components/footsteps/hooks/` | `lib/guards/firstLoad.test.ts` (add the module to `LAZY`) |
+| Draw a flat image on the map with `ViewBitmapLayer`, not `BitmapLayer` (it vanishes on the globe) | `layers/ViewBitmapLayer.ts` | no check |
+
+Paths are under `footsteps-web/` (`layers/` is `components/footsteps/layers/`). All checks: `pnpm --dir footsteps-web test lib/guards`
+and `pnpm --dir footsteps-web exec tsc --noEmit` (a new option in `CloseUpFeatureOptions` is a type error in `dryGround.test.ts`
+until it is classed as standing or not).
+
+What is drawn and why: [close-up-scene](../ops/close-up-scene.md).

@@ -32,7 +32,7 @@ const results = [];
 try {
   for (const scene of scenes) {
     const start = errors.length;
-    await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom ?? 9}&close3d=0&settlements=1`);
+    await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom ?? 9}&close3d=0`);
     await page.getByTestId('year-label').click();
     await page.getByTestId('year-input').fill(scene.year);
     await page.getByTestId('year-input').press('Enter');

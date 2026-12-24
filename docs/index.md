@@ -17,6 +17,10 @@ separate series from `tasks/0001-0003`.
 - [`log.md`](log.md) — newest-first record of implementation and documentation changes (per-job fragments in `log.d/`)
 - [`log.d/README.md`](log.d/README.md) — how to write a per-job log fragment, and why `log.md` and this index are not edited directly
 - [`architecture.md`](architecture.md) — what each part of Footsteps is, file by file: the app, the datasets and their generators, the API and deploy
+- [`guides/common-mistakes.md`](guides/common-mistakes.md) — mistakes made at least twice, the fast check that catches each, its proof, and what is still unguarded
+- [`guides/close-up-layer.md`](guides/close-up-layer.md) — how to add a close-up layer: one good example and the check that fails on each miss
+- [`guides/new-dataset.md`](guides/new-dataset.md) — how to add a published dataset: every list it must be in, and the check for each
+- [`guides/historical-rule.md`](guides/historical-rule.md) — how to add or change a rule about the past: one owner, one good example, the checks
 
 ## Ops: how each part works, is regenerated and is checked
 

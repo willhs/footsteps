@@ -1,0 +1,83 @@
+---
+id: guide-common-mistakes
+type: reference
+purpose: "Mistakes made at least twice (25 Oct to 25 Dec 2026), the fast check that now catches each, its proof, and what is still unguarded"
+---
+
+# Mistakes we keep making, and what catches them
+
+A mistake made twice gets a check, not another sentence. Source: fix commits from 25 October to 25 December 2026 and the
+[architecture review](../research/architecture-review-2026-12/research.md) (its bugs A to F). Counts are fixes plus open
+bugs, grouped by cause, and are a reading of commit messages rather than an exact measure. A commit can sit in two causes.
+
+**Proof:** `node footsteps-web/scripts/prove-guards.mjs` copies the tree, puts each past mistake back (from git history, or
+by editing the copy) and shows the check fail. It needs full history, so CI runs the checks but not the proof.
+
+## Causes with a check
+
+| Cause | Count | Check (all run in CI) | Proof case |
+|---|---|---|---|
+| Words on screen disagree with what is drawn or counted (df642bf, cd43129, fd11f8c, 9428799, bug C ...) | 10 | **new** `lib/guards/closeUpNote.test.tsx` (close-up label). Ground picture: typed, a wrong way of life no longer compiles (98f5688) | `label-silent-layer`, `label-undrawn-layer` |
+| A dataset missing from one of its lists: address, `?v=`, mount, smoke, drift (9a291c4, 97dc388, 6da19a4, 68feb4b, 5b9b97e, bug F ...) | 10 | **new** `footstep-generator/tests/test_deploy_wiring.py`, three new `smoke.sh` lines; existing `lib/dataFiles.test.ts`, `test_data_files.py` | `mount-missing`, `mount-twice`, `smoke-misses`, `typed-address` |
+| A proof script proving nothing, or stale (a8f4318, 039a8b9, bcb31a2, 3eb7859 ...) | 8 | **new** `lib/guards/proofScripts.test.ts`: no script compares a default-on flag with `?flag=1`. Stale selectors and wording: none (needs data and a GPU) | `on-with-on` |
+| Something drawn where nothing can stand (f00b67c, 892c0be, 41a4d97, 18224df, bug B) | 5 | **new** `lib/guards/dryGround.test.ts` (sea, lake, ice); existing `lib/riverPlacement.test.ts` (rivers) | `people-in-lakes`, `huts-in-lakes` |
+| A hand-written load cache that keeps a failure (93a7bb2, bug D, bug E) | 3 | **new** `lib/guards/loaders.test.ts`: cache through `lib/loadOnce.ts` | `own-cache` |
+| Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` | `first-load` |
+
+## Causes already covered, so no new check
+
+| Cause | Count | What catches it now |
+|---|---|---|
+| One rule written twice, in TypeScript and Python or in two files (ed505b0, a53dd67, 8473791, e5ef28e, c8b3e8f, cd43129) | 6 | `test_world_corrections.py` against `lib/worldCorrectionsCheck.json`, `test_anthropology.py` (cards against map, proof case `cards-vs-map`), one module for ways of life (`lib/waysOfLife.ts`) |
+| `main` broken by a rename or rebase (27583a5, 5b9b97e, 930d182, 74385bd, 69f22aa) | 5 | `tsc`, jest and pytest in CI |
+| Shader and layer traps (89bf8c1, b9cd405, d5a34ef, bb4daa2, 2646a92) | 5 | `shaderInjections.test.ts`, `closeUpDepth.test.ts`, `iceSheets.test.ts`; the plain-`BitmapLayer` trap (once) has none |
+| A cache key missing an input (4a654a6, 82f5590, 133502d, 03d472f) | 4 | keys are built from whole records or a hash of the prompt, with tests |
+
+## Causes with no check
+
+| Cause | Count | Why none |
+|---|---|---|
+| A rule about the past is wrong: a box takes in the wrong place, a date is off (63357ab, 8112268, f8aac1e, 0ed98b2) | 4+ | Needs judgment and a source: [historical rule guide](historical-rule.md) |
+| Reading `window` during the first render (496b89e, 98c4abb) | 2 | The map now mounts after the first render, which removes most of it. A lint rule for the rest would flag correct code |
+
+## Failing today, recorded so only new ones fail
+
+Fix one, delete its entry from the list in the test.
+
+| Check | Recorded failures |
+|---|---|
+| `closeUpNote` `test.each` (bug C) | the label names trees, fields or herds that are not drawn: zoomed out, with `?settlements=0`, before HYDE |
+| `dryGround` `STILL_WET` (bug B) | people stand in past lakes, ice and sea |
+| `loaders` known list | `siteRankers` (`hooks/gridData.ts`), `pastWaterPublished` (`useTerrainLayers`), `loads` (`lib/scriptFonts.ts`) |
+
+Also fixed while adding the checks: three verify scripts passed a no-op `?settlements=1`, and the smoke test never asked for
+the animals, food or dated-sites files.
+
+## Rules still carried by prose
+
+| Rule | Layer now | Guard | Broken today | Cheapest next step | Size |
+|---|---|---|---|---|---|
+| One correction order, ported to Python | tests | `test_world_corrections.py` | 0 | none | |
+| People-image encoding constants in step | tests | `test_grid_image.py` (Python), `worldCorrectionsCheck.test.ts` (TypeScript) | 0 | none | |
+| Data images are lossless | prose | none for a new generator | not audited | decode test per new image | S |
+| Bump a dataset's `?v=` after republishing | prose | `data-drift.yml` finds stale data, not a missed bump | not audited | publish script compares file hashes per version | M |
+| Images on the map use `ViewBitmapLayer` | prose | none | 0 | ESLint `no-restricted-imports` of `BitmapLayer` (types allowed) | XS |
+| Only `lib/provenance.ts` compares a year with HYDE's edges | prose | none | 1 (`TimeNavigator.tsx`, `?bar=old`) | delete the old bar, then lint it | S |
+| The walking maths in TypeScript and GLSL change together | tests | `gait.test.ts` pins TypeScript only | 0 | pin the GLSL constants, as `terrainDetail.test.ts` does | S |
+| No unnamed numbers | review | none | not audited | none without false alarms | |
+| Run `pnpm visual` before committing a change that moves pixels | prose | none (no GPU or data in CI) | not audited | a Manager job step on this Mac | M |
+
+## Prose that could now be shortened
+
+Nothing was deleted. These sentences are now enforced, and could become a pointer to their check:
+
+- `footsteps-web/AGENTS.md`: "`Close3DLayer` loads on first use ... never import it statically" (`firstLoad`).
+- `footsteps-web/AGENTS.md`: "nothing may stand in a drawn river ..." (`riverPlacement`, `dryGround`); keep how to ask `world.banks`.
+- `footsteps-web/AGENTS.md`: "shared, retried after a failure" (`loaders`); keep "never catch inside the load", which no check sees.
+- `.gent/rules.md`: "A new dataset ... is added there, to `scripts/smoke.sh` and `scripts/check_data_drift.py`" (`test_data_files.py`,
+  `test_deploy_wiring.py`).
+
+## Gaps in the layers
+
+- `.manager.toml` declares no `check` command, so a Manager job relies on the agent running what `AGENTS.md` lists; CI is the backstop.
+- The `footsteps-web/scripts/verify-*.mjs` browser checks run only when somebody runs them.

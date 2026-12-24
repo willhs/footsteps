@@ -31,6 +31,9 @@ HABITAT_BIOME=$(address habitat biome)
 HABITAT_LAND_USE=$(address habitat landUse)
 WATER_DISTANCE=$(address water distance)
 EXPANSIONS=$(address languageExpansions table)
+FAUNA_SPECIES=$(address fauna species)
+FOOD=$(address food table)
+EVIDENCE=$(address evidence sites)
 if [[ $QUICK == 1 ]]; then
   YEARS=$(echo "$YEARS" | head -1)
   MODELLED_YEARS=-100000; HABITAT_LAST_BP=0
@@ -118,5 +121,13 @@ for f in /prehistory_totals.json /other_humans/bands.json "$EXPANSIONS" /names/s
   magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-0 -H 'Accept-Encoding: identity' "$BASE$f" | od -An -tx1 | tr -d ' \n') || magic=""
   name=${f#/}; name=${name%\?*}
   if [[ "$magic" == 7b ]]; then echo "ok   static $name"; else echo "FAIL static $name"; fail=1; fi
+done
+# Published by deploy-budgie.sh, each asked for at the app's address: the hover card's animals (a JSON list, "[") and food
+# (JSON, "{"), and the dated sites (gzip, 1f 8b).
+for f in "$FAUNA_SPECIES:5b" "$FOOD:7b" "$EVIDENCE:1f8b"; do
+  want=${f##*:}; f=${f%:*}
+  magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-1 -H 'Accept-Encoding: identity' "$BASE$f" | od -An -tx1 | tr -d ' \n') || magic=""
+  name=${f#/}; name=${name%\?*}
+  if [[ "$magic" == "$want"* ]]; then echo "ok   data $name"; else echo "FAIL data $name"; fail=1; fi
 done
 exit $fail

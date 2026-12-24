@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] chore | Mistakes made twice now fail a check
+
+- Added codebase-wide checks in `footsteps-web/lib/guards/` (close-up label, dry ground, lazy loading, load caches, proof-script
+  flags) and `footstep-generator/tests/test_deploy_wiring.py`. `footsteps-web/scripts/prove-guards.mjs` puts each past mistake
+  back in a copy and shows the check fail. Table: [common-mistakes](guides/common-mistakes.md).
+- Recorded, not fixed: review bug B (people in past lakes, ice and sea), bug C (the close-up label names undrawn layers) and
+  three hand-written load caches.
+- `scripts/smoke.sh` now asks for the animals, food and dated-sites files; three verify scripts lost a no-op `?settlements=1`.
+- Guides: [close-up layer](guides/close-up-layer.md), [new dataset](guides/new-dataset.md), [historical rule](guides/historical-rule.md).
+
 ## [2026-12-25] update | One module fetches, decodes and keeps files; close-up memory is bounded
 
 Candidate 5 of the [architecture review](research/architecture-review-2026-12/research.md#5-fetch-once-decode-keep-worth-exploring),

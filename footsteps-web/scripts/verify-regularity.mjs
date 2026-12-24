@@ -25,7 +25,7 @@ const results = [];
 try {
   for (const scene of scenes) {
     const start = errors.length;
-    await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}&settlements=1&hover=0${scene.flat ? '&close3d=0' : ''}`);
+    await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}&hover=0${scene.flat ? '&close3d=0' : ''}`);
     await page.getByTestId('year-label').click();
     await page.getByTestId('year-input').fill(scene.year);
     await page.getByTestId('year-input').press('Enter');

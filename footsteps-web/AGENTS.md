@@ -6,6 +6,10 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 
 ## Rendering and data
 
+Adding a close-up layer, a dataset or a rule about the past: start from its guide in [docs/guides/](../docs/guides/).
+`lib/guards/` holds codebase-wide checks for [repeat mistakes](../docs/guides/common-mistakes.md): the close-up label, dry
+ground, lazy loading, load caches and proof-script flags. When one fails, fix the code; its recorded lists only shrink.
+
 - `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and `overlays/DataLegend.tsx`).
 - The default people view loads `/grid/humans_{year}.webp` through
   `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year)

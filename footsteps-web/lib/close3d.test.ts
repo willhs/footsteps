@@ -65,6 +65,9 @@ test("a DEM with no bathymetry (sea filled with exactly 0 m) is sea, lit or not,
     // At a much lower sea the 0 m ground stands above the water: land.
     expect(buildTerrainMesh(filled, bbox, worldFrom({ seaLevel: -40 }), flat(), { step: 4, cover: true, lit }).texCoords![1]).not.toBe(COVER_WATER);
   }
+  // The fill ripples a few centimetres beside steep coasts: still sea.
+  const rippled = heightsOf((x) => (x < 128 ? (x % 8 ? -0.05 : 0.05) : 25));
+  expect(buildTerrainMesh(rippled, bbox, worldFrom({ seaLevel: -0.4 }), flat(), { step: 4, cover: true }).texCoords![1]).toBe(COVER_WATER);
   // Nothing grows in it either (the shore is judged at the nearest 4 px vertex, so up to 2 px into the fill is shore).
   const plants = plantsForTile(filled, bbox, [1, 2, 10], worldFrom({ seaLevel: -0.4 }), flat(4));
   expect(plants.length).toBeGreaterThan(0);

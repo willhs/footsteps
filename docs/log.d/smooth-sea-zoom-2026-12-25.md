@@ -1,0 +1,12 @@
+## [2026-12-25] fix | The sea no longer flashes or goes dark as you zoom in
+
+- **Sea colour.** At zoom 7.5 the 3D ground replaced the flat map in one step, and the sea went from near-black to pale blue. It now starts at the flat
+  map's colour and turns over zoom 7.5 to 11.5, as does the haze ([close-up scene](ops/close-up-scene.md)).
+- **Blue to teal.** From tile zoom 11 the elevation tiles have no sea floor, so at zoom 10.5 the open sea turned to shallow teal, and an Ice Age sea to
+  land. The depths now come from the zoom 10 tile.
+- **Ground below today's sea.** From zoom 11 the camera's far plane cut off ground lower than about 1% of its height, so Ice Age seas and bared
+  shelves were a dark blur. It now reaches the lowest ground on Earth.
+- **Dark blur.** The flat map keeps its detail until the 3D ground covers the view, instead of leaving a dark grey blur while that loads.
+- **Black coasts.** Capes and small islands took the sea's colour from the ~20 km Earth images; they now take the land's beside them.
+- **Sea up close.** Cloud shadows on water are an eighth as strong, the sun's glint half as strong, and centimetre ripples in the elevation
+  tiles' sea fill count as sea.

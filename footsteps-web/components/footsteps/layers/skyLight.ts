@@ -11,7 +11,9 @@
 // far plane's depth, so the mesh meets the sky backdrop (lib/sky.ts skyBackdrop) at the horizon colour instead of ending on an edge.
 import { LayerExtension, type Layer } from '@deck.gl/core';
 import { animSeconds } from '@/lib/still';
-import { farMultiplier, overlayTint, type SceneLight } from '@/lib/sky';
+import { closeUpLook, farMultiplier, overlayTint, type SceneLight } from '@/lib/sky';
+import { DEEP } from '@/lib/close3d';
+import { FLAT_SEA } from '@/lib/eraGround';
 import { patternOrigin } from './groundDetail';
 import { COVER_SHADER_MODULE } from '@/lib/groundCover';
 
@@ -19,6 +21,8 @@ type SkyProps = { skyLight: SceneLight | null };
 
 /** How long the shader clock runs before it wraps (s): long enough that the jump is rare, short enough for float32. */
 const CLOCK_WRAP_S = 1800;
+
+const glslVec3 = (c: readonly number[]) => `vec3(${c.map((v) => v.toFixed(4)).join(', ')})`;
 
 const sky = {
   name: 'sky',
@@ -35,7 +39,11 @@ const sky = {
     float enabled;
     vec3 tint;
     vec2 origin;
+    float look;
   } sky;
+
+// The flat map's open sea by day (lib/eraGround.ts): the water's colour where the close-up begins (sky.look, lib/sky.ts closeUpLook).
+const vec3 FLAT_SEA = ${glslVec3(FLAT_SEA)};
 
 // Through sea-level air the haze reaches 63% at HAZE_M; the air thins with height over HAZE_SCALE_M (drawn metres).
 const float HAZE_M = 45000.0;
@@ -49,7 +57,7 @@ float skyHaze(vec3 eye, float z, float w) {
   float zEye = max((z + eye.z) * sky.mPerUnit, 0.0);
   float rise = zEye - zPoint;
   float density = abs(rise) < 1.0 ? exp(-zPoint / HAZE_SCALE_M) : HAZE_SCALE_M * (exp(-zPoint / HAZE_SCALE_M) - exp(-zEye / HAZE_SCALE_M)) / rise;
-  return max(1.0 - exp(-distM * density / HAZE_M), sky.farFade * smoothstep(0.55, 0.97, w / sky.farW));
+  return max(sky.look * (1.0 - exp(-distM * density / HAZE_M)), sky.farFade * smoothstep(0.55, 0.97, w / sky.farW));
 }`,
   uniformTypes: {
     sun: 'vec3<f32>',
@@ -64,6 +72,7 @@ float skyHaze(vec3 eye, float z, float w) {
     enabled: 'f32',
     tint: 'vec3<f32>',
     origin: 'vec2<f32>',
+    look: 'f32',
   },
 } as const;
 
@@ -75,6 +84,8 @@ const VS_GL_POSITION = `vSkyEye = project.cameraPosition - geometry.position.xyz
 
 const FS_DECL = `
 const float SHORE_SOFT = 0.05;
+// The glint at full strength whited out a quarter of the screen from zoom 12, seen from straight above (2026-12-25). A drawing choice.
+const float GLINT_SHARE = 0.5;
 in vec3 vSkyNormal;
 in vec2 vSkyPos;
 in vec3 vSkyEye;
@@ -145,13 +156,13 @@ const FS_FILTER_COLOR = `
       vec3 h = normalize(view + sky.sun);
       float sharp = max(10.0, 180.0 / rough);
       float spec = pow(max(dot(wn, h), 0.0), sharp) * 3.0 * (sharp + 8.0) / 188.0 + pow(max(dot(wn, h), 0.0), min(24.0, sharp)) * 0.12;
-      wc += sky.direct * spec * sky.glint * step(0.0, sky.sun.z + 0.02);
+      wc += GLINT_SHARE * sky.direct * spec * sky.glint * step(0.0, sky.sun.z + 0.02);
       // Foam at the shore: broken, slowly pulsing.
       float fs = max(6.0, 3.0 * mpp);
       float broken = smoothstep(0.42, 0.72, sNoise(m / fs + vec2(t * 0.07, -t * 0.05)) + 0.18 * sin(t * 0.9 + m.x / 37.0 + m.y / 53.0));
       float foam = (1.0 - smoothstep(0.0, 0.45, offshore)) * broken * 0.85;
       wc = mix(wc, vec3(0.92, 0.95, 0.96) * (0.8 * sky.ambient + 0.7 * sky.direct * (0.3 + 0.7 * sunH)), foam);
-      c = mix(c, wc, water);
+      c = mix(c, mix(FLAT_SEA * sky.tint, wc, sky.look), water);
     }
     // Distance haze in the horizon's colour; full before the far plane, where the sky backdrop shows.
     float haze = skyHaze(eye, vSkyZ, vSkyW);
@@ -189,7 +200,7 @@ export default class SkyLight extends LayerExtension {
 /** The sky uniforms for a layer's models, from its `skyLight` prop and the viewport. */
 function setSkyUniforms(layer: Layer<SkyProps>) {
   const light = layer.props.skyLight;
-  const viewport = layer.context.viewport as unknown as { projectionMatrix: number[]; distanceScales: { unitsPerMeter: number[] }; pitch?: number; longitude?: number; latitude?: number };
+  const viewport = layer.context.viewport as unknown as { projectionMatrix: number[]; distanceScales: { unitsPerMeter: number[] }; pitch?: number; longitude?: number; latitude?: number; zoom: number };
   // The far clipping plane's depth, in the units of gl_Position.w, from the perspective matrix (m14 = 2fn / (n − f), m10 = (f + n) / (n − f)).
   const p = viewport.projectionMatrix;
   const farW = p[14] / (p[10] + 1);
@@ -213,8 +224,9 @@ function setSkyUniforms(layer: Layer<SkyProps>) {
           enabled: 1,
           tint: overlayTint(light),
           origin: patternOrigin(viewport.longitude ?? 0, viewport.latitude ?? 0),
+          look: closeUpLook(viewport.zoom),
         }
-        : { sun: [0, 0, 1], direct: [0, 0, 0], ambient: [1, 1, 1], horizon: [0, 0, 0], glint: 0, time: 0, farW: 1, farFade: 0, mPerUnit: 1, enabled: 0, tint: [1, 1, 1], origin: [0, 0] },
+        : { sun: [0, 0, 1], direct: [0, 0, 0], ambient: [1, 1, 1], horizon: [0, 0, 0], glint: 0, time: 0, farW: 1, farFade: 0, mPerUnit: 1, enabled: 0, tint: [1, 1, 1], origin: [0, 0], look: 1 },
     });
   }
 }
@@ -248,5 +260,27 @@ export class SkyTint extends LayerExtension {
 
   draw(this: Layer<SkyProps>) {
     setSkyUniforms(this);
+  }
+}
+
+// The flat Earth's sea is its near-black at every zoom. Under the close-up it turns with the close-up's (sky.look), so ground whose tile is not
+// in yet is a gap in the detail, not a dark hole in a blue sea. Only opaque pixels: the relief's shading over it is a dark, see-through blue too.
+const BACKDROP_FS_FILTER_COLOR = `
+  if (sky.enabled > 0.5) {
+    float top = max(color.r, color.g);
+    float blue = smoothstep(0.03, 0.18, (color.b - top) / max(0.02, top)) * (1.0 - smoothstep(0.1, 0.16, color.b));
+    vec3 lit = ${glslVec3(DEEP.map((v) => v / 255))} * (0.75 * sky.ambient + 0.7 * sky.direct * (0.4 + 0.6 * max(sky.sun.z, 0.0)));
+    float sea = blue * sky.look * step(0.99, color.a);
+    color.rgb = mix(mix(color.rgb * sky.tint, lit, sea), sky.horizon, skyHaze(vTintEye, vTintZ, vTintW));
+  }
+`;
+
+/** SkyTint for the flat Earth under the close-up (hooks/useCloseUp.ts): its sea takes the close-up water's colour too. */
+export class SkyBackdrop extends SkyTint {
+  static extensionName = 'SkyBackdrop';
+
+  getShaders() {
+    const shaders = super.getShaders();
+    return { ...shaders, inject: { ...shaders.inject, 'fs:DECKGL_FILTER_COLOR': BACKDROP_FS_FILTER_COLOR } };
   }
 }

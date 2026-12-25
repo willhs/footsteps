@@ -8,7 +8,9 @@ import { biomeCorrectionKey, withBiomeCorrections } from '@/lib/biomeNotes';
 import { clampTime } from '@/lib/time';
 import type { Ground } from '@/lib/close3d';
 import { makeGround, type EraImages } from '@/lib/eraGround';
+import { fillSea, filledPhoto, type FilledPhoto } from '@/lib/landColours';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
+import { whenIdle } from '@/lib/lazyModule';
 import { loadLookup } from '@/lib/habitatImages';
 import { recent } from '@/lib/loadOnce';
 import { loadPastWater, pastWaterEpochs, type PastWaterLayers } from '@/lib/pastWater';
@@ -20,13 +22,17 @@ import type { TerrainEra } from './useTerrainLayers';
  * 2048 × 1024 × 4 = 8.4 MB, and one kept for every year visited came to hundreds of MB. */
 const ERA_PIXELS_KEPT = 4;
 // Era images as pixels, for the ground's colours (decoded only when it is on).
-const pixels = recent<number, Uint8ClampedArray>(ERA_PIXELS_KEPT);
-function eraPixels(year: number, bmp: ImageBitmap): Uint8ClampedArray {
-  return pixels.get(year, () => {
+const pixels = recent<string, Uint8ClampedArray>(ERA_PIXELS_KEPT);
+/** An era image's pixels, its sea filled with the land's colours once the reference photo (which tells the sea from lakes) is in. */
+function eraPixels(year: number, bmp: ImageBitmap, photo: FilledPhoto | null): Uint8ClampedArray {
+  const fill = photo && photo.width === bmp.width && photo.height === bmp.height;
+  return pixels.get(`${year}${fill ? ' filled' : ''}`, () => {
     const canvas = new OffscreenCanvas(bmp.width, bmp.height);
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(bmp, 0, 0);
-    return ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+    const rgba = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+    if (fill) fillSea({ rgba, width: bmp.width, height: bmp.height }, photo.lakes);
+    return rgba;
   });
 }
 
@@ -76,6 +82,10 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
   const images = useRef<EraImages>({ lower: new Uint8ClampedArray(), upper: new Uint8ClampedArray() }).current;
   const shown = era?.shown ?? null;
   const refPixels = era?.refPixels ?? null;
+  // The photo is in from zoom 2.5: fill its sea while the page is idle, so the switch to the 3D ground does not wait for it.
+  useEffect(() => {
+    if (refPixels) whenIdle(() => filledPhoto(refPixels));
+  }, [refPixels]);
   // Blend weight quantised so the 3D ground is rebuilt at most ~20 times across a terrain step.
   const fq = shown ? Math.round(Math.min(1, Math.max(0, (clampTime(time) - shown.y0) / Math.max(1, shown.y1 - shown.y0))) * 20) / 20 : 0;
   // The biome corrections change at a few fixed dates: rebuild the ground when the set that holds changes, not per frame. Any year with
@@ -85,13 +95,14 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
   const built = useMemo(() => {
     if (!on || !era || !habitat) return null;
     const { y0, y1 } = era.shown;
-    images.lower = eraPixels(y0, era.lower);
-    images.upper = eraPixels(y1, era.upper);
+    const photo = refPixels && filledPhoto(refPixels);
+    images.lower = eraPixels(y0, era.lower, photo);
+    images.upper = eraPixels(y1, era.upper, photo);
     return {
       // The sea level gates the shelf rule in `recolour`: the close-up's rounded level, so the ground is rebuilt with the meshes, not every frame.
       key: `${y0}-${y1}-${fq}-${habitat.ka}-${biomeKey}-${refPixels ? `d${sea}` : ''}`,
       // Known biases of the biome model (the Green Sahara, the Sahel, the prairie, the mammoth steppe) corrected for the trees and ground cover.
-      ground: withBiomeCorrections(makeGround(images, era.lower.width, era.lower.height, fq, habitat.rgba, refPixels, sea), biomeYear),
+      ground: withBiomeCorrections(makeGround(images, era.lower.width, era.lower.height, fq, habitat.rgba, photo, sea), biomeYear),
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `era` is a new object each render, its images change with `shown`; biomeYear matters only through biomeKey
   }, [on, shown, habitat, fq, refPixels, sea, biomeKey]);

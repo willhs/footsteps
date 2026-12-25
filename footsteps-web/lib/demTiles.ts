@@ -3,6 +3,7 @@
 //   DEM_TILE_URLS, demTileUrl     where a tile is (two hostnames, the same bytes; a tile always asks the same one, so the HTTP cache hits)
 //   terrariumHeights, TERRARIUM_GLSL   Terrarium pixels to metres, on the CPU and on the GPU (layers/TerrainReliefLayer.ts)
 //   fetchDemHeights(url, signal)  one tile's heights, uncached (a deck.gl TileLayer keeps its own cache: layers/Close3DLayer.ts)
+//   fetchGroundHeights(url, index, signal)   the same with the sea floor the fine tiles lack put back (the close-up ground's tiles)
 //   demTile(z, x, y)              one tile's heights, cached here (coarse readers: the camera lift, hooks/useGroundLift.ts, and the snow
 //                                 line's cell means, lib/snowLine.ts)
 //   highestNear(lon, lat, z, px)  the highest ground within `px` pixels of a point, from a cached tile
@@ -14,7 +15,7 @@
 import { EXAGGERATION, meshTop, type Bbox } from './close3d';
 import { readDataImage } from './dataImage';
 import { loads } from './loadOnce';
-import type { WorldAt } from './worldAt';
+import { ZERO_NOISE, type WorldAt } from './worldAt';
 
 /** AWS Terrarium elevation tiles. The bucket answers on two hostnames with the same bytes; both serve HTTP/1.1 only, so the
  * browser opens six connections to each. deck.gl's TileLayer spreads tiles over the templates by tile id (stable per tile,
@@ -79,6 +80,45 @@ export function demPixel(lon: number, lat: number, z: number): { x: number; y: n
   const fy = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
   const [x, y] = [Math.floor(fx), Math.floor(fy)];
   return { x: ((x % n) + n) % n, y: Math.min(n - 1, Math.max(0, y)), px: Math.floor((fx - x) * DEM_TILE_PX), py: Math.floor((fy - y) * DEM_TILE_PX) };
+}
+
+/** From the zoom after this, the tiles hold 0 m in place of the sea floor over most seas (the Atlantic is -4352 m at zoom 10 and 0 at 11; Java and the
+ * Aegean the same; the English Channel keeps its depths. Read from the tiles, 2026-12-25). */
+export const SEA_FLOOR_ZOOM = 10;
+
+/** Puts the sea floor of the covering zoom SEA_FLOOR_ZOOM tile (`coarse`) into a finer tile where that has the 0 m fill, in place. Without it the
+ * sea turned from deep blue to shallow teal at zoom ~10.5, and a shelf still under the Ice Age's lower sea turned to land. */
+export function restoreSeaFloor(heights: Float32Array, { z, x, y }: { z: number; x: number; y: number }, coarse: Float32Array): void {
+  const scale = 2 ** (z - SEA_FLOOR_ZOOM);
+  const last = DEM_TILE_PX - 1;
+  const [left, top] = [(x % scale) * DEM_TILE_PX, (y % scale) * DEM_TILE_PX];
+  for (let j = 0; j < DEM_TILE_PX; j++) {
+    const fy = Math.min(last, Math.max(0, (top + j + 0.5) / scale - 0.5));
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(last, y0 + 1);
+    for (let i = 0; i < DEM_TILE_PX; i++) {
+      const at = j * DEM_TILE_PX + i;
+      if (Math.abs(heights[at]) > ZERO_NOISE) continue;
+      const fx = Math.min(last, Math.max(0, (left + i + 0.5) / scale - 0.5));
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(last, x0 + 1);
+      const north = coarse[y0 * DEM_TILE_PX + x0] * (1 - fx + x0) + coarse[y0 * DEM_TILE_PX + x1] * (fx - x0);
+      const south = coarse[y1 * DEM_TILE_PX + x0] * (1 - fx + x0) + coarse[y1 * DEM_TILE_PX + x1] * (fx - x0);
+      const floor = north * (1 - fy + y0) + south * (fy - y0);
+      if (floor < heights[at]) heights[at] = floor;
+    }
+  }
+}
+
+/** A tile's heights for the close-up ground, with the sea floor in (restoreSeaFloor). */
+export async function fetchGroundHeights(url: string, index: { z: number; x: number; y: number }, signal?: AbortSignal): Promise<Float32Array> {
+  const heights = await fetchDemHeights(url, signal);
+  if (index.z <= SEA_FLOOR_ZOOM || !heights.some((h) => Math.abs(h) <= ZERO_NOISE)) return heights;
+  const up = index.z - SEA_FLOOR_ZOOM;
+  // Without the coarse tile the fill still counts as sea near today's sea level (lib/worldAt.ts tileWater).
+  const coarse = await demTile(SEA_FLOOR_ZOOM, index.x >> up, index.y >> up).catch(() => null);
+  if (coarse) restoreSeaFloor(heights, index, coarse);
+  return heights;
 }
 
 /** Highest ground (m) within `reachPx` pixels of a point in the zoom-`z` tile holding it; 0 when unknown (the tile failed) or under the sea. */

@@ -49,6 +49,10 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, 
   );
   // The close-up's code is not in the first load; fetch it once the first view is drawn, so zooming in does not wait.
   useEffect(() => (on.close3d ? prefetchAfterFirstView(CLOSE3D_MODULE) : undefined), [on.close3d]);
+  // Whether the 3D ground covers the view: until it does the flat map stays whole under it (useTerrainLayers.ts), so the switch is never to a blur.
+  const [covered, setCovered] = useState(false);
+  if (covered && !rules.on) setCovered(false);
+  const onCovered = useCallback(() => setCovered(true), []);
   const [dwellings, setDwellings] = useState<DwellingTable | null>(null);
   useEffect(() => {
     if (on.shelters || on.trees) loadDwellings().then(setDwellings).catch((error) => console.warn('[shelters] failed to load', error));
@@ -64,6 +68,8 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, 
     flags: on,
     rules,
     rulesAt,
+    covered,
+    onCovered,
     /** `?dwellings=` preview options (lib/dwellingLook.ts). */
     dwellingLook,
     /** The dwelling table (for the hover card's words), once loaded. */
@@ -122,7 +128,7 @@ export function useCloseUpScene({
   const night = { nightSun: sunPosition(now) };
   // Under the close-up the flat Earth shows beyond the 3D tiles: it hazes into the sky like the ground (without `skyLight` the
   // extension does nothing).
-  const haze = rules.on && code ? [code.SKY_TINT] : [];
+  const haze = rules.on && code ? [code.SKY_BACKDROP] : [];
   const layers: Layer[] = backdrop.map((layer) =>
     layer.clone({ ...night, extensions: [NIGHT, ...haze], ...(light && haze.length ? { skyLight: light } : {}) }),
   );
@@ -142,6 +148,7 @@ export function useCloseUpScene({
         light,
         groundTop: lift,
         features,
+        onCovered: closeUp.onCovered,
         onHover: (info: PickingInfo) => setShelterHover(shelterHoverOf(info)),
       }),
     );

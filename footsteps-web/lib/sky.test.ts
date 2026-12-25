@@ -1,5 +1,6 @@
-import { SKY_FAR_DISTANCES, SKY_PITCH, cameraDistanceM, cameraLift, farMultiplier, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
+import { SKY_FAR_DISTANCES, SKY_PITCH, cameraDistanceM, cameraLift, closeUpLook, farMultiplier, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
 import { CLOSE3D_PITCH } from './close3d';
+import { CLOSE_UP_FROM_ZOOM } from './closeUp';
 import { sunPosition } from './sunTime';
 
 // 21 June 2024 (the still day): the Nile at Luxor, local sun time = UTC + 2:10.
@@ -107,4 +108,11 @@ describe('farMultiplier', () => {
     expect(farMultiplier(74) * furthest).toBeCloseTo(SKY_FAR_DISTANCES, 2);
     expect(farMultiplier(74)).toBeLessThan(farMultiplier(70));
   });
+});
+
+test('the close-up starts with the flat map\'s sea and air, and turns into its own with no jump', () => {
+  expect(closeUpLook(CLOSE_UP_FROM_ZOOM)).toBe(0);
+  expect(closeUpLook(12)).toBe(1);
+  // A quarter of a zoom level, about one notch of a slow scroll, is never more than a tenth of the change.
+  for (let zoom = 7; zoom < 12; zoom += 0.25) expect(closeUpLook(zoom + 0.25) - closeUpLook(zoom)).toBeLessThan(0.1);
 });

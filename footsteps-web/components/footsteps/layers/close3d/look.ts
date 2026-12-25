@@ -4,13 +4,14 @@
 import type { LayerExtension } from '@deck.gl/core';
 import { ZOOM } from '../../hooks/peopleView';
 import GroundDetail, { FieldDetail } from '../groundDetail';
-import SkyLight, { SkyTint } from '../skyLight';
+import SkyLight, { SkyBackdrop, SkyTint } from '../skyLight';
 import type { CloseUpContext } from './tileFeature';
 
 export const GROUND_DETAIL = new GroundDetail();
 export const SKY_LIGHT = new SkyLight();
-/** Also given to the flat era backdrop under the close-up (hooks/useCloseUp.ts), so the plain beyond the 3D tiles hazes too. */
 export const SKY_TINT = new SkyTint();
+/** For the flat era backdrop under the close-up (hooks/useCloseUp.ts), so the plain beyond the 3D tiles hazes too. */
+export const SKY_BACKDROP = new SkyBackdrop();
 export const FIELD_DETAIL = new FieldDetail();
 
 /** Colours that carry their own light (a baked hillshade, or SkyLight's): lit flat by deck.gl. */

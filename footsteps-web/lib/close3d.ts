@@ -97,7 +97,8 @@ const SAND: Rgb = [196, 182, 140];
 const ROCK: Rgb = [120, 112, 102];
 const SNOW: Rgb = [236, 238, 242];
 const SHALLOW: Rgb = [70, 132, 146];
-const DEEP: Rgb = [28, 62, 104];
+/** Open sea 80 m deep and more. */
+export const DEEP: Rgb = [28, 62, 104];
 
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));

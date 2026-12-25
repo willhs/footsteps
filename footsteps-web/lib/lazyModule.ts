@@ -41,6 +41,11 @@ export function useLazy<T>(mod: Lazy<T>, wanted: boolean): T | null {
   return value;
 }
 
+/** Runs `cb` when the main thread is idle, within 3 s (soon, in a browser that cannot tell: Safari). Returns the callback's handle. */
+export function whenIdle(cb: () => void): number {
+  return typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 3000 }) : window.setTimeout(cb, 200);
+}
+
 /**
  * Loads `mod` in the background once the first view is on screen (`afterFirstView`) and the main thread is idle, so a later
  * zoom or click does not wait for it. Returns a cancel function (for an effect's cleanup).
@@ -48,10 +53,8 @@ export function useLazy<T>(mod: Lazy<T>, wanted: boolean): T | null {
 export function prefetchAfterFirstView(mod: Lazy<unknown>): () => void {
   let live = true;
   let idle = 0;
-  const idleCb = (cb: () => void) =>
-    typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 3000 }) : window.setTimeout(cb, 200);
   void afterFirstView().then(() => {
-    if (live) idle = idleCb(() => void mod.load().catch(() => {}));
+    if (live) idle = whenIdle(() => void mod.load().catch(() => {}));
   });
   return () => {
     live = false;

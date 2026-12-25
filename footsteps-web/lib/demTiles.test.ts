@@ -1,4 +1,6 @@
 import {
+  restoreSeaFloor,
+  SEA_FLOOR_ZOOM,
   DEM_TILE_URLS,
   TERRARIUM_GLSL,
   demPixel,
@@ -81,5 +83,30 @@ describe('cached tiles', () => {
     expect(await highestNear(10.123, 46.456, 10, 2)).toBe(2500);
     setDemFetcher(() => Promise.reject(new Error('offline')));
     expect(await highestNear(10.123, 46.456, 10, 2)).toBe(0);
+  });
+});
+
+describe('the sea floor the fine elevation tiles lack', () => {
+  const PX = 256;
+  /** The zoom-10 tile: 100 m of water in its west half, land in its east. */
+  const coarse = Float32Array.from({ length: PX * PX }, (_, i) => (i % PX < PX / 2 ? -100 : 40));
+  /** Two zooms finer, so four of these tiles span the coarse one. */
+  const z = SEA_FLOOR_ZOOM + 2;
+
+  test('the 0 m fill, and its ripples, take the depth of the coarser tile', () => {
+    const heights = new Float32Array(PX * PX).fill(0);
+    heights[5] = 0.05;
+    restoreSeaFloor(heights, { z, x: 4, y: 8 }, coarse);
+    expect(heights.every((h) => h === -100)).toBe(true);
+  });
+
+  test('measured heights stay, and so does low ground the coarser tile has as land', () => {
+    const measured = new Float32Array(PX * PX).fill(-30);
+    restoreSeaFloor(measured, { z, x: 4, y: 8 }, coarse);
+    expect(measured.every((h) => h === -30)).toBe(true);
+
+    const lowGround = new Float32Array(PX * PX).fill(0);
+    restoreSeaFloor(lowGround, { z, x: 7, y: 8 }, coarse); // the coarse tile's easternmost quarter
+    expect(lowGround.every((h) => h === 0)).toBe(true);
   });
 });

@@ -121,7 +121,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const size = screenSize();
   const camera = useMapCamera({ view: viewState, onViewStateChange, rules: closeUp.rules, rulesAt: closeUp.rulesAt, heightPx: size?.height });
   // The Earth of each era is the only background (the flat "Plain" fill was removed on 2026-11-28).
-  const terrain = useTerrainLayers(time, close3d, viewState.zoom);
+  const terrain = useTerrainLayers(time, close3d, viewState.zoom, closeUp.covered);
   // The close-up's ground for the year, and where it is water or ice (lib/worldAt.ts): what stands there is judged by it.
   const closeUpGround = useCloseUpGround(time, close3d, terrain.era, closeUp.banks);
   const wet = useGroundWet(closeUpGround.world, close3d);

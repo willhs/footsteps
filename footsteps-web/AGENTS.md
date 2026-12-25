@@ -15,7 +15,8 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year; only the map imports it, and each job
   has its owner: `hooks/useUnitMorph.ts`, `useStreetScene.ts`, `useGridDots.ts`, `layers/groupsInView.ts`)
   and picks its look from zoom (`hooks/peopleView.ts` `ZOOM`): firelight far out (`layers/FireLayer.ts`),
-  cross-fading to Units from 5.6 to 6.4; from 7 unit marks are clickable. Units are built only for a
+  cross-fading to Units from 5.6 to 6.4; only a share of the groups is drawn there (`groupsShown`), growing to all of them at zoom 8, so one
+  step of zoom never fills thin country; from 7 unit marks are clickable. Units are built only for a
   region around the viewport (`hooks/unitRegion.ts`), so a pan inside it costs nothing.
   Zoom changes uniforms/opacity, never the uploaded marks. `layers/units.ts` builds
   bands, villages, herding camps and city glow; in-cell positions are invented and deterministic. One shader draws a unit
@@ -37,9 +38,9 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   Towns and named cities (`lib/townPlan.ts`, `docs/ops/settlements.md`) draw one of four seeded street forms around a market square, keep roofs off the lanes, and put a thinned walking crowd along them (`layers/peopleGen.ts`, `lib/routine.ts`).
 - People have one owner per job, in `components/footsteps/layers/`: `peopleGen.ts` (who stands where), `personCard.ts` (the card's words) and
   `PeopleLayer.ts` (drawing: footprints and the top-down figure). Clothing is `lib/wardrobe/` (docs/ops/avatar.md "The wardrobe").
-- Unit marks represent at least 15 people. A cell under 15 holds one whole group
-  (band/camp/village size) with probability people ÷ group size, seeded per cell, so
-  thin forager land is not empty close in and expected head count stays right. Individual people use the
+- Unit marks represent at least 15 people. A cell with fewer people than one group holds one whole group
+  (band/camp/village size) with probability people ÷ group size, seeded per cell (`groupsIn` in `layers/settlementUnits.ts`,
+  the settlement model too since 2026-12-25): never one group per populated cell, which draws the cell grid as an even carpet. Individual people use the
   nearer year-morph endpoint, skip absent groups, and include an adult per group.
   Portraits wait for the atlas (up to 2.5 seconds), then keep that illustration;
   late atlas responses cannot replace it. Day requests are scoped to the person.

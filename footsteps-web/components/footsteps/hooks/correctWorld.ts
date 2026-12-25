@@ -1,13 +1,15 @@
 // The map's corrections to a year's population image, as named steps run in a fixed order (CORRECTION_STEPS). gridDataFrom
 // (gridData.ts) decodes the image and hands it here; what comes out is what the map draws: people per 5′ cell and a way of life.
 //
-//   unsettled          islands before their first settlers and ice-age abandonments are emptied (lib/firstSettlement.ts)
+//   unsettled          islands before their first settlers and ice-age abandonments are emptied, thinning toward the latter (lib/firstSettlement.ts)
 //   missingIslands     islands HYDE leaves empty get a rough count (lib/missingIslands.ts), HYDE's grid only
 //   spread             a source cell's people go to its drawn 5′ cells: one to one for HYDE, a 0.5° block's land sub-cells for the
 //                      forager model (landSubcells.ts), or an equal share of the block without the terrain
 //   regionTotals       regions whose HYDE total moves toward a published figure (lib/regionTotals.ts), HYDE's grid only, measured
 //                      on the image after the steps above
 //   continentalShares  continental totals across the hand-over to HYDE, 13,000-4,000 BCE (lib/holoceneShares.ts)
+//   coreAreas          ice age Europe's people gathered into the areas where most camps are found (lib/coreAreas.ts), modelled
+//                      years only; the region's total is unchanged
 //   classify           each cell's way of life (lib/waysOfLife.ts `waysIn`) from its people, HYDE land use, what had arrived there
 //                      (nothing before 10,000 BCE), towns begun and farmer islands
 //   renormalise        the world total back to the image's own after the continental shares
@@ -19,9 +21,10 @@
 // synthetic worlds, and footstep-generator/tests/test_world_corrections.py compares the port with it cell for cell.
 import { yearSource } from '@/lib/provenance';
 import { waysIn } from '@/lib/waysOfLife';
-import { MIN_WORLD_WIDTH, unsettledCells } from '@/lib/firstSettlement';
+import { MIN_WORLD_WIDTH, abandonmentShares, unsettledCells } from '@/lib/firstSettlement';
 import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { shareFactors } from '@/lib/holoceneShares';
+import { coreAreaFactors } from '@/lib/coreAreas';
 import { mergedScales, regionScales } from '@/lib/regionTotals';
 import { seaLevelAt } from '@/lib/climate';
 import { levelToPeople, peopleToLevel } from '@/lib/peopleLevels';
@@ -92,13 +95,17 @@ function sourceCell(world: WorldInProgress, cellId: number): number {
 // --- the steps, in order --------------------------------------------------------------------------------------------------
 
 /** Islands HYDE peoples before anyone reached them (Iceland, the Canaries, Galápagos...) and regions left at the glacial maximum
- * stay empty (lib/firstSettlement.ts). */
+ * stay empty, the latter with people thinning out toward them (lib/firstSettlement.ts). */
 function emptyUnsettled(world: WorldInProgress): void {
   const { width, height, levels } = world.source;
   if (width < MIN_WORLD_WIDTH) return;
   const unsettled = unsettledCells(world.year, width, height);
   if (!unsettled) return;
-  for (let i = 0; i < levels.length; i++) if (unsettled[i]) levels[i] = 0;
+  const shares = abandonmentShares(world.year, width, height);
+  for (let i = 0; i < levels.length; i++) {
+    if (unsettled[i]) levels[i] = 0;
+    else if (shares && levels[i] && shares[i] < 1) levels[i] = peopleToLevel(levelToPeople(levels[i]) * shares[i]); // stored as the image stores people
+  }
 }
 
 /** Islands HYDE leaves empty though people lived there (Tahiti, the Marquesas, Rapa Nui, the Azores): a rough count spread over
@@ -212,6 +219,18 @@ function scaleContinentalShares(world: WorldInProgress): void {
   world.totalBeforeShares = before;
 }
 
+/** Ice age Europe: people gathered into the period's core areas, the region's total unchanged (lib/coreAreas.ts). The forager
+ * model's years only: HYDE has its own spread. */
+function gatherIntoCoreAreas(world: WorldInProgress): void {
+  const cells = drawnCells(world, 'coreAreas');
+  if (!isModelled(world.year) || world.source.width < MIN_WORLD_WIDTH) return;
+  const gathered = coreAreaFactors(world.year, cells.positions, cells.exact);
+  if (!gathered) return;
+  gathered.cells.forEach((cell, k) => {
+    cells.exact[cell] *= gathered.factors[k];
+  });
+}
+
 /** Each drawn cell's way of life (lib/waysOfLife.ts `waysIn`), from its people now and HYDE's land use. */
 function classify(world: WorldInProgress): void {
   const { positions, cellIds, exact, ways, length } = drawnCells(world, 'classify');
@@ -246,6 +265,7 @@ export const CORRECTION_STEPS: readonly CorrectionStep[] = [
   { name: 'spread', run: spread },
   { name: 'regionTotals', run: scaleRegionTotals },
   { name: 'continentalShares', run: scaleContinentalShares },
+  { name: 'coreAreas', run: gatherIntoCoreAreas },
   { name: 'classify', run: classify },
   { name: 'renormalise', run: renormalise },
 ];

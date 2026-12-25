@@ -4,7 +4,7 @@ The app corrects the people it draws in named steps, run in a fixed order (CORRE
 footsteps-web/components/footsteps/hooks/correctWorld.ts): islands emptied before their first settlers and ice-age
 abandonments (lib/firstSettlement.ts), islands HYDE misses (lib/missingIslands.ts), the forager model's blocks spread to their
 land, regional totals moved toward published figures (lib/regionTotals.ts), continental shares across the hand-over to HYDE
-(lib/holoceneShares.ts), each cell's way of life (lib/waysOfLife.ts), and the
+(lib/holoceneShares.ts), ice age Europe's people gathered into core areas (lib/coreAreas.ts), each cell's way of life (lib/waysOfLife.ts), and the
 world total kept after the shares. The anthropology atlas behind the person cards (anthropology/build.py, deep.py) reads the
 same images, so it runs the same steps here (`correct_world`, CORRECTION_STEPS), from the same tables, and the card and the
 map describe one world.
@@ -12,6 +12,7 @@ map describe one world.
 Tables, all in footsteps-web/lib/ (one source of truth):
     firstSettlement.json        islands and their first-settlement years
     holoceneShares.json         continent boxes and multipliers, 13,000-4,000 BCE (holocene_shares.py)
+    coreAreas.json              where most ice age camps of Europe are found, by period (core_areas.py)
     domesticatesGate.json       first era any crop / herd animal reached each 1 degree cell (food/gate.py)
     worldCorrections.json       abandonments, missing islands, region totals: exported from the TS tables by
                                 lib/worldCorrections.test.ts, with answers the TS gives (tests/test_world_corrections.py checks them)
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -55,11 +57,11 @@ def _table(name: str) -> dict | list:
     return json.loads((LIB / name).read_text())
 
 
-TABLES = ("firstSettlement.json", "holoceneShares.json", "domesticatesGate.json", "worldCorrections.json")
+TABLES = ("firstSettlement.json", "holoceneShares.json", "coreAreas.json", "domesticatesGate.json", "worldCorrections.json")
 
 
 def tables_digest() -> str:
-    """A short hash of the four tables. The atlas stores the digest it was built with, and a test compares it with the
+    """A short hash of the tables. The atlas stores the digest it was built with, and a test compares it with the
     tables in the tree, so a correction changed in the app without a rebuilt atlas fails CI."""
     digest = hashlib.sha256()
     for name in TABLES:
@@ -122,6 +124,26 @@ def unsettled_mask(year: int, height: int, width: int) -> np.ndarray:
     return mask
 
 
+KM_PER_DEG = 111.195  # a degree of latitude on a sphere of 6,371 km, as the app's
+
+
+def abandonment_shares(year: int, height: int, width: int) -> np.ndarray | None:
+    """The share (0..1) of the model's people that stay in each cell: 0 in the regions left empty in `year`, rising to 1
+    `abandonment_fade_km` outside them; None when no region was empty (`abandonmentShares`)."""
+    boxes = [a["box"] for a in corrections()["abandonments"] if a["from"] <= year < a["to"]]
+    if not boxes:
+        return None
+    lat, lon = cell_centres(height, width)
+    km_per_deg_lon = KM_PER_DEG * np.cos(np.radians(lat))[:, None]
+    shares = np.ones((height, width))
+    for west, east, south, north in boxes:
+        dy = np.maximum(np.maximum(south - lat, lat - north), 0)[:, None] * KM_PER_DEG
+        dx = np.maximum(np.maximum(west - lon, lon - east), 0)[None, :] * km_per_deg_lon
+        t = np.clip(np.sqrt(dx * dx + dy * dy) / corrections()["abandonment_fade_km"], 0, 1)
+        shares = np.minimum(shares, t * t * (3 - 2 * t))
+    return shares
+
+
 # --- islands HYDE leaves empty (lib/missingIslands.ts) -----------------------------------------------------------------
 
 def island_people_at(island: dict, year: float) -> float:
@@ -178,6 +200,73 @@ def share_factors(year: int, height: int, width: int) -> np.ndarray | None:
         inside &= ~claimed
         factors[inside] = row.get(continent["id"], 1.0)
         claimed |= inside
+    return factors
+
+
+# --- ice age core areas (lib/coreAreas.ts) ------------------------------------------------------------------------------
+
+PRESENT = 1950  # "before present" counts back from 1950 CE
+GATHERING_LOOSENS_FROM, GATHERING_GONE_BY = -14_000, -10_000  # LOOSENS_FROM, GONE_BY
+
+
+def gathering_strength(year: float) -> float:
+    """How strongly people are gathered in a year: 1 is fully, 0 not at all (`gatheringStrength`)."""
+    return float(np.clip((GATHERING_GONE_BY - year) / (GATHERING_GONE_BY - GATHERING_LOOSENS_FROM), 0, 1))
+
+
+def period_weights(year: float) -> np.ndarray:
+    """Weight of each period's areas in a year: one while it holds, two while they cross-fade (`periodWeights`)."""
+    holds = [period["hold"] for period in _table("coreAreas.json")["periods"]]
+    edges = [-edge for hold in holds for edge in hold]  # years after the first hold, ascending
+    owners = np.repeat(np.eye(len(holds)), 2, axis=0)
+    return np.array([np.interp(year - PRESENT, edges, column) for column in owners.T])
+
+
+@lru_cache(maxsize=None)
+def _core_area_grids() -> tuple[np.ndarray, list[np.ndarray]]:
+    """(how far each cell is in the studied region, each period's areas), 0..1, flat, row 0 = north."""
+    table = _table("coreAreas.json")
+
+    def decode(rows: list[str]) -> np.ndarray:
+        runs = [(int(count), 0 if letter == "." else ord(letter) - ord("A") + 1)
+                for row in rows for count, letter in re.findall(r"(\d+)([.A-Z])", row)]
+        counts, levels = zip(*runs)
+        return np.repeat(levels, counts) / table["grid"]["levels"]
+
+    return decode(table["region"]), [decode(period["areas"]) for period in table["periods"]]
+
+
+def core_area_factors(year: int, lon: np.ndarray, lat: np.ndarray, people: np.ndarray) -> np.ndarray:
+    """A multiplier per cell that gathers people into the year's core areas and keeps the region's total
+    (`coreAreaFactors`)."""
+    table = _table("coreAreas.json")
+    grid = table["grid"]
+    region_grid, area_grids = _core_area_grids()
+    factors = np.ones(len(people))
+    col = np.floor((lon - grid["west"]) * grid["per_deg"]).astype(int)
+    row = np.floor((grid["north"] - lat) * grid["per_deg"]).astype(int)
+    inside_grid = np.flatnonzero((col >= 0) & (col < grid["width"]) & (row >= 0) & (row < grid["height"]))
+    at = row[inside_grid] * grid["width"] + col[inside_grid]
+    region = region_grid[at]
+    weighted = people[inside_grid] * region
+    total = float(weighted.sum())
+    strength = gathering_strength(year)
+    if strength == 0 or total <= 0:
+        return factors
+
+    gathered = np.zeros(len(at))
+    share_inside = table["people_in_cores"]
+    for weight, areas in zip(period_weights(year), area_grids):
+        if weight == 0:
+            continue
+        area = areas[at]
+        inside = float((weighted * area).sum())
+        outside = total - inside
+        applies = inside > 0 and outside > 0
+        inside_factor = share_inside * total / inside if applies else 1.0
+        outside_factor = (1 - share_inside) * total / outside if applies else 1.0
+        gathered += weight * (inside_factor * area + outside_factor * (1 - area))
+    factors[inside_grid] = 1 + strength * region * (gathered - 1)
     return factors
 
 
@@ -402,10 +491,15 @@ class World:
 
 
 def empty_unsettled(world: World) -> None:
-    """Islands before their first settlers and ice-age abandonments are emptied (lib/firstSettlement.ts)."""
+    """Islands before their first settlers and ice-age abandonments are emptied, people thinning out toward the latter
+    (stored as the image stores people, one level; lib/firstSettlement.ts)."""
     height, width = world.source.shape
-    if width >= MIN_WORLD_WIDTH:
-        world.source[unsettled_mask(world.year, height, width)] = 0
+    if width < MIN_WORLD_WIDTH:
+        return
+    world.source[unsettled_mask(world.year, height, width)] = 0
+    if (shares := abandonment_shares(world.year, height, width)) is not None:
+        thinned = (shares < 1) & (world.source > 0)
+        world.source[thinned] = grid_image.dequantise(grid_image.quantise(world.source[thinned] * shares[thinned]))
 
 
 def fill_missing_islands(world: World) -> None:
@@ -465,6 +559,23 @@ def scale_continental_shares(world: World) -> None:
     world.people = world.people * shares[rows // world.scale, cols // world.scale]
 
 
+def gather_into_core_areas(world: World) -> None:
+    """Ice age Europe's people gathered into the period's core areas (lib/coreAreas.ts), the forager model's years only. The
+    areas are finer than the model's blocks, so a whole block is gathered as its 5' sub-cells, equally peopled, and summed
+    (the map leaves out the ones under the sea)."""
+    if world.year >= _table("domesticatesGate.json")["eras"][0] or world.source.shape[1] < MIN_WORLD_WIDTH:
+        return
+    split = HYDE_WIDTH // world.width
+    k = np.arange(split * split)
+    rows = (world.cells // world.width)[:, None] * split + k // split
+    cols = (world.cells % world.width)[:, None] * split + k % split
+    lat = 90 - (rows + 0.5) * (360 / HYDE_WIDTH)
+    lon = -180 + (cols + 0.5) * (360 / HYDE_WIDTH)
+    people = np.repeat(world.people / len(k), len(k))
+    factors = core_area_factors(world.year, lon.reshape(-1), lat.reshape(-1), people)
+    world.people = (people * factors).reshape(-1, len(k)).sum(axis=1)
+
+
 def classify(world: World) -> None:
     """Each drawn cell's way of life (`classifyCell`): its people now, HYDE land use, the domesticates gate at its centre
     (nothing before HYDE's first year), crops brought by farmer settlers, and whether towns had begun."""
@@ -511,6 +622,7 @@ CORRECTION_STEPS: tuple[tuple[str, Callable[[World], None]], ...] = (
     ("spread", spread),
     ("regionTotals", scale_region_totals),
     ("continentalShares", scale_continental_shares),
+    ("coreAreas", gather_into_core_areas),
     ("classify", classify),
     ("renormalise", renormalise),
 )

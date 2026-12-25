@@ -8,7 +8,9 @@ import type { Shelter } from '../layers/shelters';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import type { Village } from '../layers/mapLabels';
-import type { GroupsInView } from '../layers/groupsInView';
+import { anyoneInBox, peoplePerGroup, type GroupsInView } from '../layers/groupsInView';
+import { peoplePerFire } from '../layers/FireLayer';
+import { populationAt } from '@/lib/time';
 import type { Person } from '../layers/peopleGen';
 import GridYearLayer from '../layers/GridYearLayer';
 import { type GridData, type YearGrid } from './gridData';
@@ -16,7 +18,10 @@ import { loadGrid, loadGridData } from './gridLoader';
 import { afterFirstView } from '@/lib/firstLoadMarks';
 import { WORLD, type Region } from './unitRegion';
 import {
+  ALL_GROUPS_ZOOM,
+  brightnessWhenThinned,
   GROUPS_BUILD_ZOOM,
+  groupsShown as shareOfGroups,
   nextRegion,
   viewBlend,
   viewBounds,
@@ -96,6 +101,8 @@ export default function useGridLayer({
   villages: readonly Village[];
   /** The groups of the continuous-time morph are drawn (the `first-groups` load mark). */
   groupsShown: boolean;
+  /** Whether a group or town stands in a box, once every group is drawn (ALL_GROUPS_ZOOM) and this place's are built; else null. */
+  anyGroupIn: ((box: Region) => boolean) | null;
 } {
   const { view, globe } = ctx;
   const size = ctx.size ?? DEFAULT_SIZE;
@@ -193,7 +200,16 @@ export default function useGridLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [blend.glow, blend.units, blend.minPx, blend.brightness, blend.pickable, blend.people, blend.settle, blend.halo, handover],
   );
-  const { minPx, brightness, pickable } = blend;
+  const { minPx, pickable } = blend;
+  // The debug `units` mode draws every group at every zoom.
+  const groupPeople = useMemo(() => (morphScene ? peoplePerGroup(morphScene) : 0), [morphScene]);
+  const shown = mode === 'auto' ? shareOfGroups(view.zoom, groupPeople, peoplePerFire(populationAt(time))) : 1;
+  const brightness = brightnessWhenThinned(blend.brightness, shown);
+  const everyGroupDrawn = unitsDrawn && morph.built && view.zoom >= ALL_GROUPS_ZOOM;
+  const anyGroupIn = useMemo(
+    () => (everyGroupDrawn && morphScene ? (box: Region) => anyoneInBox(morphScene, box) : null),
+    [everyGroupDrawn, morphScene],
+  );
 
   const street = useStreetScene({
     scene: unitsDrawn ? morphScene : null,
@@ -232,13 +248,14 @@ export default function useGridLayer({
               settle: blend.settle,
               halo: blend.halo,
               homes: homesIn3d ? 0 : 1,
+              shown,
               visible: units > 0 && blend.people < 1,
             }),
           ]
         : []),
       ...street.layers,
     ];
-  }, [unitsDrawn, dots, morphLayer, morph.progress, street.layers, blend.people, units, minPx, brightness, pickable, blend.settle, blend.halo, homesIn3d]);
+  }, [unitsDrawn, dots, morphLayer, morph.progress, street.layers, blend.people, units, minPx, brightness, pickable, blend.settle, blend.halo, homesIn3d, shown]);
   return {
     layers: [...layerList, ...cityLayers],
     grid: grid?.year === year ? grid.data : early?.year === year ? early.data : null,
@@ -251,6 +268,7 @@ export default function useGridLayer({
     inView: street.inView,
     hearths: street.hearths,
     villages: street.villages,
+    anyGroupIn,
     groupsShown: unitsDrawn && units > 0 && !!morphScene && morphScene.data.length > 0,
   };
 }

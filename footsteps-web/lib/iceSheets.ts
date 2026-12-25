@@ -105,22 +105,35 @@ export function iceMaskAt(masks: readonly IceMask[], lon: number, lat: number): 
   return masks.find((m) => x >= m.x0 && y >= m.y0 && x < m.x0 + m.width && y < m.y0 + m.height && m.wet[(y - m.y0) * m.width + (x - m.x0)] === 1) ?? null;
 }
 
-/** The overlay's look: ice white and a little translucent, its edge (ice pixels within EDGE_PX of open ground) a solid blue-grey line. */
-export const ICE_FILL = [244, 248, 252, 225] as const;
+/** The overlay's look (layers/IceLayer.ts): ice white, just translucent enough to hint at the ground, and its blue-grey rim. */
+export const ICE_FILL = [244, 248, 252, 240] as const;
 export const ICE_EDGE = [120, 150, 182, 255] as const;
-const EDGE_PX = 2;
-/** RGBA pixels of a patch's overlay (transparent off the ice). The edge is drawn inside the ice, so the white never spills past the margin. */
-export function iceOverlayPixels(m: IceMask): Uint8ClampedArray<ArrayBuffer> {
+/** The margin runs where this share of the surroundings is ice: on a straight edge, exactly the mask's own. */
+export const ICE_MARGIN_SHARE = 0.5;
+/** Weights either side of a pixel, along each axis, of the average that takes the 2.5′ stairs out of the margin (a binomial, about
+ * 1.2 pixels or 6 km wide: finer than the reconstruction's own error). */
+const SMOOTHING = [1, 6, 15, 20, 15, 6, 1].map((w) => w / 64);
+/** RGBA pixels of a patch's overlay: in red, green and blue the share of ice round each pixel, 0..255; opaque. Past the patch's
+ * border its last pixels carry on. */
+export function iceCoverPixels(m: IceMask): Uint8ClampedArray<ArrayBuffer> {
   const { width: w, height: h, wet } = m;
-  // Open ground within EDGE_PX (a square) of a pixel; past the patch's own border is not open ground.
-  const atEdge = (x: number, y: number) => {
-    for (let yy = Math.max(0, y - EDGE_PX); yy <= Math.min(h - 1, y + EDGE_PX); yy++)
-      for (let xx = Math.max(0, x - EDGE_PX); xx <= Math.min(w - 1, x + EDGE_PX); xx++) if (!wet[yy * w + xx]) return true;
-    return false;
-  };
+  const reach = (SMOOTHING.length - 1) / 2;
+  const clampTo = (x: number, n: number) => Math.min(n - 1, Math.max(0, x));
+  const across = new Float32Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -reach; k <= reach; k++) sum += SMOOTHING[k + reach] * wet[y * w + clampTo(x + k, w)];
+      across[y * w + x] = sum;
+    }
   const out = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) if (wet[y * w + x]) out.set(atEdge(x, y) ? ICE_EDGE : ICE_FILL, (y * w + x) * 4);
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      for (let k = -reach; k <= reach; k++) sum += SMOOTHING[k + reach] * across[clampTo(y + k, h) * w + x];
+      const share = Math.round(sum * 255);
+      out.set([share, share, share, 255], (y * w + x) * 4);
+    }
   return out;
 }
 

@@ -11,6 +11,7 @@ import {
   dataStatus,
   populationRangeAt,
   populationRangeLabel,
+  readoutYear,
 } from '@/lib/time';
 import { tierAt, yearSource } from '@/lib/provenance';
 
@@ -54,7 +55,7 @@ export default function TimeReadout({
       </span>
       {calendar ?? (
         <span className="text-[13px] text-[var(--ov-text-2)] tabular-nums">
-          {calendarLabel(time)}
+          {calendarLabel(readoutYear(time))}
         </span>
       )}
       <span

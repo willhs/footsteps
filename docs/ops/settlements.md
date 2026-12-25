@@ -46,6 +46,22 @@ its cell's coast changes; cell totals, group ids, counts and sizes are unchanged
 we know this" says so. `?sites=0` (with the flag) keeps the old random positions, for comparison. Groups in the sea fell from 1.8 % to 0.4 %
 (1900 CE, against Natural Earth); not zero, see the doc for what is left. First load of a year costs more in the worker (once per page).
 
+## How many groups a cell holds (2026-12-25)
+
+A cell with at least one group's people keeps its exact total, split into groups. A thinner cell holds **one whole group with probability people ÷
+group size, otherwise none** (`groupsIn` in `settlementUnits.ts`), by a draw fixed for that cell, so a neighbour's change never adds, removes or moves
+its group. Expected people over an area stay right; one thin cell's do not. The totals on screen come from the population image, not from the groups.
+
+Before this every populated cell got at least one group. At 19,835 BCE that drew 1,259,694 groups of about 3 people, one per 5′ cell: rows, an even
+carpet, and people everywhere. Now it is 110,276 groups of about 35.
+
+**Zooming in.** The far-out fires hand over to groups at zoom 5.6 to 6.4. `groupsShown` (`hooks/peopleView.ts`) draws only as many groups there as keep
+the marks on screen about level with the fires, then adds the rest evenly up to zoom 8 (`ALL_GROUPS_ZOOM`). Each group appears at its own fixed zoom, and
+while few are drawn each is brighter. An empty view says "Thinly peopled" when people live there but no group falls in it (`lib/emptyView.ts`).
+
+**Ice-age abandonments** (`ABANDONMENTS` in `lib/firstSettlement.ts`) are boxes on sites' dates, so their edges are not findings. People thin out over
+`ABANDONMENT_FADE_KM` (300 km) outside each box instead of stopping on a line; the distance is a drawing choice.
+
 ## Households and a regional group (2026-11-20)
 
 Part 3 of research 0012 "Recommended first build" ([research](../research/0012-group-structure/research.md), "2. Nested levels"). Both are behind the flag

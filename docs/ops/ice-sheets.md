@@ -86,8 +86,9 @@ reads the nearest epoch. While an epoch's pictures load, the ice last drawn stay
 
 ## Consumers (`footsteps-web/lib/iceSheets.ts`)
 
-- **Earth image** (`hooks/useTerrainLayers.ts`): one `BitmapLayer` per patch over the terrain relief: ice white (slightly translucent),
-  a solid blue-grey 2-pixel edge drawn inside the margin, `magFilter: nearest` so the edge stays sharp. Not under the close-up (its ground is the ice).
+- **Earth image** (`hooks/useTerrainLayers.ts`): one `IceLayer` (`layers/IceLayer.ts`) per patch over the terrain relief: ice white (slightly translucent)
+  with a thin blue-grey rim, 2 screen pixels at every zoom. The texture is the mask lightly smoothed into a cover share (`iceCoverPixels`), and the shader
+  draws the margin where the share is half, so it is a smooth line close in, not the 2.5′ pixels as steps. Only the picture is smoothed: everything that counts reads the mask. Not under the close-up (its ground is the ice).
 - **Close-up** (`lib/worldAt.ts`: the year's `WorldAt` takes the epoch's masks, `dress` puts the ice on the ground and `tile`/`at` say where it is;
   `Close3DLayer` prop `world`): a point or vertex whose bilinear ice share is ≥ 0.5 (`ICE_EDGE_SHARE`) is ice: Krapp biome 28 (snow white, the ground shader's ice cover, no plants), never sea or past water; where the bed is below the
   year's sea (Barents, Baltic, Hudson Bay) the ice is drawn flat at sea level. Trees, rivers, fields, dwellings, hearths and their smoke keep off it (they ask the same `WorldAt`). **No ice-surface height**: PaleoMIST has thickness under
@@ -140,7 +141,8 @@ pnpm --dir footsteps-web build && node footsteps-web/scripts/ice-shots.mjs --out
 
 `ice.real.test.ts` builds the real Units for every 1 ka year 25,000-10,000 BCE with and without the ice and checks: no group on an ice
 pixel (nearest-pixel test of the mask files, not the ranker's bilinear one), placed + unresolved people = flag-off people, and no group
-outside the ice regions moved. Results (2026-11-22): see the table below.
+outside the ice regions moved. Results (2026-11-22): see the table below. The group counts are from before 2026-12-25, when every populated cell got a
+group; now thin cells share them ([settlements](settlements.md)), so there are about a tenth as many at 20,000 BCE.
 
 | Year | Epoch | Groups off | On ice (off) | On ice (on) | Unresolved groups (people) | People off = placed + unresolved | Outside moved |
 |---|---|---|---|---|---|---|---|

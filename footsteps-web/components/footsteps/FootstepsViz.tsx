@@ -33,7 +33,7 @@ import { tagVisibility } from './layers/personTags';
 import MapLabels from './overlays/MapLabels';
 import { FOLLOW_DAY, SOUND_BUTTON } from './overlays/aliveLazy';
 import PersonPanel, { KnewBlock } from './overlays/PersonPanel';
-import HowWeKnow from './overlays/HowWeKnow';
+import { HOW_WE_KNOW } from './overlays/howWeKnowLazy';
 import OtherHumansKey from './overlays/OtherHumansKey';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
@@ -132,6 +132,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const ctx: ViewContext = { view: viewState, camera: camera.viewState, size, globe: is3DMode, routineEpoch, onGround: close3d, wet };
   // The 3D person (`?avatar=0` off): fetch its code once the first view is up, so a click shows the figure without waiting for it.
   useEffect(() => (page.avatar ? prefetchAfterFirstView(AVATAR_3D) : undefined), [page.avatar]);
+  useEffect(() => prefetchAfterFirstView(HOW_WE_KNOW), []);
+  const howWeKnow = useLazy(HOW_WE_KNOW, panel === 'how');
 
   const unprojectRef = useRef<Unproject | null>(null);
   const { point: hoverPoint, touch, bind: hoverBind } = useHoverPoint({
@@ -174,7 +176,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // is about to show: close enough for village names, or a person opened.
   const names = useNameBook(page.names && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
   const nameVillages = page.names && !is3DMode && viewState.zoom > VILLAGE_ZOOM.from;
-  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown } = useGridLayer({
+  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown, anyGroupIn } = useGridLayer({
     year,
     time,
     mode: renderMode,
@@ -289,7 +291,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const adjusted = counted.source === 'adjusted';
 
   // An empty view reads as "still loading": say when no one is on screen (hooks/useEmptyViewNote.ts).
-  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source);
+  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source, anyGroupIn);
   const humansInView = useOtherHumansInView(otherHumans.marks, ctx);
   const drawnAs = renderMode === 'grid' ? 'grid' : 'units';
   const dated = [
@@ -473,7 +475,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
           />
         }
         how={
-          <HowWeKnow
+          howWeKnow && <howWeKnow.default
             time={time}
             adjusted={adjusted}
             place={

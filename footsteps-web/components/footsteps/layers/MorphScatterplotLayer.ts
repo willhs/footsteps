@@ -4,8 +4,9 @@ import vs from './unitMorphVertex';
 import { animSeconds } from '@/lib/still';
 
 /** `homes`: 0..1, how much of a group's households (and a town's roofs) to draw close in; 0 where the close-up stands 3D dwellings
- * in their place (`?shelters=1`), which the flat house icons, added on top, turned into a glowing cream pancake. */
-type MorphProps = { progress: number; brightness: number; settle: number; halo: number; homes: number };
+ * in their place (`?shelters=1`), which the flat house icons, added on top, turned into a glowing cream pancake.
+ * `shown`: 0..1, the share of groups drawn at this zoom (hooks/peopleView.ts `groupsShown`). */
+type MorphProps = { progress: number; brightness: number; settle: number; halo: number; homes: number; shown: number };
 const block = /* glsl */ `uniform morphUniforms {
   float progress;
   float brightness;
@@ -13,13 +14,14 @@ const block = /* glsl */ `uniform morphUniforms {
   float settle;
   float halo;
   float homes;
+  float shown;
 } morph;
 `;
 const morph = {
   name: 'morph',
   vs: block,
   fs: block,
-  uniformTypes: { progress: 'f32', brightness: 'f32', time: 'f32', settle: 'f32', halo: 'f32', homes: 'f32' },
+  uniformTypes: { progress: 'f32', brightness: 'f32', time: 'f32', settle: 'f32', halo: 'f32', homes: 'f32', shown: 'f32' },
 } as const;
 
 // Shapes, in a frame where |p| <= 1 is the shape's box; `aa` is about a pixel in that frame.
@@ -152,6 +154,7 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
     settle: 1,
     halo: 0,
     homes: 1,
+    shown: 1,
   } as DefaultProps<Props>;
 
   initializeState() {
@@ -187,9 +190,9 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
   }
 
   draw(params: Parameters<ScatterplotLayer['draw']>[0]) {
-    const { progress, brightness, settle, halo, homes } = this.props;
+    const { progress, brightness, settle, halo, homes, shown } = this.props;
     this.state.model?.shaderInputs.setProps({
-      morph: { progress, brightness, settle, halo, homes, time: animSeconds(1000) },
+      morph: { progress, brightness, settle, halo, homes, shown, time: animSeconds(1000) },
     });
     super.draw(params);
   }

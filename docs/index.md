@@ -104,6 +104,7 @@ separate series from `tasks/0001-0003`.
 - [`research/architecture-review-2026-12/ways-of-life-comparison.md`](research/architecture-review-2026-12/ways-of-life-comparison.md) — old against new answers over 123 years when one module took over how people lived and what had arrived; every difference explained
 - [`research/0032-map-layers-architecture-review/research.md`](research/0032-map-layers-architecture-review/research.md) — architecture review of the three biggest web map files: three candidates with caller and commit evidence; the grid hook split by owner is built, the left column's cards and `fields.ts` are not
 - [`research/0033-open-faster-phone/research.md`](research/0033-open-faster-phone/research.md) — before and after for opening the site on a phone-like connection: what held up the first draw, three fixes (built), and what is left
+- [`research/0034-ice-age-clustering/research.md`](research/0034-ice-age-clustering/research.md) — why ice age people look evenly spread, what predicts where dated sites lie, and gathering bands into core areas that change over time (Europe built)
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 
@@ -140,7 +141,6 @@ separate series from `tasks/0001-0003`.
 
 - [`design-system.md`](design-system.md) — practical UI rules that match the design philosophy (last revised 2025-09)
 - [`design/icons.md`](design/icons.md) — the shared icon system: every icon goes through `<Icon name>` (emoji now, line SVGs later), with the concept inventory and proposed style
-- [`design/hud.md`](design/hud.md) — what each part of the on-screen display is for, and the rules for adding to it
 - [`design/explorations/index.md`](design/explorations/index.md) — ten design explorations for the constants of human life, with a feasibility verdict each
 - [`philosophy/design-philosophy.md`](philosophy/design-philosophy.md) — Will's design philosophy: the experience wanted and the design system that follows
 - [`philosophy/human-constants.md`](philosophy/human-constants.md) — the constants of human life Footsteps could show, beyond where and how many

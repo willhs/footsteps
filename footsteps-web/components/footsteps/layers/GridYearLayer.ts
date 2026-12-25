@@ -33,6 +33,7 @@ type Props = {
   settle?: number; // morph only: 1 = groups breathe (fire flicker), 0 = still
   halo?: number; // morph only: smallest fire sprite (px) for bands and villages
   homes?: number; // morph only: 0..1 households drawn close in (0 where 3D dwellings stand instead)
+  shown?: number; // morph only: 0..1 share of groups drawn at this zoom
   pickable: boolean;
   onReady: () => void;
   morph: boolean;
@@ -224,6 +225,7 @@ export default class GridYearLayer extends CompositeLayer<Props> {
               settle: this.props.settle ?? 1,
               halo: this.props.halo ?? 0,
               homes: this.props.homes ?? 1,
+              shown: this.props.shown ?? 1,
             }
           : {}),
         parameters: this.props.units

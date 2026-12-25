@@ -71,6 +71,8 @@ export function journeyUrl(base, j, extra = {}) {
 
 /** How often dips are looked for (ms). Each look goes over every frame of the last dipMs, so a short dip is not missed between two. */
 const DIP_LOOK_MS = 250;
+/** How far back in zoom a dip is followed (levels). */
+const DIP_ZOOM_SPAN = 1;
 /** Events closer together than this are one event. */
 const SAME_EVENT_MS = 300;
 
@@ -100,7 +102,31 @@ export function cellsOf(rgb) {
   return out;
 }
 
-export const toTrack = (frames) => frames.map((f) => ({ ...f, cells: cellsOf(f.rgb) }));
+/**
+ * The lowest and highest of each number of a cell and its eight neighbours. A change counts only once it leaves this range: at a
+ * coast or a fire the colours either side are both already there, and a cell that moves across the edge has not changed.
+ */
+function rangeAround(cells) {
+  const lo = new Float32Array(cells.length).fill(Infinity);
+  const hi = new Float32Array(cells.length).fill(-Infinity);
+  for (let cy = 0; cy < CELLS.height; cy++)
+    for (let cx = 0; cx < CELLS.width; cx++)
+      for (let y = Math.max(0, cy - 1); y <= Math.min(CELLS.height - 1, cy + 1); y++)
+        for (let x = Math.max(0, cx - 1); x <= Math.min(CELLS.width - 1, cx + 1); x++)
+          for (let k = 0; k < 3; k++) {
+            const v = cells[(y * CELLS.width + x) * 3 + k];
+            const i = (cy * CELLS.width + cx) * 3 + k;
+            lo[i] = Math.min(lo[i], v);
+            hi[i] = Math.max(hi[i], v);
+          }
+  return { lo, hi };
+}
+
+export const toTrack = (frames) =>
+  frames.map((f) => {
+    const cells = cellsOf(f.rgb);
+    return { ...f, cells, ...rangeAround(cells) };
+  });
 
 /** Where screen point (u, v) of a frame was on the frame before, or null when it was off the screen or off the map. */
 function before(flow, u, v) {
@@ -117,42 +143,40 @@ function before(flow, u, v) {
   return pu >= 0 && pu <= 1 && pv >= 0 && pv <= 1 ? [pu, pv] : null;
 }
 
-/** The colour of a frame at a screen point, between its cells. */
-function colourAt(cells, u, v) {
-  const x = Math.min(CELLS.width - 1, Math.max(0, u * CELLS.width - 0.5));
-  const y = Math.min(CELLS.height - 1, Math.max(0, v * CELLS.height - 0.5));
-  const [x0, y0] = [Math.floor(x), Math.floor(y)];
-  const [x1, y1] = [Math.min(CELLS.width - 1, x0 + 1), Math.min(CELLS.height - 1, y0 + 1)];
-  const [fx, fy] = [x - x0, y - y0];
-  const at = (cx, cy, k) => cells[(cy * CELLS.width + cx) * 3 + k];
-  return [0, 1, 2].map((k) => (at(x0, y0, k) * (1 - fx) + at(x1, y0, k) * fx) * (1 - fy) + (at(x0, y1, k) * (1 - fx) + at(x1, y1, k) * fx) * fy);
-}
+/** The cell at a screen point, as an index into a frame's numbers. */
+const cellAt = (u, v) => 3 * (Math.min(CELLS.height - 1, Math.floor(v * CELLS.height)) * CELLS.width + Math.min(CELLS.width - 1, Math.floor(u * CELLS.width)));
 
-/** The ground under each cell of frame `j`, followed back to frame `i`: [colour at j, j-1, ... i], shorter where it leaves the map. */
+/** The ground under each cell of frame `j`, followed back to frame `i`: its cell in j, j-1, ... i, shorter where it leaves the map. */
 export function followBack(track, j, i) {
   const paths = [];
   for (let cy = 0; cy < CELLS.height; cy++)
     for (let cx = 0; cx < CELLS.width; cx++) {
       let at = [(cx + 0.5) / CELLS.width, (cy + 0.5) / CELLS.height];
-      const path = [colourAt(track[j].cells, ...at)];
+      const path = [cellAt(...at)];
       for (let k = j; k > i; k--) {
         at = before(track[k].flow, ...at);
         if (!at) break;
-        path.push(colourAt(track[k - 1].cells, ...at));
+        path.push(cellAt(...at));
       }
       paths.push(path);
     }
   return paths;
 }
 
-const deltaE = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 const shareOf = (values, limit) => (values.length ? values.filter((v) => v >= limit).length / values.length : 0);
+
+/** How far a cell's colour is outside the range of colours that were around it before (Delta E). */
+function outside(now, a, was, b) {
+  let sum = 0;
+  for (let k = 0; k < 3; k++) sum += Math.max(0, was.lo[b + k] - now.cells[a + k], now.cells[a + k] - was.hi[b + k]) ** 2;
+  return Math.sqrt(sum);
+}
 
 /** The colour change of the ground between frames i and j (i < j), one number for each cell that is on both. */
 export function changes(track, i, j) {
   return followBack(track, j, i)
     .filter((p) => p.length === j - i + 1)
-    .map((p) => deltaE(p[0], p[j - i]));
+    .map((p) => outside(track[j], p[0], track[i], p[j - i]));
 }
 
 /** For each frame, the share of the map whose colour changed by popDeltaE or more within the last popMs. */
@@ -167,27 +191,27 @@ export function popShares(track, limits = LIMITS) {
 
 /**
  * For each frame, the share of the map that is darker by dipL or more than the same ground both shortly before and shortly after;
- * `sign` -1 finds flashes (lighter than both) instead.
+ * `sign` -1 finds flashes (lighter than both) instead. The ground is followed over one zoom level at most: further back, all of the
+ * screen was a few cells, and says little about each place on it.
  */
 export function dipShares(track, sign = 1, limits = LIMITS) {
   const worst = track.map(() => 0);
+  // The lightness the dip is measured from is the least around the cell, and in the dip the most: every neighbour must be darker.
+  const [rim, bottom] = sign > 0 ? ['lo', 'hi'] : ['hi', 'lo'];
   let looked = -Infinity;
   track.forEach((f, j) => {
     if (f.t - looked < DIP_LOOK_MS && j < track.length - 1) return;
     looked = f.t;
     let i = j;
-    while (i > 0 && f.t - track[i - 1].t <= limits.dipMs) i--;
+    while (i > 0 && f.t - track[i - 1].t <= limits.dipMs && Math.abs(f.zoom - track[i - 1].zoom) <= DIP_ZOOM_SPAN) i--;
     const count = new Uint32Array(j - i + 1);
-    const seen = new Uint32Array(j - i + 1);
     for (const path of followBack(track, j, i)) {
-      const light = path.map((c) => sign * c[0]); // newest first
-      const older = new Array(light.length);
-      for (let k = light.length - 1, max = -Infinity; k >= 0; k--) older[k] = max = Math.max(max, light[k]);
+      const older = new Float32Array(path.length); // newest first
+      for (let k = path.length - 1, max = -Infinity; k >= 0; k--) older[k] = max = Math.max(max, sign * track[j - k][rim][path[k]]);
       let newer = -Infinity;
-      light.forEach((l, k) => {
-        newer = Math.max(newer, l);
-        seen[k]++;
-        if (Math.min(newer, older[k]) - l >= limits.dipL) count[k]++;
+      path.forEach((cell, k) => {
+        newer = Math.max(newer, sign * track[j - k][rim][cell]);
+        if (Math.min(newer, older[k]) - sign * track[j - k][bottom][cell] >= limits.dipL) count[k]++;
       });
     }
     count.forEach((n, k) => (worst[j - k] = Math.max(worst[j - k], n / (CELLS.width * CELLS.height))));

@@ -11,6 +11,8 @@ import { COPY, LATTICE } from './smoothness-lib.mjs';
 const BACKDROP = '#000810';
 /** A place the camera sees must come back to its own pixel (px): past the globe's edge it does not. */
 const ROUND_TRIP_PX = 2;
+/** The time bar (components/ui/TimeBar.tsx). The time-of-day dial is a slider too. */
+export const TIME_SLIDER = '[role="slider"][aria-label="Time"]';
 /** Copies are at least this far apart (ms), so a 120 Hz screen keeps no more than a 60 Hz one. Every draw's time is kept. */
 const COPY_EVERY_MS = 14;
 /** Frames read back in one go: about 4 MB of text. */
@@ -19,7 +21,7 @@ const READ_FRAMES = 60;
 export async function installFrameRecorder(page) {
   await connectDeck(page);
   await page.evaluate(
-    ({ copySize, lattice, backdrop, roundTripPx, copyEveryMs }) => {
+    ({ copySize, lattice, backdrop, roundTripPx, copyEveryMs, timeSlider }) => {
       const deck = window.__deck;
       const rec = (window.__smooth = { frames: [], draws: [], latest: null, recording: false });
       const drawLayers = deck._drawLayers;
@@ -36,7 +38,7 @@ export async function installFrameRecorder(page) {
         ctx.fillRect(0, 0, copySize.width, copySize.height);
         ctx.drawImage(source, 0, 0, copySize.width, copySize.height);
         const view = this.getViewports()[0];
-        rec.latest = { t, copy, view, zoom: view.zoom, year: Number(document.querySelector('[role="slider"]')?.getAttribute('aria-valuenow')) };
+        rec.latest = { t, copy, view, zoom: view.zoom, year: Number(document.querySelector(timeSlider)?.getAttribute('aria-valuenow')) };
         if (rec.recording) rec.frames.push(rec.latest);
       };
 
@@ -66,7 +68,7 @@ export async function installFrameRecorder(page) {
           return { t: f.t, zoom: f.zoom, year: f.year, rgb: btoa(rgb), flow: i ? flow(rec.frames[i - 1].view, f.view) : null };
         });
     },
-    { copySize: COPY, lattice: LATTICE, backdrop: BACKDROP, roundTripPx: ROUND_TRIP_PX, copyEveryMs: COPY_EVERY_MS },
+    { copySize: COPY, lattice: LATTICE, backdrop: BACKDROP, roundTripPx: ROUND_TRIP_PX, copyEveryMs: COPY_EVERY_MS, timeSlider: TIME_SLIDER },
   );
 }
 

@@ -7,6 +7,7 @@
 //   pnpm smooth --parts steps          only the still pictures: needs no real GPU, so it also runs in a cloud container
 //   pnpm smooth --out DIR              where report.md, results.json and the picture strips go (default smooth-out/, not in git)
 //   pnpm smooth --software             no GPU: draw with SwiftShader (slow; `steps` only means something there)
+//   pnpm smooth --keep                 also keep every recording (recordings/*.json.gz, some 100 MB), to try other limits on
 //   pnpm smooth --headed               show the browser (it takes focus)
 //
 // Two parts, because two different things feel rough:
@@ -19,11 +20,12 @@ import { chromium } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { BROWSER_CHANNEL, GPU_ARGS, blankFps, loadPerCore } from './measure-lib.mjs';
 import { COPY, JOURNEYS, LIMITS, TIME_STEPS, barPos, journeyUrl, judgeMotion, judgeSteps, renderReport, zoomStops } from './smoothness-lib.mjs';
-import { drawnNow, installFrameRecorder, recordMotion, setZoom, stills, whereNow } from './smoothness-page.mjs';
+import { TIME_SLIDER, drawnNow, installFrameRecorder, recordMotion, setZoom, stills, whereNow } from './smoothness-page.mjs';
 import { serveStatic } from './static-server.mjs';
 import { VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -38,8 +40,8 @@ const QUIET_MS = 400;
 const LOOK_MS = 200;
 const SAME_LOOKS = 3;
 const SETTLE_CAP_MS = 45_000;
-/** A real turn of the wheel: one notch of this size this often is about one zoom level a second. */
-const WHEEL = { delta: -40, everyMs: 50 };
+/** A steady two-finger scroll: this much this often is about one and a half zoom levels a second (views/MapCamera.tsx CONTROLLER). */
+const WHEEL = { delta: -6, everyMs: 50 };
 const ZOOM_CAP_MS = 40_000;
 /** How long the drag across a journey's years takes. */
 const DRAG_MS = 6000;
@@ -52,7 +54,7 @@ const on = new Set();
 const values = {};
 for (let i = 0; i < argv.length; i++) {
   const key = argv[i].replace(/^--/, '');
-  if (['build', 'software', 'headed'].includes(key)) on.add(key);
+  if (['build', 'software', 'headed', 'keep'].includes(key)) on.add(key);
   else if (['base', 'journeys', 'parts', 'out', 'data'].includes(key)) values[key] = argv[++i];
   else throw new Error(`Unknown argument ${argv[i]}`);
 }
@@ -123,7 +125,7 @@ async function settle(page, net) {
 
 /** The time bar on screen, and where on it a year is. */
 async function timeBar(page) {
-  const box = await page.locator('[role="slider"] canvas, canvas[role="slider"]').first().boundingBox();
+  const box = await page.locator(`${TIME_SLIDER} canvas`).boundingBox();
   return { y: box.y + 17, x: (year) => box.x + barPos(year) * box.width };
 }
 
@@ -156,6 +158,7 @@ async function runSteps(journey) {
   }
   const frames = await pictures.take();
   await close();
+  keepRecording(`${journey.id}-steps`, { frames });
   const result = judgeSteps(frames);
   const strip = await saveStrip(frames, `${journey.id}-steps`);
   return { ...result, unsettled, errors: net.errors, failed: net.failed.length, strip };
@@ -192,6 +195,7 @@ async function runLive(journey) {
   const move = () => (bar ? dragBar(page, journey, bar) : turnWheel(page, journey));
   const motion = await recordMotion(page, move, () => page.waitForTimeout(AFTER_MS));
   await close();
+  keepRecording(`${journey.id}-live`, motion);
   const result = judgeMotion(motion);
   for (const [n, event] of result.events.entries()) {
     const { from, worst, to } = event;
@@ -199,6 +203,14 @@ async function runLive(journey) {
     event.strip = await saveStrip([Math.max(0, from - 6), from, worst, to, Math.min(last, to + 6)].map((i) => motion.frames[i]), `${journey.id}-live-${n + 1}-${event.kind}`);
   }
   return { ...result, seconds: +((motion.to - motion.from) / 1000).toFixed(1), frames: motion.frames.length, errors: net.errors, failed: net.failed.length };
+}
+
+function keepRecording(name, recording) {
+  if (!on.has('keep')) return;
+  const dir = path.join(outDir, 'recordings');
+  fs.mkdirSync(dir, { recursive: true });
+  const frames = recording.frames.map((f) => ({ ...f, rgb: f.rgb.toString('base64') }));
+  fs.writeFileSync(path.join(dir, `${name}.json.gz`), gzipSync(JSON.stringify({ ...recording, frames })));
 }
 
 /** The kept copies of some frames side by side, to see what a number means. Returns the file's name. */

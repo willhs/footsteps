@@ -6,8 +6,9 @@ jest.mock('./gridLoader', () => ({ loadGridData: jest.fn(), loadGridOnly: jest.f
 jest.mock('../layers/FireLayer', () => ({
   __esModule: true,
   default: class {
-    clone() {
-      return this;
+    constructor(public props: Record<string, unknown>) {}
+    clone(props: Record<string, unknown>) {
+      return { props: { ...this.props, ...props } };
     }
   },
   buildFireMarks: () => [],
@@ -66,5 +67,35 @@ describe('firelight background warm-up', () => {
     rerender({ ...props, time: -6000 });
     await act(() => jest.advanceTimersByTimeAsync(60_000));
     expect(load.mock.calls.length).toBeGreaterThan(0);
+  });
+});
+
+describe('at a data year, only that year is waited for', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test('draws it without the other year, then holds it while the other loads once time moves towards it', async () => {
+    let arrive = () => {};
+    // 500 CE is the year before the one on screen: nothing shows of it at 600, and here it is slow to load.
+    const slow = new Promise<object>((resolve) => (arrive = () => resolve({})));
+    loadFull.mockReset().mockImplementation((year: number) => (year === 500 ? slow : Promise.resolve({})));
+    load.mockReset().mockResolvedValue({});
+    const props = { enabled: true, time: 600, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1 };
+    const { result, rerender } = renderHook((p) => usePresenceLayers(p), { initialProps: props });
+    const drawn = () => (result.current.layers as unknown as { props: { id: string; visible: boolean } }[]).filter((l) => l.props.visible).map((l) => l.props.id);
+
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    expect(drawn()).toEqual(['fire-600']);
+    expect(result.current.waiting).toBeNull();
+
+    rerender({ ...props, time: 550 });
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+    expect(drawn()).toEqual(['fire-600']); // held, not blank
+    expect(result.current.waiting).toEqual([500, 600]);
+
+    await act(async () => arrive());
+    await act(() => jest.advanceTimersByTimeAsync(2000));
+    expect(drawn()).toEqual(['fire-500', 'fire-600']);
+    expect(result.current.waiting).toBeNull();
   });
 });

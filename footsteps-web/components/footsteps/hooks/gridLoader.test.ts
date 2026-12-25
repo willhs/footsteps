@@ -13,7 +13,7 @@ jest.mock('./gridWorkerClient', () => ({
   },
 }));
 
-import { loadGrid, loadGridData, loadGridOnly, loadUnitMorph, loadViewMorph } from './gridLoader';
+import { holdBuilds, loadGrid, loadGridData, loadGridOnly, loadUnitMorph, loadViewMorph } from './gridLoader';
 
 const grid = (year: number) => ({ year, length: 1 }) as never;
 /** The worker that was sent the message answers it (the build worker for years, the view worker for views). */
@@ -118,4 +118,31 @@ it('asks the view worker for the warm-up grid even while a full request is under
   const failing = loadGridOnly(1000);
   reply({ id: (viewWorker().sent.slice(-1)[0] as { id: string }).id, error: 'HTTP 404' });
   await expect(failing).rejects.toThrow('HTTP 404');
+});
+
+describe('a far-out opening holds the whole-year builds', () => {
+  const builds = () => buildWorker().sent.filter((m) => !(m as { id?: string }).id);
+
+  it('reads the grid alone until the first people, then builds what was asked', async () => {
+    let drawn = () => {};
+    holdBuilds(new Promise<void>((resolve) => (drawn = resolve)));
+    const before = builds().length;
+    const data = loadGridData(500);
+    const alone = viewWorker().sent.slice(-1)[0] as { id: string };
+    expect(alone).toMatchObject({ year: 500, gridOnly: true });
+    reply({ id: alone.id, grid: grid(500) });
+    await expect(data).resolves.toEqual(grid(500)); // the firelight can draw
+    expect(builds()).toHaveLength(before);
+    drawn();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(builds().slice(before)).toEqual([{ year: 500 }]);
+  });
+
+  it('does not hold someone who wants the groups', async () => {
+    holdBuilds(new Promise<void>(() => {}));
+    const before = builds().length;
+    void loadUnitMorph(600, 700, { west: 0, south: 0, east: 1, north: 1 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 0));
+    expect(builds().slice(before)).toEqual([{ year: 700 }]);
+  });
 });

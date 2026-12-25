@@ -6,14 +6,19 @@ import { flags } from '@/lib/flags';
 // in place of the per-cell density glow.
 import { useEffect, useMemo, useState } from 'react';
 import type { LayersList } from '@deck.gl/core';
-import { bracket } from '@/lib/time';
+import { bracket, drawnYears } from '@/lib/time';
 import useCatchUp from './useCatchUp';
 import { linearOpacity } from '@/lib/linearOpacity';
+import { afterFirstView } from '@/lib/firstLoadMarks';
 
 import { PEOPLE_YEARS, TARGET_YEARS } from '@/lib/constants';
 import { loadGridData, loadGridOnly } from './gridLoader';
 import FireLayer, { buildFireMarks, fireData, fireVisibleFraction } from '../layers/FireLayer';
 import { loadPastWater, pastWaterWetAt, type PastWaterLayers } from '@/lib/pastWater';
+
+/** The data years on screen and their marks. A side may be missing only while its year has no share of the picture (at a data
+ * year the other one does not show, and is not waited for). */
+type Pair = { y0: number; y1: number; a: Built | null; b: Built | null };
 
 /** How bright the fires stay while the year pair on screen is held from another time (the pair for `time` still building). */
 const WAITING_DIM = 0.4;
@@ -105,32 +110,36 @@ export default function usePresenceLayers({
   far: number;
 }): { layers: LayersList; waiting: [number, number] | null } {
   const { y0, y1, f } = bracket(time);
-  const [pair, setPair] = useState<{ a: Built; b: Built } | null>(null);
+  const drawn = drawnYears({ y0, y1, f });
+  const needA = drawn.includes(y0);
+  const needB = drawn.includes(y1);
+  const [pair, setPair] = useState<Pair | null>(null);
   const wanted = enabled;
   useEffect(() => {
     if (!wanted) return;
     let live = true;
-    Promise.all([marksFor(y0), marksFor(y1)])
+    // A side that does not show is taken only if already built; the warm-up builds it next.
+    const side = (year: number, needed: boolean) => (needed ? marksFor(year) : Promise.resolve(built.get(year) ?? null));
+    Promise.all([side(y0, needA), side(y1, needB)])
       .then(([a, b]) => {
         if (!live) return;
-        setPair({ a, b });
-        warm(y0);
+        setPair({ y0, y1, a, b });
+        void afterFirstView().then(() => live && warm(y0));
       })
       .catch((e) => console.warn('[presence] marks failed', y0, y1, e));
     return () => {
       live = false;
     };
-  }, [wanted, y0, y1]);
+  }, [wanted, y0, y1, needA, needB]);
 
   // While the next pair builds, hold the old one at its nearer end rather than
   // dropping to nothing.
-  const current = pair;
-  const fresh = !!pair && pair.a.year === y0 && pair.b.year === y1;
+  const fresh = !!pair && pair.y0 === y0 && pair.y1 === y1 && (!needA || !!pair.a) && (!needB || !!pair.b);
   // The drawn time glides from the held end to `time` once the pair lands (useCatchUp), so the fires never jump across the wait.
-  const firesTarget = pair && !fresh ? Math.min(pair.b.year, Math.max(pair.a.year, time)) : time;
+  const firesTarget = pair && !fresh ? Math.min(pair.b ? pair.y1 : pair.y0, Math.max(pair.a ? pair.y0 : pair.y1, time)) : time;
   // No pair yet, nothing to glide: the time passes straight through.
-  const firesTime = useCatchUp(firesTarget, pair ? pair.b.year - pair.a.year : Infinity);
-  const fade = pair && pair.b.year > pair.a.year ? Math.min(1, Math.max(0, (firesTime - pair.a.year) / (pair.b.year - pair.a.year))) : fresh ? f : 0;
+  const firesTime = useCatchUp(firesTarget, pair ? pair.y1 - pair.y0 : Infinity);
+  const fade = pair && pair.y1 > pair.y0 ? Math.min(1, Math.max(0, (firesTime - pair.y0) / (pair.y1 - pair.y0))) : fresh ? f : 0;
   // Held from another time while this one builds: dimmed, so it reads as waiting rather than as the answer. The dim eases
   // in and out (a short wait barely shows), where it used to switch at once and blink on every crossing of a data year.
   const dim = useCatchUp(fresh ? 1 : WAITING_DIM, 1, DIM_TAU_MS);
@@ -138,17 +147,18 @@ export default function usePresenceLayers({
 
   const fireLayers = useMemo(
     () =>
-      current
-        ? [current.a, current.b].map(
-            (b) => new FireLayer({ id: `fire-${b.year}`, data: b.data as never, visibleFraction: 1 }),
+      pair
+        ? [pair.a, pair.b].map(
+            (b) => b && new FireLayer({ id: `fire-${b.year}`, data: b.data as never, visibleFraction: 1 }),
           )
         : [],
-    [current],
+    [pair],
   );
 
   const layers: LayersList = [];
   if (enabled && far > 0)
     fireLayers.forEach((l, i) => {
+      if (!l) return;
       // Additive fires: the two years' shares must add to one as drawn, so a fire in both years keeps its brightness
       // (only the year share is linearised; the zoom hand-over and the wait dim keep the look they were tuned with).
       const opacity = far * dim * linearOpacity(i === 0 ? 1 - fade : fade);

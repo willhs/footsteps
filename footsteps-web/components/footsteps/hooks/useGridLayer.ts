@@ -13,12 +13,13 @@ import type { Person } from '../layers/peopleGen';
 import GridYearLayer from '../layers/GridYearLayer';
 import { type GridData, type YearGrid } from './gridData';
 import { loadGrid, loadGridData } from './gridLoader';
+import { afterFirstView } from '@/lib/firstLoadMarks';
 import { WORLD, type Region } from './unitRegion';
 import {
+  GROUPS_BUILD_ZOOM,
   nextRegion,
   viewBlend,
   viewBounds,
-  ZOOM,
   type PeopleMode,
   type ViewBlend,
 } from './peopleView';
@@ -27,9 +28,6 @@ import useGridDots from './useGridDots';
 import useHandover from './useHandover';
 import useStreetScene from './useStreetScene';
 import useUnitMorph from './useUnitMorph';
-
-/** Zoom levels before the groups start to fade in (ZOOM.unitsIn) at which their data starts building, so it is ready on arrival. */
-const UNITS_PREFETCH_ZOOMS = 0.8;
 
 const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
 
@@ -105,7 +103,7 @@ export default function useGridLayer({
   const unitsMode = mode !== 'grid';
   const marksOn = !unitsMode || blend.units > 0;
   // Approaching the groups' zoom from the far-out fires: build their data before it is drawn.
-  const unitsSoon = unitsMode && view.zoom >= ZOOM.unitsIn - UNITS_PREFETCH_ZOOMS;
+  const unitsSoon = unitsMode && view.zoom >= GROUPS_BUILD_ZOOM;
   // Keep the region while it covers the screen; mutate-in-render is idempotent.
   const regionRef = useRef<Region | null>(null);
   regionRef.current =
@@ -168,15 +166,14 @@ export default function useGridLayer({
           unitsMode ? snapshot.units.length : snapshot.data.length,
         );
         const index = PEOPLE_YEARS.indexOf(year);
-        for (const neighbour of [
-          PEOPLE_YEARS[index - 1],
-          PEOPLE_YEARS[index + 1],
-        ]) {
-          if (neighbour !== undefined)
-            void loadGrid(neighbour).catch((error) =>
-              console.warn('[grid] prefetch failed', neighbour, error),
-            );
-        }
+        // The neighbouring years, for the next step of the slider: not on screen, so after the first view.
+        void afterFirstView().then(() => {
+          if (!live) return;
+          for (const neighbour of [PEOPLE_YEARS[index - 1], PEOPLE_YEARS[index + 1]]) {
+            if (neighbour !== undefined)
+              void loadGrid(neighbour).catch((error) => console.warn('[grid] prefetch failed', neighbour, error));
+          }
+        });
       })
       .catch((error) => {
         if (live) console.warn('[grid] failed to load', year, error);

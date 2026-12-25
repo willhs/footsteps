@@ -63,6 +63,10 @@ jobs:
         working-directory: ./footsteps-web
         run: pnpm build
 
+      - name: First-load JavaScript within budget
+        working-directory: ./footsteps-web
+        run: pnpm check:first-load-js
+
       - name: Archive build output
         working-directory: ./footsteps-web
         run: tar -czf nextjs-build.tar.gz .next

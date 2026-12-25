@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] update | Opens faster on a phone: the first draw waits only for what it shows
+
+On a phone-like connection the default view draws its people in 3.0 s instead of 7.3 s, and a zoomed deep link draws its
+groups in 10.1 s instead of 13.6 s, with nothing changed once loaded. The first draw no longer waits for the year before a
+data year (never visible), the settlement model's 3.8 MB waits for the first people on a far-out view, and prefetches wait for
+the first view. CI now holds the first-load JavaScript at 495 KiB gzipped. Numbers, method and what is left:
+[research 0033](research/0033-open-faster-phone/research.md); the measuring tool gained a phone profile, HTTP/2 and
+old-against-new runs ([ops/first-load.md](ops/first-load.md)).
+
 ## [2026-12-25] refactor | The grid hook: one owner per job
 
 `hooks/useGridLayer.ts` (31.6 KB) now only puts the looks together (11 KB). Who is in view is `layers/groupsInView.ts`

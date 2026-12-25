@@ -10,7 +10,8 @@ import { PathLayer } from '@deck.gl/layers';
 import ViewBitmapLayer from '../layers/ViewBitmapLayer';
 import { TERRAIN_YEARS } from '@/lib/constants';
 import { dataUrl } from '@/lib/dataFiles';
-import { clampTime, terrainBracket } from '@/lib/time';
+import { clampTime, drawnYears, terrainBracket } from '@/lib/time';
+import { afterFirstView } from '@/lib/firstLoadMarks';
 import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
 
@@ -148,7 +149,10 @@ export type TerrainEra = {
 /** The flat Earth at continuous `time`, and the era it shows (null, with no layers, until its images are decoded).
  * `close3d`: the 3D ground is on screen (useCloseUp.ts), so this is only the backdrop under it: no relief, ice or coastline. */
 export default function useTerrainLayers(time: number, close3d = false, zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
-  const { y0, y1 } = terrainBracket(time);
+  const pair = terrainBracket(time);
+  const { y0, y1 } = pair;
+  // The image(s) that show: at a data year one, which stands for both ends of the pair until time leaves that year.
+  const [d0, d1 = d0] = drawnYears(pair);
   // The ice the year shows: the nearest epoch, and near a window edge the next one handing over (iceHandoverAt). Each epoch's
   // masks and overlay pictures load once; until a wanted epoch is in, the ice last drawn stays (never a blank frame).
   const handover = iceOn() ? iceHandoverAt(clampTime(time)) : null;
@@ -196,19 +200,20 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
 
   useEffect(() => {
     let live = true;
-    Promise.all([loadTerrain(y0), loadTerrain(y1)])
-      .then(() => live && setShown({ y0, y1 }))
+    Promise.all([loadTerrain(d0), loadTerrain(d1)])
+      .then(() => live && setShown({ y0: d0, y1: d1 }))
       .catch(() => {});
-    // Warm the neighbours so steady scrubbing rarely waits.
-    const i = TERRAIN_YEARS.indexOf(y0);
-    for (const j of [i - 1, i + 2]) {
-      const y = TERRAIN_YEARS[j];
-      if (y !== undefined) loadTerrain(y).catch(() => {});
-    }
+    // Warm the pair's other year and the neighbours so steady scrubbing rarely waits; after the first view, so these pictures,
+    // none of them on screen, do not share the line with it.
+    void afterFirstView().then(() => {
+      if (!live) return;
+      const i = TERRAIN_YEARS.indexOf(y0);
+      for (const y of [y0, y1, TERRAIN_YEARS[i - 1], TERRAIN_YEARS[i + 2]]) if (y !== undefined) loadTerrain(y).catch(() => {});
+    });
     return () => {
       live = false;
     };
-  }, [y0, y1]);
+  }, [y0, y1, d0, d1]);
 
   useEffect(() => {
     // The modern coastline (Natural Earth 110m) is off: its long straight segments read as solid lines close in,

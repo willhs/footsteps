@@ -36,6 +36,20 @@ function settleData(year: number, data: GridData) {
   waiters?.forEach((resolve) => resolve(data));
 }
 
+// A view far out draws only the firelight, which needs a year's grid alone (the view worker reads it). The whole-year builds,
+// and the settlement model's files behind them, can wait until it is drawn: years asked for meanwhile queue here. Null: not held.
+let heldYears: number[] | null = null;
+export function holdBuilds(until: Promise<void>) {
+  heldYears ??= [];
+  void until.then(releaseBuilds);
+}
+/** Start the held builds now (they have been drawn over, or something wants groups). */
+function releaseBuilds() {
+  const years = heldYears;
+  heldYears = null;
+  years?.forEach((year) => startWorker().postMessage({ year }));
+}
+
 /** The year's decoded grid (people per cell, way of life), without waiting for its units. Asked of both workers: the build
  * worker reads it on the way to the year's units, but may be in the middle of another year's (about a second, uninterruptible),
  * so the view worker's copy usually comes first while scrubbing. */
@@ -51,7 +65,7 @@ export function loadGridData(year: number): Promise<GridData> {
         if (pending.has(year) && !early.has(year)) early.set(year, data);
         settleData(year, data);
       },
-      () => {}, // the build worker's answer still comes, or fails the request
+      releaseBuilds, // the build worker's answer still comes, or fails the request
     );
   });
 }
@@ -126,6 +140,7 @@ async function buildUnitMorph(
   toYear: number,
   region: Region,
 ): Promise<MorphPoints> {
+  releaseBuilds();
   // Establish the worker and its endpoint data through the ordinary loader.
   await loadGrid(toYear);
   const id = `morph-${++morphId}`;
@@ -266,6 +281,7 @@ export function loadGrid(year: number): Promise<YearGrid> {
     reject = onReject;
   });
   pending.set(year, { promise, resolve, reject });
-  grid.postMessage({ year });
+  if (heldYears) heldYears.push(year);
+  else grid.postMessage({ year });
   return promise;
 }

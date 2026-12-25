@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import useGridLayer from './useGridLayer';
 import { loadGrid } from './gridLoader';
+import { FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
 import type { Units } from '../layers/units';
 
 // Exercise the hook's layer inputs without requiring WebGL in jsdom.
@@ -161,6 +162,12 @@ test('prefetches neighbours, retains data while loading, ignores stale requests 
   await waitFor(() => expect(layer().props.opacity).toBe(1));
   expect(layer().props.id).toBe('grid-0');
   expect(layer().props.opacity).toBe(1);
+  // The neighbouring years wait until the first view is on screen (lib/firstLoadMarks.ts).
+  expect(fetchMock.mock.calls.map(([url]) => url)).not.toContainEqual(expect.stringMatching(/^\/grid\/humans_100\.webp/));
+  performance.mark ??= (() => {}) as unknown as typeof performance.mark;
+  act(() => void markOnce(FIRST_PEOPLE));
+  await flush();
+  await flush();
   expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(
     expect.arrayContaining([expect.stringMatching(/^\/grid\/humans_-1000\.webp/), expect.stringMatching(/^\/grid\/humans_100\.webp/)]),
   );

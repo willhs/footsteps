@@ -35,6 +35,11 @@ export const ZOOM = {
   peopleFull: 12.5, // people fully drawn, group marks gone
 } as const;
 
+/** Zoom levels before the groups start to fade in (ZOOM.unitsIn) at which their data starts building, so it is ready on arrival. */
+const UNITS_PREFETCH_ZOOMS = 0.8;
+/** From this zoom the auto view builds the groups, which morph between both data years either side of the time. */
+export const GROUPS_BUILD_ZOOM = ZOOM.unitsIn - UNITS_PREFETCH_ZOOMS;
+
 /** Piecewise-linear through [zoom, value] stops, clamped at both ends. */
 function ramp(stops: [number, number][], zoom: number) {
   if (zoom <= stops[0][0]) return stops[0][1];

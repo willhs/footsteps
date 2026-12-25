@@ -43,14 +43,18 @@ export default function useUnitMorph({ wanted, time, region }: { wanted: boolean
     let live = true;
     let whole = false;
     // First the view's own groups (a first load, or a year not built yet), then the ordinary morph from the whole years.
-    loadViewMorph(y0, y1, region)
+    const first = loadViewMorph(y0, y1, region);
+    first
       ?.then((view) => {
         if (live && !whole) setScene({ y0, y1, region, ...view });
       })
       .catch((error) => console.warn('[grid] failed to build the view', y0, y1, error));
-    // The next pair's view too, in the view worker beside this one: the scrub's first sight of that pair.
+    // The next pair's view too, in the view worker: the scrub's first sight of that pair. Asked once this one is in, so its
+    // year's images (about 2 MB) do not share the line with the ones the screen is waiting for.
     const ahead = neighbourPair(y0, y1, heading.current);
-    if (ahead) prefetchViewMorph(ahead[0], ahead[1], region);
+    const prefetch = () => ahead && prefetchViewMorph(ahead[0], ahead[1], region);
+    if (first) void first.then(prefetch, prefetch);
+    else prefetch();
     Promise.all([loadUnitMorph(y0, y1, region), loadGrid(y0), loadGrid(y1)])
       .then(([data, from, to]) => {
         whole = true;

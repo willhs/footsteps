@@ -4,10 +4,13 @@
 //   const { server, base } = await serveStatic(root);                  // one directory
 //   const { server, base } = await serveStatic([out, { prefix: '/grid', dir: '/data/tiles/grid' }, publicDir]);
 //
+// `{ tls: { key, cert } }` serves HTTP/2, as prod does; `{ upstream: { base, cache } }` answers what no root has from that site
+// (kept in `cache`), for data that is only on prod (scripts/first-load.mjs).
 // Roots are tried in order; the first that has the file answers. A `{ prefix, dir }` root maps a URL folder onto a directory
 // elsewhere (the data that is not in git: `data/tiles/grid` is served as `/grid`). A plain directory maps the URL path as is.
 import fs from 'node:fs';
 import http from 'node:http';
+import http2 from 'node:http2';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
@@ -43,14 +46,27 @@ export function resolveIn(root, urlPath) {
   return fs.existsSync(file) && fs.statSync(file).isFile() ? file : null;
 }
 
-export function serveStatic(roots) {
+/** A file from the upstream site, fetched once into its cache folder; null when the site does not have it. */
+async function fromUpstream({ base, cache }, url) {
+  const { pathname, search } = new URL(url, 'http://x');
+  const file = path.join(cache, encodeURIComponent(pathname.slice(1) + search).replaceAll('%2F', '__') + path.extname(pathname));
+  if (fs.existsSync(file)) return file;
+  const res = await fetch(base + pathname + search).catch(() => null);
+  if (!res?.ok) return null;
+  fs.mkdirSync(cache, { recursive: true });
+  fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  return file;
+}
+
+export function serveStatic(roots, { tls, upstream } = {}) {
   const list = Array.isArray(roots) ? roots : [roots];
   const gz = new Map();
-  const server = http.createServer((req, res) => {
+  const handle = async (req, res) => {
     let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (urlPath.endsWith('/')) urlPath += 'index.html';
     let file = null;
     for (const root of list) if ((file = resolveIn(root, urlPath))) break;
+    if (!file && upstream) file = await fromUpstream(upstream, req.url);
     if (!file) return void res.writeHead(404).end('not found');
     const ext = path.extname(file);
     const headers = { 'Content-Type': MIME[ext] ?? 'application/octet-stream', 'Cache-Control': cacheControl(urlPath === '/index.html' ? '/' : urlPath, ext) };
@@ -77,6 +93,8 @@ export function serveStatic(roots) {
     }
     headers['Content-Length'] = body.length;
     res.writeHead(200, headers).end(body);
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, base: `http://127.0.0.1:${server.address().port}` })));
+  };
+  const server = tls ? http2.createSecureServer({ ...tls, allowHTTP1: true }, handle) : http.createServer(handle);
+  const scheme = tls ? 'https' : 'http';
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, base: `${scheme}://127.0.0.1:${server.address().port}` })));
 }

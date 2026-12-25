@@ -1,5 +1,5 @@
-import { PRELOAD_TABLES, firstLoadUrls, preloadScript } from './firstLoadPreload';
-import { bracket, bracketIn, clampTime, terrainBracket } from './time';
+import { PRELOAD_TABLES, firstLoadUrls, opensOnGroups, preloadScript } from './firstLoadPreload';
+import { bracket, bracketIn, clampTime, drawnYears, terrainBracket } from './time';
 import { DEFAULT_TIME } from './constants';
 import { dataUrl } from './dataFiles';
 import { hasLandUse } from './provenance';
@@ -7,23 +7,31 @@ import { gridUrl, landUseUrl } from '@/components/footsteps/hooks/gridData';
 import { adjustedSpreadYear } from './adjustedSpread';
 import { pastWaterTerrainYear } from './pastWater';
 
-const urls = (search: string) => firstLoadUrls(search, PRELOAD_TABLES, bracketIn);
+const urls = (search: string) => firstLoadUrls(search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears, groups: opensOnGroups });
 
-/** What the app itself fetches first for an opening time (usePresenceLayers, gridData, useTerrainLayers), with the adjusted
- * spread and past water on (the default) or off. */
-function appFetches(time: number, { spread = true, pastWater = true } = {}): string[] {
+/** What the app itself waits for at an opening time (usePresenceLayers, gridData, useTerrainLayers), with the adjusted
+ * spread and past water on (the default) or off. `groups`: the link opens close in, where the groups morph between both years. */
+function appFetches(time: number, { spread = true, pastWater = true, groups = false } = {}): string[] {
   const p = bracket(time);
   const e = terrainBracket(time);
   const grid = (y: number) => gridUrl(y, spread && adjustedSpreadYear(y));
-  const people = [...new Set([p.y0, p.y1])].flatMap((y) => (hasLandUse(y) ? [grid(y), landUseUrl(y)] : [grid(y)]));
-  const earth = [...new Set([e.y0, e.y1])].filter((y) => !(pastWater && pastWaterTerrainYear(y))).map((y) => dataUrl('terrain', 'earth', { year: y }));
+  const people = (groups ? [p.y0, p.y1] : drawnYears(p)).flatMap((y) => (hasLandUse(y) ? [grid(y), landUseUrl(y)] : [grid(y)]));
+  const earth = drawnYears(e).filter((y) => !(pastWater && pastWaterTerrainYear(y))).map((y) => dataUrl('terrain', 'earth', { year: y }));
   return [...earth, ...people];
 }
 
 describe('firstLoadUrls', () => {
-  it('preloads what the default view fetches first', () => {
+  it('preloads what the default view shows: one year, though it sits between two pairs', () => {
     expect(urls('')).toEqual(appFetches(DEFAULT_TIME));
-    expect(urls('')).toContain(dataUrl('hydeGrids', 'people', { year: DEFAULT_TIME }));
+    expect(urls('')).toEqual(['/terrain/earth_-1000.webp?v=3', '/grid/humans_-1000.webp?v=2', '/grid/landuse_-1000.png?v=2']);
+  });
+
+  it('preloads both years between data years, and both people years for a link that opens on the groups', () => {
+    expect(urls('?year=-1500').filter((u) => u.includes('humans'))).toEqual(['/grid/humans_-2000.webp?v=2', '/grid/humans_-1000.webp?v=2']);
+    expect(urls('?year=-1000&zoom=10')).toEqual(appFetches(-1000, { groups: true }));
+    expect(urls('?year=-1000&zoom=10').filter((u) => u.includes('humans'))).toHaveLength(2);
+    expect(urls('?year=-1000&zoom=3')).toEqual(urls('?year=-1000'));
+    expect(urls('?year=-1000&mode=units')).toEqual(urls('?year=-1000&zoom=10'));
   });
 
   it.each(['year=1900', 'year=-50000', 'year=-10000', 'year=123', 'year=-999999', 'year=5000', 'year=&lat=3'])('follows ?%s', (q) => {

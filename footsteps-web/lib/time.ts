@@ -65,6 +65,12 @@ export function bracketIn(years: readonly number[], time: number): { y0: number;
   return { y0: last, y1: last, f: 0 };
 }
 
+/** The years of a bracket whose pictures show: one at a data year (the other is covered, or drawn at nothing), both in between.
+ * What a first draw waits for. Self-contained: app/layout.tsx inlines it with `bracketIn`. */
+export function drawnYears({ y0, y1, f }: { y0: number; y1: number; f: number }): number[] {
+  return f <= 0 ? [y0] : f >= 1 ? [y1] : [y0, y1];
+}
+
 /** The people-image years either side of `time`, and how far between them (0..1). */
 export function bracket(time: number): { y0: number; y1: number; f: number } {
   return bracketIn(PEOPLE_YEARS, time);

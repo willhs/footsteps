@@ -3,7 +3,7 @@ id: first-load
 datasets: [hyde]
 type: reference
 purpose: "What a cold first visit costs (JS bytes, first globe, first people, long tasks), how to measure it, and what keeps it down"
-updated: 2026-11-30
+updated: 2026-12-25
 ---
 
 # First load
@@ -17,7 +17,10 @@ Task 0014 (`docs/tasks/0014-first-load-time-to-first-people/`).
 cd footsteps-web
 pnpm build
 node scripts/first-load.mjs                                   # out/ served like prod (gzip, cache headers) + real data; desktop and fast4g, 3 runs
-node scripts/first-load.mjs --app ../old-out --label before   # another build, for a before/after pair on one machine
+node scripts/first-load.mjs --compare ../old-out --profiles phone --runs 7 --h2 --upstream https://footsteps.willhs.me
+                                                              # old and new, run by run in turn: the before/after to trust
+node scripts/first-load.mjs --profiles phone --until groups --query 'year=-1000&lat=41.9&lon=12.5&zoom=10'   # a deep link
+pnpm check:first-load-js                                      # the CI budget on the JavaScript every visit downloads
 node scripts/first-load.mjs --base https://footsteps.willhs.me
 node scripts/first-load.mjs --flags                           # each opt-in loads its code; none is in the default first load
 node scripts/measure-warmup.mjs --seconds 30                  # prod: bytes, worker time and frames after first people
@@ -35,7 +38,30 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
 - **JS wire / parsed**: transfer size and decoded size of the scripts that arrived before first people (main thread;
   the grid worker's own script is not counted).
 - **long tasks**: main-thread tasks over 50 ms before first people; blocking = the sum of each beyond 50 ms.
-- Profiles: `desktop` unthrottled; `fast4g` = 9 Mbps down, 1.5 Mbps up, 150 ms RTT and 4× CPU slowdown.
+- Profiles: `desktop` unthrottled; `fast4g` = 9 Mbps down, 1.5 Mbps up, 150 ms RTT and 4× CPU slowdown; `phone` = `fast4g` at
+  390 × 844 (3×, touch, 4 GB). The CPU slowdown does not reach web workers.
+- **requests before**: requests that went over the network and started before first people. **longest block**: the longest
+  main-thread task before it.
+- `--h2` serves over HTTP/2, as prod does (with it, local times are within 0.25 s of prod's; HTTP/1.1's six connections
+  are not what a visitor gets). `--upstream` takes what the checkout lacks (the colour pyramid) from that site, once.
+- **total bytes** is read when the network first goes quiet, which differs between builds. To compare what a page loads in
+  all, add `--settle 45` and compare the request lists in `--json`.
+
+## What the first draw waits for (2026-12-25)
+
+Numbers, method and what is left: [research 0033](../research/0033-open-faster-phone/research.md). Phone profile, default
+view: first people 7.26 s → 3.01 s; a zoomed deep link's first groups 13.64 s → 10.06 s.
+
+Rules that keep it so:
+
+- **Wait only for the years that show** (`drawnYears`, `lib/time.ts`): one at a data year, two between. The head preload, the
+  opening warm-up, the firelight and the Earth images follow it. A link that opens on the groups needs both people years.
+- **A view far out holds the whole-year builds** (`holdBuilds`, `hooks/gridLoader.ts`), and so the settlement model's 3.8 MB,
+  until the first people. Anything that wants groups releases them.
+- **What is not on screen waits for the first view** (`afterFirstView`, `lib/firstLoadMarks.ts`: the first groups for a link
+  that opens on them, else the first people; 15 s at most). A new prefetch or warm-up goes behind it.
+- **JavaScript budget**: CI fails when the scripts `out/index.html` names pass 495 KiB gzipped
+  (`scripts/first-load-budget.mjs`; 485.2 KiB on 2026-12-25).
 - `--flags` loads each lazily loaded feature (`SWEEP` in the script: close-up 3D, shelters, the 3D person, sharper terrain,
   trees, smoke, three.js, `?bar=old`) and looks for a string from its own chunk; the default visit must not carry it
   before first people. Sharper terrain needs the pyramid, which is only on prod: copy its `manifest.png?v=2` and
@@ -283,13 +309,8 @@ The two stale ones are republished under new `?v=` URLs (`MODELLED_GRID_VERSION`
 
 ## Biggest remaining costs
 
-- **The settlement model's images** — `site_terrain.webp` 2.4 MB, `water_distance.webp` 0.9 MB, `settlements.json` 0.45 MB:
-  fetched with the first year although only the Units view (zoom ≥ 4.8) uses them. On fast 4G they share the line with the
-  people images. Loading them when units are first wanted would save ~3.8 MB on a visit that stays zoomed out.
-- **Neighbour-year prefetch and the rest of the first view**: the total settles at ~11 MB (two more people years, two more
-  Earth years).
-- **Fast 4G first globe** is 0.37 s later than before (3.58 s vs 3.21 s): the Earth images now share the line with the
-  preloaded people images. Locally that is HTTP/1.1; prod (Cloudflare, HTTP/2) honours `fetchpriority=high`, so check it there.
-- **JS**: React + Next runtime (~1.1 MB unminified), `@deck.gl/core` 471 KiB, `@luma.gl/webgl` 251 KiB, `@math.gl/core`,
-  and `wgsl_reflect` 210 KiB (luma.gl's WebGPU shader reflection, unused on WebGL; a stub alias could drop it, untested).
-- **Long tasks**: the longest left is ~85 ms desktop / ~100 ms fast 4G, during script evaluation and deck.gl start-up.
+- **A zoomed deep link is limited by bandwidth**: `site_terrain.webp` 2.4 MB, `water_distance.webp` 0.9 MB and
+  `settlements.json` 0.6 MB (gzipped) must all arrive before the groups. Less needs smaller or regional files.
+- **JS**: React + Next runtime, deck.gl, luma.gl, and `wgsl_reflect` (35 KiB on the wire; luma.gl's WebGPU shader
+  reflection, unused on WebGL; a stub alias could drop it, untested).
+- **Long tasks**: ~150 ms on the phone profile (~220 ms for a deep link), during script evaluation and deck.gl start-up.

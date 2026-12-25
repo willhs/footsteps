@@ -14,6 +14,7 @@ import table from './coreAreas.json';
 type Period = { id: string; name: string; bp: number[]; hold: number[]; areas: string[] };
 
 type Table = {
+  source: string;
   people_in_cores: number;
   grid: { west: number; north: number; per_deg: number; width: number; height: number; levels: number };
   region: string[];
@@ -22,6 +23,8 @@ type Table = {
 
 const TABLE = table as Table;
 const GRID = TABLE.grid;
+
+export const CORE_AREAS_SOURCE = TABLE.source;
 
 const PRESENT = 1950; // "before present" counts back from 1950 CE
 const FIRST_LEVEL = 'A'.charCodeAt(0); // '.' is 0, 'A' is 1 (core_areas.py `encode`)

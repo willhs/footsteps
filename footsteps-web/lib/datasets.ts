@@ -70,6 +70,10 @@ export const DATASETS: readonly Dataset[] = [
     licence: { name: 'CC BY (version not stated)' }, url: 'https://doi.org/10.5880/SFB806.14',
   },
   {
+    id: 'crc806-core-areas', name: 'Ice age core areas and site lists', by: 'Schmidt et al., University of Cologne, CRC806 Database', use: 'Where ice age camps in Europe were densest',
+    licence: { name: 'CC BY (3.0 or 4.0, by file)' }, url: 'https://doi.org/10.1098/rstb.2019.0714',
+  },
+  {
     id: 'giosan-goodman', name: 'Mesopotamian coastline stages', by: 'Giosan & Goodman 2025, PLOS ONE', use: 'The old head of the Persian Gulf',
     licence: CC_BY_4, url: 'https://doi.org/10.1371/journal.pone.0329084',
   },

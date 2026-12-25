@@ -11,7 +11,8 @@ related: ["research/0002-pre-hyde-population-model/research.md", "research/0009-
 
 # Gathering ice age people into core areas
 
-**Status: proposal. Nothing in the model or the app has changed.** The test script and picture are in this folder.
+**Status: Will chose core areas (2026-12-25) and asked that they change over time. Europe is built** ([how it works](../../ops/core-areas.md)).
+The rest of the world is not. The test script and pictures are in this folder.
 
 ## Question
 
@@ -89,19 +90,36 @@ is the share of held-out sites inside a model's best 12% of land; chance is 0.12
 
 In the test of C, regional totals are unchanged and half the people sit on 3% of the land instead of 12%.
 
+## Core areas change over time
+
+The Cologne group outlined core areas for five periods. They move with the climate:
+
+| Period (years ago) | Core area | Mean latitude |
+|---|---|---|
+| 33,000–29,000 | 288,000 km² | 46.4° N |
+| 29,000–25,000 | 172,000 km² | 45.2° N |
+| 25,000–20,000, the coldest | 317,000 km² | 44.0° N |
+| about 14,000, rapid warming | 747,000 km² | 49.4° N |
+| about 12,300, last cold snap | 540,000 km² | 48.9° N |
+
+About 40,500 km² in northern Spain and south-west France is core area in all five. The last two rows are the larger of each period's
+two published outlines. I found no published set for about 20,000 to 14,700 years ago.
+
+![Core areas in five periods](core-areas-over-time.webp)
+
+For 42,000–33,000 years ago the total core area is published (107,188 km²) with a list of 487 sites, but no outlines. Taking
+the densest part of the smoothed sites, at that size, gives them; the same method recovers 87% of the published glacial maximum area.
+
 ## Building C
 
-1. **Europe first.** Add a gathering step at the end of `prehistory_population.py`: 85% of a region's people into core areas,
-   15% outside. The Cologne group also publishes core areas for the Gravettian and Final Palaeolithic, and site
-   databases for those and the early Upper Palaeolithic (CC BY 3.0 where checked), so cores can change with the period and fade
-   from one set to the next.
-2. **Then the rest of the world**, with cores placed by today's density plus chance, sized like the 13 published ones and
-   held still through time so scrubbing does not make them jump. Dated sites (p3k14c) can pin some of them.
+
+1. **Europe first (built).** A correction step in the app and the person cards, not a change to `prehistory_population.py`: 85% of a
+   region's people into core areas, 15% outside, with the areas fading from one period's set to the next.
+2. **Then the rest of the world**, with cores placed by today's density plus chance and sized like the 13 published ones.
+   Each place grows or fades with its era's climate, ice and coast, so the cores change over time without jumping. Dated sites (p3k14c) can pin some of them.
 3. **Replace the `ABANDONMENTS` rectangles** with cores: the empty north then follows from the evidence and has no edge.
-4. **Fade the gathering out** over 14,000–10,000 BCE as HYDE takes over.
-5. **Regenerate and publish**: 90 images, then the data that depends on them (`holocene_shares.py`, `anthropology/deep.py`,
-   `evidence/model_vs_evidence.py`). The step works on the published images, so it can be developed in the cloud; the full run and publishing
-   need Will's machine and home network.
+4. **Fade the gathering out (built)** over 14,000–10,000 BCE as HYDE takes over.
+5. **Nothing to regenerate or publish**: the step runs on the published images as they are read. The person cards' atlas is rebuilt from them.
 
 ## What we don't know
 

@@ -8,6 +8,8 @@
 //   regionTotals       regions whose HYDE total moves toward a published figure (lib/regionTotals.ts), HYDE's grid only, measured
 //                      on the image after the steps above
 //   continentalShares  continental totals across the hand-over to HYDE, 13,000-4,000 BCE (lib/holoceneShares.ts)
+//   coreAreas          ice age Europe's people gathered into the areas where most camps are found (lib/coreAreas.ts), modelled
+//                      years only; the region's total is unchanged
 //   classify           each cell's way of life (lib/waysOfLife.ts `waysIn`) from its people, HYDE land use, what had arrived there
 //                      (nothing before 10,000 BCE), towns begun and farmer islands
 //   renormalise        the world total back to the image's own after the continental shares
@@ -22,6 +24,7 @@ import { waysIn } from '@/lib/waysOfLife';
 import { MIN_WORLD_WIDTH, abandonmentShares, unsettledCells } from '@/lib/firstSettlement';
 import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { shareFactors } from '@/lib/holoceneShares';
+import { coreAreaFactors } from '@/lib/coreAreas';
 import { mergedScales, regionScales } from '@/lib/regionTotals';
 import { seaLevelAt } from '@/lib/climate';
 import { levelToPeople, peopleToLevel } from '@/lib/peopleLevels';
@@ -216,6 +219,18 @@ function scaleContinentalShares(world: WorldInProgress): void {
   world.totalBeforeShares = before;
 }
 
+/** Ice age Europe: people gathered into the period's core areas, the region's total unchanged (lib/coreAreas.ts). The forager
+ * model's years only: HYDE has its own spread. */
+function gatherIntoCoreAreas(world: WorldInProgress): void {
+  const cells = drawnCells(world, 'coreAreas');
+  if (!isModelled(world.year) || world.source.width < MIN_WORLD_WIDTH) return;
+  const gathered = coreAreaFactors(world.year, cells.positions, cells.exact);
+  if (!gathered) return;
+  gathered.cells.forEach((cell, k) => {
+    cells.exact[cell] *= gathered.factors[k];
+  });
+}
+
 /** Each drawn cell's way of life (lib/waysOfLife.ts `waysIn`), from its people now and HYDE's land use. */
 function classify(world: WorldInProgress): void {
   const { positions, cellIds, exact, ways, length } = drawnCells(world, 'classify');
@@ -250,6 +265,7 @@ export const CORRECTION_STEPS: readonly CorrectionStep[] = [
   { name: 'spread', run: spread },
   { name: 'regionTotals', run: scaleRegionTotals },
   { name: 'continentalShares', run: scaleContinentalShares },
+  { name: 'coreAreas', run: gatherIntoCoreAreas },
   { name: 'classify', run: classify },
   { name: 'renormalise', run: renormalise },
 ];

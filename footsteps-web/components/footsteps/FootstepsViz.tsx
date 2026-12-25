@@ -38,7 +38,7 @@ import { groundingFacts } from './layers/grounding';
 import { PEOPLE_MODES, showsGroups, type PeopleMode } from './hooks/peopleView';
 import { UnitKind } from './layers/units';
 import HoverCard from './overlays/HoverCard';
-import EstimatePanel from './overlays/EstimatePanel';
+import { ESTIMATE_PANEL } from './overlays/estimateLazy';
 import DataLegend, { TerrainPanel, useLegendNotes } from './overlays/DataLegend';
 
 import FeaturedPerson from './overlays/FeaturedPerson';
@@ -216,6 +216,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const wild = useWildHerds({ enabled: closeUp.rules.wild, inView, ctx, world: closeUpGround.world, time, now });
   const sound = useLazy(SOUND_BUTTON, page.sound);
   const followDay = useLazy(FOLLOW_DAY, page.follow);
+  const estimatePanel = useLazy(ESTIMATE_PANEL, explainOpen);
   const [followLayers, setFollowLayers] = useState<Layer[]>([]);
   const [followed, setFollowed] = useState<Person | null>(null);
 
@@ -538,8 +539,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
             >
               ?
             </button>
-            {explainOpen && (
-              <EstimatePanel
+            {explainOpen && estimatePanel && (
+              <estimatePanel.default
                 time={time}
                 adjusted={adjusted}
                 place={

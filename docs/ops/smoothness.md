@@ -68,6 +68,9 @@ First results, 2026-12-25, commit 20d9432 (app code of 415b7f7), headless on an 
 Between two runs the zooms at which things happen agree within about 0.3, but the shares move (94% and 57% for one of them) and a finding near a limit can come
 and go. Compare what is found, not the exact shares.
 
+With the sea fix (PR 217) every colour finding went, in five runs of the zooms. **Hitches need care:** on a busier Mac the Nile lost 17-19%
+of the time, but old and new builds run in turn both lost 4-9%. Before blaming a change for stutter, run both builds in turn, three times each.
+
 ## Limits
 
 - The drags have not been tried on a build with a known fault; only the made-up frames show that they would catch one.

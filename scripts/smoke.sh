@@ -30,6 +30,10 @@ DETAIL_TILE=$(address terrainDetail tile)
 HABITAT_BIOME=$(address habitat biome)
 HABITAT_LAND_USE=$(address habitat landUse)
 WATER_DISTANCE=$(address water distance)
+# The site images behind group placement: whole, and one land tile of each (a close view reads tiles; Europe's).
+SITE_TERRAIN=$(address siteImages terrain)
+SITE_TERRAIN_TILE=$(address siteImages terrainTile); SITE_TERRAIN_TILE=${SITE_TERRAIN_TILE/\{row\}_\{col\}/1_6}
+WATER_TILE=$(address siteImages waterTile); WATER_TILE=${WATER_TILE/\{row\}_\{col\}/1_6}
 EXPANSIONS=$(address languageExpansions table)
 FAUNA_SPECIES=$(address fauna species)
 FOOD=$(address food table)
@@ -112,7 +116,7 @@ for y in $YEARS; do
 done
 # Small static datasets committed under footsteps-web/public/: one file each, signature only.
 # WebP: "RIFF" size "WEBP" (lossless or lossy). JSON: first byte is "{" (0x7b).
-for f in "$WATER_DISTANCE" /sites/site_terrain.webp /ice/ice_0_eurasia.webp /ground/savanna-farming.webp; do
+for f in "$WATER_DISTANCE" "$SITE_TERRAIN" "$SITE_TERRAIN_TILE" "$WATER_TILE" /ice/ice_0_eurasia.webp /ground/savanna-farming.webp; do
   magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE$f" | od -An -tx1 | tr -d ' \n') || magic=""
   name=${f#/}; name=${name%\?*}
   if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $name"; else echo "FAIL static $name"; fail=1; fi

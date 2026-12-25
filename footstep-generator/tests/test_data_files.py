@@ -43,7 +43,9 @@ def test_the_table_and_the_deploy_script_publish_the_same_folders():
 
 def test_data_that_ships_with_the_code_is_committed():
     for file in table_files(published=False):
-        assert (ROOT / "footsteps-web/public" / file.lstrip("/")).is_file(), file
+        # A name with a placeholder ({row}_{col}) stands for a set of files: at least one of it must be there.
+        pattern = re.sub(r"\{\w+\}", "*", file.lstrip("/"))
+        assert any(path.is_file() for path in (ROOT / "footsteps-web/public").glob(pattern)), file
 
 
 def test_every_published_folder_has_a_drift_probe():

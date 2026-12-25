@@ -2,7 +2,9 @@ import { buildUnits, type Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
 import { dataUrl } from '@/lib/dataFiles';
 import { fetchDataBitmap } from '@/lib/dataImage';
-import { once } from '@/lib/loadOnce';
+import { tiledRaster } from '@/lib/tiledRaster';
+import terrainMeta from '../../../public/sites/site_terrain.json';
+import waterMeta from '../../../public/water/water_distance.json';
 import { yearSource } from '@/lib/provenance';
 import { allocateCities, loadSettlementCatalog, type AllocatedCity, type SettlementCatalog } from '@/lib/settlements';
 import { buildSettlementUnits } from '../layers/settlementUnits';
@@ -178,49 +180,65 @@ async function readChannels(url: string, label: string, channels: number[]): Pro
   }
 }
 
-/** The baked site terrain (docs/ops/site-terrain.md), read once per worker: it places groups under `?settlements=1` and, for every
- * modelled year, says which sub-cells of a 0.5° block are land. Without it modelled people are shared equally; a failed fetch never loses them. */
-const readSiteTerrain = once(async (): Promise<{ terrain: SiteTerrain; width: number; height: number }> => {
-  const t = await readChannels('/sites/site_terrain.webp', 'Site terrain', [0, 1]);
-  // Each HYDE cell must be a whole number of terrain pixels across; anything else is a bad file.
-  if (t.width % HYDE_WIDTH !== 0 || t.height * 2 !== t.width) throw new Error(`site terrain is ${t.width}×${t.height}`);
-  return { width: t.width, height: t.height, terrain: { width: t.width, height: t.height, depth: t.planes[0], packed: t.planes[1] } };
+/** The baked site terrain (docs/ops/site-terrain.md): it places groups under `?settlements=1` and, for every modelled year, says
+ * which sub-cells of a 0.5° block are land. A view reads only the tiles under it (lib/tiledRaster.ts); a whole-year build reads
+ * the whole image. */
+const siteTerrain = tiledRaster({
+  width: terrainMeta.width,
+  height: terrainMeta.height,
+  channels: 2,
+  tileDeg: terrainMeta.tile_degrees,
+  whole: async () => {
+    const t = await readChannels(dataUrl('siteImages', 'terrain'), 'Site terrain', [0, 1]);
+    // Each HYDE cell must be a whole number of terrain pixels across; anything else is a bad file.
+    if (t.width % HYDE_WIDTH !== 0 || t.height * 2 !== t.width) throw new Error(`site terrain is ${t.width}×${t.height}`);
+    return t;
+  },
+  tile: ({ row, col }) => readChannels(dataUrl('siteImages', 'terrainTile', { row, col }), 'Site terrain tile', [0, 1]),
 });
-function loadSiteTerrain() {
-  return readSiteTerrain().catch((error) => {
+/** Without it modelled people are shared equally and groups keep their old positions: a failed fetch never loses them. */
+async function loadSiteTerrain(region?: Region): Promise<SiteTerrain | null> {
+  try {
+    const { width, height, planes } = await siteTerrain.cover(region);
+    return { width, height, depth: planes[0], packed: planes[1] };
+  } catch (error) {
     console.warn('[grid] no site terrain; modelled people are not kept off the sea, groups keep their old positions', error);
     return null;
-  });
+  }
 }
 
-const loadWaterDistance = once(() => readChannels(dataUrl('water', 'distance'), 'Water distance', [0]));
-/** Start reading the ranker's images early (decodeYearGrid), while the year's own image decodes; failures surface in loadSiteRanker. */
-function warmSiteImages() {
-  return Promise.all([loadSiteTerrain(), loadWaterDistance().catch(() => null)]);
+/** The baked distance to fresh water, read by the view or whole like the terrain. */
+const waterDistance = tiledRaster({
+  width: waterMeta.width,
+  height: waterMeta.height,
+  channels: 1,
+  tileDeg: waterMeta.tile_degrees,
+  whole: () => readChannels(dataUrl('water', 'distance'), 'Water distance', [0]),
+  tile: ({ row, col }) => readChannels(dataUrl('siteImages', 'waterTile', { row, col }), 'Water distance tile', [0]),
+});
+/** Start reading the ranker's images early (readYearGrid), while the year's own image decodes; failures surface in loadSiteRanker.
+ * A modelled year's decode needs the whole terrain (which of each block's sub-cells are land), so it is not read by the view. */
+function warmSiteImages(year: number, region?: Region) {
+  return Promise.all([loadSiteTerrain(isModelled(year) ? undefined : region), waterDistance.cover(region).catch(() => null)]);
 }
 
-/** The baked terrain and water-distance images behind group placement (siteRanking.ts). Without them groups keep the old
- * invented positions: a failed fetch never loses the people. One ranker per worker, so its per-cell cache outlives each year. */
-const siteRankers = new Map<string, Promise<SiteRanker | null>>(); // per set of layers (`?pastwater=1`, `?ice=1`), so each keeps its own per-cell cache
-function loadSiteRanker(pastWater: PastWaterLayers | null, ice: IceLayers | null = null): Promise<SiteRanker | null> {
+/** The terrain and water-distance images behind group placement (siteRanking.ts), in at least under `region` (none: everywhere),
+ * so the ranker may only be asked about cells of that region. Without them groups keep the old invented positions: a failed
+ * fetch never loses the people. One ranker per worker, so its per-cell cache outlives each year. */
+const siteRankers = new Map<string, SiteRanker>(); // per set of layers (`?pastwater=1`, `?ice=1`), so each keeps its own per-cell cache
+async function loadSiteRanker(pastWater: PastWaterLayers | null, ice: IceLayers | null, region?: Region): Promise<SiteRanker | null> {
+  const [terrain, water] = await Promise.all([
+    loadSiteTerrain(region),
+    waterDistance.cover(region).catch((error) => {
+      console.warn('[grid] no water distance; groups keep their old positions', error);
+      return null;
+    }),
+  ]);
+  if (!terrain || !water) return null;
   const key = `${pastWater !== null}|${ice !== null}`;
   let ranker = siteRankers.get(key);
   if (!ranker) {
-    ranker = Promise.all([
-      loadSiteTerrain(),
-      loadWaterDistance(),
-    ]).then(([t, w]) => {
-      if (!t) return null;
-      return createSiteRanker({
-        terrain: t.terrain,
-        water: { width: w.width, height: w.height, code: w.planes[0] },
-        pastWater,
-        ice,
-      }, HYDE_WIDTH);
-    }).catch((error) => {
-      console.warn('[grid] no site terrain; groups keep their old positions', error);
-      return null;
-    });
+    ranker = createSiteRanker({ terrain, water: { width: water.width, height: water.height, code: water.planes[0] }, pastWater, ice }, HYDE_WIDTH);
     siteRankers.set(key, ranker);
   }
   return ranker;
@@ -262,8 +280,18 @@ export type GridOptions = {
   ice?: boolean;
 };
 
-/** Start reading a year. `data` (the decoded cells) is in first; `inputs` also waits for the settlement model's files. */
-export function readYearGrid(year: number, { settlements = false, sites = true, pastWater = false, spread = false, ice = false }: GridOptions = {}): { data: Promise<GridData>; inputs: Promise<YearInputs> } {
+export type YearReading = {
+  /** The decoded cells, in first. */
+  data: Promise<GridData>;
+  /** Rejects when the reading cannot be used (a failed grid image or catalogue), so the caller can let it go. */
+  ready: Promise<unknown>;
+  /** The cells and the settlement model's files. With `region`, only for building that region's cells: the site and water
+   * images need only be in under it. */
+  inputs: (region?: Region) => Promise<YearInputs>;
+};
+
+/** Start reading a year. `first` is the region about to be built (none: the whole world), so its images start at once. */
+export function readYearGrid(year: number, { settlements = false, sites = true, pastWater = false, spread = false, ice = false }: GridOptions = {}, first?: Region): YearReading {
   // Every input that does not depend on another starts at once: the one-time images (site terrain, water distance, past water,
   // ice) were read one after another, about 3 s before a fresh page's first year could even start placing its groups.
   const modelled = settlements && sites;
@@ -284,40 +312,47 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
   // Records which analog each group was drawn from (the close-up shelters and the person card's "their group" read it);
   // the model runs without it if the small file is missing.
   const dwellingsRead = settlements ? loadDwellings().catch(() => null) : null;
-  if (modelled) void warmSiteImages();
+  if (modelled) void warmSiteImages(year, first);
   // Unread promises must not report as unhandled while the grid decodes; each is awaited (and its error thrown) below.
   for (const p of [catalogRead, habitatRead]) p?.catch(() => {});
   const hyde = (pixels: Promise<Pixels>) =>
     Promise.all([pixels, landUse, isModelled(year) ? loadSiteTerrain() : null])
-      .then(([px, use, sea]) => gridDataFrom(year, px, use, sea?.terrain ?? null));
+      .then(([px, use, sea]) => gridDataFrom(year, px, use, sea));
   const data = (async () => (adjustedRead && adjustedGridData(year, await adjustedRead, await landUse))
     || await hyde(hydeRead ?? readHydePixels()))();
-  const inputs = data.then(async (cells): Promise<YearInputs> => {
-    if (!settlements) return { year, data: cells };
+  // Everything but the site ranker, whose images depend on what is being built.
+  const model = data.then(async (cells) => {
+    if (!settlements) return { cells, settlement: null };
     const [iceOn, lake] = await Promise.all([iceRead, lakeRead]);
     return {
-      year,
-      data: cells,
+      cells,
       settlement: {
         catalog: await catalogRead!,
         // A failed fetch in a HYDE year only keeps far foragers on their regional mix.
         habitat: habitatRead ? await habitatRead.then((px) => px.data, (error) => { if (isModelled(year)) throw error; return null; }) : null,
-        sites: sites ? await loadSiteRanker(lake, iceOn ? iceLayers : null) : null,
         epochs: exclusionsAt(year, { pastWater: lake !== null, ice: iceOn }),
         dwellings: await dwellingsRead,
       },
     };
   });
-  return { data, inputs };
+  const inputs = async (region?: Region): Promise<YearInputs> => {
+    const [{ cells, settlement }, ranker] = await Promise.all([
+      model,
+      // Asked before `model` is in, so the images download beside everything else.
+      modelled ? Promise.all([iceRead, lakeRead]).then(([iceOn, lake]) => loadSiteRanker(lake, iceOn ? iceLayers : null, region)) : null,
+    ]);
+    return { year, data: cells, ...(settlement ? { settlement: { ...settlement, sites: ranker } } : {}) };
+  };
+  return { data, ready: model, inputs };
 }
 
 /** One year read and built whole. `onData` hears the decoded grid as soon as it is in, before the units are built. */
 export async function decodeYearGrid(year: number, options: GridOptions = {}, onData?: (data: GridData) => void): Promise<DecodedYearGrid> {
   const reading = readYearGrid(year, options);
-  reading.inputs.catch(() => {}); // awaited below; a failed grid image rejects both
+  reading.ready.catch(() => {}); // awaited below; a failed grid image rejects both
   const data = await reading.data;
   onData?.(data);
-  const { settlement } = await reading.inputs;
+  const { settlement } = await reading.inputs();
   return prepareYearGrid(year, data, settlement);
 }
 

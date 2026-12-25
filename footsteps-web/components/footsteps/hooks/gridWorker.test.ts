@@ -37,7 +37,7 @@ beforeEach(() => {
     const inputs = new Promise<YearInputs>((resolve, reject) => {
       arrive.set(year, () => (year === 9999 ? reject(new Error('HTTP 404')) : resolve({ year, data })));
     });
-    return { data: Promise.resolve(data), inputs };
+    return { data: Promise.resolve(data), ready: inputs, inputs: () => inputs };
   });
   send({ options: { settlements: false, sites: true, pastWater: false, spread: false } }); // forgets every year
 });

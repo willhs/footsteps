@@ -30,10 +30,28 @@ export function opensOnFirstGroups() {
   firstView = FIRST_GROUPS;
 }
 
-/** Resolves once the first view is drawn: for what is not on screen yet, so it does not share the line with what is. */
+/** What else of the first view is still coming (on a link that opens on the groups, the panel's count of the whole map): how
+ * many things, and who waits for there to be none. */
+let stillNeeded = 0;
+let onAllIn: (() => void)[] = [];
+export function firstViewAlsoNeeds(more: Promise<unknown>) {
+  stillNeeded++;
+  const settled = () => {
+    if (--stillNeeded > 0) return;
+    onAllIn.forEach((resolve) => resolve());
+    onAllIn = [];
+  };
+  void more.then(settled, settled);
+}
+
+/** Resolves once the first view is on screen: for what is not on it, so it does not share the line with what is. */
 export function afterFirstView(): Promise<void> {
-  if (done.has(firstView)) return Promise.resolve();
-  return Promise.race([drawnView, new Promise<void>((resolve) => setTimeout(resolve, FIRST_VIEW_WAIT_MS))]);
+  if (done.has(firstView) && !stillNeeded) return Promise.resolve();
+  const rest = stillNeeded ? new Promise<void>((resolve) => onAllIn.push(resolve)) : undefined;
+  return Promise.race([
+    Promise.all([drawnView, rest]).then(() => {}),
+    new Promise<void>((resolve) => setTimeout(resolve, FIRST_VIEW_WAIT_MS)),
+  ]);
 }
 
 /** True once the mark is set. */

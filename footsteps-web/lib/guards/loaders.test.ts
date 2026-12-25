@@ -17,7 +17,6 @@ const OWN_CACHE: Record<string, string> = {
   'components/footsteps/hooks/usePresenceLayers.ts: inFlight': 'only requests in flight',
   'lib/snowLine.ts: loading': 'many tiles share one result; forgets failures',
   // KNOWN FAILURES: a failed request is kept until the page is reloaded. Move to lib/loadOnce.ts and delete the line.
-  'components/footsteps/hooks/gridData.ts: siteRankers': 'KNOWN: a failed water-distance fetch leaves groups unranked',
   'components/footsteps/hooks/useTerrainLayers.ts: pastWaterPublished': 'KNOWN: one network failure turns past-water images off',
   'lib/scriptFonts.ts: loads': 'KNOWN: a failed font is not asked for again',
 };

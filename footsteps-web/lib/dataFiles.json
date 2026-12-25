@@ -84,6 +84,15 @@
       "rivers": "/water/rivers.json"
     }
   },
+  "siteImages": {
+    "published": false,
+    "note": "Committed under footsteps-web/public/, so it ships with the code. The site terrain whole, and it and water/distance cut into squares (footstep-generator/image_tiles.py): a close view reads only the ones under it. Add a version if the images are ever rebuilt.",
+    "files": {
+      "terrain": "/sites/site_terrain.webp",
+      "terrainTile": "/sites/site_terrain/{row}_{col}.webp",
+      "waterTile": "/water/water_distance/{row}_{col}.webp"
+    }
+  },
   "languageExpansions": {
     "version": 1,
     "published": false,

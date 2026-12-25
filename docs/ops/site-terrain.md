@@ -77,6 +77,24 @@ only those whose sea is still under water. Sixteen unfiltered slope classes took
 median filter give 2.4 MB, a little over the water layer's 872 KB and below `settlements.json` (4 MB). In the worker it is read in 256-row
 bands into two byte planes (75 MB for terrain, 9 MB for water) plus the cache (about 25 bytes a cell, 33 MB for 1.3 million cells, and a 37 MB slot table indexed by cell id): about 155 MB in all, only with the flag on.
 
+## Tiles
+
+A view close in needs only the ground under it, so this image and the [water distance](water-distance.md) one are also cut into
+30° squares, pixel for pixel: `sites/site_terrain/{row}_{col}.webp` (720 pixels a side) and `water/water_distance/{row}_{col}.webp`
+(360), row 0 = 90° N, column 0 = 180° W; `tile_degrees` in each JSON says the size. Rome's pair is 120 KB against 3.3 MB whole.
+
+- `lib/tiledRaster.ts` reads either into one world-sized raster per worker: the tiles under a region (with a 0.25° margin), or the
+  whole image for a whole-year build, a modelled year's decode (its land sub-cells), a region over 12 tiles, or a tile that fails.
+  A pixel that is not in reads as land, so the ranker is only asked about cells of a covered region (`readYearGrid(...).inputs(region)`).
+- A link that opens on the groups builds the view from tiles first; the whole-year builds, which need the whole images, start
+  when the view is built (`holdBuilds`, `hooks/gridLoader.ts`).
+- `footstep-generator/image_tiles.py` cuts them. Both build scripts call it; run it by path to cut the committed images again.
+  `tests/test_image_tiles.py` fails when a tile differs from its whole image;
+  `FOOTSTEPS_VIEW_REAL=1 FOOTSTEPS_DATA=.../data/tiles pnpm test viewTiles.real` checks a view from tiles places every group where
+  the whole map does.
+- Rebuilding either image changes files under the same address: give `siteImages` (and `water`) a `?v=` in `lib/dataFiles.json`
+  then, and keep the old files for open tabs.
+
 ## Regenerate
 
 ```bash

@@ -44,13 +44,15 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
   main-thread task before it.
 - `--h2` serves over HTTP/2, as prod does (with it, local times are within 0.25 s of prod's; HTTP/1.1's six connections
   are not what a visitor gets). `--upstream` takes what the checkout lacks (the colour pyramid) from that site, once.
+- **whole-map count**: when the stats panel first counts the whole map's groups. Blank if the page closed first: add
+  `--settle 15`.
 - **total bytes** is read when the network first goes quiet, which differs between builds. To compare what a page loads in
   all, add `--settle 45` and compare the request lists in `--json`.
 
 ## What the first draw waits for (2026-12-25)
 
 Numbers, method and what is left: [research 0033](../research/0033-open-faster-phone/research.md). Phone profile, default
-view: first people 7.26 s → 3.01 s; a zoomed deep link's first groups 13.64 s → 10.06 s, and its first people 8.2 s → 4.4 s.
+view: first people 7.26 s → 3.01 s; a zoomed deep link's first groups 13.64 s → 6.9 s, and its first people 8.2 s → 4.4 s.
 
 Rules that keep it so:
 
@@ -61,8 +63,12 @@ Rules that keep it so:
   are in. A new request for the groups goes through `post` there.
 - **A view far out holds the whole-year builds** (`holdBuilds`, `hooks/gridLoader.ts`), and so the settlement model's 3.8 MB,
   until the first people. Anything that wants groups releases them.
-- **What is not on screen waits for the first view** (`afterFirstView`, `lib/firstLoadMarks.ts`: the first groups for a link
-  that opens on them, else the first people; 15 s at most). A new prefetch or warm-up goes behind it.
+- **A view close in reads tiles, not world images** (`lib/tiledRaster.ts`, [site terrain "Tiles"](site-terrain.md#tiles)): the
+  site terrain and water distance under the view, about 120 KB against 3.3 MB. On a link that opens on the groups the
+  whole-year builds, which need the whole images, wait until the view is built.
+- **What is not on screen waits for the first view** (`afterFirstView`, `lib/firstLoadMarks.ts`: the first people, or for a
+  link that opens on the groups, the groups and the panel's whole-map count; 15 s at most). A new prefetch or warm-up goes
+  behind it.
 - **JavaScript budget**: CI fails when the scripts `out/index.html` names pass 495 KiB gzipped
   (`scripts/first-load-budget.mjs`; 485.2 KiB on 2026-12-25).
 - `--flags` loads each lazily loaded feature (`SWEEP` in the script: close-up 3D, shelters, the 3D person, sharper terrain,
@@ -312,8 +318,8 @@ The two stale ones are republished under new `?v=` URLs (`MODELLED_GRID_VERSION`
 
 ## Biggest remaining costs
 
-- **A zoomed deep link is limited by bandwidth**: `site_terrain.webp` 2.4 MB, `water_distance.webp` 0.9 MB and
-  `settlements.json` 0.6 MB (gzipped) must all arrive before the groups. Less needs smaller or regional files.
+- **A zoomed deep link is limited by bandwidth**: the older year's people and land use (1.5 MB) and `settlements.json`
+  0.6 MB (gzipped) must arrive before the groups.
 - **JS**: React + Next runtime, deck.gl, luma.gl, and `wgsl_reflect` (35 KiB on the wire; luma.gl's WebGPU shader
   reflection, unused on WebGL; a stub alias could drop it, untested).
 - **Long tasks**: ~150 ms on the phone profile (~220 ms for a deep link), during script evaluation and deck.gl start-up.

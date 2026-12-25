@@ -36,6 +36,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+import image_tiles
+
 Image.MAX_IMAGE_PIXELS = None
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -280,6 +282,7 @@ def write(rgb: np.ndarray, out: Path = OUT) -> Path:
         },
     }
     (out / f"{NAME}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    image_tiles.cut(path)
     return path
 
 

@@ -174,3 +174,34 @@ describe('a link that opens on the groups holds what places them until the peopl
     expect(views()).toHaveLength(before + 2);
   });
 });
+
+describe('a link that opens on the groups builds the whole years after the view', () => {
+  const region = { west: 0, south: 0, east: 1, north: 1 };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const builds = () => buildWorker().sent.filter((m) => !(m as { id?: string }).id);
+
+  it.each([
+    ['is built', { view: { data: 'groups' } }],
+    ['fails', { error: 'HTTP 404' }],
+  ])('holds them, though the whole map is asked for too, until the view %s', async (name, answer) => {
+    const year = name === 'fails' ? 1700 : 1600;
+    holdBuilds(new Promise<void>(() => {}), 'view');
+    const before = builds().length;
+    loadViewMorph(year, year + 10, region)?.catch(() => {});
+    void loadUnitMorph(year, year + 10, region).catch(() => {});
+    await tick();
+    expect(builds()).toHaveLength(before);
+    reply({ id: (viewWorker().sent.slice(-1)[0] as { id: string }).id, ...answer });
+    await tick();
+    expect(builds().slice(before)).toEqual([{ year: year + 10 }]);
+  });
+
+  it('does not wait when there is no view to build (the whole world is the view)', async () => {
+    holdBuilds(new Promise<void>(() => {}), 'view');
+    const before = builds().length;
+    void loadGrid(1800).catch(() => {});
+    expect(builds()).toHaveLength(before);
+    expect(loadViewMorph(1800, 1810, { west: -180, south: -90, east: 180, north: 90 })).toBeNull();
+    expect(builds().slice(before)).toEqual([{ year: 1800 }]);
+  });
+});

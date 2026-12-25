@@ -15,7 +15,8 @@ Vision alignment: Footsteps, the close-up scene ("plausibly and quickly").
 
 **Status: built.** On the phone profile the default view draws its people in 3.0 s instead of 7.3 s, and a zoomed deep link
 draws its groups in 10.1 s instead of 13.6 s. Nothing on screen changed once loaded. A second pass the same day shows a
-zoomed link's people (the fires) at 4.4 s: [people first](#the-zoomed-in-link-people-first-2026-12-25-second-pass).
+zoomed link's people (the fires) at 4.4 s: [people first](#the-zoomed-in-link-people-first-2026-12-25-second-pass). A
+third draws its groups at 6.9 s: [groups](#the-zoomed-in-link-groups-2026-12-25-third-pass).
 
 ## How it was measured
 
@@ -181,14 +182,73 @@ highest). 1-minute load 4 to 10 on 18 cores.
   settlement profile, and below about zoom 8 the older year changes which crowded marks are drawn. It needs a rule for when
   it is safe.
 
+## The zoomed-in link, groups (2026-12-25, third pass)
+
+A zoomed link now draws its first groups at 6.9 s instead of 10.1 s (Rome, phone profile). Every group is where, and as big
+as, before.
+
+### The change
+
+After the people, the groups waited for 5.5 MB at 9 Mbps. 3.9 MB of it was the settlement model's three files, and two of
+those are world images of which a view reads a few pixels round each of its cells.
+
+- **A view reads only its tiles.** `site_terrain.webp` and `water_distance.webp` are also cut into 30° squares, pixel for pixel
+  (`footstep-generator/image_tiles.py`, `lib/tiledRaster.ts`; [site terrain, "Tiles"](../../ops/site-terrain.md#tiles)). Rome's
+  two tiles are 120 KB, the Ganges' 60 KB, Mongolia's 100 KB, against 3.3 MB whole. The whole files stay where they were, so
+  an open tab is not broken.
+- **The whole map's groups wait for the view.** They need the whole images; downloaded beside the tiles they would have taken
+  the line (`holdBuilds(..., 'view')`, `hooks/gridLoader.ts`).
+- **Neighbour-year prefetches wait for the whole-map count** (`firstViewAlsoNeeds`, `lib/firstLoadMarks.ts`). Without this the
+  panel's "Groups, whole map" count came at 17.8 s against 12.4 s: the prefetches, now starting 3 s sooner, shared the line
+  with the whole images.
+
+### Figures
+
+Same phone profile and harness, `--until groups --settle 15`, old `91e87aa1`, new this change, HTTP/2, runs in turn. Median
+(lowest to highest). 1-minute load 6 to 27 on 18 cores while other jobs ran; no new run was as slow as any old run on the
+groups.
+
+| link | runs | first groups, old → new | first people | whole-map count | bytes before the groups |
+|---|---|---|---|---|---|
+| city: Rome, `year=-1000&lat=41.9&lon=12.5&zoom=10` | 7 | 10.06 (10.01 to 10.26) → **6.92 s** (6.85 to 7.18) | 4.48 → 4.42 s | 12.57 → 12.77 s | 9,489 → 6,331 KiB |
+| farming: Ganges, `year=1&lat=26.8&lon=81&zoom=10` | 5 | 10.35 (10.29 to 10.42) → **7.05 s** (7.03 to 7.18) | 6.31 → 6.34 s | 12.80 → 13.07 s | 9,831 → 6,614 KiB |
+| herding: Mongolia, `year=1300&lat=47.5&lon=103&zoom=10` | 5 | 11.10 (11.02 to 11.28) → **7.88 s** (7.83 to 7.97) | 4.81 → 4.79 s | 13.57 → 14.07 s | 10,561 → 7,384 KiB |
+| default view (timed to the first people) | 7 | | 3.06 (3.02 to 3.14) → 3.05 s (3.03 to 3.19) | 12.57 → 12.37 s | 2,468 → 2,469 KiB |
+
+- Rome again on the committed build, 5 runs at a heavier load (21 to 31): groups 10.53 → 7.11 s, first people 4.48 →
+  4.45 s, count 13.56 → 13.27 s.
+- The cost: on a zoomed link the panel's whole-map count comes 0.2 to 0.5 s later, and a visit that stays loads 60 to 120 KB
+  more (the tiles; the whole images still follow).
+- **Prod before this change** (`91e87aa1`, 5 runs, load 9 to 29), to compare after deploy: Rome 4.56 s people, **10.20 s**
+  groups (10.19 to 10.41), 12.59 s count; default view 3.13 s people (3.10 to 3.19).
+
+### Every group in the same place at the same size
+
+- On shipped data, a view built from tiles equals the whole map built from the whole images, unit for unit (position, people,
+  kind, id, society), in Rome (1,071 groups), the Ganges (10,474), Mongolia (1,828), across a corner of four tiles, across
+  the antimeridian and on Doggerland's low-sea coast (`viewTiles.real.test.ts`). The committed tiles equal the whole images
+  pixel for pixel (`test_image_tiles.py`).
+- In the browser, old against new on a phone screen: the new build with the whole images never answering, so only tiles can
+  have placed the groups, gives **0 different pixels** in the map on Rome (zoom 10 and 13), the Ganges and Mongolia.
+- At rest, Rome and Mongolia also match. The Ganges shows one of its 24 village names differently (a name at the right edge
+  in the old build, another behind the side panel in the new). The two builds differ from their first pass of names, and the
+  chooser keeps what it showed first; the likely cause is what else had loaded when the groups landed. With names off
+  (`names=0`): 0 pixels differ.
+- The ten `pnpm visual` scenes match old against new at 0 pixels (nine differ from the stale committed baselines, both
+  builds alike).
+
+### Not taken
+
+- **`settlements.json` (0.6 MB gzipped) as it is.** It is mostly the regional profiles (390 KB) and cities (207 KB). The
+  profiles are nearly all distinct, because each analog's weight is a full-precision number, so a compact format saves little
+  and rounding would move groups between sizes. The one field the browser never reads, `sources`, is 38 KB and carries the
+  licences. Splitting the profiles by 5° box would save up to about 0.4 MB (0.35 s), under the second worth taking here.
+
 ## What is left
 
 Ranked by what the numbers suggest; none is built.
 
-- **The groups are limited by bandwidth**: `site_terrain.webp` 2.4 MB, `water_distance.webp` 0.9 MB and `settlements.json`
-  0.6 MB (gzipped) all have to arrive before them. Getting under that needs smaller or regional files, which means
-  regenerating data (out of scope here).
-- The year's people images are 1.1 MB each for the whole world, two years of them; regional tiles would cut most of that
-  (regeneration too).
+- **The older year's people and land use** (1.6 MB with habitat) are now the largest thing the groups wait for, then
+  `settlements.json` (0.6 MB). The people images are world images; regional tiles would cut most of them (regeneration).
 - Land use is a 0.54 MB PNG beside a 1.1 MB population image; a lossless WebP may be smaller (data regeneration too).
 - `wgsl_reflect` (WebGPU only) is 35 KiB of the JavaScript; a stub alias would drop it. About 0.03 s on this profile.

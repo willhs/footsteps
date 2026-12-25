@@ -12,7 +12,8 @@ nearest river or lake. It is a static model input like `public/settlements.json`
 `siteRanking.ts`, research 0012 "Recommended first build") reads it under `?settlements=1`: [site terrain](site-terrain.md).
 
 Output, committed: `footsteps-web/public/water/water_distance.webp` (**872 KB**, served at `/water/water_distance.webp`) and
-`water_distance.json` beside it (the scale and sources, machine-readable).
+`water_distance.json` beside it (the scale and sources, machine-readable). The build also cuts it into
+`water/water_distance/{row}_{col}.webp`, which a close view reads instead ([site terrain, "Tiles"](site-terrain.md#tiles)).
 
 ## Grid and encoding
 

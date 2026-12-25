@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import { bracket } from '@/lib/time';
+import { afterFirstView } from '@/lib/firstLoadMarks';
 import type { MorphScene } from '../layers/groupsInView';
 import { loadGrid, loadUnitMorph, loadViewMorph, prefetchUnitMorph, prefetchViewMorph } from './gridLoader';
 import type { Region } from './unitRegion';
@@ -49,10 +50,12 @@ export default function useUnitMorph({ wanted, time, region }: { wanted: boolean
         if (live && !whole) setScene({ y0, y1, region, ...view });
       })
       .catch((error) => console.warn('[grid] failed to build the view', y0, y1, error));
-    // The next pair's view too, in the view worker: the scrub's first sight of that pair. Asked once this one is in, so its
-    // year's images (about 2 MB) do not share the line with the ones the screen is waiting for.
+    // The next pair's view too, in the view worker: the scrub's first sight of that pair. Asked once this one is in and the
+    // first view is complete, so its year's images (about 2 MB) do not share the line with the ones the screen is waiting for.
     const ahead = neighbourPair(y0, y1, heading.current);
-    const prefetch = () => ahead && prefetchViewMorph(ahead[0], ahead[1], region);
+    const prefetch = () => void afterFirstView().then(() => {
+      if (live && ahead) prefetchViewMorph(ahead[0], ahead[1], region);
+    });
     if (first) void first.then(prefetch, prefetch);
     else prefetch();
     Promise.all([loadUnitMorph(y0, y1, region), loadGrid(y0), loadGrid(y1)])

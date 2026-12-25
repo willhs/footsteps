@@ -1,4 +1,4 @@
-import { FIRST_GROUPS, FIRST_PEOPLE, FIRST_VIEW_WAIT_MS, afterFirstView, markOnce, opensOnFirstGroups } from './firstLoadMarks';
+import { FIRST_GROUPS, FIRST_PEOPLE, FIRST_VIEW_WAIT_MS, afterFirstView, firstViewAlsoNeeds, markOnce, opensOnFirstGroups } from './firstLoadMarks';
 
 describe('afterFirstView', () => {
   beforeAll(() => {
@@ -30,6 +30,18 @@ describe('afterFirstView', () => {
     markOnce(FIRST_PEOPLE);
     expect(await started(0)).toBe(false);
     markOnce(FIRST_GROUPS);
+    expect(await started(0)).toBe(true);
+  });
+
+  it.each([
+    ['is in', () => Promise.resolve()],
+    ['fails', () => Promise.reject(new Error('HTTP 404'))],
+  ])('waits for what the view still needs, until it %s', async (_, outcome) => {
+    let settle = () => {};
+    firstViewAlsoNeeds(new Promise<void>((resolve, reject) => (settle = () => void outcome().then(resolve, reject))));
+    const started = waiter();
+    expect(await started(0)).toBe(false);
+    settle();
     expect(await started(0)).toBe(true);
   });
 });

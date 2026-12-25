@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] update | A zoomed-in link's first groups come 3 s sooner
+
+On a phone profile a link that opens close in (Rome, the Ganges, Mongolia) now draws its first groups at about 7 s, not 10-11 s.
+A view reads only the 30° squares of the site terrain and water distance under it (about 120 KB, not 3.3 MB), cut pixel for
+pixel from the same images (`footstep-generator/image_tiles.py`); the whole images, for the whole map's count, follow once the
+view is built, and neighbour-year prefetches after that. Every group is where and as big as before. Figures and what is left:
+[research 0033](research/0033-open-faster-phone/research.md#the-zoomed-in-link-groups-2026-12-25-third-pass).
+
 ## [2026-12-25] change | A zoomed-in link shows its people sooner
 
 A link that opens zoomed in now fetches the people on screen first and everything that places the groups after. Phone

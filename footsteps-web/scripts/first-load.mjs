@@ -77,6 +77,12 @@ function installRecorder() {
       for (const e of list.getEntries()) rec.long.push({ start: e.startTime, duration: e.duration });
     }).observe({ type: 'longtask', buffered: true });
   } catch {}
+  // When the stats panel first counts the whole map's groups (or cells): the whole year is built. To the nearest 100 ms.
+  const counting = setInterval(() => {
+    if (!/whole map\s*[1-9]/.test(document.querySelector('main')?.textContent ?? '')) return;
+    rec.wholeMap = performance.now();
+    clearInterval(counting);
+  }, 100);
 }
 
 const kindOf = (url) => {
@@ -143,6 +149,7 @@ async function measure(browser, url, profile, timeout) {
       dcl: nav?.domContentLoadedEventEnd ?? null,
       scripts: scripts.map((e) => ({ name: e.name, decoded: e.decodedBodySize, wire: e.transferSize, end: e.responseEnd })),
       long: window.__firstLoad?.long ?? [],
+      wholeMap: window.__firstLoad?.wholeMap ?? null,
     };
   }, { globe: MARKS.globe, people: MARKS.people, until: MARKS[until] });
   await context.close();
@@ -163,6 +170,7 @@ async function measure(browser, url, profile, timeout) {
     globe: inPage.globe,
     people: inPage.people,
     drawn: inPage.drawn, // the first people, also when timing the groups (the firelight that stands in until they are in)
+    wholeMap: inPage.wholeMap, // only if it came before the page was closed (--settle keeps it open longer)
     peopleImage,
     fcp: inPage.fcp,
     dcl: inPage.dcl,
@@ -189,7 +197,7 @@ const median = (xs) => {
   const m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 };
-const METRICS = ['load', 'globe', 'drawn', 'people','peopleImage', 'fcp', 'dcl', 'jsWire', 'jsParsed', 'jsFiles', 'wireToPeople', 'requestsToPeople', 'peopleBytes', 'earthBytes', 'wireTotal', 'jsWireTotal', 'longCount', 'longMax', 'blocking'];
+const METRICS = ['load', 'globe', 'drawn', 'people', 'wholeMap', 'peopleImage','fcp', 'dcl', 'jsWire', 'jsParsed', 'jsFiles', 'wireToPeople', 'requestsToPeople', 'peopleBytes', 'earthBytes', 'wireTotal', 'jsWireTotal', 'longCount', 'longMax', 'blocking'];
 /** One build's runs as the median, lowest and highest of each number. */
 function summarise(runs) {
   const of = (pick) => Object.fromEntries(METRICS.map((k) => {
@@ -297,11 +305,11 @@ try {
       '',
       `${result.date} · ${local ? `local build${result.h2 ? ', HTTP/2' : ''}` : base} · ${opts.runs} cold run(s) per build, median (lowest to highest) · ${os.cpus().length} cores`,
       '',
-      `| profile | build | first globe | ${until === 'people' ? '' : 'first people | '}first ${until} | bytes before | requests before | longest block | JS wire | JS parsed | total bytes | load |`,
-      `|---|---|---|${until === 'people' ? '' : '---|'}---|---|---|---|---|---|---|---|`,
+      `| profile | build | first globe | ${until === 'people' ? '' : 'first people | '}first ${until} | whole-map count | bytes before | requests before | longest block | JS wire | JS parsed | total bytes | load |`,
+      `|---|---|---|${until === 'people' ? '' : '---|'}---|---|---|---|---|---|---|---|---|`,
       ...Object.entries(result.profiles).flatMap(([name, rows]) =>
         rows.map((s) =>
-          `| ${name} | ${s.label} | ${spread(s, 'globe', ms)} | ${until === 'people' ? '' : `${spread(s, 'drawn', ms)} | `}${s.marks ? spread(s, 'people', ms) : `${spread(s, 'peopleImage', ms)}, images in`} | ${kb(s.median.wireToPeople)} | ${num(s.median.requestsToPeople)} | ${spread(s, 'longMax', (n) => `${num(n)} ms`)} | ${kb(s.median.jsWire)} | ${kb(s.median.jsParsed)} | ${kb(s.median.wireTotal)} | ${s.min.load.toFixed(1)} to ${s.max.load.toFixed(1)} |`,
+          `| ${name} | ${s.label} | ${spread(s, 'globe', ms)} | ${until === 'people' ? '' : `${spread(s, 'drawn', ms)} | `}${s.marks ? spread(s, 'people', ms) : `${spread(s, 'peopleImage', ms)}, images in`} | ${spread(s, 'wholeMap', ms)} | ${kb(s.median.wireToPeople)} | ${num(s.median.requestsToPeople)} | ${spread(s, 'longMax', (n) => `${num(n)} ms`)} | ${kb(s.median.jsWire)} | ${kb(s.median.jsParsed)} | ${kb(s.median.wireTotal)} | ${s.min.load.toFixed(1)} to ${s.max.load.toFixed(1)} |`,
         ),
       ),
     ];

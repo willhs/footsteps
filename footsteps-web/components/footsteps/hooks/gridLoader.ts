@@ -36,17 +36,20 @@ function settleData(year: number, data: GridData) {
   waiters?.forEach((resolve) => resolve(data));
 }
 
-// A view far out draws only the firelight, which needs a year's grid alone (the view worker reads it). The whole-year builds,
-// and the settlement model's files behind them, can wait until it is drawn: years asked for meanwhile queue here. Null: not held.
-let heldYears: number[] | null = null;
-export function holdBuilds(until: Promise<void>) {
-  heldYears ??= [];
+// The whole-year builds, and the whole world's settlement files behind them, wait while something smaller is on its way to
+// the screen: years asked for meanwhile queue here. Null: not held. What is waited for:
+//   'firelight'  far out: the fires need a year's grid alone (the view worker reads it). Wanting groups ends the wait.
+//   'view'       a link that opens on the groups: the view's own groups, built from the tiles under it. Wanting the
+//                whole map's groups does not end it (the view asks for both), the view being built does.
+let held: { years: number[]; for: 'firelight' | 'view' } | null = null;
+export function holdBuilds(until: Promise<void>, what: 'firelight' | 'view' = 'firelight') {
+  held = { years: held?.years ?? [], for: what };
   void until.then(releaseBuilds);
 }
-/** Start the held builds now (they have been drawn over, or something wants groups). */
+/** Start the held builds now. */
 function releaseBuilds() {
-  const years = heldYears;
-  heldYears = null;
+  const years = held?.years;
+  held = null;
   years?.forEach((year) => post(startWorker, { year }));
 }
 
@@ -161,7 +164,7 @@ async function buildUnitMorph(
   toYear: number,
   region: Region,
 ): Promise<MorphPoints> {
-  releaseBuilds();
+  if (held?.for === 'firelight') releaseBuilds(); // someone wants groups
   // Establish the worker and its endpoint data through the ordinary loader.
   await loadGrid(toYear);
   const id = `morph-${++morphId}`;
@@ -186,12 +189,15 @@ export function loadViewMorph(
   region: Region,
 ): Promise<ViewMorph> | null {
   const key = morphKey(fromYear, toYear, region);
-  if (region.east - region.west >= 360 || morphsLanded.has(key)) return null;
-  const held = viewCache.get(key);
-  if (held) {
+  if (region.east - region.west >= 360 || morphsLanded.has(key)) {
+    releaseBuilds(); // no view to wait for
+    return null;
+  }
+  const cached = viewCache.get(key);
+  if (cached) {
     viewCache.delete(key);
-    viewCache.set(key, held);
-    return held;
+    viewCache.set(key, cached);
+    return cached;
   }
   const id = `view-${++morphId}`;
   const made = new Promise<ViewMorph>((resolve, reject) => {
@@ -199,7 +205,10 @@ export function loadViewMorph(
     post(startViewWorker, { id, fromYear, toYear, region, view: true });
   });
   viewCache.set(key, made);
-  made.catch(() => viewCache.delete(key));
+  made.then(releaseBuilds, () => {
+    viewCache.delete(key);
+    releaseBuilds();
+  });
   while (viewCache.size > VIEW_CACHE_PAIRS) viewCache.delete(viewCache.keys().next().value!);
   return made;
 }
@@ -302,7 +311,7 @@ export function loadGrid(year: number): Promise<YearGrid> {
     reject = onReject;
   });
   pending.set(year, { promise, resolve, reject });
-  if (heldYears) heldYears.push(year);
+  if (held) held.years.push(year);
   else post(startWorker, { year });
   return promise;
 }

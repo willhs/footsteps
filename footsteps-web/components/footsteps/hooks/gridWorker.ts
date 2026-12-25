@@ -53,12 +53,13 @@ function remember(year: number, source: ViewEndpoint) {
   if (units.size > 4) units.delete(units.keys().next().value!);
 }
 const widthOf = (data: GridData) => Math.round(360 / data.cellDeg);
-function read(year: number) {
+/** `first`: the region a view is about to build, so only the site and water images under it are started (none: whole). */
+function read(year: number, first?: Region) {
   let reading = readings.get(year);
   if (!reading) {
-    reading = readYearGrid(year, options);
+    reading = readYearGrid(year, options, first);
     readings.set(year, reading);
-    reading.inputs.catch(() => readings.delete(year)); // the next request reads it again
+    reading.ready.catch(() => readings.delete(year)); // the next request reads it again
     // A build under way holds its own reading, so letting the oldest go only means a later request reads it again.
     while (readings.size > READINGS_KEPT) readings.delete(readings.keys().next().value!);
   }
@@ -68,7 +69,8 @@ function build(year: number): Promise<DecodedYearGrid> {
   let building = builds.get(year);
   if (!building) {
     building = read(year)
-      .inputs.then(({ data, settlement }) => {
+      .inputs()
+      .then(({ data, settlement }) => {
         readings.delete(year);
         const snapshot = prepareYearGrid(year, data, settlement);
         remember(year, { units: snapshot.units, width: widthOf(data), cities: snapshot.cities ?? [] });
@@ -89,7 +91,7 @@ async function endpoints(year: number): Promise<Endpoint> {
 async function viewEndpoint(year: number, region: Region): Promise<ViewEndpoint> {
   const cached = units.get(year);
   if (cached) return cached;
-  const inputs = await read(year).inputs;
+  const inputs = await read(year, region).inputs(region);
   const built = yearUnits(inputs, region);
   return { units: built.units, width: widthOf(inputs.data), cities: built.cities ?? [] };
 }

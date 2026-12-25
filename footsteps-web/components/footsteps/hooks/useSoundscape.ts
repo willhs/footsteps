@@ -13,7 +13,7 @@ import { solarAltitude, sunHours, sunPosition } from '@/lib/sunTime';
 import type { WorldAt } from '@/lib/worldAt';
 import { memberAt, type WildHerd } from '@/lib/wildHerds';
 import { UnitKind } from '../layers/units';
-import type { GroupsInView } from './useGridLayer';
+import type { GroupsInView } from '../layers/groupsInView';
 import useHabitatLookups from './useHabitatLookups';
 
 const LISTEN_MS = 250;

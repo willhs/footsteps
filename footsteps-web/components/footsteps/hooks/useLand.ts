@@ -14,7 +14,7 @@ import { hasLandUse } from '@/lib/provenance';
 import type { LandSet } from '../layers/close3d/landFeature';
 // layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
 import { UnitKind } from '../layers/units';
-import type { GroupsInView } from './useGridLayer';
+import type { GroupsInView } from '../layers/groupsInView';
 import useFood from './useFood';
 
 type GridImage = { width: number; height: number; ctx: OffscreenCanvasRenderingContext2D };

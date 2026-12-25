@@ -36,7 +36,12 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
 - One corrected world: the map's corrections are named steps run in one fixed order, `CORRECTION_STEPS` in `footsteps-web/components/footsteps/hooks/correctWorld.ts` (unsettled, missing islands, spread, region totals, continental shares, classify, renormalise; `gridDataFrom` calls it; `classify` asks `waysIn` in `lib/waysOfLife.ts`). `footstep-generator/world_corrections.py` runs the same steps in the same order (`correct_world`) from the app's own tables for the anthropology atlas behind the person cards (`build.py people --base https://footsteps.willhs.me` refreshes its counts). `lib/worldCorrections.json` is exported from the TS tables by `lib/worldCorrections.test.ts`, and `lib/worldCorrectionsCheck.json` (`lib/worldCorrectionsCheck.test.ts`) is what the map draws for small synthetic worlds, plus every answer of `classifyCell` round its limits and a hash of what had arrived in every 1° cell and year; `tests/test_world_corrections.py` checks the port against both, cell for cell, and that the atlas was built with the current tables.
 - `footstep-generator/grid_image.py`: HYDE density → people per cell → one ~1 MB
   lossless WebP per year in `data/tiles/grid/`. Browser decoding is in
-  `footsteps-web/components/footsteps/hooks/useGridLayer.ts`.
+  `footsteps-web/components/footsteps/hooks/gridData.ts`.
+- The people on the map (`footsteps-web/components/footsteps/`): `hooks/useGridLayer.ts` puts the looks together and is
+  imported only by the map. Each job has its owner: `hooks/useUnitMorph.ts` (the unit morph between two data years, and
+  building the next pair ahead), `layers/groupsInView.ts` (which groups and towns are in a box; pure),
+  `hooks/useStreetScene.ts` (people, dwellings, hearths and village names close in) and `hooks/useGridDots.ts` (Grid
+  mode's dots and year cross-fade).
 - `footstep-generator/modern_population.py`: people after 1900, 1980–2025 from GHS-POP and 1950–1970 a rough blend (research 0021).
 - `footstep-generator/terrain_image.py`: Krapp2021 biomes + Blue Marble colours + HYDE
   farmland → one ~200 KB Earth image per terrain year in `data/tiles/terrain/`, drawn

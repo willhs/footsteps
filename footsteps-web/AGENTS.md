@@ -12,7 +12,8 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
 
 - `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and `overlays/DataLegend.tsx`).
 - The default people view loads `/grid/humans_{year}.webp` through
-  `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year)
+  `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year; only the map imports it, and each job
+  has its owner: `hooks/useUnitMorph.ts`, `useStreetScene.ts`, `useGridDots.ts`, `layers/groupsInView.ts`)
   and picks its look from zoom (`hooks/peopleView.ts` `ZOOM`): firelight far out (`layers/FireLayer.ts`),
   cross-fading to Units from 5.6 to 6.4; from 7 unit marks are clickable. Units are built only for a
   region around the viewport (`hooks/unitRegion.ts`), so a pan inside it costs nothing.

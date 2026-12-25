@@ -1,4 +1,4 @@
-// How long the close-up's people take to rebuild when a pan leaves the view box (components/footsteps/hooks/useGridLayer.ts):
+// How long the close-up's people take to rebuild when a pan leaves the view box (components/footsteps/hooks/useStreetScene.ts):
 // river siting, `peopleForMorph` and `footprintData`, timed in plain Node on dense towns and dense villages by the Nile, with the
 // shipped rivers (public/water/rivers.json). Not a frame rate: headless frames are throttled (docs/ops/close-up-scene.md).
 //

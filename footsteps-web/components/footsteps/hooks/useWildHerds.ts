@@ -14,7 +14,7 @@ import type { WildHerd } from '@/lib/wildHerds';
 import type { WorldAt } from '@/lib/worldAt';
 import type { Walker } from '../layers/WildHerdLayer';
 import { UnitKind } from '../layers/units';
-import type { GroupsInView } from './useGridLayer';
+import type { GroupsInView } from '../layers/groupsInView';
 import useFauna from './useFauna';
 import type { ViewContext } from './viewContext';
 

@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] refactor | The grid hook: one owner per job
+
+`hooks/useGridLayer.ts` (31.6 KB) now only puts the looks together (11 KB). Who is in view is `layers/groupsInView.ts`
+(pure), the unit morph `hooks/useUnitMorph.ts`, the close-in scene `hooks/useStreetScene.ts` and Grid mode's dots
+`hooks/useGridDots.ts`. The unreachable Units whole-year cross-fade is gone, and `lib/guards/gridHook.test.ts` keeps other
+modules from importing the hook. Nothing drawn changed: 12 views from the whole world to one farm have the same layer props,
+buffers and pixels before and after. The [review](research/0032-map-layers-architecture-review/research.md) ranks two
+more candidates (the left column's cards, `fields.ts`), not built. Found on the way: nine of the ten `pnpm visual` baselines
+are stale on the old code too.
+
 ## [2026-12-25] refactor | The day API has one file per thing that changes
 
 `day_api.py` (32 KB) and `atlas.py` (29 KB) held request checking, prompts, caching, caps, the model call and both atlas

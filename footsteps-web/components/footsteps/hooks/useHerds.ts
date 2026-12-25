@@ -8,7 +8,7 @@ import type { RiverBanks } from '@/lib/riverBanks';
 // layers/herds.ts is the close-up's (it reads the corral from layers/fields.ts): loaded when the flag is on, not in the first chunk.
 import type { LandSet } from '../layers/close3d/landFeature';
 import type { HerdSet } from '../layers/herds';
-import type { GroupsInView } from './useGridLayer';
+import type { GroupsInView } from '../layers/groupsInView';
 import useFood from './useFood';
 
 let herdVersion = 0;

@@ -23,7 +23,7 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 | Something drawn where nothing can stand (f00b67c, 892c0be, 41a4d97, 18224df, bug B) | 5 | **new** `lib/guards/dryGround.test.ts` (sea, lake, ice); existing `lib/riverPlacement.test.ts` (rivers) | `people-in-lakes`, `huts-in-lakes` |
 | A hand-written load cache that keeps a failure (93a7bb2, bug D, bug E) | 3 | **new** `lib/guards/loaders.test.ts`: cache through `lib/loadOnce.ts` | `own-cache` |
 | Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` | `first-load` |
-| One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/` | `big-file` |
+| One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/`; `lib/guards/gridHook.test.ts`: only the map imports the grid hook, so types and queries live with their owner ([research 0032](../research/0032-map-layers-architecture-review/research.md)) | `big-file`, `hook-as-library` |
 
 ## Causes already covered, so no new check
 
@@ -48,7 +48,7 @@ Fix one, delete its entry from the list in the test.
 | Check | Recorded failures |
 |---|---|
 | `loaders` known list | `siteRankers` (`hooks/gridData.ts`), `pastWaterPublished` (`useTerrainLayers`), `loads` (`lib/scriptFonts.ts`) |
-| `fileSize` known list | `layers/fields.ts`, `hooks/useGridLayer.ts`, `FootstepsViz.tsx` (each with a ceiling; split one and delete its line) |
+| `fileSize` known list | `layers/fields.ts`, `FootstepsViz.tsx` (each with a ceiling; split one and delete its line) |
 
 Also fixed while adding the checks: three verify scripts passed a no-op `?settlements=1`, and the smoke test never asked for
 the animals, food or dated-sites files.

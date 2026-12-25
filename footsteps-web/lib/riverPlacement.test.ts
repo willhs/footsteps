@@ -12,7 +12,7 @@ import { treesForTile } from './trees';
 import { MARKET_REACH_M, townPlan } from './townPlan';
 import { worldFrom } from './worldAt';
 import type { Ground } from './close3d';
-import { groupsInView } from '@/components/footsteps/hooks/useGridLayer';
+import { groupsInView } from '@/components/footsteps/layers/groupsInView';
 import { drapeLand } from '@/components/footsteps/layers/fieldsDrape';
 import type { LandPatch } from '@/components/footsteps/layers/fields';
 import { peopleForGroups } from '@/components/footsteps/layers/peopleGen';

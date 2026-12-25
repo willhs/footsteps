@@ -102,6 +102,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0030-sceptical-review-11-12-dec/research.md`](research/0030-sceptical-review-11-12-dec/research.md) — sceptical review of the 11-12 Dec landings: atlas ways of life and the gap-fill key hold on a full replay; fire hours, farmer-settled islands and Kola herding filed
 - [`research/architecture-review-2026-12/research.md`](research/architecture-review-2026-12/research.md) — architecture review of the world and close-up code: five rules spread over several files, ranked, with first slices and guards; six bugs found (the ground picture shows foragers where the map draws herders)
 - [`research/architecture-review-2026-12/ways-of-life-comparison.md`](research/architecture-review-2026-12/ways-of-life-comparison.md) — old against new answers over 123 years when one module took over how people lived and what had arrived; every difference explained
+- [`research/0032-map-layers-architecture-review/research.md`](research/0032-map-layers-architecture-review/research.md) — architecture review of the three biggest web map files: three candidates with caller and commit evidence; the grid hook split by owner is built, the left column's cards and `fields.ts` are not
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

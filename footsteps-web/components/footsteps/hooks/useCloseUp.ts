@@ -23,7 +23,7 @@ import useHerds from './useHerds';
 import useLand from './useLand';
 import type { GridData } from './gridData';
 import type { PeopleMode } from './peopleView';
-import type { GroupsInView } from './useGridLayer';
+import type { GroupsInView } from '../layers/groupsInView';
 import type { TerrainEra } from './useTerrainLayers';
 
 // The 3D ground's code (mesh layers, glTF loaders) loads on first use (lib/lazyModule.ts, docs/ops/first-load.md).

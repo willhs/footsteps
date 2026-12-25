@@ -63,6 +63,12 @@ const CASES = {
     from: { rev: '72168a9', files: ['footsteps-web/lib/wardrobe.ts'] },
     expect: ['lib/wardrobe.ts is'],
   },
+  'hook-as-library': {
+    mistake: 'who is in view imported from the grid hook instead of its owner (research 0032)',
+    check: 'footsteps-web/lib/guards/gridHook.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useHerds.ts', "from '../layers/groupsInView'", "from './useGridLayer'"],
+    expect: ['hooks/useHerds.ts'],
+  },
   'on-with-on': {
     mistake: 'scripts that compared a default-on flag "on" with "on" (039a8b9)',
     check: 'footsteps-web/lib/guards/proofScripts.test.ts',

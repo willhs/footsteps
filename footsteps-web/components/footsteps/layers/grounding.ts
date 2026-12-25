@@ -1,4 +1,4 @@
-import type { GridData } from '../hooks/useGridLayer';
+import type { GridData } from '../hooks/gridData';
 import { SETTLED_MIN_CELL, URBAN_MIN_CELL, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { gridCellOf, lowerBound } from '@/lib/geo';
 import { provenance, tierAt, type Source, type Tier } from '@/lib/provenance';

@@ -325,8 +325,12 @@ export function correctionsAt(lon: number, lat: number, time: number): PlaceCave
       out.push({ text: region.note, source: region.source });
     }
   }
-  if (yearSource(drawnYear) === 'model' && gatheringStrength(drawnYear) > 0 && studiedAt(lon, lat) > 0) {
-    out.push({ text: 'Gathered: most people are placed where most camps of the period were found.', source: CORE_AREAS_SOURCE });
+  if (yearSource(drawnYear) === 'model' && gatheringStrength(drawnYear) > 0) {
+    out.push(
+      studiedAt(lon, lat) > 0
+        ? { text: 'Gathered: most people are placed where most camps of the period were found.', source: CORE_AREAS_SOURCE }
+        : { text: 'Gathered: as clustered as ice age Europe, but where each cluster falls is imagined.', source: 'lib/likelyPlaces.ts (research 0034)' },
+    );
   }
   return out;
 }

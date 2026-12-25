@@ -112,7 +112,7 @@ machine where the work is done (agents before committing). If CI ever has the da
 
 - Baselines belong to one machine class (Apple-silicon, Metal). A different GPU, macOS or Chromium build can move pixels; if every scene
   fails the same way after an OS or Playwright update, re-baseline all and say so in the commit.
-- It sees what is on screen at ten places and years. It does not test scrubbing, panning or transitions (see `scripts/verify-year-crossfade.mjs`).
+- It sees what is on screen at ten places and years. It does not test zooming, scrubbing or transitions: `pnpm smooth` does ([smoothness.md](smoothness.md)).
 - A heavily loaded machine (load average ~100 on 18 cores) makes scenes fail with `could not capture: ... Timeout`: that is not a
   picture change. Re-run those scenes (`--scenes`) when it is quieter.
 - `globe-1900` has night on the Americas and Australia: it is 10:30 local sun time at the view's centre (0° longitude), not a data change.

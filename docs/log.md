@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] add | Smoothness tests for zooming and the time bar
+
+`pnpm smooth` makes seven fixed journeys (four zooms, three drags of the time bar) and measures sudden colour changes, ground that goes
+dark and comes back, and hitches, following the ground as the camera moves. Optional: it needs a real GPU for the moving part, so it is
+not in CI. On the code of that day all four zooms failed and the three drags had no colour faults. `docs/ops/smoothness.md`.
+
 ## [2026-12-25] update | A zoomed-in link's first groups come 3 s sooner
 
 On a phone profile a link that opens close in (Rome, the Ganges, Mongolia) now draws its first groups at about 7 s, not 10-11 s.

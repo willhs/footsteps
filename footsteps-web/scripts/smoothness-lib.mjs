@@ -32,8 +32,9 @@ export const LIMITS = {
   share: 0.15,
   /** A hitch: no new frame for this long while moving (three missed frames at 60 a second). */
   hitchMs: 67,
-  /** Share of the moving time spent in hitches. */
-  hitchShare: 0.05,
+  /** Share of the moving time spent in hitches: said from the first, failed from the second. Two runs of one build differ by 4%. */
+  hitchNote: 0.05,
+  hitchShare: 0.15,
 };
 
 /**
@@ -292,8 +293,8 @@ export function findings(r) {
       found.push(`${where}: ${pct(j.share)} of the map is a different colour (typical change ${j.medianDeltaE}, limit ${LIMITS.stepDeltaE})`);
     }
   else {
-    for (const e of r.events) found.push(`zoom ${e.zoom}, ${yearText(e.year)}: ${pct(e.share)} of the map ${EVENT_WORDS[e.kind]}${e.ms ? ` (${e.ms} ms)` : ''}${e.strip ? `, ${e.strip}` : ''}`);
-    if (r.pace.hitchShare > LIMITS.hitchShare) found.push(`${pct(r.pace.hitchShare)} of the time was spent in ${r.pace.hitches} hitches (longest ${r.pace.maxMs} ms)`);
+    for (const e of r.events) found.push(`zoom ${e.zoom}, ${yearText(e.year)}: ${pct(e.share)} of the map ${EVENT_WORDS[e.kind]}${e.ms ? ` (${e.ms} ms)` : ' (one frame)'}${e.strip ? `, ${e.strip}` : ''}`);
+    if (r.pace.hitchShare > LIMITS.hitchNote) found.push(`${r.pace.hitchShare > LIMITS.hitchShare ? '' : 'note: '}${pct(r.pace.hitchShare)} of the time was spent in ${r.pace.hitches} hitches (longest ${r.pace.maxMs} ms)`);
   }
   if (r.unsettled) found.push(`note: ${r.unsettled} pictures never held still`);
   if (r.failed) found.push(`note: ${r.failed} elevation tiles failed to load`);

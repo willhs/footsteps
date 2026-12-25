@@ -16,6 +16,7 @@ import { iceLayers, loadIceAt, type IceLayers } from '@/lib/iceSheets';
 import { exclusionsAt } from '@/lib/worldAt';
 import type { TerrainSea } from './landSubcells';
 import { correctWorld, HYDE_WIDTH } from './correctWorld';
+import { landUseUrl } from './landUseGrid';
 import { adjustedGridUrl, adjustedSpreadYear, spreadTotalOk } from '@/lib/adjustedSpread';
 
 export type GridData = {
@@ -59,12 +60,6 @@ const isModelled = (year: number) => yearSource(year) === 'model';
 export function gridUrl(year: number, adjusted = false) {
   if (adjusted) return adjustedGridUrl(year);
   return dataUrl(isModelled(year) ? 'modelledGrids' : 'hydeGrids', 'people', { year });
-}
-
-/** HYDE land use for a year: same 4320 × 2160 cells; R = cropland share, G = grazing share
- * (0–255 = 0–1). Written by `grid_image.py --landuse` (docs/ops/grid-images.md). */
-export function landUseUrl(year: number) {
-  return dataUrl('hydeGrids', 'landUse', { year });
 }
 
 export type Pixels = { width: number; height: number; data: Uint8ClampedArray };
@@ -355,6 +350,3 @@ export async function decodeYearGrid(year: number, options: GridOptions = {}, on
   const { settlement } = await reading.inputs();
   return prepareYearGrid(year, data, settlement);
 }
-
-/** Degrees per 5′ grid cell (the water-distance and land-use images). Here, not in layers/fields.ts, so the hook that reads them need not load that module. */
-export const WATER_CELL_DEG = 1 / 12;

@@ -9,7 +9,8 @@ import { herdsAround } from '@/lib/waysOfLife';
 import { dataUrl } from '@/lib/dataFiles';
 import { fetchDataBitmap } from '@/lib/dataImage';
 import { loads, once } from '@/lib/loadOnce';
-import { landUseUrl, WATER_CELL_DEG, type GridData } from './gridData';
+import type { GridData } from './gridData';
+import { landUseUrl, WATER_CELL_DEG } from './landUseGrid';
 import { hasLandUse } from '@/lib/provenance';
 import type { LandSet } from '../layers/close3d/landFeature';
 // layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.

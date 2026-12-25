@@ -6,7 +6,7 @@
 // Everything is a pure function of the groups in view (seeded by `groupSeed`, as households are), so a place always draws the same land.
 import { HEARTH_FROM_HOME_M, HOUSEHOLD_SPACING_M, householdsOf, offsetByMetres } from './households';
 import { groupSeed } from './peopleGen';
-import { WATER_CELL_DEG } from '../hooks/gridData';
+import { WATER_CELL_DEG } from '../hooks/landUseGrid';
 import { nominalPeople, townRadius, townRoofs, type TownInView } from './shelters';
 import { clearOfLanes, LANE_HALF_WIDTH_M, onLane, planSize, townPlan, type TownPlan } from '@/lib/townPlan';
 import { UnitKind } from './units';

@@ -3,7 +3,8 @@ import { bracket, bracketIn, clampTime, drawnYears, terrainBracket } from './tim
 import { DEFAULT_TIME } from './constants';
 import { dataUrl } from './dataFiles';
 import { hasLandUse } from './provenance';
-import { gridUrl, landUseUrl } from '@/components/footsteps/hooks/gridData';
+import { gridUrl } from '@/components/footsteps/hooks/gridData';
+import { landUseUrl } from '@/components/footsteps/hooks/landUseGrid';
 import { adjustedSpreadYear } from './adjustedSpread';
 import { pastWaterTerrainYear } from './pastWater';
 

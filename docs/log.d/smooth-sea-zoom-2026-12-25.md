@@ -7,6 +7,7 @@
 - **Ground below today's sea.** From zoom 11 the camera's far plane cut off ground lower than about 1% of its height, so Ice Age seas and bared
   shelves were a dark blur. It now reaches the lowest ground on Earth.
 - **Dark blur.** The flat map keeps its detail until the 3D ground covers the view, instead of leaving a dark grey blur while that loads.
+- **Flicker.** A new ground tile now waits for its mesh before it replaces the coarser one, so no frame is left with a hole.
 - **Black coasts.** Capes and small islands took the sea's colour from the ~20 km Earth images; they now take the land's beside them.
 - **Sea up close.** Cloud shadows on water are an eighth as strong, the sun's glint half as strong, and centimetre ripples in the elevation
   tiles' sea fill count as sea.

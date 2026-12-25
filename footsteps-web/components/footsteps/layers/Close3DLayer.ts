@@ -99,10 +99,11 @@ class DemTileset extends Tileset2D {
 export default class Close3DLayer extends CompositeLayer<Props> {
   static layerName = 'Close3DLayer';
 
-  declare state: { buildTick: number; rebuildQueued: boolean; weatherRef: WeatherRef };
+  /** `ctx`: the last render's, for tiles meshed as they load (meshedFirst). */
+  declare state: { buildTick: number; rebuildQueued: boolean; weatherRef: WeatherRef; ctx: CloseUpContext | null };
 
   initializeState() {
-    this.state = { buildTick: 0, rebuildQueued: false, weatherRef: { current: null } };
+    this.state = { buildTick: 0, rebuildQueued: false, weatherRef: { current: null }, ctx: null };
   }
 
   shouldUpdateState({ changeFlags }: UpdateParameters<this>) {
@@ -147,13 +148,26 @@ export default class Close3DLayer extends CompositeLayer<Props> {
    * comes: scrubbing recolours the ground about 20 times per terrain step, and tiles waiting for the budget used to drop out, so the map was
    * seen redrawing tile by tile from left to right (Will, 2026-12-12). A tile with no mesh yet (first load) still waits (null). */
   groundMesh(data: TileData, bbox: Bbox, ctx: CloseUpContext): GroundMesh | null {
+    const mesh = this.buildGround(data, bbox, ctx);
+    if (mesh) return mesh;
+    this.queueRebuild();
+    return built.get(data) ?? null;
+  }
+
+  /** A loading tile is handed over with its mesh made, so the coarser tile stays on screen until then. Handed over with only its heights it hid
+   * that tile and, waiting for the budget, left a frame or two of flat map: a dark flicker at each change of tile zoom (2026-12-25). */
+  async meshedFirst(data: TileData, bbox: Bbox, signal?: AbortSignal): Promise<void> {
+    const { state } = this;
+    // No context: the year's ground is not in, and there is nothing on screen to keep.
+    while (!signal?.aborted && state.ctx && !this.buildGround(data, bbox, state.ctx)) await new Promise((next) => requestAnimationFrame(next));
+  }
+
+  /** The tile's mesh for the context's key, or null when the frame's build budget is spent. */
+  buildGround(data: TileData, bbox: Bbox, ctx: CloseUpContext): GroundMesh | null {
     const b = built.get(data);
     if (b && b.key === ctx.groundKey) return b;
     const t0 = performance.now();
-    if (!ctx.budget.left(t0)) {
-      this.queueRebuild();
-      return b ?? null;
-    }
+    if (!ctx.budget.left(t0)) return null;
     const { ground, detail, weather, light } = ctx;
     // The colour pyramid's tile over this ground tile, when tiles are on (lib/terrainDetail.ts).
     const detailed = data.detail && ground.withDetail ? ground.withDetail(data.detail) : ground;
@@ -211,6 +225,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
       budget: BUDGET,
       redraw,
     };
+    this.state.ctx = ctx;
     return new TileLayer<TileData>(this.getSubLayerProps({ id: 'dem' }), {
       data: DEM_TILE_URLS,
       TilesetClass: DemTileset,
@@ -230,8 +245,12 @@ export default class Close3DLayer extends CompositeLayer<Props> {
         const colour = colourTiles ? loadDetailManifest().then((m) => loadDetailPixels(m, z, x, y)).catch(() => null) : null;
         const cells = 'west' in bbox ? cellHeightsFor(bbox as Bbox, demTile).catch(() => undefined) : undefined;
         const [heights, tile, cellsOf] = await Promise.all([fetchGroundHeights(url!, { z, x, y }, signal), colour, cells]);
-        if ('west' in bbox) rememberGround(`${z}/${x}/${y}`, bbox as Bbox, heights);
-        return { heights, detail: tile, cells: cellsOf };
+        const data: TileData = { heights, detail: tile, cells: cellsOf };
+        if ('west' in bbox) {
+          await this.meshedFirst(data, bbox as Bbox, signal);
+          rememberGround(`${z}/${x}/${y}`, bbox as Bbox, heights);
+        }
+        return data;
       },
       onViewportLoad: (tiles) => this.whenMeshed(tiles),
       // The ground's key, the zoom (fades), the build tick, the light, and every feature's own triggers.

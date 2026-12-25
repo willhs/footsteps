@@ -32,12 +32,13 @@ export const MAX_DIFF_RATIO = 0.001;
 export const WEBP = { quality: 80, effort: 6, smartSubsample: false };
 
 /**
- * Scenes. `wait` = a selector, `waitText` = a regexp for the page text, that must be on screen before the scene counts as settled (a note, a card, marks drawn);
+ * Scenes. `wait` = a selector, `drawn` = another, that must match before the scene counts as settled (a note, a card, marks drawn);
  * `interact` = a named step in visual.mjs run after the first settle (hover a place, click a person, tap the map); `device` = a key of DEVICES.
  * Rome is the one place shown in every look, so the looks compare like for like.
  */
-/** The stats panel counts what is drawn: grid and Units draw their marks a moment after the data arrives, with no loading flag. */
-export const DRAWN = 'whole map [1-9]';
+/** The map says how many marks the year has (FootstepsViz.tsx): grid and Units draw theirs a moment after the data arrives, with no
+ * loading flag. */
+export const DRAWN = '[data-marks]:not([data-marks="0"])';
 
 /**
  * Default-on looks whose data is not built on the baseline machine, turned off in every scene, so a baseline does not hang on a
@@ -48,34 +49,34 @@ export const DATA_NOT_BUILT = { terrain_tiles: '0', spread: '0' };
 
 /**
  * Close in, in the default look, the count is on screen before the marks for the view are built, and a view with none of them holds
- * still that way. The legend says when they are in: it then names the marks ("Foragers · band", not just "Foragers").
- * `closeLegend` scenes wait for both.
+ * still that way. The map says when the groups, not the glow, are drawn.
+ * `closeIn` scenes wait for both.
  */
-const DRAWN_CLOSE = `^(?=[\\s\\S]*${DRAWN})(?=[\\s\\S]*Foragers · band)`;
+const DRAWN_CLOSE = `${DRAWN}[data-look="groups"]`;
 
-/** @typedef {{ id: string, label: string, year: number, lat?: number, lon?: number, zoom?: number, query?: Record<string, string>, wait?: string, interact?: string, device?: string, closeLegend?: boolean }} Place */
+/** @typedef {{ id: string, label: string, year: number, lat?: number, lon?: number, zoom?: number, query?: Record<string, string>, wait?: string, interact?: string, device?: string, closeIn?: boolean }} Place */
 /** @type {Place[]} */
 const PLACES = [
   // The whole world, said outright: the app's opening view is closer in (lib/constants.ts OPENING).
   { id: 'globe-1900', label: 'Globe, 1900', year: 1900, lat: 20, lon: 0, zoom: 1.5 },
   { id: 'rome-1000bce-units', label: 'Rome, 1000 BCE, Units', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' } },
   { id: 'rome-1000bce-grid', label: 'Rome, 1000 BCE, Grid', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'grid' } },
-  { id: 'nile-3000bce-3d', label: 'Nile, 3000 BCE, close-up 3D', year: -3000, lat: 25.7, lon: 32.6, zoom: 9, closeLegend: true },
-  { id: 'doggerland-10000bce-3d', label: 'Doggerland, 10,000 BCE, close-up 3D (sea level)', year: -10000, lat: 54.8, lon: 2.0, zoom: 9, closeLegend: true },
-  { id: 'uk-50000bce-empty', label: 'UK, 50,000 BCE, empty-view note', year: -50000, lat: 54, lon: -2, zoom: 7, wait: '[data-testid="empty-view-note"]', closeLegend: true },
-  { id: 'croatia-50000bce-humans', label: 'Croatia, 50,000 BCE, other humans', year: -50000, lat: 45.6, lon: 16, zoom: 6.5, closeLegend: true },
+  { id: 'nile-3000bce-3d', label: 'Nile, 3000 BCE, close-up 3D', year: -3000, lat: 25.7, lon: 32.6, zoom: 9, closeIn: true },
+  { id: 'doggerland-10000bce-3d', label: 'Doggerland, 10,000 BCE, close-up 3D (sea level)', year: -10000, lat: 54.8, lon: 2.0, zoom: 9, closeIn: true },
+  { id: 'uk-50000bce-empty', label: 'UK, 50,000 BCE, empty-view note', year: -50000, lat: 54, lon: -2, zoom: 7, wait: '[data-testid="empty-view-note"]', closeIn: true },
+  { id: 'croatia-50000bce-humans', label: 'Croatia, 50,000 BCE, other humans', year: -50000, lat: 45.6, lon: 16, zoom: 6.5, closeIn: true },
   { id: 'rome-1000bce-hover', label: 'Rome, 1000 BCE, hover card', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'hover', wait: '[data-testid="hover-card"]' },
   { id: 'rome-1000bce-person', label: 'Rome, 1000 BCE, a selected person', year: -1000, lat: 41.9, lon: 12.5, zoom: 12.8, interact: 'person', wait: '[aria-label="What we know here"]' },
   // The phone (docs/ops/mobile.md): the hover scene's view, where a tap stands in for hovering; folded year panel and 44 px controls.
-  { id: 'phone-rome-1000bce-tap', label: 'Phone: Rome, 1000 BCE, tapped', device: 'phone', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'tap', wait: '[aria-label="What we know here"] [data-testid="hover-card"]' },
+  { id: 'phone-rome-1000bce-tap', label: 'Phone: Rome, 1000 BCE, tapped', device: 'phone', year: -1000, lat: 41.9, lon: 12.5, zoom: 7, query: { mode: 'units' }, interact: 'tap', wait: '[data-testid="place-card"]' },
 ];
 
 /**
  * Every scene waits for the people to be drawn, leaves the unbuilt looks off, and is shot as a returning visitor sees it (no
  * first-visit hints: `pnpm visual` opens each in a new browser, where they would all show).
- * @type {(Place & { waitText: string, query: Record<string, string> })[]}
+ * @type {(Place & { drawn: string, query: Record<string, string> })[]}
  */
-export const SCENES = PLACES.map((scene) => ({ ...scene, waitText: scene.closeLegend ? DRAWN_CLOSE : DRAWN, query: { ...scene.query, ...DATA_NOT_BUILT, hints: '0' } }));
+export const SCENES = PLACES.map((scene) => ({ ...scene, drawn: scene.closeIn ? DRAWN_CLOSE : DRAWN, query: { ...scene.query, ...DATA_NOT_BUILT, hints: '0' } }));
 
 /** The address of a scene. Everything is in the URL, so a failing scene can be opened by hand. */
 export function sceneUrl(base, scene, { lat = scene.lat, lon = scene.lon, zoom = scene.zoom } = {}) {

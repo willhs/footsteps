@@ -42,8 +42,8 @@ conservation and fixed groups.
 
 With the flag on, group *k* of a cell sits at the cell's *k*-th ranked spot: flat ground, near fresh water, near the year's coast, never in
 the sea or a lake at that year's sea level (`siteRanking.ts`, [site terrain](site-terrain.md)). Scrubbing time does not move a group unless
-its cell's coast changes; cell totals, group ids, counts and sizes are unchanged. The rule is modelled, the exact spot imagined, and the
-legend says so. `?sites=0` (with the flag) keeps the old random positions, for comparison. Groups in the sea fell from 1.8 % to 0.4 %
+its cell's coast changes; cell totals, group ids, counts and sizes are unchanged. The rule is modelled, the exact spot imagined, and "How
+we know this" says so. `?sites=0` (with the flag) keeps the old random positions, for comparison. Groups in the sea fell from 1.8 % to 0.4 %
 (1900 CE, against Natural Earth); not zero, see the doc for what is left. First load of a year costs more in the worker (once per page).
 
 ## How many groups a cell holds (2026-12-25)
@@ -65,7 +65,7 @@ while few are drawn each is brighter. An empty view says "Thinly peopled" when p
 ## Households and a regional group (2026-11-20)
 
 Part 3 of research 0012 "Recommended first build" ([research](../research/0012-group-structure/research.md), "2. Nested levels"). Both are behind the flag
-only; without it the default path is unchanged. Legend line says: households are imagined in layout, the regional group's people are modelled and
+only; without it the default path is unchanged. "How we know this" says: households are imagined in layout, the regional group's people are modelled and
 its edge imagined.
 
 **Households (street zoom, where individuals are footprints).** `layers/households.ts`. With the flag, `peopleGen.ts` packs a group's people into
@@ -79,7 +79,7 @@ so age, sex, role and footwear come out exactly as without households; only the 
 choice: a block of the 5' cell grid, 2^level cells a side, aligned so blocks nest and never depend on the year. The level is the smallest whose block holds
 about 840 people (Binford regional population 839, CI 736-954). A block over 3,360 (840 x 4, one level up) falls back to the level below; **no regional group is modelled** (no line, no tint) where one cell already exceeds 3,360 (a 1900 CE town), or where even a 5.3° block holds under 100 people.
 So a group's block is the same in every year **at the same level**; the level (and so which groups share a block, and the people count) follows the year's population. Until 2026-11-28 a soft
-tint (14 nested, inset, faint fills) marked the block under the cursor; it read as a stray light following the mouse, so it was removed. The hover card gets "Part of a regional group of about N people" (two figures, *modelled*).
+tint (14 nested, inset, faint fills) marked the block under the cursor; it read as a stray light following the mouse, so it was removed. The place card gets "Regional group ≈ N people" (two figures, *modelled*).
 
 Tests: `households.test.ts`, `peopleGen.test.ts` (same people and head count, households of 2-7 averaging about 4.5, person *i* independent of group size, the morph contract), `regionalGroup.test.ts` (block nesting, same block across years, fall-back and "none" cases), `hoverCard.test.ts`.
 
@@ -111,8 +111,8 @@ SE Asia (Luzon) and Pacific islands; dispersed share peaks at about a third in t
 was a guess; the catalog does not say so.
 Not done: street-zoom household spacing does not vary by layout (peopleGen.ts reads only the group's kind); each cell is capped at 4 farming groups, so "dispersed" is four marks spread over the cell, not twenty farmsteads.
 
-**B. Largest settlement (hover card only, never map geometry).** `lib/rankSize.ts`, `hooks/useLargestSettlement.ts`. The card line reads "Largest settlement around here: about N people" with "a tail of bigger and
-smaller villages, exponent *q* assumed (imagined) · in a ~590 km block · modelled", where the block is the 64 x 64 cell block (5.3 degrees) round the cursor, aligned with the regional-group blocks and year-independent.
+**B. Largest settlement (hover card only, never map geometry).** `lib/rankSize.ts`, `hooks/useLargestSettlement.ts`. The card line reads "Largest settlement ≈ N in ~590 km", its hover text "a tail of bigger and
+smaller villages, exponent *q* assumed (imagined) · modelled", where the block is the 64 x 64 cell block (5.3 degrees) round the cursor, aligned with the regional-group blocks and year-independent.
 The model: the block's farming and town people P (HYDE way of life Farmer or Urban) live in n = P / m settlements, where m is the mean group size of the cell's region analogs (`profileAt`); settlement *r* has
 size S1 / r^q, summing to P, so S1 = P / H(n, q) (generalised harmonic number, Euler-Maclaurin). The answer is never below the largest named city in the block (Reba et al. 2016, population interpolated by `cityPopulation`;
 then the card names the city) nor below the largest HYDE town cell (drawn as one glow), so the card never calls a place smaller than the one under the cursor. No line before 10,000 BCE, with no farming people in the block, or fewer
@@ -126,8 +126,8 @@ the order of the biggest known cities (Paris, Kano), not a multiple of them: at 
 
 Tests: `settlementLayout.test.ts` (rank order, scatter vs cluster, no sea, prefix stability, totals and ids conserved through `buildSettlementUnits`), `rankSize.test.ts` (harmonic sum, bounds, exponent mix, city and town floors, block edges, null cases), `hoverCard.test.ts` (row text, height).
 
-Browser check: `node footsteps-web/scripts/verify-layouts.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; headed) hovers Rome, the Nile, NW Europe, Hausaland, Luzon, New Guinea highlands and the Amazon at zoom 9-10 and records the card line, the
-legend sentence and that the card fits the viewport; with `SUFFIX=-before` and the layouts temporarily forced to nucleated it takes the comparison shots.
+Browser check: `node footsteps-web/scripts/verify-layouts.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; headed) hovers Rome, the Nile, NW Europe, Hausaland, Luzon, New Guinea highlands and the Amazon at zoom 9-10 and records the card line, whether
+"How we know this" explains the layouts and that the card fits the viewport; with `SUFFIX=-before` and the layouts temporarily forced to nucleated it takes the comparison shots.
 ## Holocene foragers far from recorded foragers (2026-11-28)
 
 The regional mixes rank analogs by distance and way of life only (no climate), so where no foragers were recorded nearby a
@@ -153,7 +153,7 @@ camps drew white yurts before). A camp with no house record outside those belts 
 ## Shelters in the close-up (2026-11-21)
 
 Part of the close-up scene goal ("structures where groups live"). **On by default** since 2026-11-28 (`?shelters=0` off); it draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe, with `?close3d=0` or `?settlements=0`).
-Three layers, kept apart in the legend, the settlement note and the hover line:
+Three layers, kept apart in "How we know this" and the hover line:
 
 | What | Status | How |
 | --- | --- | --- |
@@ -280,7 +280,7 @@ node footsteps-web/scripts/verify-settlements.mjs http://localhost:4444 /abs/evi
 ```
 
 Captures Rome (flag on/off), Ohalo II at 21,000 BCE, and Grid/Dots with the flag, and, close in (zoom 9, flat map), the Nile near Luxor,
-the Bay of Naples and Ohalo II with ranked spots (`*-ranked.png`) against the old positions (`sites=0`, `*-old.png`). It checks the placement legend line too. It exits 0
+the Bay of Naples and Ohalo II with ranked spots (`*-ranked.png`) against the old positions (`sites=0`, `*-old.png`). It checks the placement line of "How we know this" too. It exits 0
 against both `next dev` and a production build. (Until 15 Nov 2026 every `?mode=` deep link threw a
 React hydration error, because `FootstepsViz` read the query string in its first render; it now
 applies URL and cookie state after mount.) Any hydration error now fails the script.

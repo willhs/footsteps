@@ -6,7 +6,7 @@ export interface Moment {
   source: string;
 }
 
-/** Named moments marked on the overview strip. Dates are approximate and contested; edit freely. */
+/** Named moments, oldest first, marked on the overview strip. Dates are approximate and contested; edit freely. */
 export const MOMENTS: Moment[] = [
   { year: -71975, label: 'Toba', note: 'Supereruption in Sumatra; how much it cut human numbers is debated.', source: 'Williams 2012, Quaternary International' },
   { year: -49975, label: 'Out of Africa', note: 'Main dispersal of the ancestors of living non-Africans.', source: 'Bergström et al. 2021, Nature' },
@@ -17,3 +17,12 @@ export const MOMENTS: Moment[] = [
   { year: -10875, label: 'Younger Dryas', note: 'Sudden cold snap lasting about 1,200 years.', source: 'Rasmussen et al. 2006, JGR' },
   { year: -8975, label: 'First farming', note: 'Crops and herds begin in the Fertile Crescent.', source: 'Zeder 2011, Current Anthropology' },
 ];
+
+/** The moment the slider stands on, if any. */
+export const momentAt = (time: number): Moment | null => MOMENTS.find((m) => m.year === Math.round(time)) ?? null;
+
+/** The moments either side of `moment`, for the earlier and later arrows; null past the first and last. */
+export function momentsBeside(moment: Moment): { earlier: Moment | null; later: Moment | null } {
+  const at = MOMENTS.indexOf(moment);
+  return { earlier: MOMENTS[at - 1] ?? null, later: MOMENTS[at + 1] ?? null };
+}

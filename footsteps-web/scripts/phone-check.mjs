@@ -59,7 +59,7 @@ if (!base) {
 /** Wait for the year's groups (the settlement model, built in a worker): the counter of what is drawn leaves zero. */
 const groupsDrawn = (page) =>
   page
-    .waitForFunction((drawn) => new RegExp(drawn).test(document.querySelector('main')?.textContent ?? '') && performance.now(), DRAWN, { timeout: SETTLE_TIMEOUT_MS, polling: 200 })
+    .waitForFunction((drawn) => document.querySelector(drawn) && performance.now(), DRAWN, { timeout: SETTLE_TIMEOUT_MS, polling: 200 })
     .then((at) => at.jsonValue())
     .then(Math.round);
 

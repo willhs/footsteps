@@ -147,7 +147,7 @@ async function select(page, s, targets) {
     const text = await page.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => e.innerText).join(' '), `${card} .ov-title, ${card} .ov-title + p`).catch(() => title);
     if (s.card.test(text)) return { ...t, card: text.slice(0, 120), clickAt, tries: seen.length + 1 };
     seen.push(text.slice(0, 40));
-    await page.click('button[aria-label="Close grounding facts"]').catch(() => {});
+    await page.click('[aria-label="What we know here"] button[aria-label="Close"]').catch(() => {});
     await page.waitForTimeout(300);
   }
   throw new Error(`${s.id}: no click gave the wanted card; got ${seen.join(' | ')}`);
@@ -253,7 +253,7 @@ try {
     const h0 = await framesOf();
     await page.waitForTimeout(1000);
     row.canvas_resumes = (await framesOf()) > h0;
-    await page.click('button[aria-label="Close grounding facts"]');
+    await page.click('[aria-label="What we know here"] button[aria-label="Close"]');
     row.fps_card_closed = await fps(page, 4000);
     await context.close();
     report.scenes.push(row);

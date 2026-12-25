@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The phone layout (docs/ops/mobile.md), driven as a finger would: `?sheet=1` upright and on its side, the explanations that were
+// The phone layout (docs/ops/mobile.md), driven as a finger would: the sheet and `?sheet=0` upright and on its side, the explanations that were
 // hover-only, and the North and Tilt buttons. Headless Chromium dressed as a phone, real data; not a real phone.
 //
 //   pnpm build && node scripts/verify-phone-layout.mjs [--out DIR] [--base URL] [--data DIR]
@@ -51,7 +51,7 @@ async function open(device, scene, query = {}) {
   page.on('pageerror', (e) => errors.push(e.message));
   await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => errors.push(`tile failed: ${url}`));
   await page.goto(sceneUrl(base, { ...scene, query }), { waitUntil: 'commit' });
-  await page.waitForFunction((drawn) => new RegExp(drawn).test(document.querySelector('main')?.textContent ?? ''), DRAWN, { timeout: WAIT_MS, polling: 200 });
+  await page.waitForFunction((drawn) => !!document.querySelector(drawn), DRAWN, { timeout: WAIT_MS, polling: 200 });
   await page.waitForFunction(() => document.querySelector('main')?.getAttribute('data-loading') === 'false', undefined, { timeout: WAIT_MS });
   await connectDeck(page);
   await page.waitForTimeout(2500);
@@ -61,11 +61,10 @@ async function open(device, scene, query = {}) {
 
 const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png`), animations: 'disabled', timeout: WAIT_MS });
 
-/** The boxes of the four pieces, which pairs cover each other, and how much of the open card can be seen. */
+/** The boxes of the three pieces, which pairs cover each other, and how much of the open card can be seen. */
 const layout = (page) =>
   page.evaluate(() => {
     const parts = {
-      year: document.querySelector('.ov-stats'),
       controls: document.querySelector('.ov-controls'),
       timeBar: document.querySelector('[data-testid="time-bar"]')?.closest('.ov-panel'),
       cards: document.querySelector('[data-testid="phone-sheet"]') ?? document.querySelector('.ov-column > :last-child'),
@@ -129,20 +128,22 @@ const snapOf = (page) => page.getByTestId('phone-sheet').getAttribute('data-snap
 try {
   // Upright, as it is now and with the sheet.
   for (const sheet of [false, true]) {
-    const name = sheet ? 'upright-sheet' : 'upright-now';
-    const { context, page, cdp, errors } = await open(UPRIGHT, ROME, sheet ? { sheet: '1' } : {});
+    const name = sheet ? 'upright-sheet' : 'upright-no-sheet';
+    const { context, page, cdp, errors } = await open(UPRIGHT, ROME, sheet ? {} : { sheet: '0' });
     await shot(page, `${name}-1-rest`);
     const rest = await layout(page);
     check(`${name}: at rest nothing covers anything`, !rest.overlaps.length && !rest.offScreen.length, rest.overlaps.concat(rest.offScreen));
     if (sheet) check(`${name}: starts at a peek`, (await snapOf(page)) === 'peek', rest.boxes.cards);
     await openCard(page);
     await shot(page, `${name}-2-card`);
-    const half = await layout(page);
-    report[`${name}-card`] = half;
+    const opened = await layout(page);
+    report[`${name}-card`] = opened;
     // The stacked cards start below the controls, so those must not grow while a card is open; the sheet does not care.
-    check(`${name}: Tilt is ${sheet ? 'still offered' : 'put away'} while the card is open`, (await page.getByTestId('camera-tilt').count()) === (sheet ? 1 : 0), { cardRoom: half.cardRoom });
+    check(`${name}: Tilt is ${sheet ? 'still offered' : 'put away'} while the card is open`, (await page.getByTestId('camera-tilt').count()) === (sheet ? 1 : 0), { cardRoom: opened.cardRoom });
     if (sheet) {
-      check(`${name}: a card opens the sheet to half, clear of the other panels`, (await snapOf(page)) === 'half' && !half.overlaps.length, { overlaps: half.overlaps, cardRoom: half.cardRoom });
+      check(`${name}: a place opens at the peek, its first facts clear of the other panels`, (await snapOf(page)) === 'peek' && !opened.overlaps.length, { overlaps: opened.overlaps, cardRoom: opened.cardRoom });
+      await page.getByTestId('sheet-handle').tap();
+      const half = await layout(page);
       await dragHandle(cdp, page, -200);
       await shot(page, `${name}-3-full`);
       const full = await layout(page);
@@ -155,7 +156,7 @@ try {
       await shot(page, `${name}-5-peek-with-card`);
       await page.getByTestId('sheet-handle').tap();
       check(`${name}: a tap on the handle raises it`, (await snapOf(page)) === 'half');
-      await page.getByRole('button', { name: 'Close grounding facts' }).tap();
+      await page.getByRole('region', { name: 'What we know here' }).getByRole('button', { name: 'Close', exact: true }).tap();
       await page.waitForTimeout(500);
       check(`${name}: closing the card gives the map back`, (await snapOf(page)) === 'peek');
     }
@@ -165,7 +166,7 @@ try {
 
   // The long card from the task: tap an actual person in the rendered scene, then read it in the full sheet.
   {
-    const { context, page, cdp, errors } = await open(UPRIGHT, { ...ROME, zoom: 12.8 }, { sheet: '1' });
+    const { context, page, cdp, errors } = await open(UPRIGHT, { ...ROME, zoom: 12.8 });
     let person;
     await page.waitForFunction(() => window.__deck.props.layers.flat(Infinity).some((l) => l?.id === 'people' && l.props.data?.length), undefined, { timeout: WAIT_MS });
     for (let attempt = 1; attempt <= TAP_ATTEMPTS; attempt++) {
@@ -191,8 +192,8 @@ try {
 
   // On its side.
   for (const sheet of [false, true]) {
-    const name = sheet ? 'sideways-sheet' : 'sideways-now';
-    const { context, page, errors } = await open(SIDEWAYS, ROME, sheet ? { sheet: '1' } : {});
+    const name = sheet ? 'sideways-sheet' : 'sideways-no-sheet';
+    const { context, page, errors } = await open(SIDEWAYS, ROME, sheet ? {} : { sheet: '0' });
     await shot(page, `${name}-1-rest`);
     await openCard(page);
     await shot(page, `${name}-2-card`);
@@ -204,7 +205,7 @@ try {
     await context.close();
   }
 
-  // Explanations by touch, the camera buttons and the Features descriptions (on without any flag).
+  // Explanations by touch, the camera buttons and the switches (on without any flag).
   {
     const { context, page, cdp, errors } = await open(UPRIGHT, ICE_AGE);
     await page.getByText('modelled', { exact: true }).tap();
@@ -214,26 +215,29 @@ try {
     await page.touchscreen.tap(200, 420);
     check('the next tap puts the note away', !(await note.isVisible()));
     await page.waitForTimeout(500);
+    await page.getByTestId('controls-draw').tap();
     const dial = await page.getByRole('slider', { name: /Time of day/ }).boundingBox();
     await page.touchscreen.tap(dial.x + dial.width / 2, dial.y + dial.height - 6);
     check('touching the time-of-day dial explains it', await note.isVisible() && /drag the sun/.test(await note.innerText()));
     await shot(page, 'touch-title-dial');
+    await page.getByTestId('controls-draw').tap();
     await openCard(page);
     await page.locator('[aria-label="What we know here"] li[title]').first().tap();
     check('tapping a fact icon row names it', await note.isVisible(), await note.innerText().catch(() => null));
     await shot(page, 'touch-title-fact');
-    await page.getByRole('button', { name: 'Close grounding facts' }).tap();
+    await page.getByRole('region', { name: 'What we know here' }).getByRole('button', { name: 'Close', exact: true }).tap();
     // Retried like the map taps: on a busy page a tap can be dropped. The button toggles, so only tap while the menu is shut.
-    const describe = page.getByRole('button', { name: 'What are these?' });
+    const describe = page.getByText(/^All \d+ options$/);
     for (let attempt = 1; attempt <= TAP_ATTEMPTS && !(await describe.isVisible()); attempt++) {
-      await page.getByRole('button', { name: /on ▾|Off ▾/ }).tap();
+      await page.getByTestId('controls-draw').tap();
       await describe.waitFor({ timeout: TAP_RETRY_MS }).catch(() => {});
     }
     await describe.tap();
+    await page.getByRole('button', { name: 'What are these?' }).tap();
     await shot(page, 'features-described');
-    // Readable: every feature's row is as tall as its words (a squashed row prints over the next one).
-    const squashed = await page.locator('#features-menu label').evaluateAll((labels) => labels.filter((l) => l.scrollHeight > l.clientHeight + 1).map((l) => l.textContent.slice(0, 30)));
-    check('Features descriptions can be read', (await page.getByText('Dated ice-sheet edges', { exact: false }).isVisible()) && !squashed.length, squashed.slice(0, 3));
+    // Readable: every switch's row is as tall as its words (a squashed row prints over the next one).
+    const squashed = await page.locator('[data-panel="draw"] [role="switch"]').evaluateAll((labels) => labels.filter((l) => l.scrollHeight > l.clientHeight + 1).map((l) => l.textContent.slice(0, 30)));
+    check('the full list of switches can be read', (await page.getByText('Dated ice-sheet edges', { exact: false }).isVisible()) && !squashed.length, squashed.slice(0, 3));
     check('no camera buttons on a level, north-up world view', (await page.getByTestId('camera-north').count()) + (await page.getByTestId('camera-tilt').count()) === 0);
     check('touch notes: no page errors', !errors.length, errors.slice(0, 3));
     await context.close();

@@ -41,21 +41,24 @@ try {
     await page.mouse.move(720, 450);
     await page.mouse.move(724, 452);
     await page.waitForTimeout(2500);
-    const card = (await page.locator('[role="tooltip"]').allInnerTexts()).join('\n');
-    const line = card.split('\n').find((t) => /Largest settlement/.test(t)) ?? null;
-    const lines = card.split('\n').filter(Boolean);
-    const detail = line ? lines[lines.indexOf(line) + 1] : null;
-    const legend = (await page.locator('body').innerText()).includes('Farmers\' groups sit scattered');
+    const largest = page.locator('[role="tooltip"] [data-row="largest"]');
+    const line = (await largest.count()) ? await largest.innerText() : null;
+    const detail = line ? await largest.getAttribute('title') : null;
+    await page.getByTestId('controls-how').click();
+    const explained = (await page.getByTestId('claim-modelled').textContent()).includes('Farm layouts');
+    await page.getByTestId('controls-how').click();
+    await page.mouse.move(724, 452);
+    await page.waitForTimeout(500);
     const box = await page.locator('[role="tooltip"]').boundingBox();
     const cardHeight = box ? Math.round(box.height) : null;
     const cardFits = box ? box.y + box.height <= 900 && box.y >= 0 : null;
     const shot = path.join(out, `layout-${scene.name}${process.env.SUFFIX ?? ''}.png`);
     await page.screenshot({ path: shot });
-    results.push({ scene: scene.name, note: scene.note, year: scene.year, line, detail, legend, cardFits, cardHeight, errors: errors.slice(start), shot });
+    results.push({ scene: scene.name, note: scene.note, year: scene.year, line, detail, explained, cardFits, cardHeight, errors: errors.slice(start), shot });
   }
 } finally {
   fs.writeFileSync(path.join(out, 'layouts.json'), JSON.stringify({ results, errors }, null, 2));
   await browser.close();
 }
-console.log(JSON.stringify(results.map(({ scene, line, detail, legend, cardFits, cardHeight }) => ({ scene, line, detail, legend, cardFits, cardHeight })), null, 1));
+console.log(JSON.stringify(results.map(({ scene, line, detail, explained, cardFits, cardHeight }) => ({ scene, line, detail, explained, cardFits, cardHeight })), null, 1));
 if (errors.length) throw new Error(`Browser reported ${errors.length} errors; see layouts.json`);

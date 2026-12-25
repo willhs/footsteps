@@ -136,7 +136,7 @@ Implementation aligns with existing styles in `globals.css` (`.time-slider-conta
 - Labels: a word or two plus an icon, not a sentence.
 - Sources, methods and caveats go behind ⓘ, not inline.
 - Icons: always `<Icon name>` / `iconGlyph(name)` with a name in `ICON_GLYPHS` (`footsteps-web/lib/icons.ts`); no raw emoji in UI code (a guard test fails on it). See `docs/design/icons.md`.
-- Uncertainty: no ranges or caveats in the default view; the opt-in "How we estimate this" panel (`?explain=1`) explains it.
+- Uncertainty: no ranges or caveats in the default view; the "How we know this" panel (the **?**) explains it.
 - Culture and language: for now, only where a cited source supports it.
 
 ---

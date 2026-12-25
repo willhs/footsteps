@@ -190,37 +190,188 @@ main {
     border: 2px solid transparent;
     background-clip: padding-box;
   }
-  /* Year/population panel (top left): leave room for the controls on phones (114 px with 44 px buttons, and a gap) */
-  .ov-stats {
-    max-width: calc(100vw - var(--ov-left) - var(--ov-right) - 122px);
-  }
-  @media (min-width: 640px) {
-    .ov-stats {
-      max-width: 300px;
-    }
-  }
-
-  /* Small screens: a phone upright (narrow) or on its side (short). The year panel folds its notes and counts. */
-  .ov-stats-toggle {
-    display: none;
-  }
-  @media (max-width: 639px), (max-height: 500px) {
-    .ov-stats-toggle {
-      display: block;
-    }
-    .ov-stats-more[data-open='false'] {
-      display: none;
-    }
-  }
-
-  /* The card stack (bottom left) starts below the year panel. On phones it spans the screen, so below the controls too. */
+  /* The one card (bottom left), above the time bar. On phones it spans the screen, so it stops below the controls. */
   .ov-column {
-    top: calc(var(--ov-top) + var(--ov-stats-h, 150px) + 8px);
+    top: var(--ov-top);
   }
   @media (max-width: 639px) {
     .ov-column {
-      top: calc(var(--ov-top) + max(var(--ov-stats-h, 150px), var(--ov-controls-h, 0px)) + 8px);
+      top: calc(var(--ov-top) + 60px);
     }
+  }
+
+  /* The place card: a picture strip edge to edge, then one line a fact. */
+  .ov-place {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ov-fact {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ov-text);
+  }
+  .ov-fact-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    justify-content: center;
+    width: 18px;
+    padding-top: 1px;
+    color: var(--ov-text-3);
+  }
+  .ov-fact-detail {
+    font-size: 12px;
+    color: var(--ov-text-3);
+  }
+  .ov-fact-more {
+    font-size: 12px;
+    color: var(--ov-text-3);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ov-how-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--ov-divider);
+    font-size: 12px;
+    color: var(--ov-text-3);
+  }
+  .ov-more {
+    font-size: 12px;
+    text-align: left;
+    color: var(--ov-text-3);
+    cursor: pointer;
+  }
+  .ov-how-link:hover,
+  .ov-fact-more:hover,
+  .ov-more:hover {
+    color: var(--ov-text);
+  }
+
+  /* The map controls: a strip of icon buttons, and the panel one of them opened beside it. */
+  .ov-controls {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .ov-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+  }
+  .ov-rail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    border-radius: var(--ov-radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ov-text-2);
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .ov-rail-btn:hover {
+    color: var(--ov-text);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .ov-rail-btn[aria-expanded='true'],
+  .ov-rail-btn[aria-pressed='true'] {
+    color: #111;
+    background: var(--ov-text);
+  }
+  .ov-popover {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 300px;
+    padding: 8px 16px 14px;
+    /* It scrolls inside, above the time bar, so its Close is always on screen. */
+    max-height: calc(100dvh - var(--ov-top) - var(--ov-timeline-h) - 8px);
+  }
+  .ov-popover[data-panel='draw'],
+  .ov-popover[data-panel='dial'] {
+    width: 248px;
+  }
+  .ov-popover-body {
+    min-height: 0;
+    margin-right: -8px;
+    padding-right: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
+  /* Same words as PHONE_SCREEN (components/ui/usePhone.ts): the panel hangs under the one button, over whatever else is open. */
+  @media (orientation: portrait) and (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+    .ov-controls {
+      flex-direction: column-reverse;
+      align-items: flex-end;
+    }
+    .ov-controls .ov-popover {
+      width: min(320px, calc(100vw - var(--ov-left) - var(--ov-right)));
+      max-height: calc(100dvh - var(--ov-top) - var(--ov-bottom) - 60px);
+    }
+  }
+
+  .ov-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 32px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--ov-text-2);
+  }
+  .ov-switch:hover {
+    color: var(--ov-text);
+  }
+  .ov-switch-track {
+    position: relative;
+    flex-shrink: 0;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    transition: background-color 150ms ease-out;
+  }
+  .ov-switch-track::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--ov-text);
+    transition: transform 150ms ease-out;
+  }
+  .ov-switch[aria-checked='true'] .ov-switch-track {
+    background: var(--ov-amber);
+  }
+  .ov-switch[aria-checked='true'] .ov-switch-track::after {
+    transform: translateX(14px);
+    background: #111;
+  }
+  .ov-switch:focus-visible,
+  .ov-rail-btn:focus-visible,
+  .ov-how-link:focus-visible,
+  .ov-fact-more:focus-visible,
+  .ov-more:focus-visible {
+    outline: 2px solid var(--ov-data);
+    outline-offset: 2px;
   }
 
   /* A new visitor's hints: quiet pills that never take the pointer. In the card stack on a narrow screen; where the
@@ -417,6 +568,8 @@ main {
     .ov-seg-btn,
     .ov-btn,
     .ov-icon-btn,
+    .ov-rail-btn,
+    .ov-switch,
     .ov-tap {
       min-width: 44px;
       min-height: 44px;
@@ -623,12 +776,12 @@ main {
   }
 }
 
-/* ---- The phone sheet (`?sheet=1`, docs/ops/mobile.md) ------------------------------------------------------------
+/* ---- The phone sheet (docs/ops/mobile.md) ---------------------------------------------------------------------
    Unlayered, to beat the column's own layered rules and utilities. `html[data-phone-sheet]` is set on touch screens only.
    Upright: a bottom sheet over the time bar. On its side: a full-height panel on the right, the time bar and controls beside it.
-   One phone is under 640 px wide upright, or under 500 px tall on its side (as for the year panel above). */
+   One phone is under 640 px wide upright, or under 500 px tall on its side (as for the controls above). */
 @media (orientation: portrait) and (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
-  /* Above the year panel and controls: at full height the sheet covers them. */
+  /* Above the controls: at full height the sheet covers them. */
   html[data-phone-sheet] .ov-column {
     top: var(--ov-top);
     z-index: 35;
@@ -681,6 +834,8 @@ main {
     align-items: center;
     justify-content: center;
     height: 44px; /* a finger's target (Apple's Human Interface Guidelines) */
+    margin-bottom: -22px; /* its lower half lies over the card's edge, so the bar takes little room */
+    z-index: 1;
     touch-action: none;
     cursor: grab;
   }
@@ -690,9 +845,13 @@ main {
     border-radius: 999px;
     background: var(--ov-text-4);
   }
-  /* Peek: the handle and the first lines of what is on top. Half: the map keeps most of the screen. Full: all the room. */
+  /* The facts come first in a short sheet, the picture after them. */
+  html[data-phone-sheet] .ov-sheet-body .ov-place-picture {
+    order: 1;
+  }
+  /* Peek: the title and the first facts. Half: the map keeps most of the screen. Full: all the room. */
   html[data-phone-sheet] .ov-sheet[data-snap='peek'] {
-    max-height: 124px;
+    max-height: 176px;
   }
   html[data-phone-sheet] .ov-sheet[data-snap='half'] {
     max-height: min(45dvh, 100%);
@@ -710,16 +869,9 @@ main {
   html[data-phone-sheet] .ov-column {
     width: var(--ov-side-w);
   }
-  /* The year panel and controls share what is left of the width: the controls drop their row labels, as on a narrow phone. */
-  html[data-phone-sheet] .ov-controls > .ov-panel {
-    min-width: 0;
-    padding: 8px;
-  }
-  html[data-phone-sheet] .ov-controls [aria-hidden='true'].ov-eyebrow {
+  /* The open card takes the whole height, so the hints wait. */
+  html[data-phone-sheet] .ov-column:has(.ov-sheet-body > *) .ov-hints {
     display: none;
-  }
-  html[data-phone-sheet] .ov-stats {
-    max-width: min(300px, calc(100vw - var(--ov-left) - var(--ov-clear-right) - 122px));
   }
 }
 

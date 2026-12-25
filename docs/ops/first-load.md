@@ -44,7 +44,7 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
   main-thread task before it.
 - `--h2` serves over HTTP/2, as prod does (with it, local times are within 0.25 s of prod's; HTTP/1.1's six connections
   are not what a visitor gets). `--upstream` takes what the checkout lacks (the colour pyramid) from that site, once.
-- **whole-map count**: when the stats panel first counts the whole map's groups. Blank if the page closed first: add
+- **whole-map count**: when the map first has the whole map's groups (`data-marks`). Blank if the page closed first: add
   `--settle 15`.
 - **total bytes** is read when the network first goes quiet, which differs between builds. To compare what a page loads in
   all, add `--settle 45` and compare the request lists in `--json`.
@@ -187,7 +187,7 @@ cores) with code at e4a3762. Raw results are in job e605d216's evidence folder (
   moved to `hooks/gridData.ts`. Local build: the page chunk 380 -> 378 kB, `fields` now in its own chunk (shared with shelters code).
 - **The correction tables no longer load with the page** (2026-12-25): the page took `landUseUrl` and `WATER_CELL_DEG` from `hooks/gridData.ts`,
   which brought the whole grid pipeline with it. They are now in `hooks/landUseGrid.ts`, and the "How we estimate" panel loads when opened
-  (`overlays/estimateLazy.ts`). First-load JavaScript with the core areas added: 501 -> 476 KiB gzipped.
+  (`overlays/howWeKnowLazy.ts`). First-load JavaScript with the core areas added: 501 -> 476 KiB gzipped.
 - **Still does not split:** `layers/shelters.ts`, `lib/sky.ts` and `lib/avatar.ts`: the
    globe's hooks (`useStreetScene`, `lib/hearths.ts`, `Portrait`) import functions from them, so moving them out means
   splitting those modules first. Open follow-up.

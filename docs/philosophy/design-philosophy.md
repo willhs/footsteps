@@ -49,7 +49,7 @@ stay symbols (firelight, units). Symbolic overlays and invented elements with no
 #### Short Text, Icons for Imagery
 
 Labels are a word or two plus an icon, not sentences. Sources, methods and caveats sit behind ⓘ. No uncertainty is drawn by default;
-the opt-in "How we estimate this" panel (`?explain=1`) explains it. Icons go through the shared Icon system (`docs/design/icons.md`).
+the "How we know this" panel (the **?**) explains it. Icons go through the shared Icon system (`docs/design/icons.md`).
 
 #### The Anti-Duck Principle
 

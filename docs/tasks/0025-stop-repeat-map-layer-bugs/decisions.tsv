@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-12-25T13:00:49Z	plan	premise mostly holds: fixes do cluster in these files, but two jobs on 25 Dec already split the grid hook and added seven checks	read every diff since 26 Nov instead of trusting the count	docs/guides/common-mistakes.md, docs/research/0032-map-layers-architecture-review/research.md	work narrowed to causes with no check
+2026-12-25T13:00:49Z	plan	one hook for the year-pair glide, with the loaded ends as data	bb4daa21 had to fix the same line in two hooks; freshness then follows from the pair and its ends, no flag	git show bb4daa21	chosen
+2026-12-25T13:00:49Z	plan	terrain keeps its own keep-the-last-pair code	it does not glide; sharing would need a mode switch	footsteps-web/components/footsteps/hooks/useTerrainLayers.ts	pinned by tests instead

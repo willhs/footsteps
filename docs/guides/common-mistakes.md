@@ -36,17 +36,17 @@ by cause, and what prevents it now ([task 0025](../tasks/0025-stop-repeat-map-la
 | An image vanishes on the globe | 2646a92 (three layers) | `layers/ViewBitmapLayer.ts` | **new** ESLint: no plain `BitmapLayer` (its type is fine) | `layer-rules-off` |
 | Time between data years: an animation with nothing on screen, fixed in two copies | bb4daa2 | **new** `hooks/usePairProgress.ts` | **new** ESLint: `useCatchUp` only there; `usePairProgress.test.ts` | `idle-glide`, `layer-rules-off` |
 | A note about what is not on screen or not loaded | fd11f8c, 9428799, 868b36e, c14ef65 | **new** `lib/datedNotes.ts`; `lib/closeUp.ts` | **new** `datedNotes.test.ts`; `closeUpNote.test.tsx` | `unseen-ice`, `label-undrawn-layer` |
-| What does not show is loaded before what does | 6a92a3d, d1f74d4, 91e87aa | `lib/firstLoadMarks.ts` `afterFirstView` | **new** `lib/guards/firstView.test.ts` | `early-neighbours` |
+| What does not show is loaded before what does | 6a92a3d, d1f74d4, 91e87aa | `lib/firstLoadMarks.ts` `afterFirstView` | **new** `lib/guards/firstView.test.ts` (neighbouring years, detail data); `gridLoader.test.ts` (fetch order, 91e87aa) | `early-neighbours`, `early-detail` |
 | Two layers with one id | bb4daa2 | `lib/iceSheets.ts` `iceDraws` | **new** `useTerrainLayers.test.ts`; `scripts/map-layers.mjs` | `ice-twice` |
 | Nothing on screen while the next thing loads | ec6cfe6, e937e1b | `usePairProgress.ts`; the terrain keeps its own | **new** `useTerrainLayers.test.ts`, `usePairProgress.test.ts`; `usePresenceLayers.test.ts` | `blank-earth` |
 | One dropped connection remembered for the session | 0e09c2d; `pastWaterPublished`, fixed here | `lib/loadOnce.ts` | `loaders`; **new** case in `useTerrainLayers.test.ts` | `own-cache`, `past-water-given-up` |
 | Someone or something stands in water | 18224df, 41a4d97, 72168a9 | `lib/worldAt.ts`, `lib/riverBanks.ts` | `dryGround`, `riverPlacement.test.ts` | `people-in-lakes`, `huts-in-lakes` |
-| Everything rebuilt on a small pan | feaa1da, part of 72546d4 | `useStreetScene.ts` `stickyBox`, `PeopleCache` | `useStreetScene.test.ts`, `peopleGen.test.ts` | none |
+| Everything rebuilt on a small pan | feaa1da, part of 72546d4 | `useStreetScene.ts` `stickyBox`, `PeopleCache` | `useStreetScene.test.ts`, `peopleGen.test.ts` | `pan-rebuild` |
 
 Not prevented: a new layer whose place in the list is wrong, and slow rebuilds in general (no timing in CI).
 
 **Changing these files without changing the picture:** `node scripts/map-layers.mjs --save DIR` for the build before and the build after,
-then `--compare`. It checks every layer, input and pixel of 20 views in about 50 seconds each.
+then `--compare`. It checks every layer and pixel of 20 views, and every input except functions and `updateTriggers`, in about 50 seconds each.
 
 ## Causes already covered, so no new check
 

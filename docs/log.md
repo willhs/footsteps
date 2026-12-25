@@ -4,6 +4,40 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] refactor | The map layers: one owner per repeated rule, and a check for each repeated mistake
+
+A month of fixes to `useGridLayer`, `Close3DLayer`, `useTerrainLayers` and `FootstepsViz`, grouped by cause
+([common mistakes](guides/common-mistakes.md), "The map layers"; [task 0025](tasks/0025-stop-repeat-map-layer-bugs/plan.md)).
+New owners: `layers/stacking.ts` (how a layer sits against the ground), `hooks/usePairProgress.ts` (time between two data years) and
+`lib/datedNotes.ts` (when a note about the year shows). ESLint refuses depth settings, plain `BitmapLayer` and a second glide elsewhere;
+three new test files and ten proof cases cover the rest. `scripts/map-layers.mjs` compares two builds: 20 views, 539 layers, every
+input and pixel the same before and after. One change in behaviour, on failure only: a dropped connection no longer turns the
+past-water pictures off for the session.
+
+## [2026-12-25] feat | Ice age Europe's people gather where camps are found
+
+- 85% of western and central Europe's people move into the core areas archaeologists mapped, which change from period to period. Totals
+  are unchanged, and the gathering fades out by 10,000 BCE ([core areas](ops/core-areas.md), [research 0034](research/0034-ice-age-clustering/research.md)).
+- The person cards use the same step.
+
+## [2026-12-25] fix | Ice age people no longer stop on straight lines or fill the map at one zoom step
+
+- **Groups.** A 5′ cell with fewer people than one group now holds a whole group by chance (people ÷ group size, fixed per cell) instead of always one:
+  110,276 groups at 19,835 BCE, not 1,259,694. Rows and the even carpet are gone ([settlements](ops/settlements.md)).
+- **Zoom.** Groups fill in gradually from zoom 5.6 to 8 instead of all at 5.6 to 6.4.
+- **Straight edges.** The two ice-age abandonment boxes fade over 300 km, in the app and the person cards alike.
+- **Ice.** The margin is a smooth line with a thin rim at every zoom ([ice sheets](ops/ice-sheets.md)).
+- **Year.** Modelled years read to the nearest century (19,800 BCE, not 19,835).
+
+## [2026-12-25] update | A quieter on-screen display
+
+Will picked one candidate for each of six problems found by using the live site. The year and people are said once, on the time bar, and
+the legend is gone. The hover card is short enough to fit, and a click keeps that same card open instead of swapping it. The settlements
+note, "About the data", close-up note and `?explain=1` panel became one "How we know this" panel under the **?**. The controls are a strip
+of four icons, with seven switches and "All options" behind one. A marked moment is named beside the year and no longer moves the panels.
+On phones the bottom sheet (`?sheet`) is on by default and a place opens it only as far as its first facts. Rules:
+[design/hud.md](design/hud.md). A garbled site name ("Osteria dell’Osa") reads correctly.
+
 ## [2026-12-25] update | A zoomed-in link's first groups come 3 s sooner
 
 On a phone profile a link that opens close in (Rome, the Ganges, Mongolia) now draws its first groups at about 7 s, not 10-11 s.

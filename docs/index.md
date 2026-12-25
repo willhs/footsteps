@@ -60,6 +60,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
 - [`ops/name-scripts.md`](ops/name-scripts.md) — writing an imagined name in its era's script: the library, its sign tables and lazy Noto subsets, the browser check and limits
 - [`ops/close-up-alive.md`](ops/close-up-alive.md) — three close-up prototypes to pick from (follow a day, wild herds, sound): links, what is imagined, checks, ideas not built
+- [`ops/core-areas.md`](ops/core-areas.md) — ice age Europe's people gathered into core areas that change with the climate (research 0034)
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 
@@ -136,6 +137,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0022-close-up-tests-sleep-cycle/task.md`](tasks/0022-close-up-tests-sleep-cycle/task.md) ([plan](tasks/0022-close-up-tests-sleep-cycle/plan.md)) — sleep-cycle tests for the Dec 20 close-up changes: herds in the draw order and by zoom, index fragments in the docs check, dead `evidenceAt` removed
 - [`tasks/0023-close-up-alive-prototypes/task.md`](tasks/0023-close-up-alive-prototypes/task.md) ([plan](tasks/0023-close-up-alive-prototypes/plan.md)) — three small ways to make the close-up feel alive, each behind its own flag
 - [`tasks/0024-one-owner-ways-of-life/task.md`](tasks/0024-one-owner-ways-of-life/task.md) ([plan](tasks/0024-one-owner-ways-of-life/plan.md)) — one module for how people lived and which animals had arrived (review candidate 1)
+- [`tasks/0025-stop-repeat-map-layer-bugs/task.md`](tasks/0025-stop-repeat-map-layer-bugs/task.md) ([plan](tasks/0025-stop-repeat-map-layer-bugs/plan.md)) — the map layers: one owner per repeated rule, a check per repeated mistake
 
 ## Design
 
@@ -145,3 +147,4 @@ separate series from `tasks/0001-0003`.
 - [`philosophy/design-philosophy.md`](philosophy/design-philosophy.md) — Will's design philosophy: the experience wanted and the design system that follows
 - [`philosophy/human-constants.md`](philosophy/human-constants.md) — the constants of human life Footsteps could show, beyond where and how many
 - [`philosophy/one-pager.md`](philosophy/one-pager.md) — historical: the original one-page pitch, superseded by the vision
+- [`design/hud.md`](design/hud.md) — what each part of the on-screen display is for, and the rules for adding to it

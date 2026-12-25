@@ -117,6 +117,18 @@ const CASES = {
     edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', 'void afterFirstView().then(() => {', 'void Promise.resolve().then(() => {'],
     expect: ['only the years that show are asked for'],
   },
+  'early-detail': {
+    mistake: 'the terrain detail data loaded at a zoom that draws none of it (6a92a3d)',
+    check: 'footsteps-web/lib/guards/firstView.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', '(close3d || zoom >= DETAIL_MIN_ZOOM - 0.5)', 'true'],
+    expect: ['only from the zoom that draws it'],
+  },
+  'pan-rebuild': {
+    mistake: 'everyone in view made again on a small pan (fixed in feaa1da)',
+    check: 'footsteps-web/components/footsteps/layers/peopleGen.test.ts',
+    edit: ['footsteps-web/components/footsteps/layers/peopleGen.ts', 'let entry = last?.get(key);', 'let entry: CachedGroup | undefined;'],
+    expect: ['keeps the people of the groups still in view'],
+  },
   'ice-twice': {
     mistake: 'the same ice patches given to deck.gl twice, under one id (bb4daa2)',
     check: 'footsteps-web/components/footsteps/hooks/useTerrainLayers.test.ts',

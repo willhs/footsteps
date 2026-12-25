@@ -4,6 +4,20 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] refactor | The day API has one file per thing that changes
+
+`day_api.py` (32 KB) and `atlas.py` (29 KB) held request checking, prompts, caching, caps, the model call and both atlas
+rule sets. They are now 13 files in `deploy/budgie/api/`, the largest 11 KB (see [architecture](architecture.md)):
+`day_api.py` is only HTTP, `page_requests.py` says what may be asked, `answers.py` chooses the answer, `day_prompt.py`
+and `gapfill.py` say what the model is told, and the atlas is split into its record shape, measured rules and modelled
+rules. "Before HYDE" (`is_modelled`), the record's cell and era block and the cell-key centre were written out in several
+places; each now has one owner in `atlas_record.py`. The Dockerfile copies `*.py`.
+
+No behaviour changed. The old and new servers were run side by side on 174,765 requests (every atlas cell and era, bad
+input, caps, a failing model, missing data) with the model stubbed: responses, prompts, cache keys and logs are
+byte-identical, so cached days and gap-fills are still served. The 25 KB check's listed exceptions are all web files, so
+none went; `tests/test_day_api_modules.py` now holds the API to the same limit and keeps prompts out of request handling.
+
 ## [2026-12-25] refactor | The crop and animal tables are packages
 
 `food/crops.py` (44 KB) and `food/animals.py` (43 KB) are now `food/crops/` (near_east, asia_africa, americas, tropics)

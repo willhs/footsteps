@@ -106,7 +106,7 @@ const CASES = {
   'cards-vs-map': {
     mistake: 'person cards calling crowded places foragers where the map farms them (e5ef28e)',
     check: 'footstep-generator/tests/test_anthropology.py',
-    edit: ['deploy/budgie/api/atlas.py', 'return "farming" if settled >= SETTLED_MAJORITY else "foraging"', 'return "foraging"'],
+    edit: ['deploy/budgie/api/atlas_measured.py','return "farming" if settled >= SETTLED_MAJORITY else "foraging"', 'return "foraging"'],
     only: 'uniform_cell',
     expect: ['RECORDED_DIFFERENCES'],
   },

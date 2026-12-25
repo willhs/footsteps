@@ -185,6 +185,9 @@ cores) with code at e4a3762. Raw results are in job e605d216's evidence folder (
   `first-load.mjs --flags` now also checks trees, smoke and three.js (the sweep is the default-on set).
 - **`layers/fields.ts` now splits** (30 KiB source): `useLand` loads it with `import()` once the fields flag is on and groups are in view; `WATER_CELL_DEG`
   moved to `hooks/gridData.ts`. Local build: the page chunk 380 -> 378 kB, `fields` now in its own chunk (shared with shelters code).
+- **The correction tables no longer load with the page** (2026-12-25): the page took `landUseUrl` and `WATER_CELL_DEG` from `hooks/gridData.ts`,
+  which brought the whole grid pipeline with it. They are now in `hooks/landUseGrid.ts`, and the "How we estimate" panel loads when opened
+  (`overlays/estimateLazy.ts`). First-load JavaScript with the core areas added: 501 -> 476 KiB gzipped.
 - **Still does not split:** `layers/shelters.ts`, `lib/sky.ts` and `lib/avatar.ts`: the
    globe's hooks (`useStreetScene`, `lib/hearths.ts`, `Portrait`) import functions from them, so moving them out means
   splitting those modules first. Open follow-up.

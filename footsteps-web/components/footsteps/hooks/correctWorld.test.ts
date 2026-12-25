@@ -26,6 +26,7 @@ describe('the correction steps', () => {
       'spread',
       'regionTotals',
       'continentalShares',
+      'coreAreas',
       'classify',
       'renormalise',
     ]);

@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
 # Smoke-check a deployed Footsteps: the app loads, and each grid (HYDE and modelled) and terrain image has the right file signature. Checks magic bytes, not status codes: a missing
 # object once came back as HTTP 206 with an XML error body, which passed.
-#   scripts/smoke.sh [--quick] [base-url]
+#   scripts/smoke.sh [--quick] [--before-deploy] [base-url]
 # --quick checks one of each kind (app, day API, a grid, terrain and habitat image) plus the small static datasets: a handful
 # of requests, a few seconds. The deploy workflow runs it before deciding whether to roll back the new image.
+# --before-deploy is for CI on main, which must pass before this commit ships: a file committed here that the live site
+# does not have yet is a warning, since this deploy is what adds it. The checks after the deploy fail on it.
 set -euo pipefail
-QUICK=0
-if [[ "${1:-}" == "--quick" ]]; then QUICK=1; shift; fi
+QUICK=0; BEFORE_DEPLOY=0
+while [[ "${1:-}" == --* ]]; do
+  case "$1" in
+    --quick) QUICK=1 ;;
+    --before-deploy) BEFORE_DEPLOY=1 ;;
+    *) echo "FAIL setup: unknown option $1"; exit 1 ;;
+  esac
+  shift
+done
 BASE="${1:-https://footsteps.willhs.me}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 years_of() { sed -n "/$1 = \\[/,/\\];/p" "$ROOT/footsteps-web/lib/constants.ts" | grep -v '//' | grep -oE -- '-?[0-9]+'; }
@@ -53,6 +62,12 @@ curl -fsS --max-time 15 --retry 8 --retry-delay 15 --retry-all-errors "$BASE/api
 echo "ok   api"
 
 fail=0
+# A committed file is wrong or missing on the live site: name, the bytes it answered with.
+static_failed() {
+  if [[ $BEFORE_DEPLOY == 1 && -z "$2" && -f "$ROOT/footsteps-web/public/$1" ]]; then
+    echo "WARN static $1 is not live yet; this commit's deploy adds it"
+  else echo "FAIL static $1"; fail=1; fi
+}
 for y in $YEARS; do
   # Read the whole response: head can cause curl SIGPIPE when Range is ignored.
   # humans_*.webp: "RIFF" size "WEBP" "VP8L" (lossless). landuse_*.png: PNG signature.
@@ -119,12 +134,12 @@ done
 for f in "$WATER_DISTANCE" "$SITE_TERRAIN" "$SITE_TERRAIN_TILE" "$WATER_TILE" /ice/ice_0_eurasia.webp /ground/savanna-farming.webp; do
   magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-15 -H 'Accept-Encoding: identity' "$BASE$f" | od -An -tx1 | tr -d ' \n') || magic=""
   name=${f#/}; name=${name%\?*}
-  if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $name"; else echo "FAIL static $name"; fail=1; fi
+  if [[ "${magic:0:8}" == 52494646 && "${magic:16:8}" == 57454250 ]]; then echo "ok   static $name"; else static_failed "$name" "$magic"; fi
 done
 for f in /prehistory_totals.json /other_humans/bands.json "$EXPANSIONS" /names/sounds.json /ground/index.json; do
   magic=$(curl -fsS --max-time 20 --retry 3 --retry-delay 5 -r 0-0 -H 'Accept-Encoding: identity' "$BASE$f" | od -An -tx1 | tr -d ' \n') || magic=""
   name=${f#/}; name=${name%\?*}
-  if [[ "$magic" == 7b ]]; then echo "ok   static $name"; else echo "FAIL static $name"; fail=1; fi
+  if [[ "$magic" == 7b ]]; then echo "ok   static $name"; else static_failed "$name" "$magic"; fi
 done
 # Published by deploy-budgie.sh, each asked for at the app's address: the hover card's animals (a JSON list, "[") and food
 # (JSON, "{"), and the dated sites (gzip, 1f 8b).

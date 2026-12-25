@@ -121,4 +121,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: App loads and every year's data images are real images
-        run: scripts/smoke.sh https://footsteps.willhs.me
+        run: scripts/smoke.sh --before-deploy https://footsteps.willhs.me

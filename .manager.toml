@@ -13,5 +13,7 @@ docs_fragments = true
 # pre-existing (agent-experience scan 2026-11-15, ax-005).
 #   data/raw: symlinked from the main checkout (the inputs are read-only and big);
 #             data/tiles and the other outputs stay per-worktree.
+#   .venv: in the worktree, so Manager's workspace clean-up removes it. In poetry's own cache
+#             each worktree left a 0.5 GB venv behind for good (71 of them, 38 GB, 2026-12-25).
 # The 5 minute bootstrap cap applies; a failure is logged and never fails the job.
-bootstrap = "main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); mkdir -p data && { [ -e data/raw ] || ln -s $main/data/raw data/raw; }; poetry install --no-interaction; pnpm --dir footsteps-web install --frozen-lockfile && pnpm --dir footsteps-web exec playwright install chromium"
+bootstrap = "main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); mkdir -p data && { [ -e data/raw ] || ln -s $main/data/raw data/raw; }; POETRY_VIRTUALENVS_IN_PROJECT=true poetry install --no-interaction; pnpm --dir footsteps-web install --frozen-lockfile && pnpm --dir footsteps-web exec playwright install chromium"

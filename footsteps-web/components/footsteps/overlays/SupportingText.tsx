@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { populationRangeAt, populationRangeLabel } from '@/lib/time';
+import { populationRangeAt, populationRangeLabel, readoutYear } from '@/lib/time';
 import { tierAt } from '@/lib/provenance';
 import { formatPopulation, formatYear } from '@/lib/format';
 import { sunTimeLabel } from '@/lib/sunTime';
@@ -109,7 +109,7 @@ function SupportingText({
         className={`text-[15px] font-medium leading-tight text-[var(--ov-text-2)] tabular-nums year-text metric-value ${yearFlash ? 'metric-flash' : ''}`}
         aria-live="polite"
       >
-        {formatYear(year)}
+        {formatYear(readoutYear(year))}
       </div>
 
       {/* Population: the headline number */}

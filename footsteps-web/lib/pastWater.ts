@@ -196,8 +196,8 @@ export function pastWaterWetAt(layers: PastWaterLayers | null, year: number): ((
 export type PeopleMode = 'units' | 'grid';
 export type Unresolved = { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 
-/** The people not drawn, as a phrase with its verb. People, never groups: every populated cell counts at least one group however little it
- * holds, so thousands of cells of GHS-POP dust on Greenland's ice read as ~9,000 "groups" for a few thousand people (research 0022). */
+/** The people not drawn, as a phrase with its verb. People, never groups: when every populated cell counted at least one group (until
+ * 2026-12-25), thousands of cells of GHS-POP dust on Greenland's ice read as ~9,000 "groups" for a few thousand people (research 0022). */
 export function peopleNotDrawn(people: number): string {
   const n = Math.round(people);
   return n < 1 ? 'fewer than 1 person is' : n === 1 ? 'about 1 person is' : `about ${n.toLocaleString()} people are`;

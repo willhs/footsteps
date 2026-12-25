@@ -124,6 +124,26 @@ def unsettled_mask(year: int, height: int, width: int) -> np.ndarray:
     return mask
 
 
+KM_PER_DEG = 111.195  # a degree of latitude on a sphere of 6,371 km, as the app's
+
+
+def abandonment_shares(year: int, height: int, width: int) -> np.ndarray | None:
+    """The share (0..1) of the model's people that stay in each cell: 0 in the regions left empty in `year`, rising to 1
+    `abandonment_fade_km` outside them; None when no region was empty (`abandonmentShares`)."""
+    boxes = [a["box"] for a in corrections()["abandonments"] if a["from"] <= year < a["to"]]
+    if not boxes:
+        return None
+    lat, lon = cell_centres(height, width)
+    km_per_deg_lon = KM_PER_DEG * np.cos(np.radians(lat))[:, None]
+    shares = np.ones((height, width))
+    for west, east, south, north in boxes:
+        dy = np.maximum(np.maximum(south - lat, lat - north), 0)[:, None] * KM_PER_DEG
+        dx = np.maximum(np.maximum(west - lon, lon - east), 0)[None, :] * km_per_deg_lon
+        t = np.clip(np.sqrt(dx * dx + dy * dy) / corrections()["abandonment_fade_km"], 0, 1)
+        shares = np.minimum(shares, t * t * (3 - 2 * t))
+    return shares
+
+
 # --- islands HYDE leaves empty (lib/missingIslands.ts) -----------------------------------------------------------------
 
 def island_people_at(island: dict, year: float) -> float:
@@ -471,10 +491,15 @@ class World:
 
 
 def empty_unsettled(world: World) -> None:
-    """Islands before their first settlers and ice-age abandonments are emptied (lib/firstSettlement.ts)."""
+    """Islands before their first settlers and ice-age abandonments are emptied, people thinning out toward the latter
+    (stored as the image stores people, one level; lib/firstSettlement.ts)."""
     height, width = world.source.shape
-    if width >= MIN_WORLD_WIDTH:
-        world.source[unsettled_mask(world.year, height, width)] = 0
+    if width < MIN_WORLD_WIDTH:
+        return
+    world.source[unsettled_mask(world.year, height, width)] = 0
+    if (shares := abandonment_shares(world.year, height, width)) is not None:
+        thinned = (shares < 1) & (world.source > 0)
+        world.source[thinned] = grid_image.dequantise(grid_image.quantise(world.source[thinned] * shares[thinned]))
 
 
 def fill_missing_islands(world: World) -> None:

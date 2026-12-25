@@ -25,6 +25,8 @@ jest.mock('../layers/PeopleLayer', () => ({
     }
   },
 }));
+// deck.gl's scatterplot does not load in jest; the hook asks FireLayer only for this number.
+jest.mock('../layers/FireLayer', () => ({ __esModule: true, peoplePerFire: () => 500 }));
 jest.mock('../layers/GridYearLayer', () => ({
   __esModule: true,
   default: class {

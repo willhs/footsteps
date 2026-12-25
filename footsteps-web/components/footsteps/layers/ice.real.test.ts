@@ -2,7 +2,7 @@
 // Real-data check of the ice sheets in group placement (docs/ops/ice-sheets.md "Measure"). Skipped unless FOOTSTEPS_ICE_REAL=1:
 //   FOOTSTEPS_ICE_REAL=1 FOOTSTEPS_DATA=/path/to/data/tiles FOOTSTEPS_ICE_OUT=/abs/out/dir pnpm exec jest --runInBand ice.real
 // For every 1 ka year from 25,000 to 10,000 BCE (FOOTSTEPS_YEARS overrides) it builds the real Units over the shipped images with and without
-// the year's ice ids, and counts: people (placed + unresolved against the flag-off total), groups on an ice pixel by a nearest-pixel test of the
+// the year's ice ids, and counts: people (placed + unresolved against the flag-off total, within THIN_CELLS: a thin cell holds a whole group or none), groups on an ice pixel by a nearest-pixel test of the
 // mask files (not the ranker's own bilinear one), unresolved groups, and groups outside every ice region that moved (must be none).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +17,9 @@ const run = process.env.FOOTSTEPS_ICE_REAL === '1' ? describe : describe.skip;
 const WEB = path.resolve(__dirname, '../../..');
 const DATA = process.env.FOOTSTEPS_DATA ?? '';
 const OUT = process.env.FOOTSTEPS_ICE_OUT ?? '';
+/** Share of the world by which placed + unresolved people may differ: a thin cell under the ice counts its own few people, not the whole group
+ * it held or did not hold (settlementUnits.ts `groupsIn`). */
+const THIN_CELLS = 0.005;
 const requireSharp = createRequire(require.resolve('next/package.json'));
 
 async function pixels(file: string): Promise<Pixels> {
@@ -79,7 +82,7 @@ run('the ice sheets against the shipped data', () => {
         flagOn: { groups: on.units.length, people: Math.round(sumOf(on.units)), onIce: onIce(on.units), unresolved: on.units.unresolved ?? null, buildMs: Math.round(onMs) },
         placedPlusUnresolved: Math.round(onPeople),
         outsideRegions: { groups: outside, moved: outsideMoved },
-        totalsEqual: Math.abs(offPeople - onPeople) < 1,
+        totalsEqual: Math.abs(offPeople - onPeople) < THIN_CELLS * offPeople,
       };
       report.push(row);
       console.log(JSON.stringify(row));

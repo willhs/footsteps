@@ -8,6 +8,7 @@ import { lazy, useLazy } from '@/lib/lazyModule';
 import { COORDINATE_SYSTEM, type Layer } from '@deck.gl/core';
 import { PathLayer } from '@deck.gl/layers';
 import ViewBitmapLayer from '../layers/ViewBitmapLayer';
+import IceLayer from '../layers/IceLayer';
 import { TERRAIN_YEARS } from '@/lib/constants';
 import { dataUrl } from '@/lib/dataFiles';
 import { clampTime, drawnYears, terrainBracket } from '@/lib/time';
@@ -16,7 +17,7 @@ import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
 
 import { pastWaterTerrainYear } from '@/lib/pastWater';
-import { ICE, iceBounds, iceDraws, iceHandoverAt, iceOverlayPixels, loadIceAt, type IceEpoch, type IceMask } from '@/lib/iceSheets';
+import { ICE, iceBounds, iceDraws, iceHandoverAt, iceCoverPixels, loadIceAt, type IceEpoch, type IceMask } from '@/lib/iceSheets';
 import {
   DETAIL_MIN_ZOOM,
   DETAIL_REF_URL,
@@ -38,7 +39,7 @@ const pastWaterOn = () => typeof window !== 'undefined' && flags().enabled('past
 const iceOn = () => typeof window !== 'undefined' && flags().enabled('ice');
 /** The overlay picture of each ice patch, made once per patch (id) from its mask. */
 const iceBitmaps = loads<number, ImageBitmap>();
-const iceBitmap = (m: IceMask) => iceBitmaps.get(m.id, () => createImageBitmap(new ImageData(iceOverlayPixels(m), m.width, m.height)));
+const iceBitmap = (m: IceMask) => iceBitmaps.get(m.id, () => createImageBitmap(new ImageData(iceCoverPixels(m), m.width, m.height)));
 
 /** An epoch's ice, ready to draw: its masks (also the close-up's ice) and their overlay pictures. */
 type LoadedIce = { bp: number; masks: IceMask[]; bitmaps: ImageBitmap[] };
@@ -275,19 +276,18 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
     );
   }
   layers.push(new TerrainReliefLayer({ id: 'terrain-relief', lower, upper, progress: f, seaLevel: seaLevelAt(clampTime(time)) }));
-  // Over the relief, under people: white ice with a blue-grey edge, one picture per patch. Near a window edge both epochs
+  // Over the relief, under people: white ice with a thin blue-grey rim (layers/IceLayer.ts), one picture per patch. Near a window edge both epochs
   // are drawn, the older below: the one handing over rises to full by the edge while the other stays full, then the roles
   // swap, so ice in both is never dimmed and the margin moves as a dissolve, not a jump.
   for (const [ice, opacity] of iceDraws(iceShown, otherIce, handover?.share ?? 0))
     ice.masks.forEach((m, i) => {
-      layers.push(new ViewBitmapLayer({
+      layers.push(new IceLayer({
         id: `ice-${m.id}`,
         image: ice.bitmaps[i],
         bounds: iceBounds(m),
         opacity: linearOpacity(opacity),
         _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
         pickable: false,
-        textureParameters: { minFilter: 'linear', magFilter: 'nearest' },
         parameters: { depthWriteEnabled: false, depthCompare: 'always' },
       }));
     });

@@ -1,7 +1,7 @@
 // The map's corrections to a year's population image, as named steps run in a fixed order (CORRECTION_STEPS). gridDataFrom
 // (gridData.ts) decodes the image and hands it here; what comes out is what the map draws: people per 5′ cell and a way of life.
 //
-//   unsettled          islands before their first settlers and ice-age abandonments are emptied (lib/firstSettlement.ts)
+//   unsettled          islands before their first settlers and ice-age abandonments are emptied, thinning toward the latter (lib/firstSettlement.ts)
 //   missingIslands     islands HYDE leaves empty get a rough count (lib/missingIslands.ts), HYDE's grid only
 //   spread             a source cell's people go to its drawn 5′ cells: one to one for HYDE, a 0.5° block's land sub-cells for the
 //                      forager model (landSubcells.ts), or an equal share of the block without the terrain
@@ -21,7 +21,7 @@
 // synthetic worlds, and footstep-generator/tests/test_world_corrections.py compares the port with it cell for cell.
 import { yearSource } from '@/lib/provenance';
 import { waysIn } from '@/lib/waysOfLife';
-import { MIN_WORLD_WIDTH, unsettledCells } from '@/lib/firstSettlement';
+import { MIN_WORLD_WIDTH, abandonmentShares, unsettledCells } from '@/lib/firstSettlement';
 import { MISSING_ISLANDS, islandCells, islandPeopleAt } from '@/lib/missingIslands';
 import { shareFactors } from '@/lib/holoceneShares';
 import { coreAreaFactors } from '@/lib/coreAreas';
@@ -95,13 +95,17 @@ function sourceCell(world: WorldInProgress, cellId: number): number {
 // --- the steps, in order --------------------------------------------------------------------------------------------------
 
 /** Islands HYDE peoples before anyone reached them (Iceland, the Canaries, Galápagos...) and regions left at the glacial maximum
- * stay empty (lib/firstSettlement.ts). */
+ * stay empty, the latter with people thinning out toward them (lib/firstSettlement.ts). */
 function emptyUnsettled(world: WorldInProgress): void {
   const { width, height, levels } = world.source;
   if (width < MIN_WORLD_WIDTH) return;
   const unsettled = unsettledCells(world.year, width, height);
   if (!unsettled) return;
-  for (let i = 0; i < levels.length; i++) if (unsettled[i]) levels[i] = 0;
+  const shares = abandonmentShares(world.year, width, height);
+  for (let i = 0; i < levels.length; i++) {
+    if (unsettled[i]) levels[i] = 0;
+    else if (shares && levels[i] && shares[i] < 1) levels[i] = peopleToLevel(levelToPeople(levels[i]) * shares[i]); // stored as the image stores people
+  }
 }
 
 /** Islands HYDE leaves empty though people lived there (Tahiti, the Marquesas, Rapa Nui, the Azores): a rough count spread over

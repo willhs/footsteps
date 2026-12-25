@@ -48,6 +48,17 @@ type World = { year: number; width: number; spots: readonly Spot[]; seaSubCells?
 // regional totals, cities, farmer islands, and the modelled deep past where nothing is domesticated.
 const WORLDS: readonly World[] = [
   {
+    // The glacial maximum: Britain and the north European plain empty, people thinning toward them.
+    year: -20000,
+    width: MODEL_WIDTH,
+    spots: [
+      ['Britain, left empty', -1.5, 52, 3000],
+      ['Brittany, just outside', -3.3, 48.3, 3000],
+      ['Belgium, between the two regions', 4.3, 50.8, 3000],
+      ['Bordeaux, well south', -0.6, 44.8, 3000],
+    ],
+  },
+  {
     year: -12000,
     width: MODEL_WIDTH,
     spots: [

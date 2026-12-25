@@ -53,52 +53,52 @@ Tests hold E, F, H and J. `scripts/map-layers.mjs` compares the layers of two bu
 
 ## Phase 1: pins, on the old code
 
-- [ ] Add `footsteps-web/scripts/map-layers.mjs`: opens fixed states of a build, writes every deck.gl layer's id, type and props (data hashed), and with `--compare a.json b.json` fails on any difference or repeated id
-- [ ] Run it twice on the old build: the two dumps are equal, so a difference later means something
-- [ ] Shoot the ten `pnpm visual` scenes of the old build
-- [ ] Add `hooks/useTerrainLayers.test.ts`: layers, ids, order and depth at a data year, between years, in the close-up, across an ice hand-over; the old picture stays while the next loads
-- [ ] Extend `usePresenceLayers.test.ts`: ids, shares and held pair
-- [ ] Run: `pnpm test useTerrainLayers usePresenceLayers`: green on the old code
+- [x] Add `footsteps-web/scripts/map-layers.mjs`: opens fixed states of a build, writes every deck.gl layer's id, type and props (data hashed), and with `--compare a.json b.json` fails on any difference or repeated id
+- [x] Run it twice on the old build: the two dumps are equal, so a difference later means something
+- [x] Shoot the ten `pnpm visual` scenes of the old build (seven inside `map-layers.mjs`, the three with a card through `visual.mjs`)
+- [x] Add `hooks/useTerrainLayers.test.ts`: layers, ids, order and depth at a data year, between years, in the close-up, across an ice hand-over; the old picture stays while the next loads
+- [ ] Extend `usePresenceLayers.test.ts`: ids, shares and held pair skip: it already pins the held pair; `usePairProgress.test.ts` pins the share
+- [x] Run: `pnpm test useTerrainLayers usePresenceLayers`: green on the old code
 
 ## Phase 2: owners
 
-- [ ] C: `hooks/usePairProgress.ts`, used by both hooks; `shareBetween` in `lib/time.ts` for the fraction
+- [x] C: `hooks/usePairProgress.ts`, used by both hooks; `shareBetween` in `lib/time.ts` for the fraction
 
 ```ts
 export type HeldPair = { y0: number; y1: number; ends?: readonly [number, number] };
 export default function usePairProgress(held: HeldPair | null, time: number): { progress: number; fresh: boolean };
 ```
 
-- [ ] A: `layers/stacking.ts`; every depth setting moves there, values unchanged
+- [x] A: `layers/stacking.ts`; every depth setting moves there, values unchanged
 
 ```ts
 export const LAID_FLAT = { depthWriteEnabled: false, depthCompare: 'less-equal' } as const;
-export const STANDING = { depthWriteEnabled: true, depthCompare: 'less-equal' } as const;
+export const SOLID = { depthWriteEnabled: true, depthCompare: 'less-equal' } as const;
 export const OVER_ALL = { depthWriteEnabled: false, depthCompare: 'always' } as const;
 ```
 
-- [ ] D: `lib/datedNotes.ts`, a pure function; `FootstepsViz` only calls it
-- [ ] H: `pastWaterPublished` through `once`, its line deleted from the `loaders` list
-- [ ] Run the pins and `tsc`: green
+- [x] D: `lib/datedNotes.ts`, a pure function; `FootstepsViz` only calls it
+- [x] H: `pastWaterPublished` through `once`, its line deleted from the `loaders` list
+- [x] Run the pins and `tsc`: green
 
 ## Phase 3: checks
 
-- [ ] ESLint: depth settings only in `stacking.ts`; no value import of `BitmapLayer`; `useCatchUp` only in `usePairProgress.ts`
-- [ ] `lib/guards/layerRules.test.ts`: lints planted snippets, so the rules cannot go quiet
-- [ ] `lib/guards/firstView.test.ts`: before the first view, the hooks ask only for the years on screen
-- [ ] Cases in `scripts/prove-guards.mjs` for each; run them
+- [x] ESLint: depth settings only in `stacking.ts`; no value import of `BitmapLayer`; `useCatchUp` only in `usePairProgress.ts`
+- [x] `lib/guards/layerRules.test.ts`: lints planted snippets, so the rules cannot go quiet
+- [x] `lib/guards/firstView.test.ts`: before the first view, the hooks ask only for the years on screen
+- [x] Cases in `scripts/prove-guards.mjs` for each; run them
 
 ## Phase 4: proof on the real app
 
-- [ ] Build; `map-layers --compare` old against new: no difference
-- [ ] The ten scenes, old against new: no pixel differs
-- [ ] `measure-fps.mjs` and `first-load.mjs`, old and new, with the load average
+- [x] Build; `map-layers --compare` old against new: no difference
+- [x] The ten scenes, old against new: no pixel differs
+- [x] `measure-fps.mjs` and `first-load.mjs`, old and new, with the load average
 
 ## Phase 5: wrap
 
-- [ ] Report in `docs/guides/common-mistakes.md`; entry in `docs/architecture.md` and `footsteps-web/AGENTS.md`; log fragment
-- [ ] Lint, types, Jest, build, first-load budget, docs links
-- [ ] Commit
+- [x] Report in `docs/guides/common-mistakes.md`; entry in `docs/architecture.md` and `footsteps-web/AGENTS.md`; log fragment
+- [x] Lint, types, Jest, build, first-load budget, docs links
+- [x] Commit
 
 ## After merge
 

@@ -41,7 +41,8 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   imported only by the map. Each job has its owner: `hooks/useUnitMorph.ts` (the unit morph between two data years, and
   building the next pair ahead), `layers/groupsInView.ts` (which groups and towns are in a box; pure),
   `hooks/useStreetScene.ts` (people, dwellings, hearths and village names close in) and `hooks/useGridDots.ts` (Grid
-  mode's dots and year cross-fade).
+  mode's dots and year cross-fade). `hooks/usePairProgress.ts` says how far between two data years the groups and the fires are
+  drawn; `layers/stacking.ts` is the only place a layer's depth is set.
 - `footstep-generator/modern_population.py`: people after 1900, 1980–2025 from GHS-POP and 1950–1970 a rough blend (research 0021).
 - `footstep-generator/terrain_image.py`: Krapp2021 biomes + Blue Marble colours + HYDE
   farmland → one ~200 KB Earth image per terrain year in `data/tiles/terrain/`, drawn

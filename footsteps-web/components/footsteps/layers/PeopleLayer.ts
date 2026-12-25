@@ -6,6 +6,7 @@ import { animClock, LANE_SWAY_M } from '@/lib/gait';
 import { WALK_MS, planAttributes, planOf } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
 import { sunShadowNow } from '@/lib/sunShadow';
+import { OVER_ALL } from './stacking';
 
 // --- layer: people as footprints that walk and stop in real time (GPU) ---
 // Like the Marauder's Map: each person is a pair of footprints. Walking, a new print lands at
@@ -322,7 +323,7 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
     // Which of the person's prints an entry is (footprintData lays them out person-major).
     // The prints sit at sea-level height; the close-up 3D ground is raised above that, so draw
     // them over it rather than under (they can show through a hill in a tilted view).
-    parameters: { depthCompare: 'always', depthWriteEnabled: false },
+    parameters: OVER_ALL,
     getShoe: { type: 'accessor', value: (p: unknown) => as(p).footwear },
     getPrint: { type: 'accessor', value: (_: unknown, { index }: { index: number }) => index % PRINTS },
     getGait: { type: 'accessor', value: (p: unknown) => as(p).gait },

@@ -5,6 +5,7 @@ import { BLOCK_M, type LandPatch } from '../fields';
 import { drapeLand, tileLandKey, type DrapedMesh } from '../fieldsDrape';
 import { FIELD_DETAIL, FLAT_MATERIAL, groundShading, standingLight } from './look';
 import type { CloseUpContext, GroundTile, TileFeature } from './tileFeature';
+import { DRAPED, LAID_FLAT } from '../stacking';
 
 /** The land in view; `key` changes with the patches, so a tile drapes them again only then. */
 export type LandSet = { key: string; patches: readonly LandPatch[] };
@@ -90,12 +91,12 @@ export function landFeature(land: LandSet | null): TileFeature<Draped> {
         // the shapes take the sky's light and haze (SkyTint), so they do not glow over a dark or hazed ground.
         ...(d.ground ? [part('land-paint', d.ground, {
           ...groundShading(ctx),
-          parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
+          parameters: LAID_FLAT,
         })] : []),
         ...(d.solid ? [part('land', d.solid, {
           ...standingLight(ctx, [FIELD_DETAIL]),
           weatherRef: ctx.weather ? ctx.weatherRef : null,
-          parameters: { depthWriteEnabled: true, depthCompare: 'less-equal', depthBias: -2, depthBiasSlopeScale: -2 },
+          parameters: DRAPED,
         })] : []),
       ];
     },

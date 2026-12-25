@@ -39,10 +39,10 @@ In the 30 days to 26 December, fixes kept landing in these four files. Two earli
 
 ## Success Criteria
 
-- [ ] The layer dump of every pinned state is the same for the build before and the build after.
-- [ ] Before and after screenshots match.
-- [ ] Load time and frame rate are no worse.
-- [ ] Lint, types, Jest, build and the first-load budget pass.
-- [ ] Every new check is shown to fail with its mistake planted (`scripts/prove-guards.mjs`).
-- [ ] The report is in `docs/guides/common-mistakes.md`.
+- [x] The layer dump of every pinned state is the same for the build before and the build after.
+- [x] Before and after screenshots match.
+- [x] Load time and frame rate are no worse.
+- [x] Lint, types, Jest, build and the first-load budget pass.
+- [x] Every new check is shown to fail with its mistake planted (`scripts/prove-guards.mjs`).
+- [x] The report is in `docs/guides/common-mistakes.md`.
 - [ ] The live site is checked after the deploy (after merge).

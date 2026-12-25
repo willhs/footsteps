@@ -15,6 +15,7 @@ import { rng } from '@/lib/rng';
 import { animSeconds } from '@/lib/still';
 import { LOOKS, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { MAX_PEOPLE } from '@/lib/peopleLevels';
+import { GLOWING } from './stacking';
 
 export type FireMarks = {
   year: number;
@@ -139,16 +140,6 @@ const fire = {
 
 type Props = ScatterplotLayerProps<unknown> & { visibleFraction: number };
 
-// Additive: fires add light to whatever is under them.
-export const FIRE_BLEND = {
-  depthTest: false,
-  blend: true,
-  blendColorSrcFactor: 'src-alpha',
-  blendColorDstFactor: 'one',
-  blendAlphaSrcFactor: 'one',
-  blendAlphaDstFactor: 'one',
-} as const;
-
 /** Sprite radius in pixels for a mark whose cell holds `people`: 4 px for a near-empty cell, 13 px at 5 M. */
 export const fireRadius = (people: number) => 4 + (9 * Math.log1p(people)) / LOG_MAX;
 
@@ -179,7 +170,7 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
     filled: true,
     antialiasing: false,
     visibleFraction: 1,
-    parameters: FIRE_BLEND,
+    parameters: GLOWING,
     pickable: false,
   } as DefaultProps<Props>;
 

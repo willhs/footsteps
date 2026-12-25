@@ -1,7 +1,7 @@
 ---
 id: guide-common-mistakes
 type: reference
-purpose: "Mistakes made at least twice (25 Oct to 25 Dec 2026), the fast check that now catches each, its proof, and what is still unguarded"
+purpose: "Mistakes made at least twice (25 Oct to 26 Dec 2026), the fast check that now catches each, its proof, and what is still unguarded"
 ---
 
 # Mistakes we keep making, and what catches them
@@ -25,13 +25,36 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 | Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` | `first-load` |
 | One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/`; `lib/guards/gridHook.test.ts`: only the map imports the grid hook, so types and queries live with their owner ([research 0032](../research/0032-map-layers-architecture-review/research.md)) | `big-file`, `hook-as-library` |
 
+## The map layers, 26 November to 26 December 2026
+
+`useGridLayer.ts`, `Close3DLayer.ts`, `useTerrainLayers.ts` and `FootstepsViz.tsx` took the most fixes in the project. Each fix there,
+by cause, and what prevents it now ([task 0025](../tasks/0025-stop-repeat-map-layer-bugs/plan.md)):
+
+| Past bug | Fixes | Owner of the rule | What prevents it now | Proof case |
+|---|---|---|---|---|
+| The ground covers what lies on it, or a layer is hidden by relief | 2cfa8ee, d5a34ef | **new** `layers/stacking.ts`: a named way to sit | **new** ESLint: depth is set nowhere else; `closeUpDepth.test.ts` | `typed-depth`, `layer-rules-off` |
+| An image vanishes on the globe | 2646a92 (three layers) | `layers/ViewBitmapLayer.ts` | **new** ESLint: no plain `BitmapLayer` (its type is fine) | `layer-rules-off` |
+| Time between data years: an animation with nothing on screen, fixed in two copies | bb4daa2 | **new** `hooks/usePairProgress.ts` | **new** ESLint: `useCatchUp` only there; `usePairProgress.test.ts` | `idle-glide`, `layer-rules-off` |
+| A note about what is not on screen or not loaded | fd11f8c, 9428799, 868b36e, c14ef65 | **new** `lib/datedNotes.ts`; `lib/closeUp.ts` | **new** `datedNotes.test.ts`; `closeUpNote.test.tsx` | `unseen-ice`, `label-undrawn-layer` |
+| What does not show is loaded before what does | 6a92a3d, d1f74d4, 91e87aa | `lib/firstLoadMarks.ts` `afterFirstView` | **new** `lib/guards/firstView.test.ts` | `early-neighbours` |
+| Two layers with one id | bb4daa2 | `lib/iceSheets.ts` `iceDraws` | **new** `useTerrainLayers.test.ts`; `scripts/map-layers.mjs` | `ice-twice` |
+| Nothing on screen while the next thing loads | ec6cfe6, e937e1b | `usePairProgress.ts`; the terrain keeps its own | **new** `useTerrainLayers.test.ts`, `usePairProgress.test.ts`; `usePresenceLayers.test.ts` | `blank-earth` |
+| One dropped connection remembered for the session | 0e09c2d; `pastWaterPublished`, fixed here | `lib/loadOnce.ts` | `loaders`; **new** case in `useTerrainLayers.test.ts` | `own-cache`, `past-water-given-up` |
+| Someone or something stands in water | 18224df, 41a4d97, 72168a9 | `lib/worldAt.ts`, `lib/riverBanks.ts` | `dryGround`, `riverPlacement.test.ts` | `people-in-lakes`, `huts-in-lakes` |
+| Everything rebuilt on a small pan | feaa1da, part of 72546d4 | `useStreetScene.ts` `stickyBox`, `PeopleCache` | `useStreetScene.test.ts`, `peopleGen.test.ts` | none |
+
+Not prevented: a new layer whose place in the list is wrong, and slow rebuilds in general (no timing in CI).
+
+**Changing these files without changing the picture:** `node scripts/map-layers.mjs --save DIR` for the build before and the build after,
+then `--compare`. It checks every layer, input and pixel of 20 views in about 50 seconds each.
+
 ## Causes already covered, so no new check
 
 | Cause | Count | What catches it now |
 |---|---|---|
 | One rule written twice, in TypeScript and Python or in two files (ed505b0, a53dd67, 8473791, e5ef28e, c8b3e8f, cd43129) | 6 | `test_world_corrections.py` against `lib/worldCorrectionsCheck.json`, `test_anthropology.py` (cards against map, proof case `cards-vs-map`), one module for ways of life (`lib/waysOfLife.ts`) |
 | `main` broken by a rename or rebase (27583a5, 5b9b97e, 930d182, 74385bd, 69f22aa) | 5 | `tsc`, jest and pytest in CI |
-| Shader and layer traps (89bf8c1, b9cd405, d5a34ef, bb4daa2, 2646a92) | 5 | `shaderInjections.test.ts`, `closeUpDepth.test.ts`, `iceSheets.test.ts`; the plain-`BitmapLayer` trap (once) has none |
+| Shader and layer traps (89bf8c1, b9cd405, d5a34ef, bb4daa2, 2646a92) | 5 | `shaderInjections.test.ts`, `closeUpDepth.test.ts`, `iceSheets.test.ts`, and ESLint for depth and plain `BitmapLayer` (next section) |
 | A cache key missing an input (4a654a6, 82f5590, 133502d, 03d472f) | 4 | keys are built from whole records or a hash of the prompt, with tests |
 
 ## Causes with no check
@@ -47,7 +70,7 @@ Fix one, delete its entry from the list in the test.
 
 | Check | Recorded failures |
 |---|---|
-| `loaders` known list | `siteRankers` (`hooks/gridData.ts`), `pastWaterPublished` (`useTerrainLayers`), `loads` (`lib/scriptFonts.ts`) |
+| `loaders` known list | `loads` (`lib/scriptFonts.ts`) |
 | `fileSize` known list | `layers/fields.ts`, `FootstepsViz.tsx` (each with a ceiling; split one and delete its line) |
 
 Also fixed while adding the checks: three verify scripts passed a no-op `?settlements=1`, and the smoke test never asked for
@@ -61,7 +84,6 @@ the animals, food or dated-sites files.
 | People-image encoding constants in step | tests | `test_grid_image.py` (Python), `worldCorrectionsCheck.test.ts` (TypeScript) | 0 | none | |
 | Data images are lossless | prose | none for a new generator | not audited | decode test per new image | S |
 | Bump a dataset's `?v=` after republishing | prose | `data-drift.yml` finds stale data, not a missed bump | not audited | publish script compares file hashes per version | M |
-| Images on the map use `ViewBitmapLayer` | prose | none | 0 | ESLint `no-restricted-imports` of `BitmapLayer` (types allowed) | XS |
 | Only `lib/provenance.ts` compares a year with HYDE's edges | prose | none | 1 (`TimeNavigator.tsx`, `?bar=old`) | delete the old bar, then lint it | S |
 | The walking maths in TypeScript and GLSL change together | tests | `gait.test.ts` pins TypeScript only | 0 | pin the GLSL constants, as `terrainDetail.test.ts` does | S |
 | No unnamed numbers | review | none | not audited | none without false alarms | |

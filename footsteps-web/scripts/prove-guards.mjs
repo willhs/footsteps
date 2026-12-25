@@ -2,7 +2,7 @@
 // against a throwaway copy of the code with the mistake back in, taken from git history or put in by hand, and must fail for that
 // reason. Nothing in the working tree is touched. Needs the git history, `pnpm install` and `poetry install`; not run in CI.
 //   node footsteps-web/scripts/prove-guards.mjs [case ...]
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,6 +87,54 @@ const CASES = {
     whole: { rev: '0e09c2d~1', folder: 'footsteps-web' },
     expect: ['useGroundIndex.ts: pending'],
   },
+  'typed-depth': {
+    mistake: 'the 3D ground pulled forward over the fields lying on it (d5a34ef)',
+    check: 'footsteps-web/components/footsteps/layers/closeUpDepth.test.ts',
+    edit: ['footsteps-web/components/footsteps/layers/Close3DLayer.ts', '...THE_GROUND,', 'parameters: THE_GROUND.parameters,'],
+    expect: ['inFront'],
+  },
+  'layer-rules-off': {
+    mistake: 'the lint rules for depth, plain images and the glide switched off',
+    check: 'footsteps-web/lib/guards/layerRules.test.ts',
+    from: { rev: '660392f', files: ['footsteps-web/.eslintrc.json'] },
+    expect: ['depth outside stacking.ts is refused', 'a plain BitmapLayer is refused', 'a second glide between data years is refused'],
+  },
+  'idle-glide': {
+    mistake: 'an animation frame every frame with nothing on screen to glide (bb4daa2)',
+    check: 'footsteps-web/components/footsteps/hooks/usePairProgress.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/usePairProgress.ts', ': Infinity);', ': 1);'],
+    expect: ['with nothing held, a jump in time asks for no animation frame'],
+  },
+  'unseen-ice': {
+    mistake: 'a note about ice that is not on screen (fd11f8c)',
+    check: 'footsteps-web/lib/datedNotes.test.ts',
+    edit: ['footsteps-web/lib/datedNotes.ts', 'on.ice && inView.ice ?', 'on.ice ?'],
+    expect: ['ice and lakes off screen are not spoken of'],
+  },
+  'early-neighbours': {
+    mistake: 'the neighbouring Earths loaded beside the one being waited for (d1f74d4)',
+    check: 'footsteps-web/lib/guards/firstView.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', 'void afterFirstView().then(() => {', 'void Promise.resolve().then(() => {'],
+    expect: ['only the years that show are asked for'],
+  },
+  'ice-twice': {
+    mistake: 'the same ice patches given to deck.gl twice, under one id (bb4daa2)',
+    check: 'footsteps-web/components/footsteps/hooks/useTerrainLayers.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', 'of iceDraws(iceShown, otherIce, handover?.share ?? 0))', 'of [...iceDraws(iceShown, otherIce, handover?.share ?? 0), ...iceDraws(iceShown, null, 0)])'],
+    expect: ['each patch once'],
+  },
+  'blank-earth': {
+    mistake: 'no Earth while the next one loads (ec6cfe6)',
+    check: 'footsteps-web/components/footsteps/hooks/useTerrainLayers.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', 'const lower = shown && bitmaps.get(shown.y0);', 'const lower = shown && bitmaps.get(d0);'],
+    expect: ['the Earth on screen stays until the next one is in'],
+  },
+  'past-water-given-up': {
+    mistake: 'one dropped connection turning past-water pictures off for the session',
+    check: 'footsteps-web/components/footsteps/hooks/useTerrainLayers.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', '(first = fetch(url)).then((r) => r.ok))', '(first = fetch(url)).then((r) => r.ok, () => false))'],
+    expect: ['past-water pictures are asked for again'],
+  },
   'mount-missing': {
     mistake: 'the food folder published but not mounted (6da19a4)',
     check: 'footstep-generator/tests/test_deploy_wiring.py',
@@ -124,7 +172,7 @@ const CASES = {
   },
 };
 
-function run(name) {
+async function run(name) {
   const { check, whole, from, edit, only, expect } = CASES[name];
   const dir = copy(whole);
   try {
@@ -139,7 +187,9 @@ function run(name) {
     const [command, args, cwd] = check.endsWith('.py')
       ? ['poetry', ['run', 'pytest', path.join(dir, check), '-q', '-vv', '-p', 'no:cacheprovider', ...(only ? ['-k', only] : [])], ROOT]
       : ['pnpm', ['test', check.replace('footsteps-web/', '')], path.join(dir, 'footsteps-web')];
-    const result = spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const result = await new Promise((done) =>
+      execFile(command, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }, (error, stdout, stderr) => done({ status: error ? 1 : 0, stdout, stderr })),
+    );
     const output = `${result.stdout}${result.stderr}`.replace(COLOUR, '');
     if (result.status === 0) return 'the check passed with the mistake in';
     const unsaid = expect.filter((text) => !output.includes(text));
@@ -151,9 +201,15 @@ function run(name) {
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CASES);
 let unproven = 0;
-for (const name of names) {
-  const problem = run(name);
-  if (problem) unproven++;
-  console.log(`${problem ? 'NOT PROVEN' : 'caught    '}  ${name}: ${CASES[name].mistake}${problem ? `\n  ${problem}` : ''}`);
-}
+/** Cases run at once, each in its own copy of the code. */
+const AT_ONCE = 4;
+const queue = [...names];
+const work = async () => {
+  for (let name = queue.shift(); name; name = queue.shift()) {
+    const problem = await run(name);
+    if (problem) unproven++;
+    console.log(`${problem ? 'NOT PROVEN' : 'caught    '}  ${name}: ${CASES[name].mistake}${problem ? `\n  ${problem}` : ''}`);
+  }
+};
+await Promise.all(Array.from({ length: AT_ONCE }, work));
 process.exit(unproven ? 1 : 0);

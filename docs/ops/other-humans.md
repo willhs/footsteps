@@ -32,7 +32,7 @@ Neither are older species (*H. naledi*, *H. heidelbergensis*) or the "ghost" arc
   Aboriginal Australians, are fewer and fainter. No name labels: our own people have none either.
   On the flat map and in the close-up 3D relief (zoom 8+) bands and sites always draw over the ground (`depthCompare: 'always'`, as
   our own group marks in `PeopleLayer.ts`); before 2026-11-20 the relief hid them at high zoom, because luma 9 ignores the old `depthTest`
-  name in `FIRE_BLEND`. On the globe they stay depth-tested so the far side does not show through.
+  name in `GLOWING` (`layers/stacking.ts`). On the globe they stay depth-tested so the far side does not show through.
 - **Walkers** (street zoom, 11.5+, flat map): each band in view becomes its ~15 people walking in footprints, exactly as ours
   do (`layers/peopleGen.ts` `peopleForGroups`, `layers/PeopleLayer.ts`; `walkersOf` in `hooks/useOtherHumansLayer.ts`), in lavender by age.
   They get name tags, and a click opens the same person card: "A Neanderthal girl, about 9 … in a band of about 15 Neanderthals:

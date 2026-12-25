@@ -13,13 +13,14 @@ import { kaToYear, otherHumansAt, type OtherHuman, type Site } from '@/lib/other
 import { BANDS_URL, bandStepKa, bandsAt, type Band, type BandsFile } from '@/lib/otherHumanBands';
 import { populationAt } from '@/lib/time';
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
-import FireLayer, { FIRE_BLEND, fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
+import FireLayer, { fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
 import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
 import { peopleForGroups, type Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { stands } from '../layers/households';
+import { GLOWING, OVER_ALL } from '../layers/stacking';
 
 // Lavender: cool like the evidence marks (blue, teal) but distinct; our own people are the warm colours.
 export const OTHER_HUMANS_RGB: [number, number, number] = [190, 150, 255];
@@ -51,7 +52,6 @@ export function bandShare(bandPeople: number, year: number, zoom: number, far: n
 
 // On the flat map (and its close-up 3D relief, which writes depth) bands and sites always draw over the ground, as our own
 // group marks do (PeopleLayer.ts). On the globe they stay depth-tested so the far side does not show through.
-const OVER_GROUND = { depthCompare: 'always', depthWriteEnabled: false } as const;
 
 /** Walkers' colours by age, as ours (peopleGen.ts) but lavender: child, elder, adult. */
 const WALKER_RGBA = {
@@ -188,7 +188,7 @@ export default function useOtherHumansLayer({
               id: BANDS_ID,
               data: fires as never,
               visibleFraction: 1,
-              parameters: globe ? FIRE_BLEND : { ...FIRE_BLEND, ...OVER_GROUND },
+              parameters: globe ? GLOWING : { ...GLOWING, ...OVER_ALL },
               pickable: true,
               onHover: onHover as never,
             }),
@@ -232,7 +232,7 @@ export default function useOtherHumansLayer({
               stroked: true,
               filled: true,
               radiusUnits: 'pixels',
-              parameters: globe ? {} : OVER_GROUND,
+              parameters: globe ? {} : OVER_ALL,
               pickable: true,
               onHover,
               updateTriggers: { getRadius: year, getLineColor: [key, year], getLineWidth: year },

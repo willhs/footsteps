@@ -58,10 +58,8 @@ import { epochHour } from '@/lib/routine';
 import { DEFAULT_RENDER_MODE } from '@/lib/pageFlags';
 import FirstHints from './FirstHints';
 
-import { pastWaterNote } from '@/lib/pastWater';
-import { iceNote } from '@/lib/iceSheets';
+import { datedNotes } from '@/lib/datedNotes';
 import useScenariosInView from './hooks/useScenariosInView';
-import { spreadNote } from '@/lib/adjustedSpread';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
 import { whoTheyKnew } from '@/lib/whoTheyKnew';
 import { knewRingsLayer } from './layers/knewRings';
@@ -293,12 +291,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // An empty view reads as "still loading": say when no one is on screen (hooks/useEmptyViewNote.ts).
   const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source, anyGroupIn);
   const humansInView = useOtherHumansInView(otherHumans.marks, ctx);
-  const drawnAs = renderMode === 'grid' ? 'grid' : 'units';
-  const dated = [
-    { id: 'spread', note: page.spread ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null },
-    { id: 'pastwater', note: page.pastwater ? pastWaterNote(year, drawnAs, unresolved, scenariosInView.water) : null },
-    { id: 'ice', note: page.ice && scenariosInView.ice ? iceNote(year, drawnAs, unresolved) : null },
-  ].flatMap(({ id, note }) => (note ? [{ id, ...note }] : []));
+  const dated = datedNotes({ year, on: page, mode: renderMode === 'grid' ? 'grid' : 'units', grid, unresolved, inView: scenariosInView });
 
   // On a phone the open card sits in a short sheet over the time bar, or beside it on its side (components/ui/PhoneSheet.tsx). The
   // attribute lets app/globals.css move the time bar and controls clear of it.

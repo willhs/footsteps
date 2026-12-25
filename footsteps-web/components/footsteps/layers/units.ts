@@ -61,7 +61,8 @@ export type Units = {
   unresolved?: { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 };
 
-function groupSize(kind: UnitKindValue) {
+/** People in a typical group of a kind, when nothing better is known of the place. */
+export function groupSize(kind: UnitKindValue) {
   return kind === UnitKind.Village ? VILLAGE_SIZE : kind === UnitKind.Camp ? CAMP_SIZE : BAND_SIZE;
 }
 

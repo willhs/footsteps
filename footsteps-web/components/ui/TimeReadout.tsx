@@ -10,6 +10,7 @@ import {
   dataStatus,
   populationRangeAt,
   populationRangeLabel,
+  readoutYear,
 } from '@/lib/time';
 import { tierAt, yearSource } from '@/lib/provenance';
 
@@ -35,7 +36,7 @@ export default function TimeReadout({ time, loading, note, calendar }: Props) {
     <>
       <div className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
         <span className="text-[17px] font-semibold leading-tight text-[var(--ov-text)] tabular-nums">{agoLabel(time)}</span>
-        {calendar ?? <span className="text-[13px] text-[var(--ov-text-2)] tabular-nums">{calendarLabel(time)}</span>}
+        {calendar ?? <span className="text-[13px] text-[var(--ov-text-2)] tabular-nums">{calendarLabel(readoutYear(time))}</span>}
         <span className="text-[13px] text-[var(--ov-amber)] tabular-nums">
           ~{populationRangeLabel(populationRangeAt(time))} people
         </span>

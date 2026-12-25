@@ -20,6 +20,8 @@ const CELL_M = 40_075_016.686 / 360 / 12;
  * pixel dozens of times (17 fps on the Ganges at zoom 5 on an M5 Pro). A cell keeps about one mark per this many square pixels of
  * its own area; the rest are not drawn and the kept ones are brightened to make up. From about zoom 8 every mark is drawn. */
 export const CROWD_PX2 = 38;
+/** As zooming in adds groups, each fades in over this factor of the share shown, instead of popping. */
+const SHOWN_FADE = 1.3;
 /** People per household (households.ts, Hamilton et al. 2007). */
 const HOUSEHOLD = 4.5;
 
@@ -113,6 +115,12 @@ void main(void) {
   if (!isCity && instanceCrowd.x >= keep) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   float kept = min(instanceCrowd.y, keep) / max(instanceCrowd.y, 1.0);
   if (!isCity) vFillColor.a = min(1.0, vFillColor.a * mix(1.0, min(2.0, inversesqrt(kept)), vFire + vSign));
+  // The share of groups drawn at this zoom, each by its own fixed draw (towns always).
+  if (!isCity) {
+    float drawn = morph.shown >= 1.0 ? 1.0 : smoothstep(h / ${f(SHOWN_FADE)}, h, morph.shown);
+    vFillColor.a *= drawn;
+    if (drawn <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  }
   DECKGL_FILTER_COLOR(vFillColor, geometry);
   vLineColor = vec4(0.0);
 }

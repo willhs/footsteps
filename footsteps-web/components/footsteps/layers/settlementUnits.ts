@@ -1,5 +1,5 @@
 import type { GridData } from '../hooks/gridData';
-import { UnitKind, KIND_OF_WAY, type Units, type UnitKindValue } from './units';
+import { UnitKind, KIND_OF_WAY, groupSize, type Units, type UnitKindValue } from './units';
 import type { WayOfLifeValue } from '@/lib/waysOfLife';
 import { rng } from '@/lib/rng';
 import { foragerUsesClimate, layoutOfPattern, profileAt, type Layout, type SettlementCatalog } from '@/lib/settlements';
@@ -12,9 +12,22 @@ import { NO_EPOCHS, type Epochs } from '@/lib/pastWater';
 const slots = [0, 20, 24, 25];
 const laidInto = { x: new Float64Array(20), y: new Float64Array(20) }; // layGroups' scratch: at most 20 groups a cell
 const limits = [20, 4, 1, 4];
+const HAS_GROUP_SEED = 3266489917; // its own stream: the other per-cell draws (places, analogs) keep theirs
+
+/** How many groups a cell of `people` holds when a typical group there is `size` people. Groups follow the people: a cell with too
+ * few for one group holds a whole one with probability people / size (a band's range covers many 5′ cells), so counts over an
+ * area are right without a floor per cell. The draw is the cell's own, the same every year: more people only ever adds the group,
+ * and no neighbour can move it. Until 2026-12-25 every populated cell got a group, which drew 3.9 million people at the glacial
+ * maximum as an even carpet of 1.26 million "groups" of about 3. */
+export function groupsIn(cellId: number, kind: UnitKindValue, people: number, size: number): number {
+  if (kind === UnitKind.Glow) return 1; // a town's glow is the cell
+  if (people < size) return rng(cellId * HAS_GROUP_SEED + 5)() < people / size ? 1 : 0;
+  return Math.min(limits[kind], Math.max(1, Math.round(people / size)));
+}
 
 /** Bounded, deterministic long-tail allocations. Shares represent people assigned
- * to a group, not a census of a real settlement. Even sub-person cells conserve mass.
+ * to a group, not a census of a real settlement. A cell with at least one group's people keeps its exact count; thinner cells hold
+ * a whole group or none (`groupsIn`), which keeps the count over an area, not per cell.
  * Fixed positions and existing ID slots preserve the year morph's contract.
  * With `sites`, a cell's groups sit on its ranked spots (siteRanking.ts: flat, near fresh water, near the year's coast, never in
  * the sea), and a farming cell's groups follow the settlement pattern of the analog each was drawn from (settlementLayout.ts:
@@ -49,6 +62,7 @@ export function buildSettlementUnits(
   // The first pass's components and their weight per cell, for the second (looked up once, not twice).
   const cellComponents: ReturnType<typeof profileAt>['components'][] = new Array(data.length);
   const cellWeights = new Float64Array(data.length);
+  const cellSizes = new Float64Array(data.length); // a typical group's people, by the cell's mix
   for (let i = 0; i < data.length; i++) {
     const way = data.ways[i] as WayOfLifeValue;
     const kind = KIND_OF_WAY[way];
@@ -58,8 +72,9 @@ export function buildSettlementUnits(
     const weight = components.reduce((sum, c) => sum + c.weight, 0);
     cellComponents[i] = components;
     cellWeights[i] = weight;
-    const size = weight ? components.reduce((sum, c) => sum + c.size * c.weight, 0) / weight : Infinity;
-    per[i] = Math.min(limits[kind], Math.max(1, Math.round(data.people[i] / size)));
+    const size = weight ? components.reduce((sum, c) => sum + c.size * c.weight, 0) / weight : groupSize(kind);
+    cellSizes[i] = size;
+    per[i] = groupsIn(data.cellIds[i], kind, data.people[i], size);
     // A cell that modelled past water or ice leaves with no usable ground: its people stay in the totals, its groups are not drawn (and counted here).
     const spots = here?.excluded(data.cellIds[i]) ? here.spotsFor(data.cellIds[i], 1) : null;
     if (spots?.unresolved) {
@@ -107,6 +122,8 @@ export function buildSettlementUnits(
         : component?.moves !== null && component?.moves !== undefined ? Math.min(1, component.moves / 12) : 0.5);
     }
     const sum = sizes.reduce((a, b) => a + b, 0);
+    // A thin cell's one group is a whole group, not the cell's few people.
+    const cellPeople = kind === UnitKind.Glow ? data.people[i] : Math.max(data.people[i], cellSizes[i]);
     let assigned = 0;
     const spots = here && kind !== UnitKind.Glow ? here.spotsFor(data.cellIds[i], kind === UnitKind.Village ? Math.max(count, DISPERSE_POOL) : count) : null;
     // A city's glow is the cell, so it stays on the cell centre unless the centre is under water.
@@ -130,7 +147,7 @@ export function buildSettlementUnits(
         out.positions[j * 2] = data.positions[i * 2] + (centres[centre] * 0.65 + (rand() - 0.5) * 0.3) * data.cellDeg * jitter;
         out.positions[j * 2 + 1] = data.positions[i * 2 + 1] + (centres[centre + 1] * 0.65 + (rand() - 0.5) * 0.3) * data.cellDeg * jitter;
       }
-      out.people[j] = c === count - 1 ? Math.max(0, data.people[i] - assigned) : data.people[i] * sizes[c] / sum;
+      out.people[j] = c === count - 1 ? Math.max(0, cellPeople - assigned) : cellPeople * sizes[c] / sum;
       assigned += out.people[j];
       out.kind[j] = kind;
       out.mobility![j] = mobility[c];

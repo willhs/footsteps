@@ -1,4 +1,4 @@
-import { FIRST_SETTLEMENTS, unsettledAt, unsettledCells } from './firstSettlement';
+import { ABANDONMENT_FADE_KM, FIRST_SETTLEMENTS, abandonmentShares, unsettledAt, unsettledCells } from './firstSettlement';
 
 describe('firstSettlement', () => {
   it('empties islands before their first settlers and not after', () => {
@@ -84,6 +84,25 @@ describe('firstSettlement', () => {
     }
     expect(wrong.slice(0, 5)).toEqual([]);
     expect(marked).toBeGreaterThan(100);
+  });
+
+  it('thins people out toward the regions left empty, with no step at their edges', () => {
+    const [width, height] = [720, 360];
+    const shares = abandonmentShares(-20000, width, height)!;
+    const at = (lon: number, lat: number) => shares[Math.floor((90 - lat) * 2) * width + Math.floor((lon + 180) * 2)];
+    expect(at(-1.5, 52)).toBe(0); // Britain
+    expect(at(-0.6, 44.8)).toBe(1); // Bordeaux
+    for (const lon of [-3.25, 1.25, 4.25]) {
+      let last = at(lon, 53);
+      for (let lat = 52.5; lat > 45; lat -= 0.5) {
+        const here = at(lon, lat);
+        expect(here).toBeGreaterThanOrEqual(last);
+        expect(here - last).toBeLessThan((1.6 * 0.5 * 111.2) / ABANDONMENT_FADE_KM); // a smoothstep's steepest is 1.5 times its average
+        last = here;
+      }
+      expect(last).toBe(1);
+    }
+    expect(abandonmentShares(-12000, width, height)).toBeNull();
   });
 
   it('has nothing to mark once the last islands are settled', () => {

@@ -13,6 +13,7 @@
 // The anthropology atlas behind the person cards applies the same boxes (footstep-generator/world_corrections.py); after a change,
 // see lib/worldCorrections.test.ts.
 import firstSettlements from './firstSettlement.json';
+import { smoothstep } from './math';
 
 /** The boxes of the island, abandonment and farmer-island tables are finer than a coarse image's cells: those steps apply only
  * to images at least as fine as the forager model's 0.5° (720 wide); a smaller test image is drawn as it is. */
@@ -52,6 +53,37 @@ export const ABANDONMENTS: readonly Abandonment[] = [
     source: 'North of ~52°N between the Rhine and the Vistula, no sites from ~25 to ~16 ka cal BP; Magdalenian and Hamburgian recolonisation from ~16-15 ka (Maier et al. 2016, Quat Int 425:49; Grimm et al. 2020).',
   },
 ];
+
+/** People thin out over this distance outside an abandoned region, from nobody at its box to the model's count. The dated sites say
+ * which side of a rough line was empty, not where the last camp stood; cut off at the box, the crowd ended in straight lines
+ * across France and the North Sea. The width is a drawing choice, not a finding. */
+export const ABANDONMENT_FADE_KM = 300;
+const KM_PER_DEG = 111.195; // a degree of latitude on a sphere of 6,371 km
+
+/** What share (0..1) of the model's people stay in each cell round the regions left empty in `year` (`width` × `height`, as
+ * `unsettledCells`): 0 in the boxes, rising to 1 ABANDONMENT_FADE_KM outside them. Null when no region was empty. */
+export function abandonmentShares(year: number, width: number, height: number): Float64Array | null {
+  const left = ABANDONMENTS.filter((a) => year >= a.from && year < a.to);
+  if (!left.length) return null;
+  const shares = new Float64Array(width * height).fill(1);
+  const deg = 360 / width;
+  for (let row = 0; row < height; row++) {
+    const lat = 90 - (row + 0.5) * deg;
+    const kmPerDegLon = KM_PER_DEG * Math.cos((lat * Math.PI) / 180);
+    for (const { box: [west, east, south, north] } of left) {
+      const dy = Math.max(south - lat, lat - north, 0) * KM_PER_DEG;
+      if (dy >= ABANDONMENT_FADE_KM) continue;
+      for (let col = 0; col < width; col++) {
+        const lon = -180 + (col + 0.5) * deg;
+        const dx = Math.max(west - lon, lon - east, 0) * kmPerDegLon;
+        const share = smoothstep(0, ABANDONMENT_FADE_KM, Math.sqrt(dx * dx + dy * dy));
+        const i = row * width + col;
+        if (share < shares[i]) shares[i] = share;
+      }
+    }
+  }
+  return shares;
+}
 
 /** Why nobody should be at a point in a year: before its first settlers, or in a window when the region was left, else null. */
 export function unsettledAt(lon: number, lat: number, year: number): FirstSettlement | Abandonment | null {

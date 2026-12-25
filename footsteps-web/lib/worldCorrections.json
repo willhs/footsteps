@@ -25,6 +25,7 @@
    "to": -14000
   }
  ],
+ "abandonment_fade_km": 300,
  "missing_islands": [
   {
    "name": "Society Islands (Tahiti, Raiatea)",
@@ -883,6 +884,28 @@
     "width": 4320,
     "year": 1700,
     "count": 1656
+   }
+  ],
+  "abandonment_share_sums": [
+   {
+    "width": 720,
+    "year": -24000,
+    "sum": 258219.494263
+   },
+   {
+    "width": 720,
+    "year": -20000,
+    "sum": 257599.796869
+   },
+   {
+    "width": 720,
+    "year": -14000,
+    "sum": 258219.494263
+   },
+   {
+    "width": 720,
+    "year": -12000,
+    "sum": null
    }
   ],
   "share_factor_sums": [

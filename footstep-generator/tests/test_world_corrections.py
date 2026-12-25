@@ -35,6 +35,15 @@ def test_whole_grid_unsettled_cells_match(case):
     assert int(wc.unsettled_mask(case["year"], width // 2, width).sum()) == case["count"]
 
 
+@pytest.mark.parametrize("case", CASES["abandonment_share_sums"], ids=lambda c: str(c["year"]))
+def test_people_thin_out_toward_the_abandoned_regions_as_in_the_app(case):
+    shares = wc.abandonment_shares(case["year"], case["width"] // 2, case["width"])
+    if case["sum"] is None:
+        assert shares is None
+    else:
+        assert float(shares.sum()) == pytest.approx(case["sum"], abs=TOLERANCE)
+
+
 @pytest.mark.parametrize("case", CASES["share_factor_sums"], ids=lambda c: f"{c['width']}@{c['year']}")
 def test_continental_share_factors_match(case):
     width = case["width"]

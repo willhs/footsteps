@@ -1,4 +1,4 @@
-import { nextRegion, padRegion, viewBlend, ZOOM } from './peopleView';
+import { ALL_GROUPS_ZOOM, brightnessWhenThinned, groupsShown, nextRegion, padRegion, viewBlend, ZOOM } from './peopleView';
 
 test('auto picks glow far out, units close in, and cross-fades between', () => {
   const far = viewBlend(2, 'auto');
@@ -20,6 +20,24 @@ test('zoom changes size and brightness continuously, without steps', () => {
     expect(Math.abs(b.glow - a.glow)).toBeLessThan(0.02);
     expect(Math.abs(b.units - a.units)).toBeLessThan(0.02);
   }
+});
+
+test('groups arrive a few per fire and fill in as you zoom, never all at once', () => {
+  const [group, fire] = [35, 520]; // people each stands for at the glacial maximum
+  const at = (zoom: number) => groupsShown(zoom, group, fire);
+  // Marks on screen: their number over the ground, which shrinks 4 times a zoom level.
+  const onScreen = (zoom: number) => at(zoom) / 4 ** (zoom - ZOOM.unitsIn);
+  const firesOnScreen = group / fire;
+  expect(onScreen(ZOOM.unitsIn) / firesOnScreen).toBeCloseTo(4 ** (ZOOM.unitsFull - ZOOM.unitsIn));
+  for (let z = ZOOM.unitsIn; z < ALL_GROUPS_ZOOM; z += 0.1) {
+    expect(at(z + 0.1)).toBeGreaterThan(at(z)); // one that shows keeps showing
+    expect(onScreen(z + 0.1)).toBeLessThanOrEqual(onScreen(z)); // and zooming in never crowds the screen
+  }
+  expect(at(ALL_GROUPS_ZOOM)).toBe(1);
+  expect(groupsShown(ZOOM.unitsIn, 20_000, 10_000)).toBe(1); // crowded country: a group is already more than a fire
+  expect(groupsShown(6, 0, fire)).toBe(1); // no groups in the region: nothing to thin
+  expect(brightnessWhenThinned(0.6, 1)).toBe(0.6);
+  expect(brightnessWhenThinned(0.6, 0.2)).toBe(1);
 });
 
 test('debug modes fix the look regardless of zoom', () => {

@@ -17,11 +17,11 @@ by being listed; "Reviewed" is whether Will has looked at the look on prod.
 the other seven (`tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`) were removed and their parameters are no longer read.
 The close-up no longer tilts by itself as you zoom (with or without the sky); a right-drag still tilts it by hand.
 
-**Features menu** (map controls, top right; `components/ui/FeaturesMenu.tsx`, `lib/flagChoices.ts` `MENU_FLAGS`): the 15 kept features
-plus `humans` as checkboxes, remembered in this browser (localStorage `footsteps.flags.v1`). Remembered choices are written into
+**What to draw** (map controls, top right; `components/ui/WhatToDraw.tsx`): seven switches, each turning one or a few features on or off
+together (`lib/flagChoices.ts` `QUICK_SWITCHES`), then "All options", every feature of `MENU_FLAGS` one by one. Choices are remembered in this browser (localStorage `footsteps.flags.v1`). Remembered choices are written into
 the URL by a script in the page head before anything reads it, so each feature keeps reading its own parameter; a parameter already in the
-URL wins. Most features read their flag once at load, so a change waits for "Reload to apply" (the view and year are kept); other humans
-changes at once. A new opt-in flag goes in `MENU_FLAGS` too (`lib/flagChoices.test.ts` checks it matches the registry).
+URL wins. Other humans, trees, fields, herds, wild herds, smoke, weather and sound change at once; the rest read their
+flag once at load, so a change waits for "Reload to apply" (the view and year are kept). A new opt-in flag goes in `MENU_FLAGS` too (`lib/flagChoices.test.ts` checks it matches the registry).
 
 Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`, `zoom` also reads `z`.
 
@@ -33,11 +33,9 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | `?wild=1` | off | Wild herds walking past the camps in the close-up (zoom 14+): which animal from the modelled natural ranges, the herd and its path imagined | [close-up-alive.md](close-up-alive.md) | no |
 | `?follow=1` | off | Follow their day: play one person's day from waking to sleep in about a minute, the camera going with them (imagined) | [close-up-alive.md](close-up-alive.md) | no |
 | `?sound=1` | off | A Sound button: wind, water, birds, crickets, fires and work, synthesised from what is on screen (imagined) | [close-up-alive.md](close-up-alive.md) | no |
-| `?explain=1` | off | "How is this estimated?" link under the counter: a panel naming the sources, methods and a confidence word for the place and year | [estimate-panel.md](estimate-panel.md) | no |
 | `?theirgroup=1` | off | A "Their group" block on the clicked person's card: household size, and what was recorded for the analog society the group was drawn from (group size, moves, home after marriage, wider authority) | [ethnography.md](ethnography.md) | no |
 | `?knew=1` | off | Who they knew: clicking a forager band (or one of its people) draws two faint rings round it, the nearest ~165 foragers (a gathering, usually a year or more apart) and ~840 (their wider world), sizes from Hamilton et al. 2007; the card names each ring | [ethnography.md](ethnography.md) | no |
 | `?lived=1` | off | How they lived: belief, conflict and trade rows on a clicked person's card, in the Their group block, each recorded for the analog society; a row with no record is left out | [ethnography.md](ethnography.md) | no |
-| `?sheet=1` | off | On a phone (touch, upright under 640 px wide or on its side under 500 px tall): the card column in a bottom sheet (peek, half, full), or a side panel on its side, with the time bar and controls beside it | [mobile.md](mobile.md) | no |
 | `?coast=1` | off | Draws the modern coastline (Natural Earth 110m) over the terrain image | [terrain-images.md](terrain-images.md) | n/a (debug overlay) |
 
 ## Off switches (on until `=0`)
@@ -64,7 +62,8 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | `?humans=0` | on | Other kinds of human (Neanderthals, Denisovans, floresiensis, luzonensis) | [other-humans.md](other-humans.md) | n/a (default) |
 | `?rivers=0` | on | Today's rivers (Natural Earth 10m, `public/water/rivers.json`) draped on the close-up ground as paths, and nothing stands in them; courses that moved are drawn where they run now; none under the sea, ice or past water | [close-up-scene.md](close-up-scene.md) | no |
 | `?close3d=0` | on | The 3D landscape from zoom 8, seen from straight above; `=0` keeps the map flat | [close-up-scene.md](close-up-scene.md) | n/a (default) |
-| `?hover=0` | on | The hover card (habitat, climate, people, way of life under the cursor) | [habitat-lookup.md](habitat-lookup.md) | n/a (default) |
+| `?hover=0` | on | The place card while hovering (habitat, climate, people, way of life under the cursor) | [habitat-lookup.md](habitat-lookup.md) | n/a (default) |
+| `?sheet=0` | on | On a phone (touch, upright under 640 px wide or on its side under 500 px tall): the card column in a bottom sheet (peek, half, full), or a side panel on its side, with the time bar and controls beside it | [mobile.md](mobile.md) | default since 2026-12-25 (picked as HUD candidate 6A) |
 | `?hints=0` | on | A new visitor's one-line hints (scrub time, zoom in, click someone), each gone once done | [first-visit.md](first-visit.md) | no |
 | `?tags=0` | on | Name tags on people at street zoom | [footsteps-web/AGENTS.md](../../footsteps-web/AGENTS.md) (no ops doc) | n/a (default) |
 | `?names=0` | on | Imagined names, in the script of their place and time, on person tags, villages and person cards | [names.md](names.md) | no |
@@ -137,7 +136,7 @@ snapshot and stores it on `window.__footstepsFlags`. The app reuses that snapsho
 if preloading cannot run it is created lazily on the first browser read. SSR uses an
 independent default snapshot. A browser URL change takes effect on reload, as before;
 the existing live Other humans toggle still uses React state. Pure helpers accept an
-explicit search string for tests and non-page inputs. The Features menu derives its
+explicit search string for tests and non-page inputs. "What to draw" derives its
 switch values and defaults from the same registry.
 The globe (`FootstepsViz`) reads its flags as one record (`lib/pageFlags.ts` `readPageFlags`), set once after mount by
 `components/footsteps/hooks/usePageFlags.ts`; the first render uses `FIRST_RENDER_FLAGS`.

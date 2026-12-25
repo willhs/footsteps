@@ -61,7 +61,7 @@ async function shoot(browser, query) {
   page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
   await page.goto(`${base}/?${new URLSearchParams(query)}`);
   await page.waitForSelector('main[data-loading="false"]', { timeout: SETTLE_TIMEOUT_MS });
-  await page.waitForFunction((re) => new RegExp(re).test(document.body.innerText), DRAWN, { timeout: SETTLE_TIMEOUT_MS });
+  await page.waitForFunction((sel) => !!document.querySelector(sel), DRAWN, { timeout: SETTLE_TIMEOUT_MS });
   // Settled when the picture stops changing: the ground, trees and dwellings arrive after the count.
   const t0 = Date.now();
   let last = await page.screenshot();

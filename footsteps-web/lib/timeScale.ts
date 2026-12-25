@@ -122,5 +122,5 @@ export const BAR_LABELS: { time: number; text: string }[] = [
   { time: -10000, text: '10k' },
   { time: 0, text: '0' },
   { time: 1000, text: '1000' },
-  { time: 1900, text: '1900' },
+  { time: TIME_MAX, text: 'Today' },
 ].filter((l) => l.time >= TIME_MIN && l.time <= TIME_MAX);

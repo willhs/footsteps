@@ -7,7 +7,7 @@ purpose: "How the other-kinds-of-human layer is drawn, where its numbers come fr
 
 # Other kinds of human
 
-On by default (the map controls' Features menu, "Other humans"; `?humans=0` starts it off). Before about 30,000 BCE the map shows
+On by default ("What to draw", "Other humans"; `?humans=0` starts it off). Before about 30,000 BCE the map shows
 the other humans alive at the same time as *Homo sapiens*:
 
 | Who | Where | Drawn until (fades between) | Basis |
@@ -27,7 +27,7 @@ Neither are older species (*H. naledi*, *H. heidelbergensis*) or the "ghost" arc
   difference.** Far out, they are thinned by the same rule as our own fires: one fire per as many people as a *Homo sapiens* fire
   stands for that year (`peoplePerFire`, a few hundred at 60,000 BCE), then the same zoom thinning (`fireVisibleFraction`), so
   20,000 Neanderthals next to ~800,000 of us show as a few sparks at zoom 3. As the view hands over to groups (zoom ~5.6–6.4), every
-  band shows, at the size of our own band sprites (`halo`). Hover one for the guess. How many and where are **guesses** (legend and
+  band shows, at the size of our own band sprites (`halo`). Hover one for the guess. How many and where are **guesses** ("How we know this" and
   hover say so); see "Guessed bands" below. Denisovan bands in the Wallacea area, inferred only from Denisovan DNA in Papuans and
   Aboriginal Australians, are fewer and fainter. No name labels: our own people have none either.
   On the flat map and in the close-up 3D relief (zoom 8+) bands and sites always draw over the ground (`depthCompare: 'always'`, as

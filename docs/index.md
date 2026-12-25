@@ -28,7 +28,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/climate-series.md`](ops/climate-series.md) — sources, method and regeneration of the global sea-level and temperature series
 - [`ops/close-up-scene.md`](ops/close-up-scene.md) — how the close-up 3D ground is drawn: surface detail, weather, sky, trees, fields, smoke and firelight
 - [`ops/ethnography.md`](ops/ethnography.md) — the D-PLACE ethnographic export and the "nearest known analog" function behind the day prompt
-- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the `?explain=1` "How we estimate this" panel: what it says, where its words come from, how to add a line
+- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the "Sources for this place and year" lines of the "How we know this" panel: what they say, where its words come from, how to add a line
 - [`ops/fauna.md`](ops/fauna.md) — the large-animal ranges dataset (PHYLACINE + a cited extinction table), read by the anthropology atlas
 - [`ops/first-load.md`](ops/first-load.md) — what a cold first visit costs, how to measure it, and what keeps it down
 - [`ops/flags.md`](ops/flags.md) — every URL flag the app reads (default, what it does, reviewed or not) and the flag sweep

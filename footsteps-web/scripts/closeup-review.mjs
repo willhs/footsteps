@@ -15,7 +15,7 @@ const SETTLE_MS = 2500; // network quiet for this long counts as settled
 const MAX_WAIT_MS = 60_000;
 const PIXEL_THRESHOLD = 0.1; // as scripts/visual-lib.mjs
 const GROUPS_WAIT_MS = 120_000;
-const DRAWN = 'whole map [1-9]'; // the stats panel's group count, as visual-lib.mjs DRAWN
+const DRAWN = '[data-marks]:not([data-marks="0"])'; // the year's groups are in, as visual-lib.mjs DRAWN
 
 /** `utc` hours on 21 June (with still=1); local sun time = utc + lon / 15. Night scenes need it, day ones pin the light. */
 const S = {
@@ -106,7 +106,7 @@ async function load(browser, address, file, probe) {
   await page.goto(address, { waitUntil: 'commit' });
   await page.waitForSelector('main[data-loading="false"]', { timeout: MAX_WAIT_MS }).catch(() => log.errors.push('never data-loading=false'));
   // Network quiet is not enough: the grid worker builds the settlement units after the images arrive. Wait for groups drawn.
-  await page.waitForFunction((re) => new RegExp(re).test(document.body.innerText), DRAWN, { timeout: GROUPS_WAIT_MS })
+  await page.waitForFunction((sel) => !!document.querySelector(sel), DRAWN, { timeout: GROUPS_WAIT_MS })
     .then(() => { log.groupsMs = Date.now() - t0; })
     .catch(() => { log.groupsMs = null; log.errors.push(`no groups drawn within ${GROUPS_WAIT_MS} ms`); });
   while (Date.now() - t0 < MAX_WAIT_MS && (inflight > 0 || Date.now() - lastEnd < SETTLE_MS)) await page.waitForTimeout(250);

@@ -45,6 +45,9 @@ export const DEFAULT_HALF_WINDOW_YEARS = 500;
 
 const KM_PER_DEG = 111.195;
 
+/** p3k14c holds one name in the wrong encoding, "Osteria dell‰ÛªOsa Necropolis": its curly apostrophe. */
+const readableName = (name: string) => name.replace(/‰Ûª/g, '’');
+
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
   const dLat = (lat2 - lat1) * rad;
@@ -81,7 +84,7 @@ export function nearbySites(
     if (d > radiusKm) continue;
     found.push({
       id: s.id,
-      name: s.n || 'Unnamed site',
+      name: readableName(s.n) || 'Unnamed site',
       distanceKm: d,
       fromYear: 1950 - old,
       toYear: 1950 - young,

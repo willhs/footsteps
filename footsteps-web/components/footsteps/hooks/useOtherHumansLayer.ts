@@ -27,6 +27,7 @@ const RGB = OTHER_HUMANS_RGB;
 
 export type BandDatum = Band & { human: OtherHuman; people: number };
 type SiteDatum = Site & { human: OtherHuman; presence: number; active: boolean };
+const NO_MARKS: (BandDatum | SiteDatum)[] = [];
 const SITES_ID = 'other-humans-sites';
 const BANDS_ID = 'other-humans-bands';
 
@@ -132,7 +133,7 @@ export default function useOtherHumansLayer({
       }
       for (const s of human.sites) sites.push({ ...s, human, presence, active: siteActive(s, year) });
     }
-    return { bands, sites };
+    return { bands, sites, marks: [...bands, ...sites] };
     // `key`, the band step and the rounded thousand capture every change that matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, bandsFile, stepKa, Math.round(year / 1000)]);
@@ -253,6 +254,8 @@ export default function useOtherHumansLayer({
     hover: enabled ? hover : null,
     pick,
     shown: shown.length > 0,
+    /** Every mark drawn now, bands and dated sites (hooks/useOtherHumansInView.ts). */
+    marks: enabled ? data.marks : NO_MARKS,
     /** Guessed bands drawn now (positions only matter to the empty-view check). */
     bands: enabled ? data.bands : [],
   };

@@ -23,7 +23,7 @@ triggers, per-tile build cached under its own key, and sublayers) over one share
 draw order in `layers/close3d/features.ts`. A new feature is added there, with no new prop or key on the layer. The camera (lift, far plane, pitch cap) is `views/MapCamera.tsx` (`useMapCamera`, pure rules in `lib/mapCamera.ts`); smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
-The stats panel's label ("3D: ground measured, ... imagined") is built from the same `closeUpRules` answer that decides what is drawn
+What "How we know this" lists as imagined "close in" is built from the same `closeUpRules` answer that decides what is drawn
 (`lib/close3dNote.ts`), so it names a layer only where the zoom, the year, `?mode=` and `?settlements=` let it be drawn. It does not
 know about the place: herds are still named where no herd animal had arrived, and fields where there is no cropland.
 
@@ -414,7 +414,7 @@ Known limits: tree spacing is capped at 18,000 candidates per DEM tile (roughly 
 On by default since 2026-11-28 (`?smoke=0` off). Every household of a group in view has a hearth: a thin plume of smoke, and at night
 (by the local sun clock, `lib/sunTime.ts` through `lib/solarClock.ts`, so `?utc=` and `?warp=` bend it) a warm, flickering pool of light on the ground,
 about a household's spacing wide, so a camp at night reads as a ring of fires. Everything about it is imagined: where a hearth is, how it burns, which way
-the wind blows. The settlement note says so.
+the wind blows. "How we know this" says so.
 
 - **Data** (`lib/hearths.ts`, pure and tested): `hearthsForView` takes the groups and towns in view that `useStreetScene` already reads for dwellings and returns one `Hearth`
   per household, at the place `sheltersForGroups` / `sheltersForTown` stand a dwelling (so the smoke is over its roof when `?shelters=1` is also on; it needs no dwelling table).

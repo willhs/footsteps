@@ -221,7 +221,7 @@ async function sound() {
     const silentBefore = await page.evaluate(() => !window.__tap);
     await page.click('[data-testid="sound-toggle"]');
     await page.waitForTimeout(LISTEN_MS);
-    const words = await page.textContent('[data-testid="sound-words"]');
+    const words = await page.getAttribute('[data-testid="sound-toggle"]', 'title');
     await page.screenshot({ path: file(`sound-${name}.png`) });
     fs.writeFileSync(file(`sound-${name}.webm`), Buffer.from(await page.evaluate(() => window.__tap.stop()), 'base64'));
     await page.click('[data-testid="sound-toggle"]');
@@ -261,7 +261,7 @@ async function off() {
   const settled = async (base, query) => {
     const { page, context, errors } = await open(base, `${query}&still=1`);
     const requests = await page.evaluate(() => performance.getEntriesByType('resource').length);
-    await page.waitForFunction(() => /whole map [1-9]/.test(document.querySelector('main').textContent), undefined, { timeout: 30_000 });
+    await page.waitForFunction(() => Number(document.querySelector('[data-marks]')?.dataset.marks) > 0, undefined, { timeout: 30_000 });
     let last = null;
     for (let i = 0, same = 0; i < 40 && same < SAME_SHOTS; i++) {
       const png = await page.screenshot({ animations: 'disabled' });

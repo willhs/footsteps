@@ -50,12 +50,15 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
 ## What the first draw waits for (2026-12-25)
 
 Numbers, method and what is left: [research 0033](../research/0033-open-faster-phone/research.md). Phone profile, default
-view: first people 7.26 s → 3.01 s; a zoomed deep link's first groups 13.64 s → 10.06 s.
+view: first people 7.26 s → 3.01 s; a zoomed deep link's first groups 13.64 s → 10.06 s, and its first people 8.2 s → 4.4 s.
 
 Rules that keep it so:
 
 - **Wait only for the years that show** (`drawnYears`, `lib/time.ts`): one at a data year, two between. The head preload, the
-  opening warm-up, the firelight and the Earth images follow it. A link that opens on the groups needs both people years.
+  opening warm-up, the firelight and the Earth images follow it.
+- **A link that opens on the groups has its people first** (`holdGroups`, `hooks/gridLoader.ts`): nothing that places groups
+  (the other year of the morph, the settlement model's files, the site and water images) is asked for until the preloads
+  are in. A new request for the groups goes through `post` there.
 - **A view far out holds the whole-year builds** (`holdBuilds`, `hooks/gridLoader.ts`), and so the settlement model's 3.8 MB,
   until the first people. Anything that wants groups releases them.
 - **What is not on screen waits for the first view** (`afterFirstView`, `lib/firstLoadMarks.ts`: the first groups for a link

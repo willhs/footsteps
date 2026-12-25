@@ -5,10 +5,10 @@ import { flags } from '@/lib/flags';
 import { useEffect, useState } from 'react';
 import { bracket, clampTime, drawnYears } from '@/lib/time';
 import { afterFirstView, opensOnFirstGroups } from '@/lib/firstLoadMarks';
-import { opensOnGroups } from '@/lib/firstLoadPreload';
+import { opensOnGroups, preloadsArrived } from '@/lib/firstLoadPreload';
 import { GROUPS_BUILD_ZOOM, ZOOM } from '@/components/footsteps/hooks/peopleView';
 import { DEFAULT_TIME } from '@/lib/constants';
-import { holdBuilds, loadGridData } from '@/components/footsteps/hooks/gridLoader';
+import { holdBuilds, holdGroups, loadGrid, loadGridData, loadGridOnly } from '@/components/footsteps/hooks/gridLoader';
 import FootstepsViz from '@/components/footsteps/FootstepsViz';
 import TimeBar from '@/components/ui/TimeBar';
 import TouchTitles from '@/components/ui/TouchTitles';
@@ -27,8 +27,13 @@ function warmOpeningYears() {
   const pair = bracket(Number.isFinite(asked) ? clampTime(asked) : DEFAULT_TIME);
   const groups = opensOnGroups(params, GROUPS_BUILD_ZOOM);
   if (opensOnGroups(params, ZOOM.unitsIn)) opensOnFirstGroups(); // closer than where they are built: where they are drawn
-  if (!groups && params.value('mode') !== 'grid') holdBuilds(afterFirstView()); // grid mode draws its dots from the builds
-  for (const year of groups ? [pair.y0, pair.y1] : drawnYears(pair)) loadGridData(year).catch(() => {}); // the hooks report failures when they ask again
+  const drawn = drawnYears(pair);
+  // Close in, the years that show come first and their fires stand for the people until the groups are placed.
+  if (groups) holdGroups(Promise.race([preloadsArrived(), Promise.all(drawn.map(loadGridOnly))]));
+  else if (params.value('mode') !== 'grid') holdBuilds(afterFirstView()); // grid mode draws its dots from the builds
+  for (const year of drawn) loadGridData(year).catch(() => {}); // the hooks report failures when they ask again
+  // The groups morph between the two years: the one that does not show is asked for whole, so it waits with the rest.
+  if (groups) for (const year of [pair.y0, pair.y1]) if (!drawn.includes(year)) loadGrid(year).catch(() => {});
 }
 if (typeof window !== 'undefined') warmOpeningYears();
 

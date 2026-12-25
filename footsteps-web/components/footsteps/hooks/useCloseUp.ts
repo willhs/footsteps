@@ -8,7 +8,7 @@
 // The smoke is not part of the layer: it is drawn over every ground tile (useSmokeLayer.ts).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Layer, PickingInfo } from '@deck.gl/core';
-import { lazy, prefetchAfterFirstPeople, useLazy } from '@/lib/lazyModule';
+import { lazy, prefetchAfterFirstView, useLazy } from '@/lib/lazyModule';
 import { closeUpRules, standingOnGround, type CloseUpFlags } from '@/lib/closeUp';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import type { DwellingLook } from '@/lib/dwellingLook';
@@ -47,8 +47,8 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, 
     (at: number) => closeUpRules(on, { zoom: at, globe, settlements, mode, year }),
     [on, globe, settlements, mode, year],
   );
-  // The close-up's code is not in the first load; fetch it once the first people are drawn, so zooming in does not wait.
-  useEffect(() => (on.close3d ? prefetchAfterFirstPeople(CLOSE3D_MODULE) : undefined), [on.close3d]);
+  // The close-up's code is not in the first load; fetch it once the first view is drawn, so zooming in does not wait.
+  useEffect(() => (on.close3d ? prefetchAfterFirstView(CLOSE3D_MODULE) : undefined), [on.close3d]);
   const [dwellings, setDwellings] = useState<DwellingTable | null>(null);
   useEffect(() => {
     if (on.shelters || on.trees) loadDwellings().then(setDwellings).catch((error) => console.warn('[shelters] failed to load', error));

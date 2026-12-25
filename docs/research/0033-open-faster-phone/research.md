@@ -14,7 +14,8 @@ related: ["ops/first-load.md", "tasks/0014-first-load-time-to-first-people/task.
 Vision alignment: Footsteps, the close-up scene ("plausibly and quickly").
 
 **Status: built.** On the phone profile the default view draws its people in 3.0 s instead of 7.3 s, and a zoomed deep link
-draws its groups in 10.1 s instead of 13.6 s. Nothing on screen changed once loaded.
+draws its groups in 10.1 s instead of 13.6 s. Nothing on screen changed once loaded. A second pass the same day shows a
+zoomed link's people (the fires) at 4.4 s: [people first](#the-zoomed-in-link-people-first-2026-12-25-second-pass).
 
 ## How it was measured
 
@@ -103,12 +104,91 @@ until the other year arrives, as any scrub to a year not yet loaded does.
 CI runs `pnpm check:first-load-js` after the build: the gzipped scripts that `out/index.html` names, budget 495 KiB (485.2
 today). `lib/firstLoadPreload.test.ts` pins what is preloaded.
 
+## The zoomed-in link, people first (2026-12-25, second pass)
+
+A zoomed link now shows its people at 4.4 s instead of 8.3 s (Rome). The groups arrive when they did, at 10.0 s. Once
+loaded, nothing differs.
+
+### What the zoomed view waits for
+
+It is the connection, not the main thread: 9.7 MB at 9 Mbps before the first groups, and the longest main-thread block is
+0.2 s. On Rome 1000 BCE (sizes on the wire):
+
+| needed for | files | size |
+|---|---|---|
+| the fires (people, one per ~2,800 at this year) | `humans_-1000`, `landuse_-1000` | 1.65 MB |
+| the groups | `site_terrain` 2.4 MB, `humans_-2000` 1.1 MB, `water_distance` 0.9 MB, `settlements.json` 0.6 MB, `landuse_-2000` 0.4 MB | 5.4 MB |
+| the 3D ground round them | elevation tiles 0.6 MB, `rivers.json` 0.4 MB, the colour photo 0.3 MB | 1.3 MB |
+
+The older year is needed although 1000 BCE is a data year: the groups on screen are a morph from 2000 BCE, and one that
+is in both years stands on the older year's spot. No tiles were for the wrong zoom, and the close-up's code is not on the
+critical path.
+
+All of these downloaded together, so the 1.65 MB that could show people finished almost last.
+
+### The change
+
+- **People first.** A link that opens on the groups asks for nothing that places them until the years that show have arrived
+  (`holdGroups`, `hooks/gridLoader.ts`). It opens when the head's preloads are in, before they are decoded
+  (`preloadsArrived`, `lib/firstLoadPreload.ts`), so the connection does not sit idle while a phone decodes. The fires that
+  already stood in for the groups now show that much sooner.
+- **The 3D person's code (0.19 MB) waits for the first view** (`prefetchAfterFirstView`). Fetched after the first people,
+  it would now have competed with the groups.
+
+The hold alone, opened by the decoded grid, made the groups 0.3 s later (10.37 s); with both of these they are level.
+
+### Figures
+
+Same phone profile and harness, `--until groups`, old `d1f74d42`, new this change, HTTP/2, runs in turn. Median (lowest to
+highest). 1-minute load 4 to 10 on 18 cores.
+
+| link | runs | first people, old → new | first groups, old → new | first globe, old → new |
+|---|---|---|---|---|
+| city: Rome, `year=-1000&lat=41.9&lon=12.5&zoom=10` | 7 | 8.17 (8.13 to 8.25) → **4.45 s** (4.42 to 4.48) | 10.05 (9.98 to 10.12) → 10.03 s (9.98 to 10.13) | 2.19 → 1.86 s |
+| farming: Ganges, `year=1&lat=26.8&lon=81&zoom=10` | 5 | 8.56 (8.49 to 8.63) → **6.33 s** (5.93 to 6.45) | 10.40 (10.30 to 10.42) → 10.43 s (10.31 to 10.54) | 2.38 → 2.36 s |
+| herding: Mongolia, `year=1300&lat=47.5&lon=103&zoom=10` | 5 | 9.31 → 4.79 s, **but nothing to see** | 11.05 (11.00 to 11.13) → 11.05 s (10.94 to 11.10) | 2.20 → 1.85 s |
+| default view | 7 | 3.01 (3.00 to 3.04) → 3.02 s (3.01 to 3.05) | | 1.85 → 1.85 s |
+
+- The table was measured before the hold was rewritten from a promise to a queue (a code guard). The committed code,
+  re-measured over 5 runs: Rome 4.42 s people and 10.00 s groups, default view 3.01 s.
+- **Prod before this change** (`https://footsteps.willhs.me`, 5 runs, load 7 to 10), to compare after deploy: Rome 8.31 s
+  people and 10.18 s groups; default view 3.06 s.
+- **The herding link is no better for a visitor.** Fires are drawn in proportion to people, about 5,800 to a fire in 1300,
+  and the fifteen or so cells of steppe on a phone screen hold too few for one. The mark is set and the screen is empty
+  until the camps.
+- The Ganges gains less because year 1 sits between two data years, so both years show and both are waited for.
+- The Mongolia row is the second of two sets of five (same medians within 0.02 s). In the first set and in the Ganges set,
+  one new run each had Chrome start the page's scripts 1.5 to 4 s late, before any app code ran (first globe 2.9 and
+  5.2 s); it did not recur.
+
+### Nothing differs once loaded
+
+- Old and new screenshots of eight views at rest (the three links on a phone, Rome at zoom 10 and 13, Nile at 6.6, a
+  between-years view, the default) and of scrubbing or zooming out before the groups are asked for: **0 pixels differ**,
+  no errors. The ten `pnpm visual` scenes also match old against new (nine differ from the stale committed baselines on
+  both).
+- Loaded to rest (`--settle 45`), both builds ask for the same files: 52 on Rome, 50 on the Ganges.
+
+### Not taken
+
+- **Groups before the 3D ground: 8.7 s instead of 10.0 s** (upper bound: ground files, rivers and the name sounds blocked, 3
+  runs). The ground would then arrive after the groups. Village names are raised onto the ground, so they would move when it
+  landed, and rivers push people and villages off their banks, so those would move too. It also leaves a blurred flat Earth
+  on screen longer.
+- **Groups before the older year: up to about 1.4 s** (1.6 MB with its land use and habitat). Draw the groups from the year
+  that shows, then swap in the real pair. In the three places above, none of the 3,687 groups present in both years stood
+  elsewhere in the older one. That is not guaranteed: a spot depends on the year's sea level, past water, ice and
+  settlement profile, and below about zoom 8 the older year changes which crowded marks are drawn. It needs a rule for when
+  it is safe.
+
 ## What is left
 
 Ranked by what the numbers suggest; none is built.
 
-- **The deep link is limited by bandwidth**: `site_terrain.webp` 2.4 MB, `water_distance.webp` 0.9 MB and `settlements.json`
-  0.6 MB (gzipped) all have to arrive before the groups. Getting under them needs smaller or regional files, which means
+- **The groups are limited by bandwidth**: `site_terrain.webp` 2.4 MB, `water_distance.webp` 0.9 MB and `settlements.json`
+  0.6 MB (gzipped) all have to arrive before them. Getting under that needs smaller or regional files, which means
   regenerating data (out of scope here).
+- The year's people images are 1.1 MB each for the whole world, two years of them; regional tiles would cut most of that
+  (regeneration too).
 - Land use is a 0.54 MB PNG beside a 1.1 MB population image; a lossless WebP may be smaller (data regeneration too).
 - `wgsl_reflect` (WebGPU only) is 35 KiB of the JavaScript; a stub alias would drop it. About 0.03 s on this profile.

@@ -47,7 +47,28 @@ export function holdBuilds(until: Promise<void>) {
 function releaseBuilds() {
   const years = heldYears;
   heldYears = null;
-  years?.forEach((year) => startWorker().postMessage({ year }));
+  years?.forEach((year) => post(startWorker, { year }));
+}
+
+// A link that opens on the groups has the people on screen come first. Their firelight needs a year's grid alone, about a sixth
+// of what placing the groups needs (the older year, the settlement model's files, the site and water images), and on a slow line
+// all of it shared the connection, so nobody showed until nearly everything was in (docs/research/0033).
+let heldRequests: (() => void)[] | null = null;
+/** Ask either worker for nothing that places groups until `people` settles. Grid-only reads go at once. */
+export function holdGroups(people: Promise<unknown>) {
+  heldRequests ??= [];
+  const open = () => {
+    const held = heldRequests;
+    heldRequests = null;
+    held?.forEach((send) => send());
+  };
+  void people.then(open, open);
+}
+/** A request that places groups: now, or once the people are in. */
+function post(start: () => Worker, request: object) {
+  const send = () => start().postMessage(request);
+  if (heldRequests) heldRequests.push(send);
+  else send();
 }
 
 /** The year's decoded grid (people per cell, way of life), without waiting for its units. Asked of both workers: the build
@@ -175,7 +196,7 @@ export function loadViewMorph(
   const id = `view-${++morphId}`;
   const made = new Promise<ViewMorph>((resolve, reject) => {
     views.set(id, { resolve, reject });
-    startViewWorker().postMessage({ id, fromYear, toYear, region, view: true });
+    post(startViewWorker, { id, fromYear, toYear, region, view: true });
   });
   viewCache.set(key, made);
   made.catch(() => viewCache.delete(key));
@@ -267,7 +288,7 @@ function startWorker(): Worker {
 export function loadGrid(year: number): Promise<YearGrid> {
   const inFlight = pending.get(year);
   if (inFlight) return inFlight.promise;
-  const grid = startWorker();
+  startWorker(); // its script downloads while a hold is still on
   const cached = cache.get(year);
   if (cached) {
     cache.delete(year);
@@ -282,6 +303,6 @@ export function loadGrid(year: number): Promise<YearGrid> {
   });
   pending.set(year, { promise, resolve, reject });
   if (heldYears) heldYears.push(year);
-  else grid.postMessage({ year });
+  else post(startWorker, { year });
   return promise;
 }

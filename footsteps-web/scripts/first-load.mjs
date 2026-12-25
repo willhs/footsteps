@@ -137,13 +137,14 @@ async function measure(browser, url, profile, timeout) {
     return {
       timeOrigin: performance.timeOrigin,
       globe: at(m.globe),
+      drawn: at(m.people),
       people: at(m.until),
       fcp: at('first-contentful-paint'),
       dcl: nav?.domContentLoadedEventEnd ?? null,
       scripts: scripts.map((e) => ({ name: e.name, decoded: e.decodedBodySize, wire: e.transferSize, end: e.responseEnd })),
       long: window.__firstLoad?.long ?? [],
     };
-  }, { globe: MARKS.globe, until: MARKS[until] });
+  }, { globe: MARKS.globe, people: MARKS.people, until: MARKS[until] });
   await context.close();
 
   // Without marks: when the opening years' people images (the first two; the worker fetches them) were in.
@@ -161,6 +162,7 @@ async function measure(browser, url, profile, timeout) {
     marks: marksIn,
     globe: inPage.globe,
     people: inPage.people,
+    drawn: inPage.drawn, // the first people, also when timing the groups (the firelight that stands in until they are in)
     peopleImage,
     fcp: inPage.fcp,
     dcl: inPage.dcl,
@@ -187,7 +189,7 @@ const median = (xs) => {
   const m = v.length >> 1;
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 };
-const METRICS = ['load', 'globe', 'people', 'peopleImage', 'fcp', 'dcl', 'jsWire', 'jsParsed', 'jsFiles', 'wireToPeople', 'requestsToPeople', 'peopleBytes', 'earthBytes', 'wireTotal', 'jsWireTotal', 'longCount', 'longMax', 'blocking'];
+const METRICS = ['load', 'globe', 'drawn', 'people','peopleImage', 'fcp', 'dcl', 'jsWire', 'jsParsed', 'jsFiles', 'wireToPeople', 'requestsToPeople', 'peopleBytes', 'earthBytes', 'wireTotal', 'jsWireTotal', 'longCount', 'longMax', 'blocking'];
 /** One build's runs as the median, lowest and highest of each number. */
 function summarise(runs) {
   const of = (pick) => Object.fromEntries(METRICS.map((k) => {
@@ -283,7 +285,7 @@ try {
         for (const b of order) {
           const r = await measure(browser, `${builds[b].base}/${query}`, PROFILES[name], timeout);
           runs[b].push(r);
-          console.error(`${name} ${builds[b].label} run ${i + 1}: globe ${ms(r.globe)} ${until} ${ms(r.people ?? r.peopleImage)}${r.marks ? '' : ' (no mark)'} ${kb(r.wireToPeople)} in ${r.requestsToPeople} requests, load ${r.load.toFixed(1)}${r.errors.length ? ` errors: ${r.errors.join(' | ').slice(0, 300)}` : ''}`);
+          console.error(`${name} ${builds[b].label} run ${i + 1}: globe ${ms(r.globe)}${until === 'people' ? '' : ` people ${ms(r.drawn)}`} ${until} ${ms(r.people ?? r.peopleImage)}${r.marks ? '' : ' (no mark)'} ${kb(r.wireToPeople)} in ${r.requestsToPeople} requests, load ${r.load.toFixed(1)}${r.errors.length ? ` errors: ${r.errors.join(' | ').slice(0, 300)}` : ''}`);
         }
       }
       result.profiles[name] = builds.map((build, b) => ({ label: build.label, ...summarise(runs[b]), runs: runs[b] }));
@@ -295,11 +297,11 @@ try {
       '',
       `${result.date} · ${local ? `local build${result.h2 ? ', HTTP/2' : ''}` : base} · ${opts.runs} cold run(s) per build, median (lowest to highest) · ${os.cpus().length} cores`,
       '',
-      `| profile | build | first globe | first ${until} | bytes before | requests before | longest block | JS wire | JS parsed | total bytes | load |`,
-      '|---|---|---|---|---|---|---|---|---|---|---|',
+      `| profile | build | first globe | ${until === 'people' ? '' : 'first people | '}first ${until} | bytes before | requests before | longest block | JS wire | JS parsed | total bytes | load |`,
+      `|---|---|---|${until === 'people' ? '' : '---|'}---|---|---|---|---|---|---|---|`,
       ...Object.entries(result.profiles).flatMap(([name, rows]) =>
         rows.map((s) =>
-          `| ${name} | ${s.label} | ${spread(s, 'globe', ms)} | ${s.marks ? spread(s, 'people', ms) : `${spread(s, 'peopleImage', ms)}, images in`} | ${kb(s.median.wireToPeople)} | ${num(s.median.requestsToPeople)} | ${spread(s, 'longMax', (n) => `${num(n)} ms`)} | ${kb(s.median.jsWire)} | ${kb(s.median.jsParsed)} | ${kb(s.median.wireTotal)} | ${s.min.load.toFixed(1)} to ${s.max.load.toFixed(1)} |`,
+          `| ${name} | ${s.label} | ${spread(s, 'globe', ms)} | ${until === 'people' ? '' : `${spread(s, 'drawn', ms)} | `}${s.marks ? spread(s, 'people', ms) : `${spread(s, 'peopleImage', ms)}, images in`} | ${kb(s.median.wireToPeople)} | ${num(s.median.requestsToPeople)} | ${spread(s, 'longMax', (n) => `${num(n)} ms`)} | ${kb(s.median.jsWire)} | ${kb(s.median.jsParsed)} | ${kb(s.median.wireTotal)} | ${s.min.load.toFixed(1)} to ${s.max.load.toFixed(1)} |`,
         ),
       ),
     ];

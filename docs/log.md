@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] change | A zoomed-in link shows its people sooner
+
+A link that opens zoomed in now fetches the people on screen first and everything that places the groups after. Phone
+profile, Rome: first people 8.17 s → 4.45 s, first groups unchanged at 10.0 s, loaded view identical. Sparse herding
+views see no change. Figures and what was not taken: `docs/research/0033-open-faster-phone/research.md`.
+
 ## [2026-12-25] update | Opens faster on a phone: the first draw waits only for what it shows
 
 On a phone-like connection the default view draws its people in 3.0 s instead of 7.3 s, and a zoomed deep link draws its

@@ -1,4 +1,4 @@
-import { PRELOAD_TABLES, firstLoadUrls, opensOnGroups, preloadScript } from './firstLoadPreload';
+import { PRELOAD_TABLES, firstLoadUrls, preloadScript, preloadsArrived } from './firstLoadPreload';
 import { bracket, bracketIn, clampTime, drawnYears, terrainBracket } from './time';
 import { DEFAULT_TIME } from './constants';
 import { dataUrl } from './dataFiles';
@@ -7,15 +7,15 @@ import { gridUrl, landUseUrl } from '@/components/footsteps/hooks/gridData';
 import { adjustedSpreadYear } from './adjustedSpread';
 import { pastWaterTerrainYear } from './pastWater';
 
-const urls = (search: string) => firstLoadUrls(search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears, groups: opensOnGroups });
+const urls = (search: string) => firstLoadUrls(search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears });
 
 /** What the app itself waits for at an opening time (usePresenceLayers, gridData, useTerrainLayers), with the adjusted
- * spread and past water on (the default) or off. `groups`: the link opens close in, where the groups morph between both years. */
-function appFetches(time: number, { spread = true, pastWater = true, groups = false } = {}): string[] {
+ * spread and past water on (the default) or off. */
+function appFetches(time: number, { spread = true, pastWater = true } = {}): string[] {
   const p = bracket(time);
   const e = terrainBracket(time);
   const grid = (y: number) => gridUrl(y, spread && adjustedSpreadYear(y));
-  const people = (groups ? [p.y0, p.y1] : drawnYears(p)).flatMap((y) => (hasLandUse(y) ? [grid(y), landUseUrl(y)] : [grid(y)]));
+  const people = drawnYears(p).flatMap((y) => (hasLandUse(y) ? [grid(y), landUseUrl(y)] : [grid(y)]));
   const earth = drawnYears(e).filter((y) => !(pastWater && pastWaterTerrainYear(y))).map((y) => dataUrl('terrain', 'earth', { year: y }));
   return [...earth, ...people];
 }
@@ -26,12 +26,13 @@ describe('firstLoadUrls', () => {
     expect(urls('')).toEqual(['/terrain/earth_-1000.webp?v=3', '/grid/humans_-1000.webp?v=2', '/grid/landuse_-1000.png?v=2']);
   });
 
-  it('preloads both years between data years, and both people years for a link that opens on the groups', () => {
+  it('preloads both years between data years', () => {
     expect(urls('?year=-1500').filter((u) => u.includes('humans'))).toEqual(['/grid/humans_-2000.webp?v=2', '/grid/humans_-1000.webp?v=2']);
-    expect(urls('?year=-1000&zoom=10')).toEqual(appFetches(-1000, { groups: true }));
-    expect(urls('?year=-1000&zoom=10').filter((u) => u.includes('humans'))).toHaveLength(2);
-    expect(urls('?year=-1000&zoom=3')).toEqual(urls('?year=-1000'));
-    expect(urls('?year=-1000&mode=units')).toEqual(urls('?year=-1000&zoom=10'));
+  });
+
+  it('preloads only what shows for a link that opens on the groups: the year they morph from waits behind it', () => {
+    expect(urls('?year=-1000&zoom=10')).toEqual(urls('?year=-1000'));
+    expect(urls('?year=-1000&mode=units')).toEqual(urls('?year=-1000'));
   });
 
   it.each(['year=1900', 'year=-50000', 'year=-10000', 'year=123', 'year=-999999', 'year=5000', 'year=&lat=3'])('follows ?%s', (q) => {
@@ -55,6 +56,42 @@ describe('firstLoadUrls', () => {
     const y = PRELOAD_TABLES.pastWaterEarthYears[0];
     expect(urls(`?year=${y}`).some((u) => u.includes(`earth_${y}.webp`))).toBe(false); // may not be published: not preloaded
     expect(urls(`?year=${y}&pastwater=0`)).toContain(dataUrl('terrain', 'earth', { year: y }));
+  });
+});
+
+describe('preloadsArrived', () => {
+  let report: (names: string[]) => void = () => {};
+  beforeAll(() => {
+    window.PerformanceObserver = class {
+      constructor(callback: (list: { getEntries: () => { name: string }[] }) => void) {
+        report = (names) => callback({ getEntries: () => names.map((name) => ({ name })) });
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof PerformanceObserver;
+  });
+  afterEach(() => (document.head.innerHTML = ''));
+
+  const arrived = () => {
+    const state = { done: false };
+    void preloadsArrived().then(() => (state.done = true));
+    return async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      return state.done;
+    };
+  };
+
+  it('resolves once every preloaded image has arrived, not before', async () => {
+    document.head.innerHTML = '<link rel="preload" as="fetch" href="/grid/a.webp"><link rel="preload" as="fetch" href="/grid/b.png">';
+    const done = arrived();
+    report(['http://localhost/grid/a.webp', 'http://localhost/_next/chunk.js']);
+    expect(await done()).toBe(false);
+    report(['http://localhost/grid/b.png']);
+    expect(await done()).toBe(true);
+  });
+
+  it('never resolves with nothing preloaded, so the reads decide', async () => {
+    expect(await arrived()()).toBe(false);
   });
 });
 

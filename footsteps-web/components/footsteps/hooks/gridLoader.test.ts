@@ -13,7 +13,7 @@ jest.mock('./gridWorkerClient', () => ({
   },
 }));
 
-import { holdBuilds, loadGrid, loadGridData, loadGridOnly, loadUnitMorph, loadViewMorph } from './gridLoader';
+import { holdBuilds, holdGroups, loadGrid,loadGridData, loadGridOnly, loadUnitMorph, loadViewMorph } from './gridLoader';
 
 const grid = (year: number) => ({ year, length: 1 }) as never;
 /** The worker that was sent the message answers it (the build worker for years, the view worker for views). */
@@ -144,5 +144,33 @@ describe('a far-out opening holds the whole-year builds', () => {
     void loadUnitMorph(600, 700, { west: 0, south: 0, east: 1, north: 1 }).catch(() => {});
     await new Promise((r) => setTimeout(r, 0));
     expect(builds().slice(before)).toEqual([{ year: 700 }]);
+  });
+});
+
+describe('a link that opens on the groups holds what places them until the people are in', () => {
+  const region = { west: 0, south: 0, east: 1, north: 1 };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const views = () => viewWorker().sent.filter((m) => (m as { view?: true }).view);
+
+  it.each([
+    ['are in', () => Promise.resolve()],
+    ['fail', () => Promise.reject(new Error('HTTP 404'))],
+  ])('reads grids at once, and asks for builds and views once they %s', async (name, outcome) => {
+    const year = name === 'fail' ? 1500 : 1100; // apart: views are cached per pair
+    let settle = () => {};
+    holdGroups(new Promise<void>((resolve, reject) => (settle = () => void outcome().then(resolve, reject))));
+    sent.length = 0;
+    void loadGridData(year).catch(() => {});
+    loadViewMorph(year, year + 100, region)?.catch(() => {});
+    await tick();
+    expect(sent).toEqual([{ id: expect.any(String), year, gridOnly: true }]); // the firelight's grid, nothing else
+    const before = views().length;
+    settle();
+    await tick();
+    expect(buildWorker().sent.slice(-1)[0]).toEqual({ year });
+    expect(views()).toHaveLength(before + 1);
+    // Open for good: the next request goes straight out.
+    loadViewMorph(year + 200, year + 300, region)?.catch(() => {});
+    expect(views()).toHaveLength(before + 2);
   });
 });

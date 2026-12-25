@@ -1,7 +1,7 @@
 import { FLAGS } from './flagRegistry';
 import { flags, parseFlags, resetFlags } from './flags';
 import { applyFlagChoices, FLAG_CHOICES_KEY, MENU_FLAGS } from './flagChoices';
-import { preloadScript, firstLoadUrls, opensOnGroups, PRELOAD_TABLES } from './firstLoadPreload';
+import { preloadScript, firstLoadUrls, PRELOAD_TABLES } from './firstLoadPreload';
 import { bracketIn, drawnYears } from './time';
 
 afterEach(() => {
@@ -65,5 +65,5 @@ it('uses remembered choices in the head, with explicit URL values winning, and r
   expect(flags().enabled('trees')).toBe(true);
   expect(flags().enabled('sky')).toBe(false);
   expect(parser).toHaveBeenCalledTimes(1);
-  expect(added.map((link) => link.href)).toEqual(firstLoadUrls(window.location.search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears, groups: opensOnGroups }));
+  expect(added.map((link) => link.href)).toEqual(firstLoadUrls(window.location.search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears }));
 });

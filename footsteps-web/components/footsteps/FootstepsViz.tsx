@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react';
 import { FIRST_GLOBE, FIRST_GROUPS, FIRST_PEOPLE, markOnce } from '@/lib/firstLoadMarks';
-import { prefetchAfterFirstPeople, useLazy } from '@/lib/lazyModule';
+import { prefetchAfterFirstView, useLazy } from '@/lib/lazyModule';
 import useTerrainLayers from '@/components/footsteps/hooks/useTerrainLayers';
 import { useCloseUp, useCloseUpScene } from '@/components/footsteps/hooks/useCloseUp';
 import type { Layer, LayersList } from '@deck.gl/core';
@@ -127,8 +127,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const wet = useGroundWet(closeUpGround.world, close3d);
   // What every map hook needs to know about the view, built once (hooks/viewContext.ts).
   const ctx: ViewContext = { view: viewState, camera: camera.viewState, size, globe: is3DMode, routineEpoch, onGround: close3d, wet };
-  // The 3D person (`?avatar=0` off): fetch its code once the people are up, so a click shows the figure without waiting for it.
-  useEffect(() => (page.avatar ? prefetchAfterFirstPeople(AVATAR_3D) : undefined), [page.avatar]);
+  // The 3D person (`?avatar=0` off): fetch its code once the first view is up, so a click shows the figure without waiting for it.
+  useEffect(() => (page.avatar ? prefetchAfterFirstView(AVATAR_3D) : undefined), [page.avatar]);
 
   const legendNotes = useLegendNotes();
   const unprojectRef = useRef<Unproject | null>(null);

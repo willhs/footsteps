@@ -5,7 +5,7 @@
 //   const mod = useLazy(CLOSE3D, close3d);     // null until wanted and loaded; then the module, for good
 //   if (mod) layers.push(new mod.default({...}));
 import { useEffect, useState } from 'react';
-import { FIRST_PEOPLE, marked } from './firstLoadMarks';
+import { afterFirstView } from './firstLoadMarks';
 import { once } from './loadOnce';
 
 export type Lazy<T> = {
@@ -42,24 +42,19 @@ export function useLazy<T>(mod: Lazy<T>, wanted: boolean): T | null {
 }
 
 /**
- * Loads `mod` in the background once the first people are on screen and the main thread is idle, so a later zoom or
- * click does not wait for it. Returns a cancel function (for an effect's cleanup).
+ * Loads `mod` in the background once the first view is on screen (`afterFirstView`) and the main thread is idle, so a later
+ * zoom or click does not wait for it. Returns a cancel function (for an effect's cleanup).
  */
-export function prefetchAfterFirstPeople(mod: Lazy<unknown>): () => void {
-  let timer = 0;
+export function prefetchAfterFirstView(mod: Lazy<unknown>): () => void {
+  let live = true;
   let idle = 0;
   const idleCb = (cb: () => void) =>
     typeof window.requestIdleCallback === 'function' ? window.requestIdleCallback(cb, { timeout: 3000 }) : window.setTimeout(cb, 200);
-  const tick = () => {
-    if (!marked(FIRST_PEOPLE)) {
-      timer = window.setTimeout(tick, 250);
-      return;
-    }
-    idle = idleCb(() => void mod.load().catch(() => {}));
-  };
-  tick();
+  void afterFirstView().then(() => {
+    if (live) idle = idleCb(() => void mod.load().catch(() => {}));
+  });
   return () => {
-    window.clearTimeout(timer);
+    live = false;
     if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
     else window.clearTimeout(idle);
   };

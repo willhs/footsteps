@@ -1,5 +1,5 @@
 // The images the first view waits for, started with the HTML instead of after the scripts (docs/ops/first-load.md).
-// app/layout.tsx inlines `firstLoadUrls`, `opensOnGroups`, and `bracketIn` and `drawnYears` (lib/time.ts) in the page head as
+// app/layout.tsx inlines `firstLoadUrls`, and `bracketIn` and `drawnYears` (lib/time.ts) in the page head as
 // source text, so all must be self-contained: no imports or outside names inside them. What they need is passed in.
 import { FLAGS } from './flagRegistry';
 import { flags, parseFlags, type FlagSnapshot } from './flags';
@@ -8,7 +8,6 @@ import { dataTemplate } from './dataFiles';
 import { ADJUSTED_SPREAD_YEARS, HYDE_MIN } from './provenance';
 import { PAST_WATER_SCENARIOS } from './pastWater';
 import { TIME_MAX, TIME_MIN, bracketIn, drawnYears } from './time';
-import { GROUPS_BUILD_ZOOM } from '@/components/footsteps/hooks/peopleView';
 
 export type PreloadTables = {
   peopleYears: readonly number[];
@@ -19,8 +18,6 @@ export type PreloadTables = {
   timeMin: number;
   timeMax: number;
   defaultTime: number;
-  /** A link at this zoom or closer opens on the groups (peopleView.ts). */
-  groupsZoom: number;
   /** People years read from the adjusted image instead with the climate-adjusted spread (on unless `?spread=0`). */
   adjustedYears: readonly number[];
   /** Earth years with their own past-water image instead with past water (on unless `?pastwater=0`). */
@@ -36,7 +33,6 @@ export const PRELOAD_TABLES: PreloadTables = {
   timeMin: TIME_MIN,
   timeMax: TIME_MAX,
   defaultTime: DEFAULT_TIME,
-  groupsZoom: GROUPS_BUILD_ZOOM,
   adjustedYears: ADJUSTED_SPREAD_YEARS,
   pastWaterEarthYears: [...new Set(PAST_WATER_SCENARIOS.flatMap((s) => s.terrain.years))],
   urls: {
@@ -52,7 +48,6 @@ export const PRELOAD_TABLES: PreloadTables = {
 export type PreloadRules = {
   bracket: (years: readonly number[], time: number) => { y0: number; y1: number; f: number };
   drawn: typeof drawnYears;
-  groups: typeof opensOnGroups;
 };
 
 /** Whether the address opens on the groups, not the far-out firelight (the opening view, without `?zoom=`, is far out). */
@@ -65,7 +60,7 @@ export function opensOnGroups(q: FlagSnapshot, groupsZoom: number): boolean {
 /**
  * The people images (and HYDE land use) and the Earth images of the data years that show at the opening year (one at a data
  * year, two between): exactly what the firelight and the globe wait for (usePresenceLayers, gridData, useTerrainLayers). A link
- * that opens on the groups needs both people years: they morph between the two.
+ * that opens on the groups shows the same first: the other year they morph from waits behind these (`holdGroups`).
  * The adjusted spread and past water (on unless `?spread=0` / `?pastwater=0`) read
  * other addresses for some years (gridData.ts `gridUrl`, useTerrainLayers.ts `terrainUrl`): the adjusted images are preloaded
  * instead, the past-water Earth images are left out.
@@ -89,7 +84,7 @@ export function firstLoadUrls(
   // preload of either could be the wasted one.
   const at = (template: string, year: number) => template.replace('{year}', String(year));
   for (const y of rules.drawn(earth)) if (!(pastWater && t.pastWaterEarthYears.indexOf(y) >= 0)) urls.push(at(t.urls.earth, y));
-  for (const y of rules.groups(q, t.groupsZoom) ? [people.y0, people.y1] : rules.drawn(people)) {
+  for (const y of rules.drawn(people)) {
     const image = spread && t.adjustedYears.indexOf(y) >= 0 ? t.urls.adjustedPeople : y < t.hydeMin ? t.urls.modelledPeople : t.urls.people;
     urls.push(at(image, y));
     if (y >= t.hydeMin) urls.push(at(t.urls.landUse, y));
@@ -98,9 +93,27 @@ export function firstLoadUrls(
 }
 
 /**
+ * Resolves once every image the head preloaded has arrived: its bytes are in, though nothing need have decoded them (which
+ * takes a phone a while). Never resolves with nothing to watch, so race it against the reads themselves.
+ */
+export function preloadsArrived(): Promise<void> {
+  const waiting = new Set(Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel=preload][as=fetch]'), (link) => link.href));
+  return new Promise((resolve) => {
+    if (!waiting.size || typeof PerformanceObserver === 'undefined') return;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) waiting.delete(entry.name);
+      if (waiting.size) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe({ type: 'resource', buffered: true });
+  });
+}
+
+/**
  * The inline head script: adds a `<link rel=preload as=fetch>` per image (the app reads them with `fetch`), the Earth at high priority.
  * Not on /about, which shares the head but draws no map.
  */
 export function preloadScript(): string {
-  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(FLAGS)});if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},{bracket:${bracketIn.toString()},drawn:${drawnYears.toString()},groups:${opensOnGroups.toString()}},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
+  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(FLAGS)});if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},{bracket:${bracketIn.toString()},drawn:${drawnYears.toString()}},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
 }

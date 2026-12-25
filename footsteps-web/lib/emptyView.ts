@@ -49,11 +49,10 @@ const NOBODY: Record<Source, { here: string; inView: string }> = {
   adjusted: { here: 'The adjusted spread has no people here at this date.', inView: 'the adjusted spread (modelled on HYDE) has no people in view' },
 };
 
-/** The note for an empty view, or null when someone is there. */
-export function emptyViewNote(people: number, otherBands: number, source: Source): string | null {
-  // Any people at all: a thinly peopled cell (a fraction of a person on average, as on the Ice Age edges) still gets a group drawn
-  // (layers/settlementUnits.ts), so "no one here" would contradict the fires on screen.
-  if (people > 0) return null;
+/** The note for an empty view, or null when someone is there. `groupDrawn`: a group or town is on screen (null: not known). */
+export function emptyViewNote(people: number, otherBands: number, source: Source, groupDrawn: boolean | null = null): string | null {
+  // Thin country: people lived round here, but too few for a group in this view (layers/settlementUnits.ts `groupsIn`).
+  if (people > 0) return groupDrawn === false && !otherBands ? 'Thinly peopled: no group in this view. Zoom out to find the nearest.' : null;
   if (otherBands > 0) return `${NOBODY[source].here} The lavender sparks are another kind of human (guessed).`;
   return `No one here at this date: ${NOBODY[source].inView}. Zoom out or move the slider to find them.`;
 }

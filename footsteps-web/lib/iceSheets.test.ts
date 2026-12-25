@@ -1,5 +1,5 @@
 import { pastWaterNote } from './pastWater';
-import { ICE, iceBounds, iceEpochAt, iceHoverRow, iceIds, iceMaskAt, iceNote, iceOverlayPixels, iceShareAt, ICE_EDGE, ICE_FILL, type IceMask } from './iceSheets';
+import { ICE, iceBounds, iceEpochAt, iceHoverRow, iceIds, iceMaskAt, iceNote, iceCoverPixels, iceShareAt, ICE_MARGIN_SHARE, type IceMask } from './iceSheets';
 import { PAST_WATER_SCENARIOS } from './pastWater';
 
 test('a year shows its nearest 2.5 ka epoch (calendar BP from 1950), with no gaps, and nothing before 80 ka', () => {
@@ -47,15 +47,17 @@ test('ice share is bilinear on the 2.5′ grid and zero off the patches', () => 
   expect(iceMaskAt([mask], ...centre(102, 202))).toBeNull();
 });
 
-test('the overlay is white inside, a solid edge line along the margin, and clear off the ice', () => {
-  const big: IceMask = { ...mask, width: 9, height: 9, wet: Uint8Array.from({ length: 81 }, (_, i) => (i % 9 < 7 ? 1 : 0)) };
-  const px = iceOverlayPixels(big);
-  const at = (x: number, y: number) => Array.from(px.slice((y * 9 + x) * 4, (y * 9 + x) * 4 + 4));
-  expect(at(0, 4)).toEqual([...ICE_FILL]); // 6 pixels from open ground
-  expect(at(6, 4)).toEqual([...ICE_EDGE]); // beside it
-  expect(at(5, 4)).toEqual([...ICE_EDGE]); // two pixels in
-  expect(at(4, 4)).toEqual([...ICE_FILL]);
-  expect(at(7, 4)).toEqual([0, 0, 0, 0]);
+test('the overlay picture is the share of ice round each pixel: half at a straight margin, stairs smoothed', () => {
+  const share = (m: IceMask, x: number, y: number) => iceCoverPixels(m)[(y * m.width + x) * 4] / 255;
+  const straight: IceMask = { ...mask, width: 14, height: 14, wet: Uint8Array.from({ length: 196 }, (_, i) => (i % 14 < 7 ? 1 : 0)) };
+  expect(share(straight, 0, 7)).toBe(1);
+  expect(share(straight, 13, 7)).toBe(0);
+  // The margin (ICE_MARGIN_SHARE) stays between the last ice pixel and the first open one.
+  expect((share(straight, 6, 7) + share(straight, 7, 7)) / 2).toBeCloseTo(ICE_MARGIN_SHARE, 2);
+  // A one-pixel step along the margin is spread over its neighbours rather than turning a corner.
+  const step: IceMask = { ...straight, wet: Uint8Array.from({ length: 196 }, (_, i) => (i % 14 < (i < 98 ? 7 : 8) ? 1 : 0)) };
+  const atStep = Array.from({ length: 6 }, (_, k) => share(step, 7, 4 + k));
+  for (let k = 1; k < atStep.length; k++) expect(atStep[k]).toBeGreaterThan(atStep[k - 1]);
   expect(iceBounds(mask)).toEqual([-180 + 100 * deg, 90 - 203 * deg, -180 + 104 * deg, 90 - 200 * deg]);
 });
 

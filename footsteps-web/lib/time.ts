@@ -5,7 +5,7 @@
 // MODEL in footstep-generator/prehistory_population.py, and say so (lib/provenance.ts).
 import prehistory from '../public/prehistory_totals.json';
 import { PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
-import { HYDE_MIN } from './provenance';
+import { HYDE_MIN, tierAt } from './provenance';
 
 /** Reference "now" for years-ago labels. */
 export const NOW = 2025;
@@ -118,8 +118,16 @@ export function calendarLabel(time: number): string {
   const text = n >= 10000 ? int(n) : String(n);
   return y < 0 ? `${text} BCE` : `${text} CE`;
 }
+/** Before HYDE the people are modelled every 1,000 years, so a readout to the year claims too much: it shows to this many. */
+const MODELLED_READOUT_YEARS = 100;
+/** The year a readout shows for `time`: whole years, or to the nearest 100 where the people are modelled. */
+export function readoutYear(time: number): number {
+  const year = Math.round(time);
+  return tierAt(year) === 'modelled' ? Math.round(year / MODELLED_READOUT_YEARS) * MODELLED_READOUT_YEARS : year;
+}
 export function agoLabel(time: number): string {
-  return `${int(NOW - time)} years ago`;
+  const ago = NOW - time;
+  return `${int(tierAt(Math.round(time)) === 'modelled' ? Math.round(ago / MODELLED_READOUT_YEARS) * MODELLED_READOUT_YEARS : ago)} years ago`;
 }
 export function populationLabel(p: number): string {
   if (p >= 1e9) return `${(p / 1e9).toFixed(2)} billion`;

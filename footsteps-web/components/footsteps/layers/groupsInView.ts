@@ -44,6 +44,24 @@ export function cityTowns(citiesFrom: readonly AllocatedCity[], citiesTo: readon
   return [...at.values()].filter((g) => g.from > 0 || g.to > 0);
 }
 
+/** People per group (towns left out) in a pair, at whichever end each group is there; 0 with no groups. */
+export function peoplePerGroup({ data }: Pick<MorphScene, 'data'>): number {
+  const { kind, people, fromPeople } = data.info;
+  let sum = 0;
+  let groups = 0;
+  for (let i = 0; i < kind.length; i++) {
+    if (kind[i] === UnitKind.Glow) continue;
+    sum += Math.max(people[i], fromPeople[i]);
+    groups++;
+  }
+  return groups ? sum / groups : 0;
+}
+
+/** Whether any group or town of a pair is inside `box`. */
+export function anyoneInBox(scene: PairGroups, box: Region): boolean {
+  return morphGroupsInView(scene, box, (lon, lat) => [lon, lat], 0).length > 0;
+}
+
 /** Cell groups and named cities inside `bounds` (padded by `pad` degrees), with each cell's people at the pair's two endpoints. */
 export function morphGroupsInView(scene: PairGroups, bounds: Region, sited: Sited, pad = 0.05): MorphGroupInView[] {
   const { west, south, east, north } = bounds;

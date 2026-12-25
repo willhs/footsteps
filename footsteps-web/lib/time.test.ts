@@ -10,6 +10,8 @@ import {
   populationAt,
   populationRangeAt,
   populationRangeLabel,
+  agoLabel,
+  readoutYear,
   terrainBracket,
 } from './time';
 
@@ -82,4 +84,11 @@ describe('continuous time', () => {
     expect(terrainBracket(1850)).toEqual({ y0: 1800, y1: 1900, f: 0.5 });
     expect(terrainBracket(1900)).toMatchObject({ y0: 1800, y1: 1900, f: 1 });
   });
+});
+
+it('reads out whole years, but only hundreds where the people are modelled', () => {
+  expect(readoutYear(-19835)).toBe(-19800);
+  expect(agoLabel(-19835)).toBe('21,900 years ago');
+  expect(readoutYear(-3214.4)).toBe(-3214);
+  expect(agoLabel(-3214)).toBe('5,239 years ago');
 });

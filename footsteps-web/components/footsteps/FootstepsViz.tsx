@@ -172,7 +172,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // is about to show: close enough for village names, or a person opened.
   const names = useNameBook(page.names && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
   const nameVillages = page.names && !is3DMode && viewState.zoom > VILLAGE_ZOOM.from;
-  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown } = useGridLayer({
+  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown, anyGroupIn } = useGridLayer({
     year,
     time,
     mode: renderMode,
@@ -302,7 +302,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const adjusted = counted.source === 'adjusted';
 
   // An empty view reads as "still loading": say when no one is on screen (hooks/useEmptyViewNote.ts).
-  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source);
+  const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source, anyGroupIn);
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,

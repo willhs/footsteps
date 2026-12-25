@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MOMENTS, type Moment } from '@/lib/moments';
-import { TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime } from '@/lib/time';
+import { TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, readoutYear } from '@/lib/time';
 import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import {
   BAR_LABELS,
@@ -365,7 +365,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
         title="Type a year, e.g. 1347, 500 BCE or 12k BCE"
         data-testid="year-label"
       >
-        {calendarLabel(time)}
+        {calendarLabel(readoutYear(time))}
       </button>
     ) : (
       <input

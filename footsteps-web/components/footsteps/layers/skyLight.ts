@@ -1,6 +1,6 @@
 // Close-up light, haze and water (`?sky=1`; lib/sky.ts, docs/ops/close-up-scene.md): a deck.gl extension on the ground mesh
-// that lights the relief with the sun clock's sun (or the imagined moon), draws open water with moving ripples, a sun glint, a lighter
-// shallow band and a soft foam line at the shore, and fades everything into the sky's horizon colour with distance. The mesh is built
+// that lights the relief with the sun clock's sun (or the imagined moon), draws open water in the flat map's dark sea colour with moving
+// ripples, a faint sun glint and a soft foam line at the shore, and fades everything into the sky's horizon colour with distance. The mesh is built
 // unshaded for it (`buildTerrainMesh(..., lit)`), with open water marked in texCoords.y (lib/groundCover.ts COVER_WATER). Imagined
 // presentation: no part of it is data.
 //
@@ -12,7 +12,6 @@
 import { LayerExtension, type Layer } from '@deck.gl/core';
 import { animSeconds } from '@/lib/still';
 import { closeUpLook, farMultiplier, overlayTint, type SceneLight } from '@/lib/sky';
-import { DEEP } from '@/lib/close3d';
 import { FLAT_SEA } from '@/lib/eraGround';
 import { patternOrigin } from './groundDetail';
 import { COVER_SHADER_MODULE } from '@/lib/groundCover';
@@ -42,7 +41,8 @@ const sky = {
     float look;
   } sky;
 
-// The flat map's open sea by day (lib/eraGround.ts): the water's colour where the close-up begins (sky.look, lib/sky.ts closeUpLook).
+// The flat map's open sea by day (lib/eraGround.ts), and the water's colour at every zoom: Will, 2026-12-26, asked for a sea that does not
+// change colour on the way in. Only what moves on it (ripples, glint, foam) comes in with sky.look (lib/sky.ts closeUpLook).
 const vec3 FLAT_SEA = ${glslVec3(FLAT_SEA)};
 
 // Through sea-level air the haze reaches 63% at HAZE_M; the air thins with height over HAZE_SCALE_M (drawn metres).
@@ -50,14 +50,16 @@ const float HAZE_M = 45000.0;
 const float HAZE_SCALE_M = 8000.0;
 
 // Share of the horizon colour at a point: eye = from the point to the camera and z = the point's height (common space),
-// w = its clip-space w. Full before the far plane, where the sky backdrop shows.
-float skyHaze(vec3 eye, float z, float w) {
+// w = its clip-space w. Full before the far plane, where the sky backdrop shows. water (0..1): over the dark sea the air straight below the
+// camera is left out, or it alone would lighten the sea on the way in; only the longer way to the far sea of a tilted view hazes it.
+float skyHaze(vec3 eye, float z, float w, float water) {
   float distM = length(eye) * sky.mPerUnit;
   float zPoint = max(z * sky.mPerUnit, 0.0);
   float zEye = max((z + eye.z) * sky.mPerUnit, 0.0);
   float rise = zEye - zPoint;
   float density = abs(rise) < 1.0 ? exp(-zPoint / HAZE_SCALE_M) : HAZE_SCALE_M * (exp(-zPoint / HAZE_SCALE_M) - exp(-zEye / HAZE_SCALE_M)) / rise;
-  return max(sky.look * (1.0 - exp(-distM * density / HAZE_M)), sky.farFade * smoothstep(0.55, 0.97, w / sky.farW));
+  float path = distM - water * min(abs(rise), distM);
+  return max(sky.look * (1.0 - exp(-path * density / HAZE_M)), sky.farFade * smoothstep(0.55, 0.97, w / sky.farW));
 }`,
   uniformTypes: {
     sun: 'vec3<f32>',
@@ -84,8 +86,11 @@ const VS_GL_POSITION = `vSkyEye = project.cameraPosition - geometry.position.xyz
 
 const FS_DECL = `
 const float SHORE_SOFT = 0.05;
-// The glint at full strength whited out a quarter of the screen from zoom 12, seen from straight above (2026-12-25). A drawing choice.
-const float GLINT_SHARE = 0.5;
+// Drawing choices, all small so the sea keeps its colour. The glint at full strength whited out a quarter of the screen from zoom 12, seen
+// from straight above (2026-12-25).
+const float GLINT_SHARE = 0.08;
+// How much a ripple's slope lightens or darkens the sea: as much one way as the other, so the mean stays the sea's colour.
+const float RIPPLE_SHADE = 1.2;
 in vec3 vSkyNormal;
 in vec2 vSkyPos;
 in vec3 vSkyEye;
@@ -145,13 +150,10 @@ const FS_FILTER_COLOR = `
       float rough = max(1.0, 4.0 * mpp / 9.0);
       vec3 wn = normalize(vec3(-0.3 * sRipple(m, mpp, t) / rough, 1.0));
       float offshore = coverOffshore(wLayer); // 0 at the shore, 1 a vertex out
-      // A lighter, greener band in the shallows.
-      vec3 base = mix(albedo * vec3(1.3, 1.45, 1.25) + vec3(0.04, 0.07, 0.05), albedo, smoothstep(0.0, 0.9, offshore));
-      float sunH = max(sky.sun.z, 0.0);
-      vec3 wc = base * (0.75 * sky.ambient + 0.7 * sky.direct * (0.4 + 0.6 * sunH));
-      // The sky in the water, more at grazing angles.
-      float fresnel = 0.03 + 0.6 * pow(1.0 - max(dot(view, wn), 0.0), 5.0);
-      wc = mix(wc, sky.horizon * 0.95, fresnel);
+      vec3 sea = FLAT_SEA * sky.tint;
+      vec3 wc = sea * max(1.0 + RIPPLE_SHADE * (wn.x + wn.y), 0.0);
+      // The sky in the water at grazing angles; none from straight above.
+      wc = mix(wc, sky.horizon * 0.95, 0.6 * pow(1.0 - max(dot(view, wn), 0.0), 5.0));
       // The sun's (or moon's) glint off the ripples.
       vec3 h = normalize(view + sky.sun);
       float sharp = max(10.0, 180.0 / rough);
@@ -161,11 +163,11 @@ const FS_FILTER_COLOR = `
       float fs = max(6.0, 3.0 * mpp);
       float broken = smoothstep(0.42, 0.72, sNoise(m / fs + vec2(t * 0.07, -t * 0.05)) + 0.18 * sin(t * 0.9 + m.x / 37.0 + m.y / 53.0));
       float foam = (1.0 - smoothstep(0.0, 0.45, offshore)) * broken * 0.85;
-      wc = mix(wc, vec3(0.92, 0.95, 0.96) * (0.8 * sky.ambient + 0.7 * sky.direct * (0.3 + 0.7 * sunH)), foam);
-      c = mix(c, mix(FLAT_SEA * sky.tint, wc, sky.look), water);
+      wc = mix(wc, vec3(0.92, 0.95, 0.96) * (0.8 * sky.ambient + 0.7 * sky.direct * (0.3 + 0.7 * max(sky.sun.z, 0.0))), foam);
+      c = mix(c, mix(sea, wc, sky.look), water);
     }
     // Distance haze in the horizon's colour; full before the far plane, where the sky backdrop shows.
-    float haze = skyHaze(eye, vSkyZ, vSkyW);
+    float haze = skyHaze(eye, vSkyZ, vSkyW, water);
     color.rgb = mix(c, sky.horizon, haze);
   }
 `;
@@ -235,7 +237,7 @@ const TINT_VS_DECL = `out vec3 vTintEye; out float vTintW; out float vTintZ;`;
 const TINT_VS_GL_POSITION = `vTintEye = project.cameraPosition - geometry.position.xyz; vTintW = position.w; vTintZ = geometry.position.z;`;
 const TINT_FS_DECL = `in vec3 vTintEye; in float vTintW; in float vTintZ;`;
 const TINT_FS_FILTER_COLOR = `
-  if (sky.enabled > 0.5) color.rgb = mix(color.rgb * sky.tint, sky.horizon, skyHaze(vTintEye, vTintZ, vTintW));
+  if (sky.enabled > 0.5) color.rgb = mix(color.rgb * sky.tint, sky.horizon, skyHaze(vTintEye, vTintZ, vTintW, 0.0));
 `;
 
 /** For things that stand on the close-up ground with `?sky=1` (fields, trees, shelters): their daylight colours dim and cool with the
@@ -263,19 +265,18 @@ export class SkyTint extends LayerExtension {
   }
 }
 
-// The flat Earth's sea is its near-black at every zoom. Under the close-up it turns with the close-up's (sky.look), so ground whose tile is not
-// in yet is a gap in the detail, not a dark hole in a blue sea. Only opaque pixels: the relief's shading over it is a dark, see-through blue too.
+// The flat Earth under the close-up: its sea is hazed as the close-up's water is, so ground whose tile is not in yet is a gap in the detail,
+// not a paler patch in the sea. Only opaque pixels: the relief's shading over it is a dark, see-through blue too.
 const BACKDROP_FS_FILTER_COLOR = `
   if (sky.enabled > 0.5) {
     float top = max(color.r, color.g);
     float blue = smoothstep(0.03, 0.18, (color.b - top) / max(0.02, top)) * (1.0 - smoothstep(0.1, 0.16, color.b));
-    vec3 lit = ${glslVec3(DEEP.map((v) => v / 255))} * (0.75 * sky.ambient + 0.7 * sky.direct * (0.4 + 0.6 * max(sky.sun.z, 0.0)));
-    float sea = blue * sky.look * step(0.99, color.a);
-    color.rgb = mix(mix(color.rgb * sky.tint, lit, sea), sky.horizon, skyHaze(vTintEye, vTintZ, vTintW));
+    float sea = blue * step(0.99, color.a);
+    color.rgb = mix(color.rgb * sky.tint, sky.horizon, skyHaze(vTintEye, vTintZ, vTintW, sea));
   }
 `;
 
-/** SkyTint for the flat Earth under the close-up (hooks/useCloseUp.ts): its sea takes the close-up water's colour too. */
+/** SkyTint for the flat Earth under the close-up (hooks/useCloseUp.ts): its sea takes the close-up water's haze. */
 export class SkyBackdrop extends SkyTint {
   static extensionName = 'SkyBackdrop';
 

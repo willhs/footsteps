@@ -27,12 +27,12 @@ export type SceneLight = {
   glint: number;
 };
 
-/** Zoom at which the close-up's own water and haze are fully in. */
+/** Zoom at which the close-up's haze, and what moves on its water, are fully in. */
 const CLOSE_UP_LOOK_ZOOM = 11.5;
 
-/** 0..1: how far the sea and the air have turned from the flat map's look to the close-up's. The 3D ground replaces the flat map in one step (at
- * CLOSE_UP_FROM_ZOOM), so there its sea is still the flat map's near-black and its air clear; both turn over the next four zooms. Before
- * 2026-12-25 the whole sea flashed from near-black to pale blue in that one step. */
+/** 0..1: how far the close-up's haze and the ripples, glint and foam on its water are in. The 3D ground replaces the flat map in one step (at
+ * CLOSE_UP_FROM_ZOOM), so there the air is still clear and the sea still. The sea's colour is the flat map's at every zoom
+ * (layers/skyLight.ts FLAT_SEA). Before 2026-12-25 the whole sea flashed from near-black to pale blue in that one step. */
 export const closeUpLook = (zoom: number): number => smoothstep(CLOSE_UP_FROM_ZOOM, CLOSE_UP_LOOK_ZOOM, zoom);
 
 /** Unit vector from a place toward the sun, east-north-up (mean solar position, like the rest of the sun clock). */

@@ -32,7 +32,7 @@ export type SpeciesLook = {
   weight: number;
 };
 
-/** The animals drawn in herds, by their food-table id (footstep-generator/food/animals.py). Not drawn: donkeys (kept singly, as
+/** The animals drawn in herds, by their food-table id (footstep-generator/food/animals/). Not drawn: donkeys (kept singly, as
  * pack animals), pigs, dogs, poultry and guinea pigs (kept round the house, not herded). */
 export const HERD_SPECIES = {
   sheep: { length: 1.1, width: 0.55, height: 0.7, coats: [[224, 216, 198], [200, 184, 154], [124, 100, 76]], head: 0.55, neck: 0.12, horns: 0, tail: 0, humps: 0, weight: 3 },

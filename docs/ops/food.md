@@ -25,7 +25,25 @@ poetry run pytest footstep-generator/tests/test_food.py -q
 
 Inputs are the habitat tiles in `data/tiles/habitat/` (`bp_{ka}.webp` for biome, `use_{year}.webp` for HYDE cropland and
 grazing), made by [habitat_lookup.py](habitat-lookup.md). The cited table needs no download: it is the Python in
-`food/crops.py` and `food/animals.py`. Everything under `data/` is git-ignored.
+`food/crops/` and `food/animals/`. Everything under `data/` is git-ignored.
+
+Where a claim lives (each package's `__init__.py` lists every taxon in output order; a new taxon goes in a file and in that
+list, and in `TAXON_ORDER` in `tests/test_food_tables.py`):
+
+| File | Holds |
+|---|---|
+| `crops/near_east.py` | wheat, barley, the pulses, and the Neolithic front they share |
+| `crops/asia_africa.py` | rice, millets, sorghum, pearl millet, African rice, soybean |
+| `crops/americas.py` | maize, potato, cassava, squash, common bean, sweet potato |
+| `crops/tropics.py` | taro, banana, yam, sugarcane |
+| `animals/herds.py` | sheep, goats, cattle, zebu, water buffalo |
+| `animals/fronts.py` | the fronts sheep, goats and cattle share (Neolithic Europe, the herd-gate fill-ins) |
+| `animals/pack.py` | horse, donkey, both camels, llama, reindeer |
+| `animals/household.py` | dog, pig, guinea pig, chicken, turkey |
+| `exchange.py`, `sources.py` | the post-1492 fronts both tables use; citations shared by several files |
+
+`test_food_tables.py` pins what eight places hold and from when (a claim edit that moves one changes its line), and keeps
+every `food/` module under 25 KB.
 
 ## The model
 
@@ -88,7 +106,7 @@ had no crop there, so the map and the person cards called 100,000 settlers in 17
 ## Herd-gate fill-ins (research 0027)
 
 `food/gate.py` reads this table for its herd grid, so a place with no herd animal in it loses HYDE's grazing on the map and the person
-cards. Fronts for sheep, goats and cattle (`_herd_fillins` in `animals.py`, boxes at the end of `regions.py`) now cover the Atlantic
+cards. Fronts for sheep, goats and cattle (`herd_fillins` in `animals/fronts.py`, boxes at the end of `regions.py`) now cover the Atlantic
 Sahara, Somalia, the Caucasus, the Baltic and Volga-Oka forest zone, the Russian north, western Norway and the Low Countries;
 dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-1803) and New Zealand (1814). The Caucasus has two dates,
 ~8 ka south of 42°N and ~6.5 ka north of it; the Fatyanovo forest-zone claim stops at 60°N and the Russian north (~1150 CE)

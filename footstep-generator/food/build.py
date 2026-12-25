@@ -37,7 +37,7 @@ import habitat_lookup as hl  # noqa: E402
 from food import foragers  # noqa: E402
 from food.animals import ANIMALS  # noqa: E402
 from food.crops import CROPS  # noqa: E402
-from food.model import CELL_DEG, ERAS, Taxon, cell_centre, era_bp  # noqa: E402
+from food.model import CELL_DEG, ERAS, Taxon, cell_centre, first_era  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("FOOTSTEPS_DATA", ROOT / "data"))  # a worktree has no data/: point this at a checkout that has
@@ -93,16 +93,6 @@ def modal_biome(biome: np.ndarray) -> np.ndarray:
 def coastal(biome: np.ndarray) -> np.ndarray:
     """A cell is coastal when it has both sea (0) and land (>0) pixels."""
     return ((biome == 0).any(-1) & (biome > 0).any(-1)).astype(np.uint8)
-
-
-def first_era(arrival_ka: float | None) -> int | None:
-    """Index of the first era whose snapshot year is at or after `arrival_ka` (None: arrives after the last era)."""
-    if arrival_ka is None:
-        return None
-    for i, year in enumerate(ERAS):
-        if arrival_ka * 1000 >= era_bp(year):
-            return i
-    return None
 
 
 def cell_key(lat0: int, lon0: int) -> str:

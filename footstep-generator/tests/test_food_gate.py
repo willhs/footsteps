@@ -22,6 +22,10 @@ def test_committed_gate_is_current_and_well_formed():
         assert all(len(gate.unrle(r)) == 360 for r in committed[key])
 
 
+def test_committed_gate_is_what_the_tables_give():
+    assert json.loads(gate.OUT.read_text()) == gate.build()
+
+
 def test_committed_herd_list_is_what_the_generator_writes():
     assert gate.HERD_OUT.read_text() == gate.herd_list()
 

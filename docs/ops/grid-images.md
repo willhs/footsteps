@@ -91,7 +91,7 @@ by class at 10,000 BCE, 1000 BCE and 1900 CE, and the threshold choices, are in 
 cropland before any crop reached it. `classifyCell` takes two more inputs from `arrivedAt` in the same file: whether any crop,
 and any herd animal (sheep, goat, cattle, zebu, horse, donkey, camels, llama, water buffalo, reindeer), had reached the 1° cell by
 that HYDE year, from the food table's dated claims (`footstep-generator/food/gate.py` → `lib/domesticatesGate.json`, 9 KB,
-regenerate when `crops.py`/`animals.py` change; `test_food_gate.py` checks it is current). Without a crop, cropland is not
+regenerate when `food/crops/` or `food/animals/` change; `test_food_gate.py` checks it is current). Without a crop, cropland is not
 read as farming; without a herd animal, grazing is not read as herding; a crowded cell with neither stays foragers (the
 Northwest Coast, the Calusa and Jōmon villages were dense foragers). Reindeer were added later, so the Arctic reads as
 herding once they were kept. Checked on the served images: HYDE's grazing is already 0 in Australia before 1900 and in eastern North

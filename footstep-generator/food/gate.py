@@ -6,7 +6,7 @@
 HYDE's land use is allocated from population with per-capita rules, so it puts cropland and grazing land where no crop or herd
 animal had yet arrived (grazing in Australia before 1788, cropland in the Americas and Europe at 10,000 BCE). The web app
 classes each populated cell as forager, farmer or herder from that land use (`lib/waysOfLife.ts`); this gate stops it naming
-farmers where the food table (crops.py, animals.py, research 0008) has no crop yet, or herders where it has no herd animal.
+farmers where the food tables (food/crops, food/animals, research 0008) have no crop yet, or herders where they have no herd animal.
 
 Reads only the claim tables, no data files. A 1° cell counts a domesticate from the oldest claim holding any of five points in
 it (its centre and four points 0.25° in from its corners), so a 5° claim box is not missed at its edge.
@@ -28,7 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from food.animals import ANIMALS  # noqa: E402
 from food.crops import CROPS  # noqa: E402
-from food.model import ERAS, Taxon, era_bp  # noqa: E402
+from food.model import ERAS, Taxon  # noqa: E402
+from food.model import first_era as era_of_arrival  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "footsteps-web" / "lib" / "domesticatesGate.json"
@@ -49,12 +50,7 @@ def first_era(taxa: list[Taxon], lon0: float, lat0: float) -> int | None:
             a = t.arrival_ka(lon, lat)
             if a is not None and (oldest is None or a > oldest):
                 oldest = a
-    if oldest is None:
-        return None
-    for i, year in enumerate(ERAS):
-        if oldest * 1000 >= era_bp(year):
-            return i
-    return None
+    return era_of_arrival(oldest)
 
 
 def grid(taxa: list[Taxon]) -> list[str]:

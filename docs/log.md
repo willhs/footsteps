@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] refactor | The crop and animal tables are packages
+
+`food/crops.py` (44 KB) and `food/animals.py` (43 KB) are now `food/crops/` (near_east, asia_africa, americas, tropics)
+and `food/animals/` (herds, pack, household, plus the fronts sheep, goats and cattle share). `CROPS` and `ANIMALS` import as
+before, so no caller changed. Citations used by several files are in `food/sources.py`; the "first era that has reached this
+date" rule, written out in both `build.py` and `gate.py`, is `model.first_era`. No claim, number or source changed: the
+tables, gate, `claims.csv`, `food.json` and the web export built from real tiles are byte-identical before and after.
+
+The 25 KB check (`fileSize.test.ts`) never read Python, so neither file was on its list. `tests/test_food_tables.py` now
+holds `food/` to the same limit and pins what eight places hold. `test_food_gate.py` now compares the committed
+`domesticatesGate.json` with what the tables give (before, it checked only the shape). See [food](ops/food.md).
+
 ## [2026-12-25] refactor | Clothing and figures each have one owner
 
 `lib/wardrobe.ts` (58 KB) is now `lib/wardrobe/`: the rows, sources, numbers and region boxes (what people wore), `choose.ts`

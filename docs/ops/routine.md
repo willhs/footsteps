@@ -75,7 +75,7 @@ mothers staying with infants.
 
 - `?routine=0` turns it off (the shader's `routine` uniform is 0).
 - `?utc=6.5` starts the sun clock at 06:30 UTC today; `?warp=60` runs it 60 times faster (a day in 24 minutes).
-  Both also drive the stats panel's sun time and the night shading (`lib/solarClock.ts`, `useSolarClock`). Local sun hour =
+  Both also drive the night shading (`lib/solarClock.ts`, `useSolarClock`). Local sun hour =
   UTC + longitude / 15 (Kalahari ~21°E is UTC + 1.4 h; the Nile delta ~31°E is UTC + 2.1 h).
 - Example: a farming village, Nile 1500 CE, at midday:
   `/?year=1500&lat=30.8885&lng=31.131&zoom=17.4&routine=1&utc=10`; at night: `utc=1`.

@@ -12,7 +12,7 @@ related: ["flags.md", "first-load.md", "visual-regression.md", "ages.md", "other
 
 On by default since 2026-11-28; `?avatar=0` turns it off (where this page says `?avatar=3d` or "the flag", it means on).
 Clicking a person at street zoom shows a small
-three.js figure in the card (`GroundingPanel`) instead of the SVG drawing (`overlays/Portrait.tsx`): a rigged human that
+three.js figure in the card (`PersonPanel`) instead of the SVG drawing (`overlays/Portrait.tsx`): a rigged human that
 idles, now and then glances aside, and turns when dragged. Its code and assets are not part of the first load
 (`node scripts/first-load.mjs --flags`).
 

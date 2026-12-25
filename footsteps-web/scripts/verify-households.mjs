@@ -59,34 +59,30 @@ try {
       await page.getByTestId('year-label').click();
       await page.getByTestId('year-input').fill(scene.year);
       await page.getByTestId('year-input').press('Enter');
-      // The year's groups are in once the debug count is above zero; "no loading status" was true before they were.
-      await page.waitForFunction(() => /Groups, whole map\s+[1-9]/i.test(document.body.innerText), undefined, { timeout: 300000 });
+      // The year's groups are in once the map's count is above zero; "no loading status" was true before they were.
+      await page.waitForFunction(() => Number(document.querySelector('[data-marks]')?.dataset.marks) > 0, undefined, { timeout: 300000 });
       await page.waitForTimeout(8000);
-      // The settlement note is folded to one line (and absent with the model off): open it to read it, then fold it back.
-      let legendHouseholds = false;
-      if (on) {
-        await page.getByTestId('settlement-note-toggle').click();
-        legendHouseholds = (await page.getByTestId('settlement-note').innerText()).includes('Households: about 4');
-        await page.getByTestId('settlement-note-close').click();
-      }
+      // "How we know this" says how households are set, only while they are drawn.
+      await page.getByTestId('controls-how').click();
+      const saysHouseholds = (await page.getByTestId('claim-imagined').textContent()).includes('Households: about 4');
+      await page.getByTestId('controls-how').click();
       if (scene.hover) {
         await page.mouse.move(720, 450);
         await page.mouse.move(724, 452);
-        await page.getByRole('tooltip').getByText(/regional group/).waitFor();
+        await page.getByRole('tooltip').getByText(/Regional group/).waitFor();
       }
       const card = await page.locator('[role="tooltip"]').allInnerTexts();
-      const regionLine = card.find((t) => /regional group/.test(t))?.match(/.*regional group.*/)[0] ?? null;
+      const regionLine = card.find((t) => /Regional group/.test(t))?.match(/.*Regional group.*/)[0] ?? null;
       const shot = path.join(out, `${label}.png`);
       await page.screenshot({ path: shot });
       const rate = scene.hover ? null : await fps();
-      if (on) assert.ok(legendHouseholds, `${label}: the settlement note names households`);
-      else assert.equal(await page.getByTestId('settlement-note-toggle').count(), 0, `${label}: no settlement note`);
-      results.push({ scene: label, regionLine, legendHouseholds, fps: rate, errors: errors.slice(start), shot });
+      assert.equal(saysHouseholds, on, `${label}: households are explained only when drawn`);
+      results.push({ scene: label, regionLine, saysHouseholds, fps: rate, errors: errors.slice(start), shot });
     }
   }
 } finally {
   fs.writeFileSync(path.join(out, 'households.json'), JSON.stringify({ results, errors }, null, 2));
   await browser.close();
 }
-console.log(JSON.stringify(results.map(({ scene, regionLine, legendHouseholds, fps }) => ({ scene, regionLine, legendHouseholds, fps })), null, 1));
+console.log(JSON.stringify(results.map(({ scene, regionLine, saysHouseholds, fps }) => ({ scene, regionLine, saysHouseholds, fps })), null, 1));
 if (errors.length) throw new Error(`Browser reported ${errors.length} errors; see households.json`);

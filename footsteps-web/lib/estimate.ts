@@ -1,6 +1,6 @@
-// "How we estimate this" (`?explain=1`, off until Will decides how, or whether, to show uncertainty): for one place and year,
+// The sources under "How we know this" (docs/ops/estimate-panel.md): for one place and year,
 // which sources and methods the map's people, way of life, land, sea and climate come from, and how far to trust each,
-// in plain words. Pure: the panel (components/footsteps/overlays/EstimatePanel.tsx) only lays it out.
+// in plain words. Pure: the panel (components/footsteps/overlays/HowWeKnow.tsx) only lays it out.
 // Confidence is a word, never a number or a visual: it is how well the sources agree, not a statistical interval.
 import estimates from './population_estimates.json';
 import series from '../public/climate_series.json';

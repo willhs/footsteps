@@ -48,7 +48,7 @@ for (const s0 of SCENES.filter((s) => !only || s.name === only)) {
       const [ax, ay] = process.env.AT.split(',').map(Number);
       await page.mouse.move(ax, ay);
       for (let i = 0; i < 60; i++) {
-        const zoom = Number((await page.locator('text=/^Zoom /').first().innerText()).replace(/[^0-9.]/g, '').slice(0, 4));
+        const zoom = Number(await page.getAttribute('[data-zoom]', 'data-zoom'));
         if (zoom >= Number(process.env.ZOOM) - 0.2) break;
         await page.mouse.wheel(0, -120);
         await page.waitForTimeout(250);

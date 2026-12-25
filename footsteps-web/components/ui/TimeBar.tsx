@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MOMENTS, type Moment } from '@/lib/moments';
+import { MOMENTS, momentAt, type Moment } from '@/lib/moments';
 import { TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime } from '@/lib/time';
 import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import {
@@ -33,7 +33,7 @@ export function glideAt(from: number, to: number, share: number): number {
 }
 
 /**
- * The time bar: one fixed track, 100,000 BCE to 1900, log of years ago (the deep
+ * The time bar: one fixed track, 100,000 BCE to today, log of years ago (the deep
  * past compressed, recent history roomy). Rough by default, precise on demand:
  * - click or drag anywhere: the needle follows the pointer (one gesture spans all of it)
  * - while dragging, slide up off the bar for 1/4 then 1/16 speed, labelled (lib/timeScale.ts dragMove)
@@ -216,11 +216,10 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
   usePublishPanelHeight(panelRef);
 
   const [hover, setHover] = useState<{ x: number; moment: Moment | null } | null>(null);
-  const [pinnedMoment, setPinnedMoment] = useState<Moment | null>(null);
   const [scrub, setScrub] = useState<{ label: string } | null>(null); // set while dragging
   const fine = !!scrub?.label;
   const [editing, setEditing] = useState<string | null>(null); // the typed text while editing
-  const note = hover?.moment ?? pinnedMoment;
+  
 
   const timeRef = useRef(time);
   timeRef.current = time;
@@ -251,6 +250,9 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     glide.current = requestAnimationFrame(step);
   };
   useEffect(() => stopGlide, []);
+  // The moment under the pointer, else the one the slider stands on or is sliding to: leaving it puts its note away.
+  const standingOn = momentAt(glide.current ? glideTarget.current : time);
+  const note = hover?.moment ?? standingOn;
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -303,7 +305,6 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     let start = time;
     if (m) start = clampTime(m.year);
     else if (!onNeedle) start = timeAt(px / width);
-    setPinnedMoment(m);
     setHover(null);
     if (start !== time) glideTo(start);
     drag.current = dragStart(start, e.clientX);
@@ -361,7 +362,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       <button
         type="button"
         onClick={() => setEditing('')}
-        className="ov-tap rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline pointer-coarse:-my-3 decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
+        className="ov-tap rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline max-sm:text-[17px] max-sm:font-semibold max-sm:text-[var(--ov-text)] max-sm:no-underline pointer-coarse:-my-3 decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
         title="Type a year, e.g. 1347, 500 BCE or 12k BCE"
         data-testid="year-label"
       >
@@ -397,7 +398,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       className="ov-panel absolute z-10 px-4 pb-2 pt-3 sm:px-5"
       style={{ left: 'var(--ov-left)', right: 'var(--ov-clear-right, var(--ov-right))', bottom: 'var(--ov-bottom)' }}
     >
-      <TimeReadout time={time} loading={loading} note={note} calendar={calendar} />
+      <TimeReadout time={time} loading={loading} note={note} calendar={calendar} onMoment={note === standingOn ? (moment) => glideTo(clampTime(moment.year)) : undefined} />
       <div
         ref={sliderRef}
         tabIndex={0}

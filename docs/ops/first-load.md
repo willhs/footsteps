@@ -44,7 +44,7 @@ Each run is a new browser context (empty HTTP cache, no service worker) on the r
   main-thread task before it.
 - `--h2` serves over HTTP/2, as prod does (with it, local times are within 0.25 s of prod's; HTTP/1.1's six connections
   are not what a visitor gets). `--upstream` takes what the checkout lacks (the colour pyramid) from that site, once.
-- **whole-map count**: when the stats panel first counts the whole map's groups. Blank if the page closed first: add
+- **whole-map count**: when the map first has the whole map's groups (`data-marks`). Blank if the page closed first: add
   `--settle 15`.
 - **total bytes** is read when the network first goes quiet, which differs between builds. To compare what a page loads in
   all, add `--settle 45` and compare the request lists in `--json`.

@@ -10,7 +10,7 @@ Adding a close-up layer, a dataset or a rule about the past: start from its guid
 `lib/guards/` holds codebase-wide checks for [repeat mistakes](../docs/guides/common-mistakes.md): the close-up label, dry
 ground, lazy loading, load caches, proof-script flags and file size (25 KB a source file). When one fails, fix the code; its recorded lists only shrink.
 
-- `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and `overlays/DataLegend.tsx`).
+- `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and the on-screen display: `docs/design/hud.md`, read it before adding a panel, a note or a key).
 - The default people view loads `/grid/humans_{year}.webp` through
   `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year; only the map imports it, and each job
   has its owner: `hooks/useUnitMorph.ts`, `useStreetScene.ts`, `useGridDots.ts`, `layers/groupsInView.ts`)
@@ -23,7 +23,7 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   the footprint outgrows the sign (`layers/unitMorphVertex.ts`, `MorphScatterplotLayer.ts`); never a flat disc.
   The kind and colour come from each cell's way of life (`lib/waysOfLife.ts`): `gridData.ts` loads
   `/grid/landuse_{year}.png` (HYDE years only) beside the population image and classes each cell
-  (`GridData.ways`); `FireLayer.ts` colours the far-out fires the same way, and the legend reads `LOOKS`.
+  (`GridData.ways`); `FireLayer.ts` colours the far-out fires the same way, from `LOOKS`.
   `unitMorphVertex.ts` reads a mark's kind from its colour, so `waysOfLife.test.ts` pins the palette.
   Copy `../data/tiles/grid/landuse_*.png` into `public/grid/` for local dev.
 - The settlement model is the default Units view (`flags().enabled('settlements')` in `lib/flags.ts`, read by the page and the grid worker;
@@ -90,18 +90,18 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
 - The 90 modelled pre-HYDE images (100,000–11,000 BCE, 0.5°) come from `../footstep-generator/prehistory_population.py`
   and load through the same path (`/grid/humans_{year}.webp`); `gridData.ts` decodes each as 6 × 6 cells of HYDE's grid so ids, glow
   and the year morph line up. `lib/provenance.ts` splits people by `yearSource(year)` (model, HYDE, adjusted spread, the 1950–1970 blend, GHS-POP) into a tier, `tierAt(time)`: `'measured'` (HYDE, from 10,000 BCE) or `'modelled'` (`'imagined'` is the third tier, for what is drawn to look plausible); no other file compares a year with HYDE's edges;
-  modelled screens say so (counter range, legend, grounding panel, timeline). 'Imagine their day' and the portrait work for them
+  modelled screens say so (time bar, place card title, "How we know this"). 'Imagine their day' and the portrait work for them
   too (the atlas reaches back to 100,000 BCE); the day card then says "Speculative · modelled people" and why (`PersonDay`'s `modelled` prop).
   Copy `../data/tiles/prehistory/humans_*.webp` into `public/grid/` for local dev.
 - The WebPs are produced by `../footstep-generator/grid_image.py` from local HYDE 3.5
   grids. Keep the log encoding, `LEVELS` and `MAX_PEOPLE` aligned with `lib/peopleLevels.ts` (`levelToPeople`, `peopleToLevel`).
 - `lib/constants.ts` defines the years: 30 HYDE ones (`HYDE_YEARS`, alias `TARGET_YEARS`, 10,000 BCE–1900 CE), and `PEOPLE_YEARS` adds the 90 modelled
   ones before them and the `MODERN_YEARS` after (1950–2025).
-- The hover card is on by default (`?hover=0` hides it) (`overlays/HoverCard.tsx`): habitat, climate, people and way of life under the cursor.
+- The place card is on by default while hovering (`?hover=0` hides it) (`overlays/PlaceCard.tsx`, facts from `hooks/usePlaceFacts.ts`): people and how they lived, habitat, climate and more under the cursor. A click keeps the same card open.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
-  (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (`?sheet=1`, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
+  (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
   When no one is in view (zoom ≥ 4, flat map, data loaded) the column says so (`lib/emptyView.ts`: people per cell in the view box, other-human bands), checked 400 ms after the view settles.
-  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card). The card is docked in `FootstepsViz.tsx`'s left column, in place of the legend, and shrinks to fit (picture capped at 22vh); the column's top follows the stats panel's height (`--ov-stats-h`; on phones also the controls', `--ov-controls-h`).
+  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card), docked in `FootstepsViz.tsx`'s left column above the time bar.
   `lib/hoverCard.ts` decides the words, `lib/habitat.ts` reads the lookups (`public/habitat_meta.json` holds the encoding),
   `hooks/useHoverPoint.ts` is the desktop-only, per-frame pointer tracking, and `hooks/useHabitatLookups.ts` fetches the
   `/habitat/*.webp` images lazily. The "animals here" row (`lib/fauna.ts`, `hooks/useFauna.ts`) reads
@@ -130,7 +130,7 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   Name tags follow people along their trips (`chooseTags` `routine`), the person card adds "Now: gathering, about 2 km from camp. Imagined: …" (`describePerson(p, ms)` in `layers/personCard.ts`).
   Pattern modelled from time-use studies (hours in `lib/routine.ts` must equal `time_use.yaml`; a test reads `time_use.json`), this person's day imagined; sources and what is assumed are in docs/ops/routine.md.
   The time-of-day dial in the map controls (`components/ui/TimeOfDayDial.tsx`, `lib/timeOfDay.ts`) replaced the Day/night switch: it sets one sun for the whole Earth from the local hour it is turned to at the view's centre, so panning and zooming never move the night side (default 10:30; `?hour=22` opens at 10 pm), and the light, night shading, firelight and routine follow.
-  `?utc=6.5` starts the sun clock at 06:30 UTC and `?warp=60` speeds it up (`lib/solarClock.ts`; also moves the stats panel's sun time and the night shading) until the dial is turned, for checking day and night.
+  `?utc=6.5` starts the sun clock at 06:30 UTC and `?warp=60` speeds it up (`lib/solarClock.ts`; also moves the night shading) until the dial is turned, for checking day and night.
   Our own and other kinds of human both use it; totals, ids and positions per group are untouched. A unit whose cell holds fewer than 15 people is still one whole group: at street zoom it is drawn as a typical group of its kind (band 30, camp 60, village 300; `nominalPeople` in `layers/peopleGen.ts`), members and dwellings alike, so it does not vanish when its fire hands over (fixed 2026-11-24).
 - `components/ui/TimeBar.tsx`: time navigation, one fixed log-of-years-ago track. Its scale, key steps,
   typed-year parsing and speed-based fine drag live in `lib/timeScale.ts` (tested); the readout above it is

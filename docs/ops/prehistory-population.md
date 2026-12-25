@@ -42,7 +42,7 @@ Beringia 476 → 336 because its blocks are partly sea).
 `totals.json` is also written to `footsteps-web/public/prehistory_totals.json` (a full default run only) and bundled:
 `lib/time.ts` (`PEOPLE_TOTALS`, `populationRangeAt`) turns it into the counter's range, e.g. "~1.9–7.4 million, modelled".
 Where it shows "modelled": counter and its note (top left), the timeline header chip and the pale people bars with a
-"modelled | HYDE, measured" boundary, the legend (with a link to research 0002), and the grounding panel (read per 0.5° block).
+"modelled | HYDE, measured" boundary, "How we know this" (with a link to the model), and the place card (read per 0.5° block).
 "Imagine their day" and the portrait work for these years too: the anthropology atlas has a modelled record per 5° cell × 1,000-year era
 (`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people".
 A band is drawn only where a block holds about 540+ people (15 per HYDE cell), so before ~12,000 BCE clickable people are rare (e.g. around Lake Victoria and Sri Lanka at 20,000 BCE).

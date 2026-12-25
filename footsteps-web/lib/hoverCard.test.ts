@@ -1,4 +1,4 @@
-import { formatPlace, hoverCardRows, lonLatAt } from './hoverCard';
+import { formatPlace, hoverCardRows, lonLatAt, placeHeadline, rowTitle, type HoverCardInput } from './hoverCard';
 import type { HabitatCell } from './habitat';
 import { WayOfLife } from './waysOfLife';
 
@@ -8,34 +8,39 @@ const ice: HabitatCell = { surface: 'ice', biome: null, tempC: -22.5, precipMm: 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 
 describe('hover card rows', () => {
-  test('ancient land: habitat and climate are modelled, people are modelled with no way of life', () => {
-    const rows = hoverCardRows({
+  test('ancient land: everything is modelled, and the title says so', () => {
+    const input: HoverCardInput = {
       time: -80_000,
       habitat: land('Tropical savanna', 24.4, 812),
       today: land('Tropical savanna', 26.1, 1000),
       people: { count: 3.4, source: 'model', cellDeg: 0.5, way: WayOfLife.Forager },
       landUse: null,
-    });
-    expect(ids(rows)).toEqual(['habitat', 'climate', 'people']);
-    expect(rows[0]).toMatchObject({ text: 'Tropical savanna', evidence: 'modelled' });
-    expect(rows[0].detail).toMatch(/^global sea −\d+ m$/);
-    expect(rows[1].text).toBe('24.4 °C · 810 mm rain a year');
-    expect(rows[1].detail).toBe('vs today −1.7 °C, rain −19%');
-    expect(rows[2]).toMatchObject({ text: '≈ 3 people', detail: 'in this ~55 km block', evidence: 'modelled' });
+    };
+    const rows = hoverCardRows(input);
+    expect(placeHeadline(input)).toEqual({ text: '≈ 3 people, foraging', detail: 'in a ~55 km square · modelled' });
+    expect(ids(rows)).toEqual(['people', 'habitat', 'climate']);
+    expect(rows[0]).toMatchObject({ text: '≈ 3 people', detail: 'in a ~55 km square', evidence: 'modelled' });
+    expect(rows[1]).toMatchObject({ text: 'Tropical savanna', detail: undefined, evidence: 'modelled' });
+    expect(rows[1].more).toMatch(/global sea −\d+ m$/);
+    expect(rows[2]).toMatchObject({ text: '24.4 °C, 810 mm rain', detail: '1.7° cooler than today' });
+    expect(rowTitle(rows[2])).toBe('Average over a year; against today −1.7 °C, rain −19% · modelled');
   });
 
-  test('HYDE era: people are measured, way of life is the map\'s, with HYDE\'s land use beside it', () => {
-    const rows = hoverCardRows({
+  test('HYDE era: people are measured, the title says how they lived, and the land line how it was used', () => {
+    const input: HoverCardInput = {
       time: 1500,
       habitat: land('Temperate deciduous forest', 9.5, 640),
       today: land('Temperate deciduous forest', 9.5, 640),
       people: { count: 1234, source: 'hyde', cellDeg: 360 / 4320, way: WayOfLife.Farmer },
       landUse: { crop: 0.31, grazing: 0.002 },
-    });
-    expect(ids(rows)).toEqual(['habitat', 'climate', 'people', 'life']);
-    expect(rows[1].detail).toBe('same as today');
-    expect(rows[2]).toMatchObject({ text: '≈ 1,200 people', detail: 'in this ~10 km cell', evidence: 'measured' });
-    expect(rows[3]).toMatchObject({ text: 'Farming', detail: '31% cropland, <1% grazing', evidence: 'modelled' });
+    };
+    const rows = hoverCardRows(input);
+    expect(placeHeadline(input)).toEqual({ text: '≈ 1,200 people, farming', detail: 'in a ~10 km square' });
+    expect(ids(rows)).toEqual(['people', 'habitat', 'climate']);
+    expect(rows[0].evidence).toBe('measured');
+    expect(rows[1].detail).toBe('31% cropland');
+    expect(rows[1].more).toContain('31% cropland, <1% grazing');
+    expect(rows[2].detail).toBe('as warm as today');
   });
 
   test('?spread=1: an adjusted count says so and is not measured; the way of life still reads HYDE land use', () => {
@@ -46,8 +51,8 @@ describe('hover card rows', () => {
       people: { count: 42, source: 'adjusted', cellDeg: 360 / 4320, way: WayOfLife.Forager },
       landUse: { crop: 0, grazing: 0 },
     });
-    expect(rows.find((r) => r.id === 'people')).toMatchObject({ text: '≈ 42 people', detail: 'in this ~10 km cell · adjusted spread (modelled on HYDE)', evidence: 'modelled' });
-    expect(ids(rows)).toContain('life');
+    expect(rows.find((r) => r.id === 'people')).toMatchObject({ text: '≈ 42 people', more: 'Adjusted spread (modelled on HYDE)', evidence: 'modelled' });
+    expect(rows.find((r) => r.id === 'habitat')?.more).toContain('HYDE land use');
   });
 
   test('open sea with nobody in it is just the sea', () => {
@@ -60,6 +65,7 @@ describe('hover card rows', () => {
     });
     expect(ids(rows)).toEqual(['habitat']);
     expect(rows[0].text).toBe('Open sea');
+    expect(placeHeadline({ habitat: sea, people: null })).toEqual({ text: 'Open sea' });
   });
 
   test('ice shows its climate and says no one was modelled', () => {
@@ -70,7 +76,7 @@ describe('hover card rows', () => {
       people: { count: 0, source: 'model', cellDeg: 0.5, way: null },
       landUse: null,
     });
-    expect(rows.map((r) => r.text)).toEqual(['Land ice', '−22.5 °C · 140 mm rain a year', 'No one modelled']);
+    expect(rows.map((r) => r.text)).toEqual(['No one modelled', 'Land ice', '−22.5 °C, 140 mm rain']);
   });
 
   test('before the lookup has loaded the card still shows people', () => {
@@ -84,7 +90,7 @@ describe('hover card rows', () => {
     expect(rows).toEqual([expect.objectContaining({ id: 'people', text: 'No one counted' })]);
   });
 
-  test('no way of life where no one lives', () => {
+  test('no way of life and no land use where no one lives', () => {
     const rows = hoverCardRows({
       time: 1000,
       habitat: land('Desert', 20, 30),
@@ -92,7 +98,9 @@ describe('hover card rows', () => {
       people: { count: 0, source: 'hyde', cellDeg: 0.08, way: null },
       landUse: { crop: 0, grazing: 0 },
     });
-    expect(ids(rows)).toEqual(['habitat', 'climate', 'people']);
+    expect(ids(rows)).toEqual(['people', 'habitat', 'climate']);
+    expect(rows[1].detail).toBeUndefined();
+    expect(placeHeadline({ habitat: null, people: { count: 0, source: 'hyde', cellDeg: 0.08, way: null } })?.text).toBe('No one counted');
   });
 });
 
@@ -109,13 +117,14 @@ describe('the people row by source (lib/provenance.ts)', () => {
     }).find((r) => r.id === 'people');
 
   it.each([
-    ['model', 'No one modelled', 'in this ~55 km block', 'modelled'],
-    ['hyde', 'No one counted', 'in this ~10 km cell', 'measured'],
-    ['adjusted', 'No one in the adjusted spread', 'in this ~10 km cell · adjusted spread (modelled on HYDE)', 'modelled'],
-    ['blend', 'No one counted', 'in this ~10 km cell', 'measured'],
-    ['ghs', 'No one counted', 'in this ~10 km cell', 'measured'],
-  ] as const)('%s: "%s", "%s", %s', (source, empty, detail, evidence) => {
-    expect(peopleRow(source, 0)).toMatchObject({ text: empty, detail, evidence });
+    ['model', 'No one modelled', 55, /own model/, 'modelled'],
+    ['hyde', 'No one counted', 10, /^HYDE 3\.5$/, 'measured'],
+    ['adjusted', 'No one in the adjusted spread', 10, /modelled on HYDE/, 'modelled'],
+    ['blend', 'No one counted', 10, /blend of HYDE and GHS-POP/, 'measured'],
+    ['ghs', 'No one counted', 10, /^GHS-POP$/, 'measured'],
+  ] as const)('%s: "%s" in ~%s km, %s, %s', (source, empty, km, more, evidence) => {
+    const detail = `in a ~${km} km square`;
+    expect(peopleRow(source, 0)).toMatchObject({ text: empty, detail, more: expect.stringMatching(more), evidence });
     expect(peopleRow(source, 42)).toMatchObject({ text: '≈ 42 people', detail, evidence });
   });
 });
@@ -150,7 +159,7 @@ describe('animals row', () => {
 
   test('lists the animals on land, labelled modelled', () => {
     const rows = hoverCardRows({ ...base, animals: ['mammoth', 'reindeer', 'wolf'] });
-    expect(rows[rows.length - 1]).toMatchObject({ id: 'animals', text: 'mammoth, reindeer, wolf', evidence: 'modelled' });
+    expect(rows[rows.length - 1]).toMatchObject({ id: 'animals', text: 'Mammoth, reindeer, wolf', evidence: 'modelled' });
   });
 
   test('no row while loading, with none modelled, or over sea and ice', () => {
@@ -167,7 +176,7 @@ describe('regional group row (?settlements=1)', () => {
     expect(hoverCardRows(base).some((r) => r.id === 'region')).toBe(false);
     expect(hoverCardRows({ ...base, region: null }).some((r) => r.id === 'region')).toBe(false);
     expect(hoverCardRows({ ...base, region: { people: 1234 } }).find((r) => r.id === 'region')).toMatchObject({
-      text: 'Part of a regional group of about 1,200 people',
+      text: 'Regional group ≈ 1,200 people',
       evidence: 'modelled',
     });
   });
@@ -179,15 +188,14 @@ describe('largest settlement row (?settlements=1)', () => {
     expect(hoverCardRows(base).some((r) => r.id === 'largest')).toBe(false);
     expect(hoverCardRows({ ...base, largest: null }).some((r) => r.id === 'largest')).toBe(false);
     const row = hoverCardRows({ ...base, largest: { people: 12_345, exponent: 0.9, city: null, blockKm: 150, bound: { kind: 'ceiling', capped: true } } }).find((r) => r.id === 'largest')!;
-    expect(row).toMatchObject({ text: 'Largest settlement around here: about 12,000 people', evidence: 'modelled' });
-    expect(row.detail).toContain('exponent 0.9 assumed (imagined)');
-    expect(row.detail).toContain('150 km');
-    expect(row.detail).toContain('capped at 5,000');
+    expect(row).toMatchObject({ text: 'Largest settlement ≈ 12,000', detail: 'in ~150 km', evidence: 'modelled' });
+    expect(row.more).toContain('exponent 0.9 assumed (imagined)');
+    expect(row.more).toContain('capped at 5,000');
   });
   it('names a city when one is the biggest, without an exponent', () => {
     const row = hoverCardRows({ ...base, largest: { people: 450_000, exponent: 0.9, city: 'Rome', blockKm: 150, bound: { kind: 'block' } } }).find((r) => r.id === 'largest')!;
-    expect(row.text).toBe('Largest settlement around here: Rome, about 450,000 people');
-    expect(row.detail).not.toContain('exponent');
+    expect(row.text).toBe('Rome ≈ 450,000');
+    expect(row.more).not.toContain('exponent');
   });
 });
 
@@ -215,7 +223,7 @@ describe('hover card language line', () => {
   test.each([1500, 1900])('is shown at %i, labelled as the recorded baseline', (time) => {
     const row = at(time).find((r) => r.id === 'languages');
     expect(row?.text).toBe('Languages: Otomanguean, Uto-Aztecan and 3 more');
-    expect(row?.detail).toBe('recorded about 1500');
+    expect(row?.more).toBe('recorded about 1500');
     expect(row?.evidence).toBe('measured');
   });
 
@@ -228,7 +236,7 @@ describe('hover card language line', () => {
     const empty = { ...block, n_languages: 0, n_families: 0, families: [], nearest: [block.nearest[0]] };
     const row = at(1500, empty).find((r) => r.id === 'languages');
     expect(row?.text).toBe('No language recorded here');
-    expect(row?.detail).toBe('recorded about 1500');
+    expect(row?.more).toBe('recorded about 1500');
   });
 });
 

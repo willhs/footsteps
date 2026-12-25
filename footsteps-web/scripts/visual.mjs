@@ -93,12 +93,12 @@ function watchNetwork(page) {
 const pageReady = (page, scene) =>
   page
     .evaluate(
-      ({ wait, waitText }) =>
+      ({ wait, drawn }) =>
         !!document.querySelector('canvas') &&
         document.querySelector('main')?.getAttribute('data-loading') === 'false' &&
         (!wait || !!document.querySelector(wait)) &&
-        (!waitText || new RegExp(waitText).test(document.querySelector('main').textContent)), // textContent: phones fold the counts
-      { wait: scene.wait ?? null, waitText: scene.waitText ?? null },
+        (!drawn || !!document.querySelector(drawn)),
+      { wait: scene.wait ?? null, drawn: scene.drawn ?? null },
     )
     .catch(() => false);
 

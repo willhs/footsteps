@@ -21,7 +21,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
 - **Flags:** kept features are on by default and read as off switches (`?name=0`). Opt-in: `theirgroup`, `knew`, `lived`,
-  `herds`, `wild`, `follow`, `sound`, `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
+  `herds`, `wild`, `follow`, `sound`, `coast`. `docs/ops/flags.md` lists every flag.
 - Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
   `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail; `?close3d=0` keeps it flat.
   On top, each on by default: biome trees (`?trees=0`, `layers/TreeLayer.ts`, imagined); biome surface detail in the ground shader (`?ground=0`: grass,
@@ -117,7 +117,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   dates (in step with `arrivals.yaml` `other_hominins`) and 24 key dated sites, plus guessed bands of ~15 (drawn as
   our own people's fires, lavender) placed by `footstep-generator/other_humans_bands.py` (guessed numbers in `other_humans/bands.yaml` × the pre-HYDE habitat
   model inside hand-drawn ranges → `footsteps-web/public/other_humans/bands.json`, committed), drawn by `hooks/useOtherHumansLayer.ts`
-  until each was last seen. On by default (Features menu; `?humans=0` off). See `docs/ops/other-humans.md`.
+  until each was last seen. On by default ("What to draw"; `?humans=0` off). See `docs/ops/other-humans.md`.
 - `footstep-generator/evidence/`: p3k14c radiocarbon dates calibrated, grouped into sites and exported
   (`data/evidence/p3k14c_sites.json.gz`); read by `footsteps-web/lib/evidence.ts` for the details panel's "evidence nearby" list. Copy it to `footsteps-web/public/evidence/`. See its README and research 0003.
   `evidence/aadr.py`: AADR ancient-DNA individuals (date, place, hominin) as a second kind of evidence
@@ -156,4 +156,4 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
   options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
 
-- Features menu (map controls, top right): the features behind flags as checkboxes, remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).
+- "What to draw" (map controls, top right): the features behind flags as switches, seven grouped ones first ([design/hud.md](design/hud.md)), remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

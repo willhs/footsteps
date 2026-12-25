@@ -99,10 +99,10 @@ reads the nearest epoch. While an epoch's pictures load, the ice last drawn stay
   every matching exclusion is live and the per-cell cache key packs their ids. Masks load per epoch (`loadIceAt`) before the year's Units are built.
 - **Hover card** (`hooks/useIceAt.ts`, `lib/hoverCard.ts` row `ice`): on an ice pixel, "Ice sheet (PaleoMIST 1.0, 22.5 ka)" with
   "Eurasia: after DATED-1, most credible · nearest 2.5 ka epoch, edges step, not interpolated · modelled".
-- **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with enough ice on screen to see (0.05 % of it)
+- **Note** (a line of "How we know this", `lib/howWeKnow.ts`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with enough ice on screen to see (0.05 % of it)
   and never for today's ice (the 0 ka epoch, about 700 CE on) (`hooks/useScenariosInView.ts`, `lib/inView.ts`). The hover text gives the whole-map number of **people** not drawn ("about 2,700 people"), never groups:
   every populated cell counts at least one group however little it holds, so GHS-POP's dust on Greenland read as ~9,000 groups (research 0022).
-  Those modern years now have no note at all (today's ice), so the ~2,700 people are not reported anywhere on screen; they stay in the totals.
+  Those modern years have no note at all (today's ice), so the ~2,700 people are not reported anywhere on screen; they stay in the totals.
   Grid places nobody and says so.
 
 ### Who is "under the ice" in the late Holocene

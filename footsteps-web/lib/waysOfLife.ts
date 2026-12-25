@@ -9,7 +9,7 @@
 // are shares of the cell, 0–1.
 //
 // Python port: footstep-generator/world_corrections.py, compared cell by cell (lib/worldCorrectionsCheck.test.ts). The person cards'
-// atlas sums up a whole 5° cell by a rule of its own (deploy/budgie/api/atlas.py way_of_life); a test pins how far that may differ.
+// atlas sums up a whole 5° cell by a rule of its own (deploy/budgie/api/atlas_measured.py way_of_life); a test pins how far that may differ.
 import gate from './domesticatesGate.json';
 import herdAnimals from './herdAnimals.json';
 import { farmerSettledCell, farmerSettledCells } from './farmerIslands';

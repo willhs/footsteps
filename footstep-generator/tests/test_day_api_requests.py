@@ -13,8 +13,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
-import atlas  # noqa: E402
+import atlas_record  # noqa: E402
+import budget  # noqa: E402
 import day_api  # noqa: E402
+import day_prompt  # noqa: E402
+import openrouter  # noqa: E402
+import page_requests  # noqa: E402
+import store  # noqa: E402
 
 WEB = ROOT / "footsteps-web"
 SOCKET_WAIT_S = 20  # generous for a loaded machine, and below the server's own timeout so a hang still fails
@@ -30,9 +35,9 @@ def request_body(person: dict | None = None, **over) -> dict:
 
 
 def start(monkeypatch, tmp_path, **server_args):
-    monkeypatch.setattr(day_api, "DB_PATH", str(tmp_path / "days.db"))
-    monkeypatch.setattr(day_api, "_ip_hits", {})
-    monkeypatch.setenv(day_api.KEY_ENV, "test")
+    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "days.db"))
+    monkeypatch.setattr(budget, "_ip_hits", {})
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
     calls = []
 
     def fake_model(_system, user, _schema, name):
@@ -41,7 +46,7 @@ def start(monkeypatch, tmp_path, **server_args):
             return {}, "test/model"
         return {"summary": f"day {len(calls)}", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/model"
 
-    monkeypatch.setattr(day_api, "call_model", fake_model)
+    monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = day_api.Server(("127.0.0.1", 0), day_api.Handler, **server_args)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, calls
@@ -106,7 +111,7 @@ def test_requests_that_share_a_cached_day_would_have_sent_the_same_prompt(server
     _, again = post(base, request_body(**change))
     assert again["cached"] is True and len(calls) == 1
     # Ask the variant first on an empty cache: the model is told exactly the same thing.
-    monkeypatch.setattr(day_api, "DB_PATH", str(tmp_path / "fresh.db"))
+    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "fresh.db"))
     post(base, request_body(**change))
     assert calls[1]["user"] == calls[0]["user"]
 
@@ -153,7 +158,7 @@ def test_a_body_that_is_not_a_request_is_refused(server, body):
 @pytest.mark.parametrize("path", ["cellPeople", "densityClass", "person.groupPeople", "person.age"])
 def test_a_refused_request_does_not_use_up_the_budget(server, monkeypatch, path):
     base, calls = server
-    monkeypatch.setattr(day_api, "DAILY_CAP", 1)
+    monkeypatch.setattr(budget, "DAILY_CAP", 1)
     body = request_body()
     target, _, name = path.rpartition(".")
     del (body[target] if target else body)[name]
@@ -170,20 +175,20 @@ def test_every_role_the_page_draws_is_accepted():
         block = re.search(rf"const {name} = \[(.*?)\];", source, re.S).group(1)
         drawn |= set(re.findall(r"'([^']+)'", block))
     drawn |= set(re.findall(r"return '([^']+)';", source[source.index("function role("):source.index("groupSeed =")]))
-    assert drawn == set(day_api.ROLES)
+    assert drawn == set(page_requests.ROLES)
 
 
 def test_the_confidence_notes_are_the_ones_the_page_shows():
     source = "".join((WEB / f).read_text() for f in ("components/footsteps/layers/grounding.ts", "lib/provenance.ts")).replace("\\'", "'")
-    for key, note in day_api.DATA_NOTES.items():
-        text = note.removeprefix(f"{day_api.ADJUSTED_LABEL}: ")
+    for key, note in page_requests.DATA_NOTES.items():
+        text = note.removeprefix(f"{page_requests.ADJUSTED_LABEL}: ")
         assert text in source, key
-    assert f"'{day_api.ADJUSTED_LABEL}'" in (WEB / "lib/provenance.ts").read_text()
+    assert f"'{page_requests.ADJUSTED_LABEL}'" in (WEB / "lib/provenance.ts").read_text()
 
 
 @pytest.mark.parametrize("year, age, kind, density, lon", [
-    (atlas.FIRST_YEAR, 0, 0, "band", -180), (-10001, 4, 3, "unknown", 180), (-10000, 100, 1, "village", 181.5),
-    (0, 12, 1, "glow", -200), (atlas.LAST_YEAR, 50, 3, "village", 0), (2025, 30, 1, "village", 0),
+    (atlas_record.FIRST_YEAR, 0, 0, "band", -180), (-10001, 4, 3, "unknown", 180), (-10000, 100, 1, "village", 181.5),
+    (0, 12, 1, "glow", -200), (atlas_record.LAST_YEAR, 50, 3, "village", 0), (2025, 30, 1, "village", 0),
 ])
 def test_the_ends_of_every_range_are_accepted(server, year, age, kind, density, lon):
     base, _ = server
@@ -202,23 +207,23 @@ def test_a_year_past_the_atlas_gets_its_own_day_without_a_record(server):
 
 @pytest.mark.parametrize("year, note", [(1900, "recent"), (1950, "blend"), (1975, "blend"), (1980, "ghs"), (2025, "ghs")])
 def test_a_day_past_hyde_is_not_told_its_counts_are_hydes(year, note):
-    day = day_api.parse_day(request_body(year=year))
+    day = page_requests.parse_day(request_body(year=year))
     assert day.data_note == note
-    assert day_api.DATA_NOTES[note] in day_api.prompt(day, None)
+    assert page_requests.DATA_NOTES[note] in day_prompt.prompt(day, None, day_api.LIBRARY)
 
 
 def test_the_last_accepted_year_is_the_last_the_page_reaches():
     source = (WEB / "lib/constants.ts").read_text()
     years = re.search(r"MODERN_YEARS: readonly number\[\] = \[(.*?)\];", source).group(1)
-    assert day_api.LAST_DAY_YEAR == max(int(y) for y in years.split(","))
+    assert page_requests.LAST_DAY_YEAR == max(int(y) for y in years.split(","))
 
 
 # --- budgets ------------------------------------------------------------------------------------
 
 def test_days_and_gap_fills_have_separate_daily_caps(server, monkeypatch):
     base, calls = server
-    monkeypatch.setattr(day_api, "DAILY_CAP", 1)
-    monkeypatch.setattr(day_api, "GAPFILL_DAILY_CAP", 1)
+    monkeypatch.setattr(budget, "DAILY_CAP", 1)
+    monkeypatch.setattr(budget, "GAPFILL_DAILY_CAP", 1)
     assert gapfill(base)["gapfill"] == "generated"
     assert gapfill(base, "lat=48&lon=2&year=1500")["gapfill"] == "capped"
     assert post(base, request_body())[0] == 200
@@ -228,7 +233,7 @@ def test_days_and_gap_fills_have_separate_daily_caps(server, monkeypatch):
 
 def test_gap_fills_do_not_count_against_a_visitors_days(server, monkeypatch):
     base, _ = server
-    monkeypatch.setattr(day_api, "PER_IP_PER_HOUR", 1)
+    monkeypatch.setattr(budget, "PER_IP_PER_HOUR", 1)
     assert gapfill(base)["gapfill"] == "generated"
     assert post(base, request_body())[0] == 200
     assert post(base, request_body(cellPeople=12000))[0] == 429

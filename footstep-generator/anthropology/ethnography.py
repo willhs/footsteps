@@ -37,7 +37,7 @@ import build  # noqa: E402  shares the zip reader, the Ethnographic Atlas way-of
 # The ranking (nearest_analogs, describe, CAVEAT...) lives in the API directory so the day API can ship it.
 from analogs import (  # noqa: E402,F401  re-exported: tests and docs use them as `ethnography.X`
     CAVEAT, ETHNOGRAPHIC_PRESENT, HISTORICAL_BEFORE, SUBSISTENCE_KEYS, WAYS, WAY_ALIASES, WAY_SHARE, describe,
-    cell_centre, haversine_km, load, nearest_analogs)
+    haversine_km, load, nearest_analogs)
 from analogs import OUT  # noqa: E402  deploy/budgie/api/ethnography.json.gz, committed
 
 ROOT = build.ROOT

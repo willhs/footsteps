@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
-import atlas as anth  # noqa: E402
+import atlas_record as anth  # noqa: E402
 import grid_image  # noqa: E402
 import habitat_lookup as hab  # noqa: E402
 import world_corrections  # noqa: E402  the map's corrections (ice-age abandonments, continental shares)

@@ -10,6 +10,7 @@ API = ROOT / "deploy" / "budgie" / "api"
 sys.path.insert(0, str(API))
 sys.path.insert(0, str(ROOT / "footstep-generator" / "anthropology"))
 import atlas  # noqa: E402
+import atlas_record  # noqa: E402
 import languages  # noqa: E402
 
 REAL = atlas.Atlas.load(API / "anthropology.json.gz")
@@ -98,18 +99,18 @@ MEXICO = (17.5, -97.5)  # the Mixtec cell, 15,-100
 @pytest.mark.parametrize("year", [1500, 1599, 1900])
 def test_the_record_carries_the_languages_from_1500(year):
     f = REAL.record(*MEXICO, year)["fields"]["languages"]
-    assert f["source"] == atlas.GLOTTOLOG and f["value"]["baseline_year"] == 1500 and f["value"]["tier"] == "attested"
+    assert f["source"] == atlas_record.GLOTTOLOG and f["value"]["baseline_year"] == 1500 and f["value"]["tier"] == "attested"
     assert f["value"]["families"][0]["name"] == "Otomanguean" and "baseline" in f["note"]
 
 
 @pytest.mark.parametrize("year", [1499, 1400, 0, -3000, -10000])
 def test_the_record_says_unknown_before_1500(year):
-    assert REAL.record(*MEXICO, year)["fields"]["languages"] == {"value": None, "source": atlas.NONE}
+    assert REAL.record(*MEXICO, year)["fields"]["languages"] == {"value": None, "source": atlas_record.NONE}
 
 
 def test_nothing_is_said_for_the_deep_past_and_the_prompt_facts_leave_languages_out():
-    assert REAL.record(*MEXICO, -50000)["fields"]["languages"]["source"] == atlas.NONE
-    facts = atlas.known_facts(REAL.record(*MEXICO, 1900))
+    assert REAL.record(*MEXICO, -50000)["fields"]["languages"]["source"] == atlas_record.NONE
+    facts = atlas_record.known_facts(REAL.record(*MEXICO, 1900))
     assert "languages" not in facts
     assert "Otomanguean" not in json.dumps(facts)
 

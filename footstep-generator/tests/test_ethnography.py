@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "footstep-generator" / "anthropology"))
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
 import atlas  # noqa: E402
+import atlas_record  # noqa: E402
 import ethnography as eth  # noqa: E402
 
 REAL = eth.load()
@@ -290,7 +291,7 @@ def test_unknown_way_of_life_and_unknown_biome_are_not_guessed():
 
 
 def test_cell_centre_matches_the_atlas_cell_key():
-    assert eth.cell_centre(atlas.cell_of(-18.3, 22.9)) == (-17.5, 22.5)
+    assert atlas_record.cell_centre(atlas_record.cell_of(-18.3, 22.9)) == (-17.5, 22.5)
 
 
 # --- three places on the real export -----------------------------------------------------------

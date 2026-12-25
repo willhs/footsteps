@@ -35,7 +35,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
-import atlas as anth  # noqa: E402  the runtime shares eras, cells and source names
+import atlas_record as anth  # noqa: E402  the runtime shares eras, cells and source names
 import data_files  # noqa: E402  the app's own addresses
 import grid_image  # noqa: E402
 import world_corrections  # noqa: E402  the map's corrections to HYDE, from the app's own tables

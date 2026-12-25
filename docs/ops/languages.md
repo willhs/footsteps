@@ -12,7 +12,7 @@ as a set with a basis, and not at all before 5 ka. **Step 1** of its plan is the
 movements) **and 3** (deep-time expansions) are a hand-written cited table shown as one more hover line, on by default (`?langs=0` off;
 where this page says `?langs=deep`, it means on) (see [Cited expansions](#cited-expansions-steps-2-3)). Nothing is drawn on the globe yet, and Seshat's `language_family` strings are not normalised.
 
-Code: `footstep-generator/anthropology/languages.py` (builds the block), `deploy/budgie/api/atlas.py` (`languages` field, `LANGUAGES_FROM`),
+Code: `footstep-generator/anthropology/languages.py` (builds the block), `deploy/budgie/api/atlas_measured.py` (`languages` field) and `atlas_record.py` (`LANGUAGES_FROM`),
 `footsteps-web/lib/languages.ts` + `hooks/useLanguages.ts` (the card line). Tests: `footstep-generator/tests/test_languages.py`,
 `footsteps-web/lib/hoverCard.test.ts`. Browser check: `footsteps-web/scripts/verify-languages.mjs`.
 
@@ -61,7 +61,7 @@ Per cell, one block (a baseline, not per era), `cells[key].languages` in the atl
 ```
 
 804 of 904 land cells have a block; a cell with no point inside but one within 500 km has `n_languages: 0` and only `nearest`; the rest say nothing.
-`atlas.py` turns it into `fields.languages` = `{value: {tier: "attested", baseline_year: 1500, ...block}, source: "Glottolog 5.4", note}` for eras **1500-1900**;
+`atlas_measured.py` turns it into `fields.languages` = `{value: {tier: "attested", baseline_year: 1500, ...block}, source: "Glottolog 5.4", note}` for eras **1500-1900**;
 earlier eras and the whole deep past have `value: null, source: "none"` (research tier "unknown"). The field is left out of the model gap-fill prompt and the day prompt
 (`known_facts`), so those prompts and their caches are unchanged.
 

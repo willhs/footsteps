@@ -71,7 +71,7 @@ resolves only after the file is on `main`.
 
 `lib/provenance.ts` says whose a data year's head counts are (`yearSource`: pre-HYDE model, HYDE, the adjusted spread, the rough
 1950–1970 blend, GHS-POP from 1980) and holds the words for each (`provenance`). The cell and person cards, the legend note, the empty-view note, the `?explain=1` panel and
-the day API's confidence note (`deploy/budgie/api/day_api.py`) follow it.
+the day API's confidence note (`deploy/budgie/api/page_requests.py`) follow it.
 
 ## Check
 

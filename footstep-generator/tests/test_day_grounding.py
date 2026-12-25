@@ -3,6 +3,8 @@ budget, no work assigned by sex, and the deploy image shipping every file the pr
 import json
 import random
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -14,11 +16,18 @@ API = ROOT / "deploy" / "budgie" / "api"
 sys.path.insert(0, str(API))
 sys.path.insert(0, str(ROOT / "footstep-generator" / "anthropology"))
 import analogs  # noqa: E402
-import atlas  # noqa: E402
-import day_api  # noqa: E402
+import answers  # noqa: E402
+import atlas_record  # noqa: E402
+import budget  # noqa: E402
+import day_prompt  # noqa: E402
 import grounding  # noqa: E402
+import library  # noqa: E402
+import openrouter  # noqa: E402
+import page_requests  # noqa: E402
+import store  # noqa: E402
 import time_use as time_use_build  # noqa: E402
 
+LIBRARY = library.load()
 SEX_WORDS = re.compile(r"\b(men|women|man|woman|male|female|sex|sexes|girls|boys)\b", re.I)
 
 
@@ -29,8 +38,8 @@ def request(lat: float, lon: float, year: int, **person) -> dict:
 
 
 def prompt_for(f: dict) -> str:
-    day = day_api.parse_day(f)
-    return day_api.prompt(day, day_api.ATLAS.record(day.lat, day.lon, day.year))
+    day = page_requests.parse_day(f)
+    return day_prompt.prompt(day, LIBRARY.atlas.record(day.lat, day.lon, day.year), LIBRARY)
 
 
 def facts_of(f: dict) -> dict:
@@ -51,7 +60,7 @@ def test_decade_label(year, label):
 # --- nearest recorded societies --------------------------------------------------------------
 
 def test_analog_facts_cite_each_society_with_its_record_decade_and_carry_the_caveat():
-    out = grounding.analog_facts(day_api.ETHNOGRAPHY, KALAHARI)
+    out = grounding.analog_facts(LIBRARY.ethnography, KALAHARI)
     assert out["caveat"] == analogs.CAVEAT
     assert len(out["societies"]) == grounding.ANALOGS_SHOWN
     scores = [s["similarity_0_to_1"] for s in out["societies"]]
@@ -68,13 +77,13 @@ def test_analog_facts_are_none_when_no_society_has_the_way_of_life():
 
 def test_historical_accounts_are_marked_and_not_called_ethnographic_present():
     city = grounding.Setting("urban", 31.5, 46.5, -2500, "Desert", 24.0, 170.0)
-    out = grounding.analog_facts(day_api.ETHNOGRAPHY, city)
+    out = grounding.analog_facts(LIBRARY.ethnography, city)
     assert any(s.get("kind_of_record") == "historical account" for s in out["societies"])
 
 
 def test_no_sex_difference_reaches_the_analog_facts():
     for way in ("foraging", "farming", "herding", "fishing"):
-        out = grounding.analog_facts(day_api.ETHNOGRAPHY, grounding.Setting(way, 5, 20, 1500))
+        out = grounding.analog_facts(LIBRARY.ethnography, grounding.Setting(way, 5, 20, 1500))
         text = json.dumps({k: v for k, v in out.items() if k != "caveat"})
         assert not SEX_WORDS.search(text), (way, SEX_WORDS.search(text))
 
@@ -82,7 +91,7 @@ def test_no_sex_difference_reaches_the_analog_facts():
 # --- measured hours --------------------------------------------------------------------------
 
 def test_time_use_for_foragers_gives_ranged_hours_and_sources():
-    out = grounding.time_use_facts(day_api.TIME_USE, "foraging")
+    out = grounding.time_use_facts(LIBRARY.time_use, "foraging")
     assert set(out["hours_per_day_adult"]) == {"food_getting", "domestic_chores", "social_leisure"}
     assert out["hours_per_day_adult"]["food_getting"].startswith("about 4 (studies range 2.2-6")
     assert any("Lee 1979" in c for c in out["sources"])
@@ -90,20 +99,20 @@ def test_time_use_for_foragers_gives_ranged_hours_and_sources():
 
 
 def test_mixed_farming_uses_the_farming_row_with_its_caution():
-    farming = grounding.time_use_facts(day_api.TIME_USE, "farming")
-    assert grounding.time_use_facts(day_api.TIME_USE, "mixed") == farming
+    farming = grounding.time_use_facts(LIBRARY.time_use, "farming")
+    assert grounding.time_use_facts(LIBRARY.time_use, "mixed") == farming
     assert "not long-established farmers" in farming["measured_among"]
     assert "Do not generalise to ancient farmers" in farming["caution"]
 
 
 @pytest.mark.parametrize("way", ["herding", "fishing", "urban", "uninhabited"])
 def test_no_hours_for_a_way_of_life_no_study_measured(way):
-    assert grounding.time_use_facts(day_api.TIME_USE, way) is None
+    assert grounding.time_use_facts(LIBRARY.time_use, way) is None
 
 
 def test_time_use_facts_never_mention_sex():
     for way in ("foraging", "farming"):
-        assert not SEX_WORDS.search(json.dumps(grounding.time_use_facts(day_api.TIME_USE, way)))
+        assert not SEX_WORDS.search(json.dumps(grounding.time_use_facts(LIBRARY.time_use, way)))
 
 
 def test_time_use_export_keeps_only_read_figures_and_drops_sex_notes():
@@ -136,7 +145,7 @@ def test_prompt_for_foragers_carries_analogs_and_hours_beside_the_atlas_record()
 
 def test_prompt_for_herders_has_analogs_but_no_hours():
     f = request(-12.5, 127.5, 1900)  # HYDE grazing land: herding
-    record = day_api.ATLAS.record(f["lat"], f["lon"], f["year"])
+    record = LIBRARY.atlas.record(f["lat"], f["lon"], f["year"])
     assert record["fields"]["subsistence"]["value"]["way"] == "herding"
     facts = facts_of(f)
     assert facts["nearest_recorded_societies"]["societies"]
@@ -144,57 +153,60 @@ def test_prompt_for_herders_has_analogs_but_no_hours():
 
 
 def test_prompt_without_an_atlas_record_has_no_grounding():
-    facts = json.loads(day_api.prompt(day_api.parse_day(request(0, -160, 1900)), None).split("\n\n", 1)[1])
+    day = page_requests.parse_day(request(0, -160, 1900))
+    facts = json.loads(day_prompt.prompt(day, None, LIBRARY).split("\n\n", 1)[1])
     assert not {"nearest_recorded_societies", "typical_adult_time_use"} & set(facts)
 
 
 def test_modelled_years_rank_analogs_on_the_ice_age_climate():
-    record = day_api.ATLAS.record(47.5, 2.5, -30000)
-    setting = day_api.setting_of(record)
+    record = LIBRARY.atlas.record(47.5, 2.5, -30000)
+    setting = grounding.setting_of(LIBRARY.atlas, record)
     assert setting.way == "foraging" and setting.biome and setting.temp_c is not None and setting.precip_mm
-    assert (setting.lat, setting.lon) == analogs.cell_centre(record["cell"]["key"])
-    result = analogs.nearest_analogs(day_api.ETHNOGRAPHY, setting.lat, setting.lon, setting.year, setting.way,
+    assert (setting.lat, setting.lon) == atlas_record.cell_centre(record["cell"]["key"])
+    result = analogs.nearest_analogs(LIBRARY.ethnography, setting.lat, setting.lon, setting.year, setting.way,
                                      biome=setting.biome, temp_c=setting.temp_c, precip_mm=setting.precip_mm)
     assert {"temperature", "precipitation", "biome"} <= set(result.basis)
 
 
 def test_hyde_years_know_only_the_present_day_biome():
-    record = day_api.ATLAS.record(-17.5, 22.5, 1900)
-    biome, temp, rain = day_api.ATLAS.environment(record)
+    record = LIBRARY.atlas.record(-17.5, 22.5, 1900)
+    biome, temp, rain = LIBRARY.atlas.environment(record)
     assert biome and temp is None and rain is None
 
 
 def test_system_prompt_asks_for_the_citation_and_forbids_work_by_sex():
-    system = day_api.SYSTEM + day_api.GROUNDING_SYSTEM
+    system = day_prompt.SYSTEM + day_prompt.GROUNDING_SYSTEM
     assert "cite_as" in system and "grounded_in" in system and "recorded 1910s" in system
     assert "later record" in system
     assert "Never assign tasks by sex" in system
 
 
-def test_generate_sends_the_grounding_system_and_facts_to_the_model(monkeypatch):
+def test_the_model_is_sent_the_grounding_system_and_facts(monkeypatch, tmp_path):
     sent = {}
-    monkeypatch.setattr(day_api, "call_model", lambda system, user, schema, name: sent.update(
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
+    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "days.db"))
+    monkeypatch.setattr(budget, "_ip_hits", {})
+    monkeypatch.setattr(openrouter, "call_model", lambda system, user, schema, name: sent.update(
         system=system, user=user) or ({}, "m"))
-    day = day_api.parse_day(request(-17.5, 22.5, 1900))
-    day_api.generate(day, day_api.ATLAS.record(day.lat, day.lon, day.year))
-    assert day_api.GROUNDING_SYSTEM in sent["system"]
+    answers.day(LIBRARY, store.db(), page_requests.parse_day(request(-17.5, 22.5, 1900)), "1.2.3.4")
+    assert day_prompt.GROUNDING_SYSTEM in sent["system"]
     assert "nearest_recorded_societies" in sent["user"]
 
 
 def test_prompt_version_was_bumped_so_old_days_are_not_served():
-    assert day_api.PROMPT_VERSION >= 3
+    assert day_prompt.PROMPT_VERSION >= 3
 
 
 # --- token budget ----------------------------------------------------------------------------
 
 def sample_requests(n: int = 300):
     rng = random.Random(7)
-    keys = [*day_api.ATLAS.cells, *day_api.ATLAS.deep["cells"]]
+    keys = [*LIBRARY.atlas.cells, *LIBRARY.atlas.deep["cells"]]
     out = []
     while len(out) < n:
-        lat, lon = analogs.cell_centre(rng.choice(keys))
-        year = rng.choice([*atlas.DEEP_ERAS, *atlas.ERAS])
-        if day_api.ATLAS.record(lat, lon, year):
+        lat, lon = atlas_record.cell_centre(rng.choice(keys))
+        year = rng.choice([*atlas_record.DEEP_ERAS, *atlas_record.ERAS])
+        if LIBRARY.atlas.record(lat, lon, year):
             out.append(request(lat, lon, year))
     return out
 
@@ -204,30 +216,31 @@ def test_every_sampled_prompt_fits_the_token_budget():
         text = prompt_for(f)
         facts = json.loads(text.split("\n\n", 1)[1])
         kept = len(facts.get("nearest_recorded_societies", {}).get("societies", []))
-        assert len(text) <= day_api.PROMPT_TOKEN_BUDGET * day_api.CHARS_PER_TOKEN or kept == 1, (f, len(text))
+        assert len(text) <= day_prompt.PROMPT_TOKEN_BUDGET * day_prompt.CHARS_PER_TOKEN or kept == 1, (f, len(text))
 
 
 def test_over_budget_prompts_drop_the_lowest_ranked_societies_but_keep_one(monkeypatch):
     f = request(-17.5, 22.5, 1900)
     full = facts_of(f)["nearest_recorded_societies"]["societies"]
     assert len(full) == 3
-    monkeypatch.setattr(day_api, "PROMPT_TOKEN_BUDGET", 1)
+    monkeypatch.setattr(day_prompt, "PROMPT_TOKEN_BUDGET", 1)
     kept = facts_of(f)["nearest_recorded_societies"]["societies"]
     assert kept == full[:1]
 
 
 # --- the deploy image --------------------------------------------------------------------------
 
-def test_dockerfile_ships_every_module_and_data_file_the_api_reads():
-    copied = {name for line in (API / "Dockerfile").read_text().splitlines() if line.startswith("COPY")
-              for name in line.split()[1:-1]}
-    assert all((API / name).exists() for name in copied), copied
-    imported = {f"{m}.py" for m in re.findall(r"^import (\w+)$", (API / "day_api.py").read_text(), re.M)
-                if (API / f"{m}.py").exists()}
-    imported |= {f"{m}.py" for m in re.findall(r"^import (\w+)$", (API / "grounding.py").read_text(), re.M)
-                 if (API / f"{m}.py").exists()}
-    assert imported <= copied, imported - copied
-    assert {"anthropology.json.gz", "ethnography.json.gz", "time_use.json"} <= copied
+def test_the_image_holds_everything_the_server_needs_to_start(tmp_path):
+    """Lay out only what the Dockerfile copies, as `docker build` would, and import the server there."""
+    for line in (API / "Dockerfile").read_text().splitlines():
+        if not line.startswith("COPY"):
+            continue
+        for pattern in line.split()[1:-1]:
+            files = list(API.glob(pattern))
+            assert files, pattern
+            for file in files:
+                shutil.copy(file, tmp_path / file.name)
+    subprocess.run([sys.executable, "-c", "import day_api"], cwd=tmp_path, check=True, env={})
 
 
 # --- other kinds of human -----------------------------------------------------------------------
@@ -242,7 +255,7 @@ def test_a_neanderthal_day_says_so_and_drops_our_head_counts_and_analogs():
     assert not any(k.startswith("people_in_") for k in facts) and "density_class" not in facts
     assert "nearest_recorded_societies" not in facts
     sapiens = request(44.5, 4.8, -50000, groupPeople=15)
-    assert day_api.cache_key(day_api.parse_day(f)) != day_api.cache_key(day_api.parse_day(sapiens))
+    assert day_prompt.cache_key(page_requests.parse_day(f)) != day_prompt.cache_key(page_requests.parse_day(sapiens))
 
 
 def test_latin_named_kinds_read_naturally_and_unknown_kinds_are_ignored():

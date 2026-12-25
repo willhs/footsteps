@@ -125,10 +125,19 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   Watchtower on budgie pulls them, the workflow quick-smokes prod (`scripts/smoke.sh --quick`) and rolls `:latest` back to the
   last `:good` image if that fails (`scripts/image-pins.sh`, README "Rolling back"; `scripts/rollback-drill.sh` rehearses it), then runs the full smoke. `scripts/deploy-budgie.sh` publishes the
   data that is not in git (`GRID_ONLY=1` for data only, `API_ONLY=1` to pull the API now). It needs the home network.
-- `deploy/budgie/api/`: day API (`day_api.py`) and `GET /api/anthropology` (`atlas.py`), a sourced
+- `deploy/budgie/api/`: "Imagine their day" (`POST /api/day`) and `GET /api/anthropology`, a sourced
   record per 5° cell × era, 100,000 BCE–1900, built by `footstep-generator/anthropology/` (see its README). Before
   10,000 BCE (`deep.py`) it is a modelled record: foragers only, arrival table, Neanderthals and Denisovans, a cited
   technocomplex table (`deep_past.yaml`), Beyer/Krapp climate, fauna ranges. "Imagine their day" works there, labelled more strongly.
+  One file per thing that changes, standard library only, at most 25 KB (`tests/test_day_api_modules.py`):
+  - Requests: `day_api.py` (HTTP, limits, entry point; no content rules, which a test holds), `page_requests.py` (what
+    the page may ask, as closed sets and ranges).
+  - Answering: `answers.py` (cache, then cap, then model, saved before served), `store.py` (sqlite), `budget.py` (caps),
+    `openrouter.py` (the model call), `library.py` (the data files, loaded once).
+  - What the model is told: `day_prompt.py` (day prompt, its version and cache key), `gapfill.py` (gap-fill prompt, key
+    and merge), `grounding.py` with `analogs.py` (recorded societies, measured hours).
+  - The atlas: `atlas.py` (load and look up), `atlas_record.py` (record shape, eras, cells, source names; the build
+    imports it too), `atlas_measured.py` (10,000 BCE–1900 rules), `atlas_modelled.py` (before).
   `scripts/smoke.sh [--quick] [base-url]`: app and API, then the file signature of every served dataset (grid, terrain and detail, habitat, pastwater, water, sites, ice, other humans, languages, ground, prehistory totals).
   `scripts/check_data_drift.py` (daily, `.github/workflows/data-drift.yml`) keeps a `data-drift` issue open while a dataset on prod is older than
   its generator on `main`; add a dataset there when `deploy-budgie.sh` publishes a new one.

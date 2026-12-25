@@ -1,7 +1,7 @@
 // The hover card's language line: Glottolog's languages for a 5° cell, a baseline for about 1500 CE
 // (docs/ops/languages.md, research 0007 step 1). Pure: the hook fetches the block, this words it.
 
-/** First year the atlas says anything about languages (`LANGUAGES_FROM` in atlas.py). Before it: nothing, never a guess. */
+/** First year the atlas says anything about languages (`LANGUAGES_FROM` in atlas_record.py). Before it: nothing, never a guess. */
 export const LANGUAGES_FROM = 1500;
 
 /** `fields.languages.value` of GET /api/anthropology, for eras from LANGUAGES_FROM. */

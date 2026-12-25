@@ -9,8 +9,9 @@ GET /api/anthropology?lat=-20&lon=21&year=-8000
 
 Every field is `{"value", "source", "note"?}`. `source` is a dataset name (several joined by
 `; `), `model` (gap-filled by Claude), `derived` (confidence only) or `none` (unknown).
-The rules that turn data into fields live in `deploy/budgie/api/atlas.py`; this directory
-builds the data they read (`deploy/budgie/api/anthropology.json.gz`, committed, ~0.3 MB).
+The rules that turn data into fields live in `deploy/budgie/api/atlas_measured.py` and `atlas_modelled.py` (the record's
+shape and source names in `atlas_record.py`, which this build imports too); this directory builds the data they read
+(`deploy/budgie/api/anthropology.json.gz`, committed, ~0.3 MB).
 
 ## Cells and eras
 
@@ -121,7 +122,7 @@ poetry run pytest footstep-generator/tests/test_anthropology.py -q
 API_ONLY=1 scripts/deploy-budgie.sh
 ```
 
-No version bump is needed to retire old gap-fills. The cache key (`gapfill_key` in `day_api.py`) hashes what the
+No version bump is needed to retire old gap-fills. The cache key (`cache_key` in `gapfill.py`) hashes what the
 model is asked, so a changed fact or prompt asks again. Head counts and land shares are not hashed: a people
 refresh keeps a gap-fill unless the way of life or settlement type changes.
 

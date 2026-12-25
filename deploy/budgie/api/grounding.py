@@ -3,11 +3,11 @@ and measured hours of adult time use. Both are compact, sourced and never split 
 
 Data shape (one direction of flow):
 
-    atlas record --setting()--> Setting(way, lat, lon, year, biome, temp_c, precip_mm)
+    atlas record --setting_of()--> Setting(way, lat, lon, year, biome, temp_c, precip_mm)
     Setting + ethnography.json.gz (analogs.py) --analog_facts()--> {"caveat", "societies": [<=3], "warnings"}
     Setting.way + time_use.json (from time_use.yaml) --time_use_facts()--> {"hours_per_day", "sources", ...} | None
 
-Either may be None (no analog pool, no measured hours): the prompt then omits the key rather than
+Either may be None (no analog pool, no measured hours): `record_facts` then omits the key rather than
 inviting the model to invent it. Roles are never assigned by sex here: only the traits in TRAIT_KEYS are
 passed on, none of them the export's sex-difference variables (`sex_*`, docs/ops/ethnography.md), and
 time_use.json has no sex note.
@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import analogs
+from atlas import Atlas
+from atlas_record import cell_centre
 
 TIME_USE_PATH = Path(__file__).with_name("time_use.json")
 ANALOGS_SHOWN = 3
@@ -41,6 +43,29 @@ class Setting:
     biome: str | None = None  # TEOW (HYDE years) or Krapp BIOME4 (modelled years) name
     temp_c: float | None = None  # annual mean, modelled years only
     precip_mm: float | None = None  # annual total, modelled years only
+
+
+def setting_of(atlas: Atlas, record: dict) -> Setting | None:
+    """The way of life, cell centre, year and environment of a record; None for an empty cell."""
+    way = record["fields"]["subsistence"]["value"]["way"]
+    if way == "uninhabited":
+        return None
+    lat, lon = cell_centre(record["cell"]["key"])
+    biome, temp_c, precip_mm = atlas.environment(record)
+    return Setting(way, lat, lon, record["era"]["start"], biome, temp_c, precip_mm)
+
+
+def record_facts(record: dict, atlas: Atlas, ethnography: dict, time_use: dict) -> dict:
+    """The nearest recorded societies and measured hours for the record's cell, era and way of life.
+    Keys are left out when there is nothing sourced to say."""
+    setting = setting_of(atlas, record)
+    if setting is None:
+        return {}
+    found = {
+        "nearest_recorded_societies": analog_facts(ethnography, setting),
+        "typical_adult_time_use": time_use_facts(time_use, setting.way),
+    }
+    return {k: v for k, v in found.items() if v}
 
 
 def decade_label(year: int | None) -> str:

@@ -17,7 +17,7 @@ Data shape, one direction of flow:
 `languages` per cell: {"n_languages", "n_families", "families": [{glottocode, name, n}, <= MAX_FAMILIES],
 "nearest": [{glottocode, name, family, km}, <= NEAREST]}. The cell holds no block (the record says
 "unknown") when no language point lies in it or within NEAR_KM of its centre. One block per cell, not
-per era: it is a baseline, and `atlas.py` shows it only for eras from LANGUAGES_FROM.
+per era: it is a baseline, and `atlas_measured.py` shows it only for eras from LANGUAGES_FROM.
 
 What a Glottolog point means: where the language is documented, mostly 19th-21st century. It says nothing
 about 3000 BCE, and for 1500-1900 it is a baseline that does not follow colonial replacement (step 2).
@@ -41,7 +41,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
-import atlas as anth  # noqa: E402  cells, the source name and the baseline year are shared with the runtime
+import atlas_record as anth  # noqa: E402  cells, the source name and the baseline year are shared with the runtime
 
 RAW = Path(os.environ.get("FOOTSTEPS_RAW") or ROOT / "data" / "raw")  # FOOTSTEPS_RAW: a scratch copy, e.g. in a job workspace
 ATLAS = ROOT / "deploy" / "budgie" / "api" / "anthropology.json.gz"

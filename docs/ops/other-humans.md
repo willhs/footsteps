@@ -39,7 +39,7 @@ Neither are older species (*H. naledi*, *H. heidelbergensis*) or the "ghost" arc
   another kind of human, not Homo sapiens. The band, its size and its place are guesses." Ages, roles and footwear come from the
   same imagined pre-modern tables as ours, which are a *Homo sapiens* yardstick. The portrait is the same SVG template as ours
   ("Illustration, not a likeness"): it does not draw Neanderthal or Denisovan features.
-  "Imagine their day" sends `kindOfHuman`; the day API (`deploy/budgie/api/day_api.py` `OTHER_HUMANS`, `OTHER_HUMAN_SYSTEM`)
+  "Imagine their day" sends `kindOfHuman`; the day API (`deploy/budgie/api/page_requests.py` `OTHER_HUMANS`, `day_prompt.py` `OTHER_HUMAN_SYSTEM`)
   then names their kind, drops our own head counts and the recorded-forager analogies (both describe *Homo sapiens*), says the
   band is a guess, and tells the model to use only what archaeology supports for them. Separate cache key.
 - **Fade**: each species is drawn fully until the earliest of its last dates and fades to nothing by the latest

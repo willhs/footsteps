@@ -18,14 +18,22 @@ sys.path.insert(0, str(API))
 sys.path.insert(0, str(ROOT / "footstep-generator" / "anthropology"))
 sys.path.insert(0, str(ROOT / "footstep-generator"))
 import atlas  # noqa: E402
+import atlas_measured  # noqa: E402
+import atlas_record  # noqa: E402
+import budget  # noqa: E402
 import build  # noqa: E402
 import day_api  # noqa: E402
+import day_prompt  # noqa: E402
+import gapfill  # noqa: E402
 import grid_image  # noqa: E402
+import openrouter  # noqa: E402
+import page_requests  # noqa: E402
+import store  # noqa: E402
 import world_corrections  # noqa: E402
 
 REAL = atlas.Atlas.load(API / "anthropology.json.gz")
-DATASETS = {atlas.HYDE, atlas.EA, atlas.TEOW, atlas.SESHAT, atlas.PREHISTORY, atlas.CULTURES, atlas.BIOME_PREY,
-            atlas.KRAPP, atlas.BEYER, atlas.PHYLACINE, atlas.GLOTTOLOG}
+DATASETS = {atlas_record.HYDE, atlas_record.EA, atlas_record.TEOW, atlas_record.SESHAT, atlas_record.PREHISTORY, atlas_record.CULTURES, atlas_record.BIOME_PREY,
+            atlas_record.KRAPP, atlas_record.BEYER, atlas_record.PHYLACINE, atlas_record.GLOTTOLOG}
 
 FILL = {
     "dwelling": {"phrase": "hide tent", "material": "hides"},
@@ -40,14 +48,14 @@ FILL = {
 
 
 def assert_record_shape(record: dict) -> None:
-    assert set(record["fields"]) == set(atlas.FIELDS)
+    assert set(record["fields"]) == set(atlas_record.FIELDS)
     for name, f in [*record["fields"].items(), ("confidence", record["confidence"])]:
         assert isinstance(f["source"], str) and f["source"], name
-        assert (f["value"] is None) == (f["source"] == atlas.NONE), name
-        if f["source"] not in (atlas.NONE, atlas.MODEL, "derived"):
+        assert (f["value"] is None) == (f["source"] == atlas_record.NONE), name
+        if f["source"] not in (atlas_record.NONE, atlas_record.MODEL, "derived"):
             assert set(f["source"].split("; ")) <= DATASETS, (name, f["source"])
-    assert record["fields"]["subsistence"]["value"]["way"] in atlas.SUBSISTENCE
-    assert record["fields"]["settlement"]["value"]["type"] in atlas.SETTLEMENT
+    assert record["fields"]["subsistence"]["value"]["way"] in atlas_record.SUBSISTENCE
+    assert record["fields"]["settlement"]["value"]["type"] in atlas_record.SETTLEMENT
     assert record["confidence"]["value"] in ("high", "medium", "low")
 
 
@@ -57,20 +65,20 @@ def assert_record_shape(record: dict) -> None:
                                        (0, 0), (99, 0), (1850, 1800), (1900, 1900),
                                        (-10001, -11000), (-11000, -11000), (-43500, -44000), (-100000, -100000)])
 def test_era_buckets_are_1000_years_bce_and_100_years_ce(year, era):
-    assert atlas.era_of(year) == era
-    assert era in atlas.ERAS or era in atlas.DEEP_ERAS
+    assert atlas_record.era_of(year) == era
+    assert era in atlas_record.ERAS or era in atlas_record.DEEP_ERAS
 
 
 @pytest.mark.parametrize("year", [-100001, 1901])
 def test_years_outside_the_data_are_refused(year):
     with pytest.raises(ValueError):
-        atlas.era_of(year)
+        atlas_record.era_of(year)
 
 
 @pytest.mark.parametrize("lat, lon, key", [(0, 0, "0,0"), (-0.1, -0.1, "-5,-5"), (90, 180, "85,175"),
                                            (-90, -180, "-90,-180"), (51.5, -0.1, "50,-5")])
 def test_cells_are_5_degree_south_west_corners(lat, lon, key):
-    assert atlas.cell_of(lat, lon) == key
+    assert atlas_record.cell_of(lat, lon) == key
 
 
 # --- rules ----------------------------------------------------------------------------------
@@ -88,7 +96,7 @@ def test_cells_are_5_degree_south_west_corners(lat, lon, key):
     (100, 100_000, 0, 0.3, 1, "herding"),           # recorded grazing still says herding
 ])
 def test_way_of_life_from_hyde_land_use(people, land, crop, graze, settled, way):
-    assert atlas.way_of_life(people, land, crop, graze, settled) == way
+    assert atlas_measured.way_of_life(people, land, crop, graze, settled) == way
 
 
 # The person cards sum up a 5-degree cell by way_of_life; the map classes each 5' cell by classifyCell (lib/waysOfLife.ts, ported in
@@ -116,7 +124,7 @@ def test_the_atlas_reads_a_uniform_cell_as_the_map_does_but_for_a_recorded_share
         for crop in CROP_SHARES:
             for graze in GRAZING_SHARES:
                 settled = float(people >= world_corrections.classification()["settled_min_cell"])
-                card = MAP_WAY[atlas.way_of_life(people * CELLS, CELL_KM2 * CELLS, crop, graze, settled)]
+                card = MAP_WAY[atlas_measured.way_of_life(people * CELLS, CELL_KM2 * CELLS, crop, graze, settled)]
                 yes, no = np.array([True]), np.array([False])
                 on_map = int(world_corrections.classify_cells(np.array([people]), np.array([crop]), np.array([graze]), yes, yes, no, no)[0])
                 if card != on_map:
@@ -131,10 +139,10 @@ def test_every_land_cell_and_era_has_a_sourced_record():
     assert len(REAL.cells) > 800
     for key in REAL.cells:
         lat, lon = (int(v) + 2.5 for v in key.split(","))
-        for era in atlas.ERAS:
+        for era in atlas_record.ERAS:
             record = REAL.record(lat, lon, era)
             assert_record_shape(record)
-            assert record["fields"]["subsistence"]["source"].startswith(atlas.HYDE)
+            assert record["fields"]["subsistence"]["source"].startswith(atlas_record.HYDE)
 
 
 def test_open_ocean_has_no_record():
@@ -144,7 +152,7 @@ def test_open_ocean_has_no_record():
 def test_known_places_read_as_expected():
     meso = REAL.record(32.5, 44.4, -2500)["fields"]
     assert meso["subsistence"]["value"]["way"] == "farming"
-    assert meso["polity"]["source"] == atlas.SESHAT and "Akkadian Empire" in meso["polity"]["value"]["names"]
+    assert meso["polity"]["source"] == atlas_record.SESHAT and "Akkadian Empire" in meso["polity"]["value"]["names"]
     assert "bronze" in meso["technology"]["value"]
     assert REAL.record(-20, 21, -8000)["fields"]["subsistence"]["value"]["way"] == "foraging"
     assert REAL.record(-20, 21, -8000)["confidence"]["value"] == "low"
@@ -152,7 +160,7 @@ def test_known_places_read_as_expected():
 
 def test_analogues_from_the_ethnographic_present_say_so():
     dwelling = REAL.record(-20, 21, -8000)["fields"]["dwelling"]
-    assert dwelling["source"] == atlas.EA
+    assert dwelling["source"] == atlas_record.EA
     assert "analogue" in dwelling["note"]
 
 
@@ -160,27 +168,27 @@ def test_analogues_from_the_ethnographic_present_say_so():
 
 def test_gapfill_fills_only_unknown_fields_and_tags_them_model():
     record = REAL.record(32.5, 44.4, -2500)
-    merged = atlas.merge_gapfill(record, FILL)
+    merged = gapfill.merge(record, FILL)
     assert_record_shape(merged)
-    for name in atlas.FIELDS:
+    for name in atlas_record.FIELDS:
         before, after = record["fields"][name], merged["fields"][name]
-        if before["source"] != atlas.NONE:
+        if before["source"] != atlas_record.NONE:
             assert after == before, name  # data always wins
-        elif name in atlas.MODEL_FIELDS:
-            assert after["source"] == atlas.MODEL, name
+        elif name in gapfill.MODEL_FIELDS:
+            assert after["source"] == atlas_record.MODEL, name
     assert merged["fields"]["polity"] == record["fields"]["polity"]
     assert merged["fields"]["clothing"]["value"]["palette"] == ["#8b5a2b", "#d2b48c"]
 
 
 def test_polity_is_never_model_filled():
     record = REAL.record(-20, 21, -8000)
-    assert record["fields"]["polity"]["source"] == atlas.NONE
-    assert atlas.merge_gapfill(record, {**FILL, "polity": "Made-up Kingdom"})["fields"]["polity"]["source"] == atlas.NONE
+    assert record["fields"]["polity"]["source"] == atlas_record.NONE
+    assert gapfill.merge(record, {**FILL, "polity": "Made-up Kingdom"})["fields"]["polity"]["source"] == atlas_record.NONE
 
 
 def test_gapfill_prompt_lists_real_facts_and_the_gaps():
-    text = atlas.gapfill_prompt(REAL.record(-20, 21, -8000))
-    assert atlas.HYDE in text and "clothing" in text and "skin_hair" in text
+    text = gapfill.prompt(REAL.record(-20, 21, -8000))
+    assert atlas_record.HYDE in text and "clothing" in text and "skin_hair" in text
 
 
 # --- builder --------------------------------------------------------------------------------
@@ -222,12 +230,12 @@ class WorldWithOnlyParis:
 
 def tahiti_and_paris_keys():
     tahiti = next(i for i in world_corrections.corrections()["missing_islands"] if i["name"].startswith("Society"))
-    islands = {atlas.cell_of(lat, lon) for lon, lat in tahiti["centres"]}
-    return tahiti, islands, atlas.cell_of(*PARIS)
+    islands = {atlas_record.cell_of(lat, lon) for lon, lat in tahiti["centres"]}
+    return tahiti, islands, atlas_record.cell_of(*PARIS)
 
 
 def test_islands_the_map_fills_get_an_atlas_cell_though_hyde_leaves_them_empty(monkeypatch):
-    monkeypatch.setattr(atlas, "ERAS", [1500, 1700])
+    monkeypatch.setattr(atlas_record, "ERAS", [1500, 1700])
     tahiti, island_keys, paris_key = tahiti_and_paris_keys()
     cells = build.hyde_cells(WorldWithOnlyParis())
     assert paris_key in cells and island_keys <= set(cells)
@@ -236,7 +244,7 @@ def test_islands_the_map_fills_get_an_atlas_cell_though_hyde_leaves_them_empty(m
     half_level = np.expm1(grid_image.STEP / 2)
     assert people_1700 == pytest.approx(world_corrections.island_people_at(tahiti, 1700), rel=half_level, abs=len(island_keys))
     assert all(cells[key][0][0] > 0 for key in island_keys)  # 1500: people, as the map draws them
-    assert not any(key in cells for key in (atlas.cell_of(0, -160), atlas.cell_of(60, -150)))  # open ocean stays out
+    assert not any(key in cells for key in (atlas_record.cell_of(0, -160), atlas_record.cell_of(60, -150)))  # open ocean stays out
 
 
 def stub_cell_entries(cells):
@@ -245,7 +253,7 @@ def stub_cell_entries(cells):
 
 def test_refresh_people_adds_the_new_cells_and_updates_the_old_ones(monkeypatch):
     import languages  # noqa: PLC0415
-    monkeypatch.setattr(atlas, "ERAS", [1500, 1700])
+    monkeypatch.setattr(atlas_record, "ERAS", [1500, 1700])
     monkeypatch.setattr(build, "cell_entries", stub_cell_entries)
     monkeypatch.setattr(languages, "add_to", lambda atlas_, raw: atlas_)
     _, island_keys, paris_key = tahiti_and_paris_keys()
@@ -259,7 +267,7 @@ def test_refresh_people_adds_the_new_cells_and_updates_the_old_ones(monkeypatch)
 
 
 def test_refresh_people_refuses_a_cell_that_has_gone_from_the_images(monkeypatch):
-    monkeypatch.setattr(atlas, "ERAS", [1500, 1700])
+    monkeypatch.setattr(atlas_record, "ERAS", [1500, 1700])
     gone = {"cells": {"-60,0": {"hyde": []}}, "societies": {}}
     with pytest.raises(SystemExit):
         build.refresh_people(gone, WorldWithOnlyParis())
@@ -270,7 +278,7 @@ def test_corrected_people_reach_the_committed_atlas():
     tahiti, island_keys, _ = tahiti_and_paris_keys()
     for key in island_keys:
         assert key in REAL.cells
-    people = sum(REAL.cells[key]["hyde"][atlas.ERAS.index(1700)][0] for key in island_keys)
+    people = sum(REAL.cells[key]["hyde"][atlas_record.ERAS.index(1700)][0] for key in island_keys)
     assert people == pytest.approx(world_corrections.island_people_at(tahiti, 1700), rel=0.01)
     for name, lat, lon in [("Tahiti", -17.6, -149.5), ("Marquesas", -9.4, -139.5), ("Rapa Nui", -27.1, -109.4), ("Azores", 38.7, -27.2)]:
         record = REAL.record(lat, lon, 1700)
@@ -302,8 +310,8 @@ def test_ethnographic_codes_decode_to_phrases():
 
 @pytest.fixture
 def server(tmp_path, monkeypatch):
-    monkeypatch.setattr(day_api, "DB_PATH", str(tmp_path / "days.db"))
-    monkeypatch.setattr(day_api, "_ip_hits", {})
+    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "days.db"))
+    monkeypatch.setattr(budget, "_ip_hits", {})
     calls = []
 
     def fake_model(system, user, schema, name):
@@ -312,7 +320,7 @@ def server(tmp_path, monkeypatch):
             return FILL, "test/haiku"
         return {"summary": "s", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/haiku"
 
-    monkeypatch.setattr(day_api, "call_model", fake_model)
+    monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), day_api.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_port}", calls
@@ -329,20 +337,20 @@ def get(url: str) -> tuple[int, dict]:
 
 def test_endpoint_without_key_returns_real_fields_and_no_model(server, monkeypatch):
     base, calls = server
-    monkeypatch.delenv(day_api.KEY_ENV, raising=False)
+    monkeypatch.delenv(openrouter.KEY_ENV, raising=False)
     status, body = get(f"{base}/api/anthropology?lat=-20&lon=21&year=1900")
     assert status == 200 and body["gapfill"] == "off" and not calls
     assert_record_shape(body)
-    assert atlas.HYDE in body["sources"] and "licence" in body["sources"][atlas.EA]
+    assert atlas_record.HYDE in body["sources"] and "licence" in body["sources"][atlas_record.EA]
 
 
 def test_endpoint_gapfills_once_then_serves_from_cache(server, monkeypatch):
     base, calls = server
-    monkeypatch.setenv(day_api.KEY_ENV, "test")
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
     status, first = get(f"{base}/api/anthropology?lat=-20&lon=21&year=-7500")
     assert status == 200 and first["gapfill"] == "generated"
     assert_record_shape(first)
-    assert first["fields"]["clothing"]["source"] == atlas.MODEL
+    assert first["fields"]["clothing"]["source"] == atlas_record.MODEL
     _, again = get(f"{base}/api/anthropology?lat=-18&lon=24&year=-7100")  # same cell and era
     assert again["gapfill"] == "cached" and again["fields"] == first["fields"]
     assert len(calls) == 1 and calls[0]["name"] == "anthropology_gapfill"
@@ -350,21 +358,21 @@ def test_endpoint_gapfills_once_then_serves_from_cache(server, monkeypatch):
 
 def test_endpoint_fill_0_never_calls_the_model_but_still_serves_the_languages(server, monkeypatch):
     base, calls = server
-    monkeypatch.setenv(day_api.KEY_ENV, "test")
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
     status, body = get(f"{base}/api/anthropology?lat=15&lon=-100&year=1500&fill=0")
     assert status == 200 and body["gapfill"] == "skipped" and not calls
     assert_record_shape(body)
-    assert body["fields"]["languages"]["source"] == atlas.GLOTTOLOG
-    assert atlas.GLOTTOLOG in body["sources"] and body["sources"][atlas.GLOTTOLOG]["licence"].startswith("CC BY 4.0")
+    assert body["fields"]["languages"]["source"] == atlas_record.GLOTTOLOG
+    assert atlas_record.GLOTTOLOG in body["sources"] and body["sources"][atlas_record.GLOTTOLOG]["licence"].startswith("CC BY 4.0")
 
 
 def test_endpoint_respects_the_gapfill_daily_cap(server, monkeypatch):
     base, calls = server
-    monkeypatch.setenv(day_api.KEY_ENV, "test")
-    monkeypatch.setattr(day_api, "GAPFILL_DAILY_CAP", 0)
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
+    monkeypatch.setattr(budget, "GAPFILL_DAILY_CAP", 0)
     status, body = get(f"{base}/api/anthropology?lat=-20&lon=21&year=1900")
     assert status == 200 and body["gapfill"] == "capped" and not calls
-    assert body["fields"]["subsistence"]["source"] == atlas.HYDE
+    assert body["fields"]["subsistence"]["source"] == atlas_record.HYDE
 
 
 @pytest.mark.parametrize("query, code", [("lat=0&lon=-160&year=1900", 404), ("lat=0&lon=0", 400),
@@ -377,16 +385,16 @@ def test_endpoint_rejects_bad_input_and_open_ocean(server, query, code):
 
 def test_day_prompt_carries_the_record_and_keeps_its_cache_key(server, monkeypatch):
     base, calls = server
-    monkeypatch.setenv(day_api.KEY_ENV, "test")
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
     f = {"lat": 32.5, "lon": 44.4, "year": -2500, "cellPeople": 900, "neighbourhoodPeople": 5000,
          "densityClass": "village", "person": {"age": 30, "female": True, "role": "potter", "groupKind": 1,
                                                "groupPeople": 200}}
-    key_before = day_api.cache_key(day_api.parse_day(f))
+    key_before = day_prompt.cache_key(page_requests.parse_day(f))
     req = urllib.request.Request(f"{base}/api/day", data=json.dumps(f).encode(),
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req) as res:
         assert res.status == 200
     user = calls[-1]["user"]
     facts = json.loads(user.split("\n\n", 1)[1])["what_we_know_about_this_region_and_era"]
-    assert facts["polity"]["source"] == atlas.SESHAT and facts["subsistence"]["source"] == atlas.HYDE
-    assert day_api.cache_key(day_api.parse_day(f)) == key_before
+    assert facts["polity"]["source"] == atlas_record.SESHAT and facts["subsistence"]["source"] == atlas_record.HYDE
+    assert day_prompt.cache_key(page_requests.parse_day(f)) == key_before

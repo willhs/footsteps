@@ -253,6 +253,8 @@ BROKEN = {
     "a missing field": answers_with({k: v for k, v in DAY.items() if k != "uncertainty"},
                                     {k: v for k, v in FILL.items() if k != "clothing"}),
     "the right shape with nothing in it": answers_with({**DAY, "summary": " ", "schedule": []}, EMPTY_FILL),
+    "an empty schedule": answers_with({**DAY, "schedule": []}, EMPTY_FILL),
+    "a blank summary": answers_with({**DAY, "summary": " "}, EMPTY_FILL),
 }
 
 
@@ -660,6 +662,19 @@ def test_a_visitor_turned_away_for_want_of_a_thread_is_told_so(model):
                 not_available(ask_day(url), 503)
             busy.sendall(b"Host: x\r\n\r\n")
     assert not model.calls
+
+
+def test_a_visitor_past_every_refusal_slot_is_still_told_so(monkeypatch):
+    monkeypatch.setattr(limits, "MAX_REFUSALS", 0)
+    server = day_api.Server(("127.0.0.1", 0), day_api.Handler, max_threads=0)  # listening, not yet accepting
+    try:
+        with socket.create_connection(("127.0.0.1", server.server_port), timeout=WAIT_S) as sock:
+            sock.sendall(b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n")  # all there before the refusal
+            with running(server), sock.makefile("rb") as reply:
+                head, _, body = reply.read().partition(b"\r\n\r\n")
+    finally:
+        server.server_close()
+    assert head.startswith(b"HTTP/1.0 503") and json.loads(body)["error"], head
 
 
 def test_a_visitor_still_sending_after_being_told_busy_is_not_reset(model, monkeypatch):

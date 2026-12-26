@@ -19,7 +19,7 @@ docs_fragments = true
 bootstrap = "main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); mkdir -p data && { [ -e data/raw ] || ln -s $main/data/raw data/raw; }; POETRY_VIRTUALENVS_IN_PROJECT=true poetry install --no-interaction; pnpm --dir footsteps-web install --frozen-lockfile && pnpm --dir footsteps-web exec playwright install chromium"
 
 # test_affected / check: what the daemon runs before anything lands here, and on a branch back from the
-# work machine, which is refused without them. The Python tests that need data/ skip where it is absent.
-test_affected = "POETRY_VIRTUALENVS_IN_PROJECT=true poetry run pytest -q footstep-generator/tests && pnpm --dir footsteps-web test --ci --maxWorkers=4"
+# work machine, which is refused without them. The script skips the slow Python tests when nothing they read changed.
+test_affected = "scripts/test-affected.sh"
 check = "pnpm --dir footsteps-web exec tsc --noEmit"
 check = "pnpm --dir footsteps-web lint"

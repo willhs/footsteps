@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] refactor | One owner per rule of a person's day
+
+The ages that count as infant, child and elder, when a trip's legs turn, what someone is doing now, the wake time and the local
+sun hour were each written more than once; each now has one owner, and `lib/guards/routineRules.test.ts` fails on a second
+copy. Nothing a visitor sees changes (`lib/routine.pin.test.ts`, recorded on the old code). Five disagreements between parts
+of the app are kept and listed for Will, among them the 3D figure knapping while its card says "Asleep in the town", in
+[the findings](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
+
 ## [2026-12-26] test | The shared distances and grid cells have their own tests
 
 `footsteps-web/lib/geo.test.ts` covers `distanceKm`, `fiveDegreeKey`, `gridCellOf` and `lowerBound`, which many modules use and

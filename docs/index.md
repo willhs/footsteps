@@ -143,6 +143,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0025-stop-repeat-map-layer-bugs/task.md`](tasks/0025-stop-repeat-map-layer-bugs/task.md) ([plan](tasks/0025-stop-repeat-map-layer-bugs/plan.md)) — the map layers: one owner per repeated rule, a check per repeated mistake
 - [`tasks/0026-footsteps-type-check-the-food-and/task.md`](tasks/0026-footsteps-type-check-the-food-and/task.md) — mypy over the food and anthropology Python, run by pytest
 - [`tasks/0037-footsteps-tests-for-lib-geo-ts/task.md`](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md) — tests for `lib/geo.ts`, the shared distances and grid cells
+- [`tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md`](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md) ([spec](tasks/0029-footsteps-lib-routine-ts-one-owner/task.md)) — one owner per rule of what people do at each hour, and where the app still disagrees with itself, for Will
 
 ## Design
 

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: lib/routine.ts, one owner per rule for what people do at each hour"
 tags: [offload]
 steady_task_id: ceffe469-aa2b-49bf-a772-0a1f0299f9d8
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

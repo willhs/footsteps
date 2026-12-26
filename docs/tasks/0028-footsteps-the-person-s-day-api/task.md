@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: the person's-day API survives a slow, broken or over-budget model, proved by tests"
 tags: [offload]
 steady_task_id: 99bc63e6-6e0b-40dc-b081-c2a496247132
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

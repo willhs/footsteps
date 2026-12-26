@@ -1,0 +1,3 @@
+ts	phase	decision	why	evidence	result
+2026-12-26T18:00:02Z	plan	basis declared with typing.Annotated beside each value; only two kinds, Source and Guess	values stay plain numbers so output cannot change; a third kind would be an escape hatch (model-the-domain)	plan.md Core data shape	chosen over a registry dict and a wrapper type
+2026-12-26T18:00:02Z	plan	findings live in the task folder, not a new research number	same as task 0029; one doc to find	docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md	done

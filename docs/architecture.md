@@ -89,7 +89,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
 - `footstep-generator/site_terrain.py`: AWS Terrarium zoom-6 tiles + Natural Earth 10m land and lakes v5.1.2 (pinned) → one year-independent lossless WebP on a 2.5′ grid
   (`footsteps-web/public/sites/site_terrain.webp`, 2.4 MB, with a `site_terrain.json` sidecar): depth of each pixel's sea below today's, its sea share, a lake flag and a regional slope class.
   It and the water-distance image are also cut into 30° tiles (`image_tiles.py`), which `lib/tiledRaster.ts` reads for a close view's groups.
-  In the settlement model (the default Units view; `?settlements=0` turns it off), `components/footsteps/layers/siteRanking.ts` ranks 16 candidate spots per 5′ cell (flat × near fresh water × near the year's coast × a stable per-spot factor of 1 ± 0.35 that stops the ties lining up in rows, never sea or lake at
+  In the settlement model (the default Units view; `?settlements=0` turns it off), `components/footsteps/layers/siteRanking.ts` ranks 16 candidate spots per 5′ cell, by the ordered rules in `siteRules.ts` (dry land first: flat × near fresh water × near the year's coast × a stable per-spot factor of 1 ± 0.35 that stops the ties lining up in rows, never sea or lake at
   `seaLevelAt(year)`) and `settlementUnits.ts` puts group *k* at spot *k*; cell totals and ids unchanged, `?sites=0` keeps the old positions. Modelled rule, imagined spot.
   `site_check.py` counts groups in the sea against Natural Earth's polygons. See `docs/ops/site-terrain.md`.
 - `footstep-generator/past_water.py`: a dated, basin-connected Lake Mega-Chad highstand (329 m, calendar BP 11.5–5 ka = app years -9550…-3050; Terrarium DEM flood-filled from Lake Chad, ~359,000 km²) → a 646 B lake mask,

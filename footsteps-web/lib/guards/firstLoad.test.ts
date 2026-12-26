@@ -8,7 +8,7 @@ import ts from 'typescript';
 const WEB = path.join(__dirname, '../..');
 
 /** Loaded on demand, each by the module named. Matched against files (without extension) and package names; a name ending in `*` takes
- * every file that starts so, a new part of a split module too. */
+ * every file that starts so, a new part of a split module too, but not its tests. */
 const LAZY: Record<string, string> = {
   'components/footsteps/layers/Close3DLayer': 'hooks/useCloseUp.ts CLOSE3D_MODULE',
   'components/footsteps/layers/TreeLayer': 'layers/close3d/treeFeature.ts',
@@ -63,7 +63,9 @@ function firstLoad(entries: string[]): Map<string, string> {
 }
 
 const stem = (file: string) => file.replace(/\.(tsx?|jsx?)$/, '');
-const names = (rule: string, file: string) => (rule.endsWith('*') ? file.startsWith(rule.slice(0, -1)) : file === rule);
+// Test files are never in the build, so one left under the old name must not count as the module still being there.
+const isTest = (file: string) => /\.test(\.|$)/.test(file);
+const names = (rule: string, file: string) => (rule.endsWith('*') ? file.startsWith(rule.slice(0, -1)) && !isTest(file) : file === rule);
 const ruleFor = (file: string) => Object.keys(LAZY).find((rule) => names(rule, stem(file)));
 
 it('keeps the on-demand modules out of what the page loads first', () => {

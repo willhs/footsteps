@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] refactor | fields.ts split so each field rule has one owner
+
+`layers/fields.ts` now says where land goes, `fieldShapes.ts` its shape, `fieldCrops.ts` what grows and every colour; the unused
+fresh-water reading is deleted. Patches are exactly as before. The first-load check covers `layers/field*` by prefix. Not looked at on
+screen: the work machine has no data. [Note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md).
+
 ## [2026-12-26] refactor | One owner per rule of a person's day
 
 The ages that count as infant, child and elder, when a trip's legs turn, what someone is doing now, the wake time and the local

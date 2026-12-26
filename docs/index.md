@@ -144,6 +144,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0026-footsteps-type-check-the-food-and/task.md`](tasks/0026-footsteps-type-check-the-food-and/task.md) — mypy over the food and anthropology Python, run by pytest
 - [`tasks/0037-footsteps-tests-for-lib-geo-ts/task.md`](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md) — tests for `lib/geo.ts`, the shared distances and grid cells
 - [`tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md`](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md) ([spec](tasks/0029-footsteps-lib-routine-ts-one-owner/task.md)) — one owner per rule of what people do at each hour, and where the app still disagrees with itself, for Will
+- [`tasks/0027-footsteps-fields-ts-31-kb-split/task.md`](tasks/0027-footsteps-fields-ts-31-kb-split/task.md) ([note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md)) — fields.ts split so each field rule has one owner
 
 ## Design
 

@@ -22,7 +22,7 @@ BUSY_LINGER_S = 1       # waiting for a turned-away visitor to finish sending: d
 
 # --- threads --------------------------------------------------------------------------------------
 MAX_THREADS = 32   # connections served at once: day_api.Server
-MAX_REFUSALS = 32  # connections being told "busy" at once; past this they are just closed: day_api.Server
+MAX_REFUSALS = 32  # connections being told "busy" at once; past this they are told without waiting: day_api.Server
 # Connections that may queue to be accepted, so a burst gets a reply rather than a reset: day_api.Server. Room for
 # everyone who can be served or told "busy" at once (the standard library's own 5 resets a burst of 8).
 LISTEN_BACKLOG = MAX_THREADS + MAX_REFUSALS

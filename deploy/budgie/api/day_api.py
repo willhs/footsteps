@@ -85,12 +85,21 @@ class Server(ThreadingHTTPServer):
             self.shutdown_request(request)
             self._refusing.release()
 
+    def _turn_away_at_once(self, request: socket.socket) -> None:
+        """Say "busy" and close without waiting, for when no thread is free to wait on this visitor. What has already
+        arrived is read first, because closing on unread bytes resets the connection and loses the reply."""
+        with contextlib.suppress(OSError):
+            request.setblocking(False)
+            request.send(BUSY_REPLY)  # a new connection's send buffer holds all of it
+            request.recv(2 * limits.MAX_BODY_BYTES)  # room for the headers and the largest body
+        self.shutdown_request(request)
+
     def process_request(self, request: Any, client_address) -> None:
         if not self._free.acquire(blocking=False):
             if self._refusing.acquire(blocking=False):  # off the thread that accepts connections
                 threading.Thread(target=self._turn_away, args=(request,), daemon=True).start()
             else:
-                self.shutdown_request(request)
+                self._turn_away_at_once(request)
             return
         try:
             super().process_request(request, client_address)

@@ -146,6 +146,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0037-footsteps-tests-for-lib-geo-ts/task.md`](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md) — tests for `lib/geo.ts`, the shared distances and grid cells
 - [`tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md`](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md) ([spec](tasks/0029-footsteps-lib-routine-ts-one-owner/task.md)) — one owner per rule of what people do at each hour, and where the app still disagrees with itself, for Will
 - [`tasks/0027-footsteps-fields-ts-31-kb-split/task.md`](tasks/0027-footsteps-fields-ts-31-kb-split/task.md) ([note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md)) — fields.ts split so each field rule has one owner
+- [`tasks/0028-footsteps-the-person-s-day-api/note.md`](tasks/0028-footsteps-the-person-s-day-api/note.md) ([spec](tasks/0028-footsteps-the-person-s-day-api/task.md)) — the person's-day API under a failing model or store: each case and its result, the limits, what is unproven
 
 ## Design
 

@@ -234,7 +234,7 @@ and era always get the same societies, which keeps the day cache valid.
   foragers who took up farming and says so.
 - **No work is assigned by sex.** Neither source passes a sex difference to the prompt (the export's `sex_*` variables are not in
   `grounding.TRAIT_KEYS`, which a test checks; the YAML's `sex_note` is dropped), and the system prompt forbids it.
-- **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (2,000, estimated at 4 characters a token). Typical prompts are
+- **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (`limits.py`: 2,000, estimated at 4 characters a token). Typical prompts are
   900-1,100 tokens; the largest modelled-era cells reach about 2,150 with three societies, so `fit_budget` drops the lowest-ranked society
   (keeping at least one) until it fits. A test samples 300 cells and eras.
 - Deploy: push to `main` (the API image is built by `.github/workflows/deploy-budgie.yml`). The Dockerfile copies every `.py` beside it, `ethnography.json.gz` and `time_use.json`

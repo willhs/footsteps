@@ -70,7 +70,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   (`deploy/budgie/api/ethnography.json.gz`, committed) and `nearest_analogs` (`deploy/budgie/api/analogs.py`), the 3 most similar societies for a place,
   year and way of life, with a score and a plain "the ethnographic present is not the past" caveat. The day API puts them in the "Imagine their day"
   prompt as "like the X (recorded 1930s)" (`grounding.py`), beside measured adult hours from `anthropology/time_use.yaml` (exported to `time_use.json` by
-  `time_use.py`). The prompt's facts stay under `PROMPT_TOKEN_BUDGET`. See `docs/ops/ethnography.md`.
+  `time_use.py`). The prompt's facts stay under `limits.PROMPT_TOKEN_BUDGET`. See `docs/ops/ethnography.md`.
   Behind `?theirgroup=1` (off until reviewed; `footsteps-web/lib/theirGroup.ts`, `public/groups.json`) the clicked person's card shows "their group":
   what was recorded for the analog society their group was drawn from, labelled modelled.
 - `footstep-generator/anthropology/languages.py`: Glottolog 5.4 (pinned sha256, CC BY 4.0) → a `languages` block per 5° cell in the atlas (families with language counts, the 3 nearest languages;
@@ -138,10 +138,13 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   10,000 BCE (`deep.py`) it is a modelled record: foragers only, arrival table, Neanderthals and Denisovans, a cited
   technocomplex table (`deep_past.yaml`), Beyer/Krapp climate, fauna ranges. "Imagine their day" works there, labelled more strongly.
   One file per thing that changes, standard library only, at most 25 KB (`tests/test_day_api_modules.py`):
-  - Requests: `day_api.py` (HTTP, limits, entry point; no content rules, which a test holds), `page_requests.py` (what
-    the page may ask, as closed sets and ranges).
-  - Answering: `answers.py` (cache, then cap, then model, saved before served), `store.py` (sqlite), `budget.py` (caps),
-    `openrouter.py` (the model call), `library.py` (the data files, loaded once).
+  - Requests: `day_api.py` (HTTP, connection limits, entry point; no content rules, which a test holds),
+    `page_requests.py` (what the page may ask, as closed sets and ranges). Every request gets a JSON reply.
+  - Answering: `answers.py` (stored, else one shared and capped model call, checked whole, saved, served), `store.py`
+    (sqlite), `budget.py` (caps), `openrouter.py` (the model call), `library.py` (the data files, loaded once).
+  - Limits and failures: `limits.py` sets every limit (spend, time, threads, size); `shape.py` checks an answer is whole.
+    Cases and results: [task 0028's note](tasks/0028-footsteps-the-person-s-day-api/note.md). A corrupt `days.db` gets
+    503 until someone moves it aside (which resets the day's counts).
   - What the model is told: `day_prompt.py` (day prompt, its version and cache key), `gapfill.py` (gap-fill prompt, key
     and merge), `grounding.py` with `analogs.py` (recorded societies, measured hours).
   - The atlas: `atlas.py` (load and look up), `atlas_record.py` (record shape, eras, cells, source names; the build

@@ -8,13 +8,10 @@ from dataclasses import astuple
 
 import atlas_record
 import grounding
+import limits
+import shape
 from library import Library
 from page_requests import AGE_BANDS, DATA_NOTES, OTHER_HUMANS, Day
-
-# The user message (facts) stays under this many tokens, estimated at 4 characters each; `prompt` drops
-# recorded societies, furthest down the ranking first, until it fits. The system prompt is extra.
-PROMPT_TOKEN_BUDGET = 2000
-CHARS_PER_TOKEN = 4
 
 # Bump when the prompt changes so days written under an old prompt aren't served.
 PROMPT_VERSION = 4
@@ -100,6 +97,15 @@ SCHEMA = {
 }
 
 
+def usable(answer: object) -> bool:
+    """A whole day: the shape asked for, a summary, at least one schedule entry, each saying when and what, and what
+    is uncertain."""
+    if not shape.fits(answer, SCHEMA) or not answer["schedule"]:
+        return False
+    entries = (entry[name] for entry in answer["schedule"] for name in ("time", "activity"))
+    return all(shape.says_something(text) for text in (answer["summary"], answer["uncertainty"], *entries))
+
+
 def system_prompt(day: Day) -> str:
     system = SYSTEM + (DEEP_SYSTEM if atlas_record.is_modelled(day.year) else "") + GROUNDING_SYSTEM
     if day.kind_of_human:
@@ -155,10 +161,10 @@ def render(facts: dict) -> str:
 
 def fit_budget(facts: dict) -> str:
     """The user message, with recorded societies dropped from the bottom of the ranking until it is
-    within PROMPT_TOKEN_BUDGET (at least one is kept: the card must cite its analog)."""
+    within limits.PROMPT_TOKEN_BUDGET (at least one is kept: the card must cite its analog)."""
     text = render(facts)
     societies = facts.get("nearest_recorded_societies", {}).get("societies", [])
-    while len(text) > PROMPT_TOKEN_BUDGET * CHARS_PER_TOKEN and len(societies) > 1:
+    while len(text) > limits.PROMPT_TOKEN_BUDGET * limits.CHARS_PER_TOKEN and len(societies) > 1:
         societies.pop()
         text = render(facts)
     return text

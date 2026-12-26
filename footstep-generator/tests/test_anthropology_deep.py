@@ -25,6 +25,7 @@ import gapfill  # noqa: E402
 import openrouter  # noqa: E402
 import page_requests  # noqa: E402
 import store  # noqa: E402
+from tests import whole_answers  # noqa: E402
 
 REAL = atlas.Atlas.load(API / "anthropology.json.gz")
 DEEP = REAL.data["deep"]
@@ -324,7 +325,7 @@ def server(tmp_path, monkeypatch):
                     "hair_adornment": {"styles": ["loose"], "ornaments": [], "body_paint": ""}, "tools_by_role": [],
                     "diet": ["reindeer"], "skin_hair": {"skin_palette": ["#c68642"], "hair_palette": ["#1b1b1b"], "note": ""},
                     "climate": "cold", "technology": []}, "test/haiku"
-        return {"summary": "Imagined: s", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/haiku"
+        return whole_answers.day("Imagined: s"), "test/haiku"
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), day_api.Handler)

@@ -26,8 +26,10 @@ import day_api  # noqa: E402
 import day_prompt  # noqa: E402
 import gapfill  # noqa: E402
 import grid_image  # noqa: E402
+import limits  # noqa: E402
 import openrouter  # noqa: E402
 import page_requests  # noqa: E402
+from tests import whole_answers  # noqa: E402
 import store  # noqa: E402
 import world_corrections  # noqa: E402
 
@@ -318,7 +320,7 @@ def server(tmp_path, monkeypatch):
         calls.append({"system": system, "user": user, "name": name})
         if name == "anthropology_gapfill":
             return FILL, "test/haiku"
-        return {"summary": "s", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/haiku"
+        return whole_answers.day(), "test/haiku"
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), day_api.Handler)
@@ -369,7 +371,7 @@ def test_endpoint_fill_0_never_calls_the_model_but_still_serves_the_languages(se
 def test_endpoint_respects_the_gapfill_daily_cap(server, monkeypatch):
     base, calls = server
     monkeypatch.setenv(openrouter.KEY_ENV, "test")
-    monkeypatch.setattr(budget, "GAPFILL_DAILY_CAP", 0)
+    monkeypatch.setattr(limits, "GAPFILL_DAILY_CAP", 0)
     status, body = get(f"{base}/api/anthropology?lat=-20&lon=21&year=1900")
     assert status == 200 and body["gapfill"] == "capped" and not calls
     assert body["fields"]["subsistence"]["source"] == atlas_record.HYDE

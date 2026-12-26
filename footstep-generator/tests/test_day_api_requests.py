@@ -17,9 +17,11 @@ import atlas_record  # noqa: E402
 import budget  # noqa: E402
 import day_api  # noqa: E402
 import day_prompt  # noqa: E402
+import limits  # noqa: E402
 import openrouter  # noqa: E402
 import page_requests  # noqa: E402
 import store  # noqa: E402
+from tests import whole_answers  # noqa: E402
 
 WEB = ROOT / "footsteps-web"
 SOCKET_WAIT_S = 20  # generous for a loaded machine, and below the server's own timeout so a hang still fails
@@ -44,8 +46,8 @@ def start(monkeypatch, tmp_path, **server_args):
     def fake_model(_system, user, _schema, name):
         calls.append({"user": user, "name": name})
         if name == "anthropology_gapfill":
-            return {}, "test/model"
-        return {"summary": f"day {len(calls)}", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/model"
+            return whole_answers.fill(), "test/model"
+        return whole_answers.day(f"day {len(calls)}"), "test/model"
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = day_api.Server(("127.0.0.1", 0), day_api.Handler, **server_args)
@@ -159,7 +161,7 @@ def test_a_body_that_is_not_a_request_is_refused(server, body):
 @pytest.mark.parametrize("path", ["cellPeople", "densityClass", "person.groupPeople", "person.age"])
 def test_a_refused_request_does_not_use_up_the_budget(server, monkeypatch, path):
     base, calls = server
-    monkeypatch.setattr(budget, "DAILY_CAP", 1)
+    monkeypatch.setattr(limits, "DAILY_CAP", 1)
     body = request_body()
     target, _, name = path.rpartition(".")
     del (body[target] if target else body)[name]
@@ -223,8 +225,8 @@ def test_the_last_accepted_year_is_the_last_the_page_reaches():
 
 def test_days_and_gap_fills_have_separate_daily_caps(server, monkeypatch):
     base, calls = server
-    monkeypatch.setattr(budget, "DAILY_CAP", 1)
-    monkeypatch.setattr(budget, "GAPFILL_DAILY_CAP", 1)
+    monkeypatch.setattr(limits, "DAILY_CAP", 1)
+    monkeypatch.setattr(limits, "GAPFILL_DAILY_CAP", 1)
     assert gapfill(base)["gapfill"] == "generated"
     assert gapfill(base, "lat=48&lon=2&year=1500")["gapfill"] == "capped"
     assert post(base, request_body())[0] == 200
@@ -234,7 +236,7 @@ def test_days_and_gap_fills_have_separate_daily_caps(server, monkeypatch):
 
 def test_gap_fills_do_not_count_against_a_visitors_days(server, monkeypatch):
     base, _ = server
-    monkeypatch.setattr(budget, "PER_IP_PER_HOUR", 1)
+    monkeypatch.setattr(limits, "PER_IP_PER_HOUR", 1)
     assert gapfill(base)["gapfill"] == "generated"
     assert post(base, request_body())[0] == 200
     assert post(base, request_body(cellPeople=12000))[0] == 429

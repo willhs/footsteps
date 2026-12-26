@@ -7,6 +7,7 @@
     "dev": "next dev -p 4444",
     "build": "next build",
     "check:first-load-js": "node scripts/first-load-budget.mjs",
+    "check:links": "FOOTSTEPS_LINKS=1 node scripts/jest.mjs closeUpLinks.real",
     "start": "next start",
     "lint": "next lint",
     "format": "prettier . --write",

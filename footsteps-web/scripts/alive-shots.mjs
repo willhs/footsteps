@@ -31,15 +31,15 @@ const file = (name) => path.join(values.to, name);
 
 const VIEWPORT = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
-/** Scenes with people, each as a query. */
+/** Scenes with people, each as a query. The places shared with docs/ops/close-up-alive.md's links are checked by `pnpm check:links`. */
 const SCENES = {
-  mammoths: 'year=-18000&lat=51.19681&lon=45.55534&zoom=16.8&wild=1',
-  reindeer: 'year=-18000&lat=49.85033&lon=31.42513&zoom=16.8&wild=1',
-  moravia: 'year=-28000&lat=49.0942&lon=16.22695&zoom=16.8&wild=1',
-  serengeti: 'year=-10000&lat=-2.15156&lon=34.51485&zoom=16.8&wild=1',
-  bison: 'year=1000&lat=44.23854&lon=-101.46674&zoom=16.8&wild=1',
+  mammoths: 'year=-18000&lat=50.17057&lon=44.32565&zoom=16.8&wild=1',
+  reindeer: 'year=-18000&lat=51.23737&lon=32.17649&zoom=16.8&wild=1',
+  moravia: 'year=-28000&lat=48.92689&lon=16.24447&zoom=16.8&wild=1',
+  serengeti: 'year=-10000&lat=-1.98600&lon=34.50528&zoom=16.8&wild=1',
+  bison: 'year=1000&lat=44.67982&lon=-101.03645&zoom=16.8&wild=1',
   nile: 'year=1500&lat=30.92793&lon=31.12858&zoom=17.4&follow=1',
-  band: 'year=-50000&lat=4.7769&lon=35.9869&zoom=16&follow=1',
+  band: 'year=-50000&lat=4.65666&lon=36.00811&zoom=16&follow=1',
 };
 
 const dataRoot = findDataRoot(WEB);
@@ -179,8 +179,8 @@ async function hands() {
 
 /** What to listen to, and voices the caption must and must not name there. */
 const LISTENS = {
-  'camp-day': ['year=-18000&lat=51.19681&lon=45.55534&zoom=17.5&hour=10.5&wild=1&sound=1', /knapping/, /crickets/],
-  'camp-night': ['year=-10000&lat=-2.15156&lon=34.51485&zoom=17.5&hour=22.5&sound=1', /crickets.*fire|fire.*crickets/i, /birds|knapping/],
+  'camp-day': ['year=-18000&lat=50.17057&lon=44.32565&zoom=17.5&hour=10.5&wild=1&sound=1', /knapping/, /crickets/],
+  'camp-night': ['year=-10000&lat=-1.98600&lon=34.50528&zoom=17.5&hour=22.5&sound=1', /crickets.*fire|fire.*crickets/i, /birds|knapping/],
   'high-up': ['year=-10000&lat=-2.15156&lon=34.51485&zoom=8&sound=1', /^Wind ·/, /fire|birds/],
 };
 const LISTEN_MS = 14_000;
@@ -244,7 +244,7 @@ async function sound() {
 const ROUNDING = 1;
 /** Scenes for the flags-off comparison: no flag, still, so equal builds give equal pixels. */
 const OFF = {
-  band: 'year=-50000&lat=4.7769&lon=35.9869&zoom=16',
+  band: 'year=-50000&lat=4.65666&lon=36.00811&zoom=16',
   village: 'year=1500&lat=30.92793&lon=31.12858&zoom=17.4',
   steppe: 'year=1000&lat=49.754&lon=105.8273&zoom=16.5&hour=22',
   far: 'year=-3000&lat=25.7&lon=32.6&zoom=9',
@@ -301,10 +301,10 @@ async function off() {
 const ROUNDS = 3;
 const WINDOW_MS = 4000;
 const FPS = {
-  wild: { place: 'year=1000&lat=44.23854&lon=-101.46674&zoom=16.8', flag: 'wild=1', ready: '[data-testid="wild-herd-label"]' },
-  sound: { place: 'year=1000&lat=44.23854&lon=-101.46674&zoom=16.8', flag: 'sound=1', press: '[data-testid="sound-toggle"]' },
+  wild: { place: 'year=1000&lat=44.67982&lon=-101.03645&zoom=16.8', flag: 'wild=1', ready: '[data-testid="wild-herd-label"]' },
+  sound: { place: 'year=1000&lat=44.67982&lon=-101.03645&zoom=16.8', flag: 'sound=1', press: '[data-testid="sound-toggle"]' },
   // Followed, against the same view panned by hand: both move the camera and rebuild the page every frame.
-  follow: { place: 'year=1000&lat=44.23854&lon=-101.46674&zoom=16.8', flag: 'follow=1', press: '[data-testid="follow-start"]', pan: true },
+  follow: { place: 'year=1000&lat=44.67982&lon=-101.03645&zoom=16.8', flag: 'follow=1', press: '[data-testid="follow-start"]', pan: true },
 };
 
 async function fps() {

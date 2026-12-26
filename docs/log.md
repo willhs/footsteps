@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] fix | The seven close-up links open on people again
+
+All seven links in [close-up-alive](ops/close-up-alive.md) opened on empty ground. They were aimed at groups that existed only because
+every populated 5′ cell held one; since 415b7f7c (25 December) a thin cell holds one by chance. That change is intended, so the links
+moved. `pnpm check:links` (now in CI) rebuilds each link's view with the map's own code and fails when a link has no group, or no herd of
+the animal it names. Also fixed: the "no group in this view" note stayed silent when the only groups in view belonged to the other data
+year of the pair, and so were not drawn.
+
 ## [2026-12-26] research | Where is the step change?
 
 One page on what would make Footsteps a different project to walk through ([research 0035](research/0035-step-change/research.md)). Recommended as a cheap bet, not

@@ -6,7 +6,7 @@ import { flags } from '@/lib/flags';
 // the flag (overlays/avatarLazy.ts). Same inputs and the same palette as the SVG (lib/avatar.ts): it waits for the atlas
 // the same way, then builds the figure once. If WebGL or the files fail, it shows the SVG instead.
 // An imagined illustration of the kind of person, never a likeness; the caption says so.
-// Orbit view (avatarScene.ts): drag to circle, scroll or pinch to zoom, right-drag to move, double-click to reset. The
+// Orbit view (avatarStage.ts): drag to circle, scroll or pinch to zoom, right-drag to move, double-click to reset. The
 // expand button opens the same person large over the map, with its own canvas; Esc or a click outside closes it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

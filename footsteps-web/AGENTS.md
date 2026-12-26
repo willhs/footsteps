@@ -50,8 +50,8 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   `components/footsteps/hooks/useCloseUp.ts` (ground data in `useCloseUpGround.ts`). Add new close-up props and flag combinations there;
   a new thing on each ground tile is a `TileFeature` in `layers/close3d/features.ts` (the list is the draw order), not a new `Close3DLayer` prop;
   do not clone the layer by id or combine its flags in `FootstepsViz`.
-- The 3D person (on by default, `?avatar=0` off; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`, `avatarScene.ts`,
-  three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
+- The 3D person (on by default, `?avatar=0` off; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`; `avatarScene.ts` joins
+  `avatarBuild.ts`, `avatarMove.ts` and `avatarStage.ts`; three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
   colours). Assets in `public/avatar/` come from `../footstep-generator/avatar/build.mjs` (pinned sha256, vertex colours, no textures).
   `node scripts/avatar-shots.mjs <dir>` shoots three people flag off/on and measures bytes, first frame and fps.
 - `?mode=units|grid` is a debug override and shows the mode button.

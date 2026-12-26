@@ -14,10 +14,11 @@ const customJestConfig = {
   testPathIgnorePatterns: ['/node_modules/', '/e2e/'],
 };
 
-// pixelmatch (used by scripts/visual-lib.mjs, pinned in lib/visualRegression.test.ts) ships ES modules only: let Jest transform it.
+// pixelmatch (used by scripts/visual-lib.mjs, pinned in lib/visualRegression.test.ts) and three.js's add-ons (the 3D
+// person's tests, overlays/avatarScene.test.ts) ship ES modules only: let Jest transform them.
 // next/jest keeps its own list of packages it still transforms (geist), so that list is widened after it is built.
 module.exports = async () => {
   const config = await createJestConfig(customJestConfig)();
-  config.transformIgnorePatterns = config.transformIgnorePatterns.map((p) => p.replace('(geist)', '(geist|pixelmatch)'));
+  config.transformIgnorePatterns = config.transformIgnorePatterns.map((p) => p.replace('(geist)', '(geist|pixelmatch|three)'));
   return config;
 };

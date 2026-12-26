@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from .background_server import serve_in_background
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy" / "budgie" / "api"))
 import atlas_record  # noqa: E402
@@ -48,7 +50,7 @@ def start(monkeypatch, tmp_path, **server_args):
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = day_api.Server(("127.0.0.1", 0), day_api.Handler, **server_args)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    serve_in_background(httpd)
     return httpd, calls
 
 

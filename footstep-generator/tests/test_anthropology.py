@@ -2,7 +2,6 @@
 GET /api/anthropology endpoint driven over HTTP with a stubbed model."""
 import json
 import sys
-import threading
 import urllib.error
 import urllib.request
 from datetime import date
@@ -11,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+from .background_server import serve_in_background
 
 ROOT = Path(__file__).resolve().parents[2]
 API = ROOT / "deploy" / "budgie" / "api"
@@ -322,7 +323,7 @@ def server(tmp_path, monkeypatch):
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), day_api.Handler)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    serve_in_background(httpd)
     yield f"http://127.0.0.1:{httpd.server_port}", calls
     httpd.shutdown()
 

@@ -76,6 +76,7 @@ def test_build_small(tmp_path, monkeypatch):
     monkeypatch.setattr(tt, "PX_PER_DEG", 4.0)
     monkeypatch.setattr(tt, "MAX_ZOOM", 6)
     monkeypatch.setattr(tt, "BLOCK_ZOOM", 4)
+    monkeypatch.setattr(tt, "TILE", 64)  # which tiles exist does not depend on their size; 256 px ones are 16 x the work
     src = tmp_path / "src"
     src.mkdir()
     for col in range(4):

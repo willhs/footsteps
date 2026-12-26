@@ -22,6 +22,7 @@ own, because domesticatesGate.json is hashed into the person cards' atlas (world
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -53,13 +54,31 @@ def first_era(taxa: list[Taxon], lon0: float, lat0: float) -> int | None:
     return era_of_arrival(oldest)
 
 
+def taxa_by_cell(taxa: list[Taxon]) -> dict[tuple[int, int], list[Taxon]]:
+    """The taxa with a claim box touching each 1° cell (south-west corner lon0, lat0), so `grid` asks only those for a date."""
+    near: dict[tuple[int, int], list[Taxon]] = {}
+    for t in taxa:
+        cells = {
+            (lon0, lat0)
+            for c in t.claims
+            for x0, x1, y0, y1 in c.boxes
+            for lon0 in range(math.floor(x0), math.floor(x1) + 1)
+            for lat0 in range(math.floor(y0), math.floor(y1) + 1)
+        }
+        for cell in cells:
+            near.setdefault(cell, []).append(t)
+    return near
+
+
 def grid(taxa: list[Taxon]) -> list[str]:
+    near = taxa_by_cell(taxa)
     rows = []
     for r in range(180):
         lat0 = 89 - r
         row = []
         for c in range(360):
-            i = first_era(taxa, -180 + c, lat0)
+            lon0 = -180 + c
+            i = first_era(near.get((lon0, lat0), []), lon0, lat0)
             row.append(NONE if i is None else LETTERS[i])
         rows.append(rle("".join(row)))
     return rows

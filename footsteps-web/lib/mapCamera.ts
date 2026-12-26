@@ -1,19 +1,34 @@
 // The flat map's camera in the close-up (components/footsteps/views/MapCamera.tsx), as pure rules: the pitch cap, the far plane and
 // the lift that stands the camera over high ground (docs/ops/close-up-scene.md "Camera lift"). Which views are lit is lib/closeUp.ts.
-import { SKY_MAX_PITCH, farMultiplier } from './sky';
+import { EXAGGERATION } from './close3d';
+import { SKY_MAX_PITCH, cameraDistanceM, farMultiplier } from './sky';
 
 type View = { longitude: number; latitude: number; zoom: number; pitch?: number; bearing?: number };
 
-/** Two decimals: the far plane is not rebuilt every frame of a zoom. */
+/** Two decimals: the far plane is not rebuilt every frame of a tilt. */
 const FAR_ROUNDING = 100;
-/** Under this the multiplier is deck.gl's own (1): leave it unset. */
+/** deck.gl's own multiplier: under it the haze, not the ground, sets the far plane. */
 const FAR_UNSET_FROM = 1.01;
 
-/** The far-plane multiplier for a lit close-up at this pitch, or undefined to keep deck.gl's own. With the sky the camera looks out to
- * the horizon; the ground is drawn only as far as the haze leaves it visible. */
-export function farPlane(lit: boolean, pitch: number): number | undefined {
-  const far = lit ? Math.round(farMultiplier(pitch) * FAR_ROUNDING) / FAR_ROUNDING : undefined;
-  return far !== undefined && far < FAR_UNSET_FROM ? far : undefined;
+/** The lowest ground the close-up draws, metres below today's sea: the Dead Sea's shore. The Ice Age's sea stood ~130 m down. */
+const LOWEST_GROUND_M = 430;
+/** The far plane is worked out for whole zooms and for latitudes in these steps (degrees), so the view is not rebuilt every frame of a zoom or pan. */
+const LATITUDE_STEP = 10;
+const MAX_LATITUDE = 80;
+
+/** The far-plane multiplier for a lit close-up, or undefined to keep deck.gl's own. deck.gl's stops 1% past the ground at sea level, which from
+ * zoom ~11 cut off everything lower (an Ice Age sea and the shelf it bared were a dark blur, 2026-12-25), so here it reaches the lowest ground.
+ * Tilted to the horizon the camera looks out much further; there the ground is drawn only as far as the haze leaves it visible. */
+export function farPlane(lit: boolean, view: Pick<View, 'latitude' | 'zoom' | 'pitch'>, heightPx: number): number | undefined {
+  if (!lit) return undefined;
+  const pitch = view.pitch ?? 0;
+  const far = farMultiplier(pitch);
+  if (far < FAR_UNSET_FROM) return Math.round(far * FAR_ROUNDING) / FAR_ROUNDING;
+
+  // The nearest the camera comes to the ground within this step of zoom and latitude.
+  const latitude = Math.min(MAX_LATITUDE, Math.ceil(Math.abs(view.latitude) / LATITUDE_STEP) * LATITUDE_STEP);
+  const above = cameraDistanceM(Math.ceil(view.zoom), latitude, heightPx) * Math.cos((pitch * Math.PI) / 180);
+  return Math.ceil(far * (1 + (LOWEST_GROUND_M * EXAGGERATION) / above) * FAR_ROUNDING) / FAR_ROUNDING;
 }
 
 /** The lift a view the map moved was moved with, so the camera does not jump. */

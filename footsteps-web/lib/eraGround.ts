@@ -3,6 +3,7 @@
 // Called for every vertex of every ground tile (~17,000 per tile), so the samplers below avoid allocating.
 import { cellOffset, decodePrecip, decodeTemp } from './habitat';
 import type { Ground } from './close3d';
+import { coastalShare, type FilledPhoto } from './landColours';
 import { photoWeight, recolour, sampleDetail, WEIGHT_TAP_PX, type DetailPixels } from './terrainDetail';
 
 type Rgb = [number, number, number];
@@ -44,16 +45,20 @@ export function baseLook(c: Rgb): Rgb {
   ];
 }
 
+/** The flat map's open sea (0..1, before the night shading): one colour, (3, 5, 20), in every Earth image (footstep-generator/terrain_image.py). */
+export const FLAT_SEA = baseLook([3 / 255, 5 / 255, 20 / 255]).map((v) => v / 255) as Rgb;
+
 /** The pixels of the two era images, read at every sample: whoever owns them may move them on to newer images, and a
  * superseded ground then reads those too, holding none of its own. */
 export type EraImages = { lower: Uint8ClampedArray; upper: Uint8ClampedArray };
 
 /** What the close-up 3D ground needs to know about the year: its Earth colour (the two era images
  * blended, with the flat map's tint), Krapp biome and temperature per 0.5° cell. With the reference photo
- * (`ref`, lib/terrainDetail.ts) it can also take a pyramid tile's detail, as the flat map's tiles do. */
+ * (`ref`, lib/terrainDetail.ts) it can also take a pyramid tile's detail, as the flat map's tiles do. The colours are land's: the photo's sea is
+ * filled (lib/landColours.ts), and the era images' by whoever hands them over. */
 export function makeGround(
   era: EraImages, w: number, h: number, f: number, habitat: Uint8ClampedArray,
-  ref: { rgba: Uint8ClampedArray; width: number; height: number } | null, seaLevel: number,
+  ref: FilledPhoto | null, seaLevel: number,
 ): Ground {
   // photoWeight averaged over the shader's five taps (TerrainDetailLayer), per endpoint. It changes on the era image's
   // ~20 km grid, so it is computed once per quarter era pixel (`weights`, one cache per ground tile), not per vertex.
@@ -90,8 +95,10 @@ export function makeGround(
       const r = sampleEra(ref.rgba, ref.width, ref.height, lon, lat);
       const d = sampleDetail(tile, lon, lat);
       const [w0, w1] = weightsAt(lon, lat, weights);
-      a = recolour(lo, r, d, seaLevel, w0);
-      b = recolour(hi, r, d, seaLevel, w1);
+      // By the sea, the photo counts only where it is land itself (its alpha): its water would paint the land under it dark.
+      const land = 1 - coastalShare(ref, lon, lat) * (1 - d[3]);
+      a = recolour(lo, r, d, seaLevel, w0 * land);
+      b = recolour(hi, r, d, seaLevel, w1 * land);
     }
     return baseLook([a[0] * (1 - f) + b[0] * f, a[1] * (1 - f) + b[1] * f, a[2] * (1 - f) + b[2] * f]);
   };

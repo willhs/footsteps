@@ -168,6 +168,9 @@ export function openWater(below: Uint8Array, n: number, minArea = 60): Uint8Arra
 
 /** Sea levels (m) within which a pixel of exactly 0 m counts as sea: around today's level, where it is the DEM's fill. */
 const ZERO_SEA_BAND = 2;
+/** How far (m) the DEM's sea fill strays from 0: resampled beside a steep coast it ripples a few centimetres either side, which drew the Marlborough
+ * Sounds (New Zealand, zoom 12) as rows of land strips in the sea. */
+export const ZERO_NOISE = 0.1;
 const TILE_PX = 256;
 
 /** Open sea on a tile's vertex grid (`step` pixels apart): returns the grid size and the mask. A pixel of exactly 0 m is below the sea
@@ -181,7 +184,7 @@ export function tileWater(heights: Float32Array, sea: number, step = 4): { n: nu
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       const h = heights[Math.min(TILE_PX - 1, j * step) * TILE_PX + Math.min(TILE_PX - 1, i * step)];
-      below[j * n + i] = h < sea || (zeroIsSea && h === 0) ? 1 : 0;
+      below[j * n + i] = h < sea || (zeroIsSea && Math.abs(h) <= ZERO_NOISE) ? 1 : 0;
     }
   return { n, water: openWater(below, n) };
 }

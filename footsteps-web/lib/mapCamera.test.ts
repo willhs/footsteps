@@ -1,17 +1,25 @@
-import { SKY_MAX_PITCH, farMultiplier } from './sky';
+import { EXAGGERATION } from './close3d';
+import { SKY_MAX_PITCH, cameraDistanceM, farMultiplier } from './sky';
 import { drawnView, farPlane, keptLift, nextLiftAnchor } from './mapCamera';
 
 const VIEW = { longitude: 10, latitude: 46, zoom: 12, pitch: 60, bearing: 0 };
 
 describe('farPlane', () => {
+  const HEIGHT_PX = 800;
+  const at = (zoom: number, pitch = 0, latitude = 46) => ({ latitude, zoom, pitch });
+
   it('is unset unless the close-up is lit', () => {
-    expect(farPlane(false, 60)).toBeUndefined();
+    expect(farPlane(false, at(12, 60), HEIGHT_PX)).toBeUndefined();
   });
-  it('is unset looking straight down, where the far plane is deck.gl’s own', () => {
-    expect(farPlane(true, 0)).toBeUndefined();
+  it.each([8, 11, 14, 17])('reaches ground at the glacial sea level from straight above at zoom %s', (zoom) => {
+    const above = cameraDistanceM(zoom, 46, HEIGHT_PX);
+    expect(farPlane(true, at(zoom), HEIGHT_PX)! * above).toBeGreaterThan(above + 130 * EXAGGERATION);
+  });
+  it('stays put within a zoom level', () => {
+    expect(farPlane(true, at(12.1), HEIGHT_PX)).toBe(farPlane(true, at(12.9), HEIGHT_PX));
   });
   it('is the haze distance rounded to two decimals when tilted to the horizon', () => {
-    const far = farPlane(true, 74);
+    const far = farPlane(true, at(12, 74), HEIGHT_PX);
     expect(far).toBe(Math.round(farMultiplier(74) * 100) / 100);
     expect(far).toBeLessThan(1.01);
   });

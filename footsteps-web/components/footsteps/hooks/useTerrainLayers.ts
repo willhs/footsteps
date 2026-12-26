@@ -149,8 +149,9 @@ export type TerrainEra = {
 };
 
 /** The flat Earth at continuous `time`, and the era it shows (null, with no layers, until its images are decoded).
- * `close3d`: the 3D ground is on screen (useCloseUp.ts), so this is only the backdrop under it: no relief, ice or coastline. */
-export default function useTerrainLayers(time: number, close3d = false, zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
+ * `close3d`: the 3D ground is on screen (useCloseUp.ts), drawn over this. `covered`: and it fills the view, so this is only the backdrop under it:
+ * no colour tiles, relief, ice or coastline. Dropped before that, they left a dark blur on screen until the 3D ground was in. */
+export default function useTerrainLayers(time: number, close3d = false, zoom = 0, covered = close3d): { layers: Layer[]; era: TerrainEra | null } {
   const pair = terrainBracket(time);
   const { y0, y1 } = pair;
   // The image(s) that show: at a data year one, which stands for both ends of the pair until time leaves that year.
@@ -223,7 +224,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
     if (flags().enabled('coast')) fetchCoastline().then(setCoast, () => {});
   }, []);
 
-  const detailModule = useLazy(DETAIL_MODULE, !!detail && !close3d);
+  const detailModule = useLazy(DETAIL_MODULE, !!detail && !covered);
   const lower = shown && bitmaps.get(shown.y0);
   const upper = shown && bitmaps.get(shown.y1);
   if (!shown || !lower || !upper) return { layers: [], era: null };
@@ -258,8 +259,8 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
       }),
     );
   }
-  // Under the close-up nothing else flat: its ground takes the pyramid's colour and the ice itself, and flat tiles would only be hidden.
-  if (close3d) return { layers, era };
+  // Once the close-up covers the view nothing else flat: its ground takes the pyramid's colour and the ice itself, and flat tiles would only be hidden.
+  if (covered) return { layers, era };
   if (detail && detailModule) {
     const TerrainDetailLayer = detailModule.default;
     layers.push(

@@ -157,4 +157,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
   options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
 
+- `components/footsteps/cardColumn.ts`: which cards the bottom left column shows, decided once from what is clicked, pointed at and in
+  frame. `overlays/CardColumn.tsx` draws the answer and is the only file that imports a card (`lib/guards/cardColumn.test.ts`);
+  the page passes the inputs and reads the result ([design/hud.md](design/hud.md)).
 - "What to draw" (map controls, top right): the features behind flags as switches, seven grouped ones first ([design/hud.md](design/hud.md)), remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

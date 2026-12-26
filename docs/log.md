@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] refactor | The card column is decided in one place
+
+`cardColumn.ts` decides which card the bottom left column shows and `overlays/CardColumn.tsx` draws it
+([note](research/cloud-architecture-1.md)). Written by a cloud session without data; checked here on real data, old build against
+new, on desktop and phone sizes. `verify-phone-layout.mjs` is out of date on main: it expects a phone sheet with no card open.
+
 ## [2026-12-26] chore | The food and anthropology Python is type-checked in pytest
 
 `footstep-generator/tests/test_types.py` runs mypy over `footstep-generator/food` and `anthropology` (settings in

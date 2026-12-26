@@ -140,6 +140,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0023-close-up-alive-prototypes/task.md`](tasks/0023-close-up-alive-prototypes/task.md) ([plan](tasks/0023-close-up-alive-prototypes/plan.md)) — three small ways to make the close-up feel alive, each behind its own flag
 - [`tasks/0024-one-owner-ways-of-life/task.md`](tasks/0024-one-owner-ways-of-life/task.md) ([plan](tasks/0024-one-owner-ways-of-life/plan.md)) — one module for how people lived and which animals had arrived (review candidate 1)
 - [`tasks/0025-stop-repeat-map-layer-bugs/task.md`](tasks/0025-stop-repeat-map-layer-bugs/task.md) ([plan](tasks/0025-stop-repeat-map-layer-bugs/plan.md)) — the map layers: one owner per repeated rule, a check per repeated mistake
+- [`tasks/0026-footsteps-type-check-the-food-and/task.md`](tasks/0026-footsteps-type-check-the-food-and/task.md) — mypy over the food and anthropology Python, run by pytest
 
 ## Design
 

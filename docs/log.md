@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] chore | The food and anthropology Python is type-checked in pytest
+
+`footstep-generator/tests/test_types.py` runs mypy over `footstep-generator/food` and `anthropology` (settings in
+`pyproject.toml`), so a type error there fails the normal test run. The existing errors are fixed with annotations and
+narrow asserts, with no ignores; `types-pyyaml` is a new dev dependency. See
+[common mistakes](guides/common-mistakes.md).
+
 ## [2026-12-26] fix | The seven close-up links open on people again
 
 All seven links in [close-up-alive](ops/close-up-alive.md) opened on empty ground. They were aimed at groups that existed only because

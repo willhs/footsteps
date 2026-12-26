@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: type-check the food and anthropology Python in the test suite"
 tags: [offload]
 steady_task_id: adc17ff5-c84a-47c6-86a2-936e75e25bb5
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: S

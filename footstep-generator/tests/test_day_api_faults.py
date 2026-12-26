@@ -32,6 +32,7 @@ WAIT_S = 20            # longest a test waits for anything; generous for a loade
 SHORT_LIMIT_S = 1.0    # a time limit turned down so a test can run past it
 STALL_S = 10.0         # how long a misbehaving peer keeps going: well past SHORT_LIMIT_S, on a loaded machine too
 POLL_S = 0.01
+RESET_SETTLE_S = 0.05  # long enough for a reset to come back over loopback
 
 DAY = whole_answers.day()
 FILL = whole_answers.fill()
@@ -659,3 +660,19 @@ def test_a_visitor_turned_away_for_want_of_a_thread_is_told_so(model):
                 not_available(ask_day(url), 503)
             busy.sendall(b"Host: x\r\n\r\n")
     assert not model.calls
+
+
+def test_a_visitor_still_sending_after_being_told_busy_is_not_reset(model, monkeypatch):
+    """Closing on a visitor who is still sending resets the connection, which can lose the "busy" reply."""
+    monkeypatch.setattr(limits, "BUSY_LINGER_S", WAIT_S)  # so a loaded machine cannot outlast it
+    with running(day_api.Server(("127.0.0.1", 0), day_api.Handler, max_threads=1)) as server:
+        url = f"http://127.0.0.1:{server.server_port}"
+        with socket.create_connection(address(url), timeout=WAIT_S) as busy:
+            busy.sendall(b"GET /health HTTP/1.1\r\n")  # holds the only thread
+            with socket.create_connection(address(url), timeout=WAIT_S) as late:
+                with late.makefile("rb") as reply:
+                    assert reply.read().startswith(b"HTTP/1.0 503")
+                late.sendall(b"a")
+                time.sleep(RESET_SETTLE_S)  # a server that had closed would have answered "a" with a reset by now
+                late.sendall(b"b")
+            busy.sendall(b"Host: x\r\n\r\n")

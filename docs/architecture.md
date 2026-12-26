@@ -139,7 +139,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   technocomplex table (`deep_past.yaml`), Beyer/Krapp climate, fauna ranges. "Imagine their day" works there, labelled more strongly.
   One file per thing that changes, standard library only, at most 25 KB (`tests/test_day_api_modules.py`):
   - Requests: `day_api.py` (HTTP, connection limits, entry point; no content rules, which a test holds),
-    `page_requests.py` (what the page may ask, as closed sets and ranges). Every request gets a JSON reply.
+    `page_requests.py` (what the page may ask, as closed sets and ranges). A GET or POST gets a JSON reply.
   - Answering: `answers.py` (stored, else one shared and capped model call, checked whole, saved, served), `store.py`
     (sqlite), `budget.py` (caps), `openrouter.py` (the model call), `library.py` (the data files, loaded once).
   - Limits and failures: `limits.py` sets every limit (spend, time, threads, size); `shape.py` checks an answer is whole.

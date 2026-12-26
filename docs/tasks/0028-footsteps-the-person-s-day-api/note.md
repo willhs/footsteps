@@ -40,7 +40,7 @@ per hour).
 
 "On main" is the same test file run against `origin/main`'s code, with only its hard-coded limits pointed at
 `limits.py` so the tests could turn them down: 35 failed, 26 passed (before the burst test was added). On this branch
-all 62 pass. "Not available" means
+all 63 pass. "Not available" means
 502 `Couldn't imagine this day right now.` for a day, and for an atlas record the sourced fields with `gapfill: failed`.
 
 | Case | On main | Now |
@@ -69,6 +69,7 @@ all 62 pass. "Not available" means
 | Visitor leaves early | **traceback in the log** | one log line; the answer is kept for next time |
 | Request trickles in | **thread held for as long as it trickled** | cut off after 30 s |
 | No thread free, request still being sent | **empty 503 or broken connection** | 503 `Busy right now.` |
+| Turned away, then sends more | not run | not reset while the turned-away wait lasts |
 | A burst of connections at once | not run; the queue was 5, and 8 at once were reset on macOS | 64 at once each get an answer or `Busy right now.` |
 
 ## Choices

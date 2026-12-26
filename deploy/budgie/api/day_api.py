@@ -10,9 +10,11 @@ cell and era (atlas.py). Fields no dataset covers are gap-filled by the model on
 first request per cell x era, cached, and counted against a daily cap of their own; `&fill=0`
 skips the model (the page's portraits and hover card pass it).
 
-Every request gets a JSON reply: what was asked for, or `error` saying why there is none (400, 404,
+A GET or POST gets a JSON reply: what was asked for, or `error` saying why there is none (400, 404,
 429 a spend cap, 502 the model, 503 busy or the store). A gap-fill that cannot be had leaves the
-atlas record as it is, with `gapfill` saying why.
+atlas record as it is, with `gapfill` saying why. Other methods, and requests that cannot be parsed,
+get the standard library's HTML error page (unless every thread is busy: that reply is always JSON).
+A request still not received when its time is up is cut off, with no reply promised.
 
 Where things are decided: what may be asked in page_requests.py; what to answer with in answers.py;
 what the model is told in day_prompt.py and gapfill.py; every limit in limits.py.
@@ -128,7 +130,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("CF-Connecting-IP") or self.client_address[0]
 
     def _reply(self, route) -> None:
-        """Send what `route` returns, as (status, JSON body); every request gets one, whatever goes wrong."""
+        """Send what `route` returns, as (status, JSON body); every GET and POST gets one, whatever goes wrong."""
         try:
             code, body = route()
         except sqlite3.Error as e:

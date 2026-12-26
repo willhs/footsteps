@@ -61,6 +61,8 @@ LIBRARY = library.load()  # at start, so a missing data file stops the server ra
 class Server(ThreadingHTTPServer):
     """A thread per connection, up to `max_threads`; a connection past that gets a 503 and is closed."""
 
+    request_queue_size = limits.LISTEN_BACKLOG
+
     def __init__(self, address, handler, max_threads: int = limits.MAX_THREADS):
         self._free = threading.BoundedSemaphore(max_threads)
         self._refusing = threading.BoundedSemaphore(limits.MAX_REFUSALS)

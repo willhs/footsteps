@@ -630,6 +630,26 @@ def test_a_request_that_trickles_in_is_cut_off(api, model, monkeypatch, start):
     assert not model.calls
 
 
+def test_a_burst_of_visitors_all_get_a_reply():
+    """As many connections as can be served or told "busy" at once, all arriving before the server takes the first."""
+    server = day_api.Server(("127.0.0.1", 0), day_api.Handler)  # listening, not yet accepting
+    socks = []
+    try:
+        for _ in range(limits.MAX_THREADS + limits.MAX_REFUSALS):
+            socks.append(socket.create_connection(("127.0.0.1", server.server_port), timeout=SHORT_LIMIT_S))
+            socks[-1].sendall(b"GET /health HTTP/1.1\r\nHost: x\r\n\r\n")
+        with running(server):
+            for sock in socks:
+                sock.settimeout(WAIT_S)
+                with sock, sock.makefile("rb") as reply:
+                    head, _, body = reply.read().partition(b"\r\n\r\n")
+                assert head.split()[1] in (b"200", b"503") and json.loads(body), head
+    finally:
+        for sock in socks:
+            sock.close()
+        server.server_close()
+
+
 def test_a_visitor_turned_away_for_want_of_a_thread_is_told_so(model):
     with running(day_api.Server(("127.0.0.1", 0), day_api.Handler, max_threads=1)) as server:
         url = f"http://127.0.0.1:{server.server_port}"

@@ -32,13 +32,15 @@ per hour).
 | Time: store lock | 10 s | `store.db` |
 | Time: turned-away visitor | 1 s (new) | `day_api.Server` |
 | Threads | 32 served, 32 being told "busy" (new) | `day_api.Server` |
+| Connections queued to be accepted | 64 (was the library's 5) | `day_api.Server` |
 | Size | request 8 KB; prompt 2,000 tokens; model 4,000 tokens; reply read 512 KB (new) | `Handler`, `fit_budget`, `call_model` |
 | Retries | none here: one paid call per request, shared between identical ones | `answers._new_answer` |
 
 ## Cases
 
 "On main" is the same test file run against `origin/main`'s code, with only its hard-coded limits pointed at
-`limits.py` so the tests could turn them down: 35 failed, 26 passed. On this branch all 61 pass. "Not available" means
+`limits.py` so the tests could turn them down: 35 failed, 26 passed (before the burst test was added). On this branch
+all 62 pass. "Not available" means
 502 `Couldn't imagine this day right now.` for a day, and for an atlas record the sourced fields with `gapfill: failed`.
 
 | Case | On main | Now |
@@ -67,6 +69,7 @@ per hour).
 | Visitor leaves early | **traceback in the log** | one log line; the answer is kept for next time |
 | Request trickles in | **thread held for as long as it trickled** | cut off after 30 s |
 | No thread free, request still being sent | **empty 503 or broken connection** | 503 `Busy right now.` |
+| A burst of connections at once | not run; the queue was 5, and 8 at once were reset on macOS | 64 at once each get an answer or `Busy right now.` |
 
 ## Choices
 
@@ -85,6 +88,7 @@ Suspicions with no failing test, and what was not tried:
   the 400. The page never sends one near that size.
 - A model reply whose headers trickle: the visitor is answered on time (tested), but the reading thread lives until the
   other end stops. Spend caps limit how many there can be in a day.
+- A burst of more than 64 connections, and the burst behaviour on Linux (only macOS was run).
 - The per-visitor hourly counts are in memory: never pruned, and reset by a restart.
 - `CF-Connecting-IP` is trusted from any caller. Reached without Cloudflare, the hourly limit could be sidestepped; the
   daily cap would still hold.

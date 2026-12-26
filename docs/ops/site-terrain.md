@@ -3,7 +3,7 @@ id: site-terrain
 datasets: [terrain-tiles, natural-earth, hyde]
 type: reference
 purpose: "Where a group sits inside its cell under ?settlements=1: the baked terrain image, the ranking rule, how to regenerate and measure it, and what it cannot do"
-updated: 2026-11-20
+updated: 2026-12-26
 ---
 
 # Site terrain and ranked spots (`?settlements=1`)
@@ -17,7 +17,25 @@ Before this, the two Units builders put groups at seeded random points in the ce
 ## The rule
 
 Each populated 5′ cell has a fixed list of **16 candidate spots** (a jittered 4 × 4 grid covering the whole cell, each spot in the middle 80 % of its
-stratum, a pure function of the cell id). The list is ranked by
+stratum, a pure function of the cell id). Each spot belongs to the first rule of `SPOT_RULES` (`layers/siteRules.ts`) that claims it,
+and the list is ranked in the rules' order:
+
+| Rule | Claims a spot when | Order among its spots | Groups may use it |
+|---|---|---|---|
+| dry land | under 5 % of the area around it is sea or lake | highest score first | yes |
+| doubtful shore | under half wet, and no modelled lake or ice reaches it | driest first | only when the cell has no dry land |
+| sea or lake | no modelled lake or ice reaches it | driest first | never |
+| modelled lake or ice | any other spot | driest first | never |
+
+Ties keep the candidates' own order. A new case is a new rule in that list, with its test; `lib/guards/spotRules.test.ts` fails on a
+branch added outside it. A cell with no usable spot is **unresolved** (no group drawn, counted in the note) when the modelled lake or ice
+reaches every spot, or took one that is above today's water.
+
+**Why is a group there?** `ranker.why(cellId, spot, seaLevelM, epochs)` gives one candidate's rule, rank, sort key and what the rule saw
+(wet share, slope, metres to fresh water and to the sea, noise). `siteRanking.pins.test.ts` pins the choice for real cells; a change
+there moves groups on the map.
+
+Dry land's score is
 
 ```
 score = flat × near water × near coast × noise
@@ -34,21 +52,21 @@ about one group a cell read as rows (see "Regularity"). ±0.35 is the smallest t
 Real preferences still win: a river 3 km away changes the score by far more than 35 %.
 
 The slope scale (3°) is from the Yangshao/Longshan site studies in research 0012 (slope about 2–3°); the water and coast decay lengths are
-**invented**, because the literature gave nothing to fit foragers to. Sea and lakes are left out: a spot is **surely dry** when under 5 %
-of the area around it is sea or lake; only a cell with no surely dry spot uses the doubtful shore spots (under half wet), driest first.
+**invented**, because the literature gave nothing to fit foragers to.
 
 - **Group k sits at spot k** of its cell's list, whatever the group count. Adding people adds groups without moving the ones already there.
   A cell with more groups than usable spots stacks the extra ones on usable spots, never in the sea.
 - **Sea level**: `seaLevelAt(year)` (`lib/climate.ts`) says how far the sea is below today's. A baked sea pixel whose depth is at most that
   drop is dry land, so the exposed shelf at 21,000 BCE takes people. The list changes only when the cell's coast does: it is cached by cell
-  id with a 36-bit signature of which pixels around the cell are under water that year. Today's coast, 1900 CE and 0 CE (sea level 0 m)
+  id with the number of pixels around the cell that are under water that year (the sets at two sea levels are nested, so the number is
+  the coast). Today's coast, 1900 CE and 0 CE (sea level 0 m)
   share one list; so do 5000 BCE (−6 m) and 1000 CE for a cell whose shelf is deeper than 6 m.
 - **Cities**: a city's glow (an urban cell) stays on the cell centre unless the centre is under water, then it takes the first spot.
 - Cell totals, group ids (`cell × 32 + slot + ordinal`), group counts and sizes are unchanged: only the position moves. `?sites=0` keeps the
   old invented positions with the flag on, to compare.
 - If the baked images fail to load the groups fall back to the old positions (a failed fetch never loses people).
 
-Code: `footsteps-web/components/footsteps/layers/siteRanking.ts` (the ranker), `settlementUnits.ts` (uses it), `hooks/gridData.ts`
+Code: `footsteps-web/components/footsteps/layers/siteRules.ts` (the choice), `siteRanking.ts` (measures the ground, caches), `settlementUnits.ts` (uses it), `hooks/gridData.ts`
 (`loadSiteRanker`, one per worker so the cache outlives each year), `hooks/gridWorker.ts` (`sites` flag).
 
 ## Why a baked image and not Terrarium tiles

@@ -107,6 +107,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0033-open-faster-phone/research.md`](research/0033-open-faster-phone/research.md) — before and after for opening the site on a phone-like connection: what held up the first draw, three fixes (built), and what is left
 - [`research/0034-ice-age-clustering/research.md`](research/0034-ice-age-clustering/research.md) — why ice age people look evenly spread, what predicts where dated sites lie, and gathering bands into core areas that change over time (Europe built)
 - [`research/0035-step-change/research.md`](research/0035-step-change/research.md) — where a step change could come from: be dealt a random life, the cheap test of it, two runners-up, and what a month of small steps bought
+- [`research/cloud-pilot-faster-tests.md`](research/cloud-pilot-faster-tests.md) — before and after timings for the slowest tests, the four causes fixed, and what a cloud machine lacked
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

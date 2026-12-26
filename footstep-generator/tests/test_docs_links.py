@@ -32,6 +32,12 @@ def _relative_link_targets(text: str) -> list[str]:
     return targets
 
 
+def _sent_to_work_machine(spec: Path) -> bool:
+    """`manager offload send` pushes a spec with an `offload:` header straight to main, with no index line."""
+    header = spec.read_text(encoding="utf-8").split("\n---", 1)[0]
+    return header.startswith("---") and "\noffload:" in header
+
+
 def check_index_coverage(docs_dir: Path) -> list[str]:
     errors: list[str] = []
     index_path = docs_dir / "index.md"
@@ -58,6 +64,8 @@ def check_index_coverage(docs_dir: Path) -> list[str]:
     for md_path in sorted(docs_dir.rglob("*.md")):
         rel = md_path.relative_to(docs_dir)
         if rel == Path("index.md") or rel.parts[0] in ("log.d", "index.d"):
+            continue
+        if md_path.name == "task.md" and _sent_to_work_machine(md_path):
             continue
         if md_path.resolve() not in indexed:
             errors.append(f"missing from docs/index.md: {rel.as_posix()}")
@@ -144,6 +152,20 @@ def test_check_index_coverage_flags_missing_and_broken(tmp_path: Path) -> None:
         "broken link in docs/index.md: ops/does-not-exist.md",
         "missing from docs/index.md: ops/uncovered.md",
     ]
+
+
+def test_check_index_coverage_leaves_out_only_sent_specs(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    for name, text in {
+        "0001-sent": "---\ntype: spec\noffload: work\n---\n# x\n",
+        "0002-landed": "---\ntype: spec\noffload: done\n---\n# x\n",
+        "0003-ours": "---\ntype: spec\n---\noffload: work\n",
+    }.items():
+        (docs / "tasks" / name).mkdir(parents=True)
+        (docs / "tasks" / name / "task.md").write_text(text, encoding="utf-8")
+    (docs / "index.md").write_text("# index\n", encoding="utf-8")
+
+    assert check_index_coverage(docs) == ["missing from docs/index.md: tasks/0003-ours/task.md"]
 
 
 def test_check_index_coverage_counts_index_fragments(tmp_path: Path) -> None:

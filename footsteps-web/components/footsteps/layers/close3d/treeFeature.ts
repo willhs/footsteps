@@ -3,8 +3,9 @@
 import type { Bbox } from '@/lib/close3d';
 import { TREES_FROM_ZOOM } from '@/lib/closeUp';
 import type { TreeClearing, TreeInstance } from '@/lib/trees';
-import { SHADOW_DEPTH, SHADOW_ZOOM, standingLight } from './look';
+import { SHADOW_ZOOM, standingLight } from './look';
 import { withSnowLine, type CloseUpContext, type TileFeature } from './tileFeature';
+import { SHADOW, SOLID } from '../stacking';
 
 type TreeModule = typeof import('../TreeLayer');
 /** A tile's trees: candidates by ground key (in random order, so a prefix is an even subsample) and which stand in the current clearings.
@@ -81,7 +82,7 @@ export function treeFeature(clearings: readonly TreeClearing[] = NO_CLEARINGS, m
         getSize: t => t.height, getColor: t => t.tint, sizeUnits: 'meters',
         getRank: cached.rank, lodShare, updateTriggers: { getRank: cached.clearingsKey },
         billboard: true, alphaCutoff: 0, pickable: false,
-        parameters: SHADOW_DEPTH,
+        parameters: SHADOW,
       }));
       out.push(new TreeLayer({
         ...ctx.subLayerProps(`${id}-trees`),
@@ -92,7 +93,7 @@ export function treeFeature(clearings: readonly TreeClearing[] = NO_CLEARINGS, m
         getRank: cached.rank, lodShare, updateTriggers: { getRank: cached.clearingsKey },
         billboard: true, alphaCutoff: 0.25, pickable: false,
         ...standingLight(ctx),
-        parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
+        parameters: SOLID,
       }));
       return out;
     },

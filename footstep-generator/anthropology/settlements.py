@@ -7,6 +7,7 @@ the pinned CC BY 4.0 source files and verifies their checksums.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 import csv
 import hashlib
 import json
@@ -18,7 +19,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy/budgie/api"))
-from analogs import load, nearest_analogs  # noqa: E402
+from analogs import Analog, load, nearest_analogs  # noqa: E402
 from modern_cities import merge_catalog  # noqa: E402
 
 RAW = ROOT / "data/raw/reba"
@@ -112,21 +113,25 @@ def binford_components(society: dict) -> list[dict]:
             {**base, "weight": 0.5, "size": aggregated, "mode": "aggregation"}]
 
 
-def profile(analogs, *, binford: bool = False, km: bool = False) -> dict:
+def profile(analogs: Sequence[Analog], *, binford: bool = False, km: bool = False) -> dict:
     """`km`: also record how far the nearest analog lives from the place (regional profiles). The app uses it to
     swap a Holocene forager profile drawn from far away (Mesolithic Britain was drawn from Greenland Inuit) for a
     climate-matched one."""
-    components = []
+    components: list[dict] = []
     total = sum(a.score for a in analogs)
     if total <= 0:
         raise ValueError("No supported settlement analogs")
     for analog in analogs:
-        parts = binford_components(analog.society) if binford else [ea_component(analog.society)]
+        parts: Sequence[dict | None]
+        if binford:
+            parts = binford_components(analog.society)
+        else:
+            parts = [ea_component(analog.society)]
         for part in parts:
             if part is None:
                 raise ValueError("Analog pool contains a society without a settlement size")
             components.append({**part, "weight": part["weight"] * analog.score / total})
-    out = {"components": components, "storage": None}
+    out: dict = {"components": components, "storage": None}
     if km:
         out["km"] = min(a.distance_km for a in analogs)
     return out

@@ -11,7 +11,7 @@ import { worldFrom, type WorldAt } from '@/lib/worldAt';
 import Close3DLayer, { closeUpFeatures } from '@/components/footsteps/layers/Close3DLayer';
 import { herdOn } from '@/components/footsteps/layers/close3d/herdFeature';
 import type { CloseUpFeatureOptions } from '@/components/footsteps/layers/close3d/features';
-import type { LandPatch } from '@/components/footsteps/layers/fields';
+import type { LandPatch } from '@/components/footsteps/layers/fieldShapes';
 import { drapeLand } from '@/components/footsteps/layers/fieldsDrape';
 import type { Animal } from '@/components/footsteps/layers/herds';
 import { peopleForGroups, standingPeople } from '@/components/footsteps/layers/peopleGen';

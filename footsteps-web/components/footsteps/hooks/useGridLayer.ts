@@ -206,9 +206,11 @@ export default function useGridLayer({
   const shown = mode === 'auto' ? shareOfGroups(view.zoom, groupPeople, peoplePerFire(populationAt(time))) : 1;
   const brightness = brightnessWhenThinned(blend.brightness, shown);
   const everyGroupDrawn = unitsDrawn && morph.built && view.zoom >= ALL_GROUPS_ZOOM;
+  // At an end of the pair, or between: all `anyoneInBox` reads, so scrubbing does not ask again every frame.
+  const pairShare = morph.progress <= 0 ? 0 : morph.progress >= 1 ? 1 : 0.5;
   const anyGroupIn = useMemo(
-    () => (everyGroupDrawn && morphScene ? (box: Region) => anyoneInBox(morphScene, box) : null),
-    [everyGroupDrawn, morphScene],
+    () => (everyGroupDrawn && morphScene ? (box: Region) => anyoneInBox(morphScene, box, pairShare) : null),
+    [everyGroupDrawn, morphScene, pairShare],
   );
 
   const street = useStreetScene({

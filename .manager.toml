@@ -17,3 +17,13 @@ docs_fragments = true
 #             each worktree left a 0.5 GB venv behind for good (71 of them, 38 GB, 2026-12-25).
 # The 5 minute bootstrap cap applies; a failure is logged and never fails the job.
 bootstrap = "main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); mkdir -p data && { [ -e data/raw ] || ln -s $main/data/raw data/raw; }; POETRY_VIRTUALENVS_IN_PROJECT=true poetry install --no-interaction; pnpm --dir footsteps-web install --frozen-lockfile && pnpm --dir footsteps-web exec playwright install chromium"
+
+# test_affected / check: what the daemon runs before anything lands here, and on a branch back from the
+# work machine, which is refused without them. The script skips the slow Python tests when nothing they read changed.
+test_affected = "scripts/test-affected.sh"
+check = "pnpm --dir footsteps-web exec tsc --noEmit"
+check = "pnpm --dir footsteps-web lint"
+
+# cloud: `manager offload send --cloud` may give a spec here to a Claude cloud session, which pushes claude/<task-dir>; home
+# tests, reviews and lands it (manager ADR 0152, accepted by Will on 2026-12-26).
+cloud = true

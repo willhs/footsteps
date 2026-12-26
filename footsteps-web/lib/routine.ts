@@ -1,5 +1,5 @@
 // A daily routine for each person at street zoom: asleep, at the hearth, playing, or away on a trip
-// (gathering, hunting, fishing, fields, herding, a chore, a visit). Behind ?routine=1.
+// (gathering, hunting, fishing, fields, herding, a chore, a visit). On by default, ?routine=0 off.
 //
 // WHAT IS MEASURED, WHAT IS IMAGINED. The *pattern* is modelled from studies of living and recorded
 // small-scale societies; *this person's day* is imagined: which trip, how far, when, are drawn from
@@ -38,9 +38,13 @@
 // (GLSL `gait` in components/footsteps/layers/PeopleLayer.ts) from the plan's numbers as attributes and the
 // sun hour as a uniform. KEEP IN SYNC: change one, change the other; lib/routine.test.ts and
 // lib/gait.test.ts pin values.
+//
+// ONE OWNER. Ask here when a trip's legs turn (`legTimes`), what a person is doing now (`stateOf`) and when
+// people wake (`WAKE_BEFORE_SUNRISE_H`); ages are lib/ageBands.ts's. lib/guards/routineRules.test.ts holds it.
 import { wayWord } from '@/components/footsteps/layers/units';
+import { isChild, isElder, isInfant } from './ageBands';
 import { rng } from './rng';
-import { keptSunrise, sunPosition } from './sunTime';
+import { keptSunrise, localHourAt, sunPosition } from './sunTime';
 import type { LaneHome } from './townPlan';
 import type { WayWord } from './waysOfLife';
 
@@ -76,7 +80,7 @@ export type RoutineSubject = {
 };
 
 /** Time away from the hearth. Trips and play both fill the plan's `from`..`to` window. */
-export type Away =
+type Away =
   | { kind: 'play' }
   | { kind: 'trip'; trip: TripKind; /** metres, one way */ dist: number; /** radians anticlockwise from east */ bearing: number };
 
@@ -92,7 +96,7 @@ export type DayPlan = {
   lonHours: number;
 };
 
-export type Leg = 'out' | 'there' | 'back';
+type Leg = 'out' | 'there' | 'back';
 
 export type State =
   | { activity: 'asleep' }
@@ -109,11 +113,6 @@ export type State =
       dist: number;
       bearing: number;
     };
-
-/** The gait style the shader draws for a state (0 as before, 1 asleep, 2 play, 3 working away). */
-export function styleOf(s: State): 0 | 1 | 2 | 3 {
-  return s.activity === 'asleep' ? 1 : s.activity === 'playing' ? 2 : s.activity === 'trip' && s.leg === 'there' ? 3 : 0;
-}
 
 // --- the table of trips ---------------------------------------------------------------------------
 
@@ -187,9 +186,8 @@ const ADULT_GO = 0.6; // between Lee's ~0.35 (2.5 working days in 7) and the Had
 type Odds = [TripKind, number][];
 
 function oddsFor(way: WayWord, role: string, female: boolean, age: number): Odds {
-  if (age < 13) return [];
   if (way === 'town') return townOdds(role, female, age);
-  if (age >= 55 || role === 'elder') return [['fetching water and wood', 0.25]];
+  if (isElder(age)) return [['fetching water and wood', 0.25]];
   const visit: [TripKind, number] = ['visiting another camp', 0.04];
   const chores = (women: number, men: number): [TripKind, number] => ['fetching water and wood', female ? women : men];
   const g = ADULT_GO;
@@ -230,7 +228,7 @@ function oddsFor(way: WayWord, role: string, female: boolean, age: number): Odds
 function townOdds(role: string, female: boolean, age: number): Odds {
   const neighbours: [TripKind, number] = ['visiting neighbours', 0.05];
   const water = (women: number, men: number): [TripKind, number] => ['fetching water', female ? women : men];
-  if (age >= 55 || role === 'elder') return [['going to market', 0.3], ['visiting neighbours', 0.15], water(0.1, 0.05)];
+  if (isElder(age)) return [['going to market', 0.3],['visiting neighbours', 0.15], water(0.1, 0.05)];
   switch (role) {
     case 'trader':
       return [['working at the market', 0.85], neighbours, water(0.05, 0.02)];
@@ -267,9 +265,17 @@ function declinationOn(day: number) {
   return declinationMemo.value;
 }
 
-/** Local sun hour (0 to 24) at a longitude, from the clock's ms. */
-export function localHourAt(ms: number, lon: number): number {
-  return ((((ms / 3_600_000) % 24) + lon / 15) % 24 + 24) % 24;
+/** People wake about this long before the sunrise they keep, hours (assumed; see the header). The hearths rekindle by it. */
+export const WAKE_BEFORE_SUNRISE_H = 0.5;
+
+/** The hours a walk of this many metres takes. */
+const walkHours = (metres: number) => metres / WALK_MS / 3600;
+
+/** When a trip's legs turn, local sun hours in the plan's frame: out from `from` until `arrive`, there until `turnBack`,
+ * then back until `to`. `dist` is the trip's, metres one way. */
+export function legTimes({ from, to }: Pick<DayPlan, 'from' | 'to'>, dist: number): { arrive: number; turnBack: number } {
+  const walk = walkHours(dist);
+  return { arrive: from + walk, turnBack: to - walk };
 }
 
 /** The person's day on the local day containing `epoch` (hours since the epoch, UTC). Pure: the same person
@@ -284,11 +290,11 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   const self = rng(hashSeed(p.gait, 0, 1)); // what stays the same from day to day
   const today = rng(hashSeed(p.gait, dayIndex, 2));
 
-  const infant = p.age < 5;
-  const child = p.age < 13;
-  const wake = sunrise - 0.5 + (self() * 1.5 - 0.75) + (today() - 0.5) * 0.5;
+  const infant = isInfant(p.age);
+  const child = isChild(p.age);
+  const wake = sunrise - WAKE_BEFORE_SUNRISE_H + (self() * 1.5 - 0.75) + (today() - 0.5) * 0.5;
   const awake = lerp(AWAKE_HOURS[0], AWAKE_HOURS[1], self());
-  const sleep = 24 - awake + (infant ? 3 : child ? 1.5 : p.age >= 55 ? -0.5 : 0) + (today() - 0.5) * 0.5;
+  const sleep = 24 - awake + (infant ? 3 : child ? 1.5 : isElder(p.age) ? -0.5 : 0) + (today() - 0.5) * 0.5;
   const bed = wake + 24 - sleep;
   const base = { wake, bed, lonHours };
 
@@ -316,7 +322,7 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   const u = today();
   const v = today();
   const { dist, bearing } = p.lane ? laneTrip(trip, p.lane, u, v) : { dist: inRange(spec.km, u) * 1000, bearing: v * Math.PI * 2 };
-  const walk = dist / WALK_MS / 3600; // hours each way
+  const walk = walkHours(dist); // each way
   const from = wake + inRange(spec.leave, today());
   const away = inRange(spec.hours, today());
   // Back by dusk or a little after, and early enough for the evening; at least a quarter hour there.
@@ -348,13 +354,13 @@ export function stateAt(plan: DayPlan, localHour: number): State {
   if (!away || u < plan.from || u >= plan.to) return HEARTH;
   if (away.kind === 'play') return PLAYING;
   const { trip, dist, bearing } = away;
-  const walk = dist / WALK_MS / 3600;
-  if (u < plan.from + walk) {
+  const { arrive, turnBack } = legTimes(plan, dist);
+  if (u < arrive) {
     const legSeconds = (u - plan.from) * 3600;
     return { activity: 'trip', trip, leg: 'out', distance: Math.min(dist, legSeconds * WALK_MS), legSeconds, dist, bearing };
   }
-  if (u >= plan.to - walk) {
-    const legSeconds = (u - (plan.to - walk)) * 3600;
+  if (u >= turnBack) {
+    const legSeconds = (u - turnBack) * 3600;
     return { activity: 'trip', trip, leg: 'back', distance: Math.max(0, dist - legSeconds * WALK_MS), legSeconds, dist, bearing };
   }
   return { activity: 'trip', trip, leg: 'there', distance: dist, legSeconds: 0, dist, bearing };
@@ -420,7 +426,7 @@ export function describeState(p: RoutineSubject, state: State, localHour: number
     case 'playing':
       return `playing near the ${place}`;
     case 'hearth': {
-      const list = p.age < 5 ? ['with their family'] : p.age >= 55 ? DOING_QUIET : (DOING_BY_ROLE[p.role] ?? []).concat(DOING_BY_WAY[way]);
+      const list = isInfant(p.age) ? ['with their family'] : isElder(p.age) ? DOING_QUIET : (DOING_BY_ROLE[p.role] ?? []).concat(DOING_BY_WAY[way]);
       const slot = Math.floor(localHour * 2); // changes every half hour
       return `${list[hashSeed(p.gait, slot, 3) % list.length]} in the ${place}`;
     }
@@ -442,17 +448,12 @@ function atMarket(state: Extract<State, { activity: 'trip' }>, lane: LaneHome): 
   return inward && state.dist > lane.along - lane.market && state.trip !== 'visiting neighbours';
 }
 
-/** What the person is doing now, in words ("mending tack in the camp"). */
-export function routineNow(p: RoutineSubject, ms: number): string {
-  const epoch = epochHour(ms);
-  const hour = localHourAt(ms, p.position[0]);
-  return describeState(p, stateAt(planOf(p, epoch), hour), hour);
+/** What the person is doing at a sun-clock instant (ms since the epoch), on their own sun clock. */
+export function stateOf(p: RoutineSubject, ms: number): State {
+  return stateAt(planOf(p, epochHour(ms)), localHourAt(ms, p.position[0]));
 }
 
-/** What is measured and what is not, behind the card's ⓘ. */
-export const ROUTINE_NOTE = "Now: the pattern is modelled from time-use studies of small-scale societies; this person's day is not known.";
-
-/** The one sentence the card adds: now, and what is measured and what is not. */
-export function routineLine(p: RoutineSubject, ms: number): string {
-  return `Now: ${routineNow(p, ms)}. Imagined: the pattern is modelled from time-use studies of small-scale societies, this person's day is not known.`;
+/** What the person is doing now, in words ("mending tack in the camp"). */
+export function routineNow(p: RoutineSubject, ms: number): string {
+  return describeState(p, stateOf(p, ms), localHourAt(ms, p.position[0]));
 }

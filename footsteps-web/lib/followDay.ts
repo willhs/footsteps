@@ -4,7 +4,7 @@
 // The shape: a day is a list of `Beat`s that join end to end, each a stretch of the day with its own playing time. A fixed speed-up will
 // not do: at one speed that shows a day in a minute, a 3 km walk would cross the screen in two seconds. `hourAt` is the only clock, so the
 // hour never jumps or runs back.
-import { WALK_MS, type DayPlan } from './routine';
+import { legTimes, type DayPlan } from './routine';
 import { clamp } from './math';
 
 export type Scene = 'waking' | 'home' | 'out' | 'there' | 'back' | 'play' | 'evening' | 'asleep';
@@ -46,9 +46,9 @@ export function dayBeats(plan: DayPlan): Beat[] {
     until('home', plan.from, SECONDS.home);
     if (away.kind === 'play') until('play', plan.to, SECONDS.play);
     else {
-      const walk = away.dist / WALK_MS / 3600;
-      until('out', plan.from + walk, walkSeconds(away.dist));
-      until('there', plan.to - walk, SECONDS.there);
+      const { arrive, turnBack } = legTimes(plan, away.dist);
+      until('out', arrive, walkSeconds(away.dist));
+      until('there', turnBack, SECONDS.there);
       until('back', plan.to, walkSeconds(away.dist));
     }
   }

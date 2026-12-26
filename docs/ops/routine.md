@@ -48,6 +48,12 @@ sent to the footprint shader as two vec4 attributes (`planAttributes`): `[wake, 
 leaves camp smoothly in real time. `lib/gait.ts` (`routineGaitAt`) is the TS port the name tags and tests use.
 **Change the GLSL and the port together** (`lib/gait.test.ts` pins values).
 
+**Who owns each rule.** When a trip's legs turn is `legTimes`, what someone is doing now is `stateOf`, and when people wake is
+`WAKE_BEFORE_SUNRISE_H` (the hearths rekindle by it), all in `lib/routine.ts`; the ages that count as infant, child and
+elder are `lib/ageBands.ts`. `lib/guards/routineRules.test.ts` fails on a second copy, and `lib/routine.pin.test.ts` holds
+the day itself still. Where the card, the 3D figure, the fires and the sounds disagree is listed, undecided, in
+[task 0029's findings](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
+
 Towns and cities (since 2026-12-17) have their own way: trips run along the person's lane to the market, the fields, water or neighbours ([settlements](settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17)); all imagined.
 
 ## Sources and how sure they are

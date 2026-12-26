@@ -4,6 +4,7 @@ import { PathLayer } from '@deck.gl/layers';
 import { loadRivers, riversForTile, RIVER_MIN_PX, RIVER_RGB, type RiverPath, type Rivers } from '@/lib/rivers';
 import { standingLight } from './look';
 import type { TileFeature } from './tileFeature';
+import { SOLID } from '../stacking';
 
 let loaded: Rivers | null = null;
 let loading = false;
@@ -44,7 +45,7 @@ export function riverFeature(rivers: Rivers | null = null): TileFeature<RiverPat
           pickable: false,
           // Lit and hazed like the rest of the ground. This replaces the inherited night shade, which SkyTint already covers.
           ...standingLight(ctx),
-          parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
+          parameters: SOLID,
         }),
       ];
     },

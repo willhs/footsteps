@@ -2,22 +2,29 @@
 import type { Person } from './peopleGen';
 import { WAY_OF_KIND } from './units';
 import { LOOKS } from '@/lib/waysOfLife';
+import { isChild } from '@/lib/ageBands';
 import { AGE_LABEL, AGE_STRUCTURE_NAME } from '@/lib/demography';
 import { FOOTWEAR } from '@/lib/footwear';
-import { ROUTINE_NOTE, routineLine, routineNow } from '@/lib/routine';
+import { routineNow } from '@/lib/routine';
 import { OTHER_HUMANS } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { theirGroup, type GroupTable, type TheirGroup, type TheirGroupParts } from '@/lib/theirGroup';
 
+/** What of the routine's "now" is modelled, and what is not known. */
+const PATTERN = 'the pattern is modelled from time-use studies of small-scale societies';
+const DAY_UNKNOWN = "this person's day is not known.";
+/** Behind the ⓘ while the card says what someone is doing. */
+const ROUTINE_NOTE = `Now: ${PATTERN}; ${DAY_UNKNOWN}`;
+
 /** The person card's words. With `routineMs` (the sun clock, ms; `?routine=1`) it adds what they are doing now. */
 export function describePerson(p: Person, routineMs?: number) {
-  const now = routineMs === undefined ? '' : ` ${routineLine(p, routineMs)}`;
+  const now = routineMs === undefined ? '' : ` Now: ${routineNow(p, routineMs)}. Imagined: ${PATTERN}, ${DAY_UNKNOWN}`;
   const who =
     p.age < 2
       ? p.female
         ? 'A baby girl'
         : 'A baby boy'
-      : p.age < 13
+      : isChild(p.age)
         ? p.female
           ? 'A girl'
           : 'A boy'

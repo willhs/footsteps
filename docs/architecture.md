@@ -28,8 +28,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`; the note says "surface imagined"); imagined weather in the
   same shader (`?weather=0`, `lib/weather.ts`); light from the local sun clock, haze into a CSS sky backdrop and moving water (`?sky=0`, `lib/sky.ts`,
   `layers/skyLight.ts`; lifts the camera over high ground, `hooks/useGroundLift.ts`); fields, gardens, terraces, corrals, grazed grass and worn paths
-  round each group (`?fields=0`; `layers/fields.ts` generates, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
-  cropland, water distance and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
+  round each group (`?fields=0`; `layers/fields.ts` says where land goes, `layers/fieldShapes.ts` its shape, `layers/fieldCrops.ts` what grows
+  and every colour, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
+  cropland and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
   which animals from the food table, the rest imagined).
   See `docs/ops/close-up-scene.md`.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.
@@ -41,7 +42,8 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   imported only by the map. Each job has its owner: `hooks/useUnitMorph.ts` (the unit morph between two data years, and
   building the next pair ahead), `layers/groupsInView.ts` (which groups and towns are in a box; pure),
   `hooks/useStreetScene.ts` (people, dwellings, hearths and village names close in) and `hooks/useGridDots.ts` (Grid
-  mode's dots and year cross-fade).
+  mode's dots and year cross-fade). `hooks/usePairProgress.ts` says how far between two data years the groups and the fires are
+  drawn; `layers/stacking.ts` is the only place a layer's depth is set.
 - `footstep-generator/modern_population.py`: people after 1900, 1980–2025 from GHS-POP and 1950–1970 a rough blend (research 0021).
 - `footstep-generator/terrain_image.py`: Krapp2021 biomes + Blue Marble colours + HYDE
   farmland → one ~200 KB Earth image per terrain year in `data/tiles/terrain/`, drawn
@@ -156,4 +158,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
   options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
 
+- `components/footsteps/cardColumn.ts`: which cards the bottom left column shows, decided once from what is clicked, pointed at and in
+  frame. `overlays/CardColumn.tsx` draws the answer and is the only file that imports a card (`lib/guards/cardColumn.test.ts`);
+  the page passes the inputs and reads the result ([design/hud.md](design/hud.md)).
 - "What to draw" (map controls, top right): the features behind flags as switches, seven grouped ones first ([design/hud.md](design/hud.md)), remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

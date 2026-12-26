@@ -50,15 +50,16 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   `components/footsteps/hooks/useCloseUp.ts` (ground data in `useCloseUpGround.ts`). Add new close-up props and flag combinations there;
   a new thing on each ground tile is a `TileFeature` in `layers/close3d/features.ts` (the list is the draw order), not a new `Close3DLayer` prop;
   do not clone the layer by id or combine its flags in `FootstepsViz`.
-- The 3D person (on by default, `?avatar=0` off; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`, `avatarScene.ts`,
-  three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
+- The 3D person (on by default, `?avatar=0` off; docs/ops/avatar.md): the card shows a rigged CC0 3D person (`overlays/Avatar3D.tsx`; `avatarScene.ts` joins
+  `avatarBuild.ts`, `avatarMove.ts` and `avatarStage.ts`; three.js, loaded through `overlays/avatarLazy.ts`, never in the first load) built from `avatarSpec` (body by sex and age, stoop, hair mesh,
   colours). Assets in `public/avatar/` come from `../footstep-generator/avatar/build.mjs` (pinned sha256, vertex colours, no textures).
   `node scripts/avatar-shots.mjs <dir>` shoots three people flag off/on and measures bytes, first frame and fps.
 - `?mode=units|grid` is a debug override and shows the mode button.
 - A file the app fetches, decodes and keeps goes through `lib/loadOnce.ts` (`once`, `loads`, `recent`): shared, retried after a
   failure, limited if asked. Never catch inside the load (the fallback would be kept). An image that carries numbers is read
   with `lib/dataImage.ts`. `node scripts/verify-fetch-cache.mjs` checks a failed fetch recovers and close-up memory stays bounded.
-- Every image on the map is a `layers/ViewBitmapLayer.ts`, not a plain `BitmapLayer`: a plain one keeps its flat-map mesh on the globe and vanishes.
+- One owner per layer rule, held by ESLint: every image on the map is a `layers/ViewBitmapLayer.ts` (a plain `BitmapLayer` vanishes on the globe), how a layer sits against the ground is a name from `layers/stacking.ts`, and time between two data years is `hooks/usePairProgress.ts`. When a note about the year shows: `lib/datedNotes.ts`.
+- A change that must not move a pixel: `node scripts/map-layers.mjs` compares every layer, input and pixel of 20 views between two builds.
 - Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map, seen from straight above (it never tilts by itself; a right-drag tilts it), `layers/Close3DLayer.ts`
   (elevation tiles one zoom coarser at `MESH_STEP` 2, over both S3 hostnames `DEM_TILE_URLS`; every elevation tile is loaded, decoded and cached by `lib/demTiles.ts`, which also answers `heightAt` for the drawn tiles, far tiles merged by `lib/demLod.ts`, meshed a frame's budget at a time; `docs/ops/close-up-scene.md` "How the ground streams in")
   draws a 3D landscape per Terrarium elevation tile: relief ×1.6, water flat at the year's sea level (sea, past water and ice for a year come from one `WorldAt`, `lib/worldAt.ts`: a point query, a tile mask and one key; ask it rather than combining them; nothing may stand in a drawn river, `lib/riverBanks.ts`, so a new thing placed on the ground asks `world.banks` or takes `banks` too), colour from the era
@@ -100,9 +101,10 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   ones before them and the `MODERN_YEARS` after (1950–2025).
 - The place card is on by default while hovering (`?hover=0` hides it) (`overlays/PlaceCard.tsx`, facts from `hooks/usePlaceFacts.ts`): people and how they lived, habitat, climate and more under the cursor. A click keeps the same card open.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
-  (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
+  (`cardColumn.ts` `tapped`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
   When no one is in view (zoom ≥ 4, flat map, data loaded) the column says so (`lib/emptyView.ts`: people per cell in the view box, other-human bands), checked 400 ms after the view settles.
-  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card), docked in `FootstepsViz.tsx`'s left column above the time bar.
+  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card), above the time bar.
+  `cardColumn.ts` decides which card shows and `overlays/CardColumn.tsx` draws it; only that file may import a card (`lib/guards/cardColumn.test.ts`).
   `lib/hoverCard.ts` decides the words, `lib/habitat.ts` reads the lookups (`public/habitat_meta.json` holds the encoding),
   `hooks/useHoverPoint.ts` is the desktop-only, per-frame pointer tracking, and `hooks/useHabitatLookups.ts` fetches the
   `/habitat/*.webp` images lazily. The "animals here" row (`lib/fauna.ts`, `hooks/useFauna.ts`) reads

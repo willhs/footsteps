@@ -43,3 +43,7 @@ export default function useCatchUp(target: number, scale: number, tauMs = CATCH_
 
   return shown.current;
 }
+
+/** A share (0..1) that eases to where it is sent, for a look that must not switch at once. Not for time between data years: that is
+ * usePairProgress.ts, the only caller of `useCatchUp`. */
+export const useEasedShare = (target: number, tauMs: number): number => useCatchUp(target, 1, tauMs);

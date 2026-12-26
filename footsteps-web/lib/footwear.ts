@@ -34,6 +34,7 @@
 // - Many people in warm places, and most small children, went barefoot well into the 20th century
 //   (a general ethnographic reading; not tied to one source).
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { isChild } from './ageBands';
 
 export const FOOTWEAR = ['barefoot', 'hide wraps', 'sandals', 'stitched shoes'] as const;
 export type Footwear = (typeof FOOTWEAR)[number];
@@ -71,7 +72,7 @@ export function footwearFor({
     return roll < 0.92 ? FOOT.wraps : FOOT.barefoot;
   }
   // Warm country: mostly barefoot, especially children and tropical foragers.
-  if (age < 13) return roll < 0.85 ? FOOT.barefoot : FOOT.sandals;
+  if (isChild(age)) return roll < 0.85 ? FOOT.barefoot : FOOT.sandals;
   const tropics = Math.abs(lat) < 15;
   if (forager) return !tropics && year >= SANDALS_FROM && roll < 0.3 ? FOOT.sandals : FOOT.barefoot;
   if (year < SANDALS_FROM) return FOOT.barefoot;

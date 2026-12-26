@@ -28,12 +28,13 @@ LINK = re.compile(r"doi:10\.\d{4,9}/\S+|https?://\S+")
 
 
 def load(path: Path = SOURCE) -> dict:
-    return yaml.safe_load(path.read_text())
+    table: dict = yaml.safe_load(path.read_text())
+    return table
 
 
 def from_year(row: dict) -> int:
     """The first year a row may be shown: its start year, or the older end of its range, never before the floor."""
-    start = row["start_year"] if row["kind"] == "historical" else BP_ZERO - max(row["start_bp"])
+    start: int = row["start_year"] if row["kind"] == "historical" else BP_ZERO - max(row["start_bp"])
     return max(start, FLOOR_YEAR)
 
 

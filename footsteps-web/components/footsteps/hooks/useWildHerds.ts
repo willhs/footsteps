@@ -58,7 +58,7 @@ export default function useWildHerds({ enabled, inView, ctx, world, time, now }:
     let walkers = 0;
     const dry = (lon: number, lat: number) => !wetAt(lon, lat, world) && !world.banks.inRiver(lon, lat, RIVER_CLEAR_M);
     const groups = inView.groups
-      .map((g) => ({ g, seed: Math.floor(hash2(Math.round(g.lon * 1e4), Math.round(g.lat * 1e4)) * 2 ** 31) }))
+      .map((g) => ({ g, seed: code.herds.herdSeed(g) }))
       .filter(({ g, seed }) => hash2(seed, 6999) < (PASSED[g.kind] ?? 0))
       .sort((a, b) => a.seed - b.seed);
     for (const { g, seed } of groups) {

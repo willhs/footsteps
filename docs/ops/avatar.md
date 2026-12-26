@@ -112,7 +112,7 @@ That folder owns clothing. Paths here are inside it.
 |---|---|---|
 | What people wore, by place and time | `rowsAnywhere.ts`, `rowsByRegion.ts` (joined, in that order, by `table.ts`), `sources.ts`, `figures.ts`, `regions.ts`; shapes in `types.ts` | a new culture, date or source |
 | Choosing it | `choose.ts` (`rowFor`, `wardrobeFor`), `atlas.ts` (the atlas over the table) | how a row or garment wins |
-| Drawing it | `pieces.ts` (which meshes), then `overlays/avatarScene.ts` | a new garment mesh |
+| Drawing it | `pieces.ts` (which meshes), then `overlays/avatarBuild.ts` and `avatarPaint.ts` | a new garment mesh |
 
 The footprints' top-down clothes colours are a drawing of their own, in `layers/PeopleLayer.ts` (`CLOTHES_GLSL`).
 
@@ -193,17 +193,29 @@ talks); at the hearth → the role's work. The caption reads "<outfit>; <doing>"
 
 ## The viewer
 
-`components/footsteps/overlays/Avatar3D.tsx` (React) and `avatarScene.ts` (three.js), loaded through
+`components/footsteps/overlays/Avatar3D.tsx` (React) and the three.js files beside it, loaded through
 `overlays/avatarLazy.ts` (`lib/lazyModule.ts`): never in the first load; with the flag on, the code is prefetched once the
 first people are drawn, and the GLBs load when a person is first selected. The SVG shows until the code is in, and again if
 WebGL or a file fails.
+
+`mountAvatar` (`avatarScene.ts`) joins three parts:
+
+| Part | File | Its interface |
+|---|---|---|
+| Building the person | `avatarBuild.ts`, surfaces in `avatarPaint.ts`, things held and worn in `avatarProps.ts` | `loadParts(spec)`, then `buildPerson(parts, spec)`: the dressed figure, its bones and the clips |
+| Moving them | `avatarMove.ts` | `movePerson(person, spec)` returns `pose(seconds)` |
+| Drawing them | `avatarStage.ts` | `createStage(canvas)`, then `show(figure, pose)` |
+
+Whatever a part makes or starts, it registers on the figure's release list (`avatarRelease.ts`), and closing the card gives
+the list back. `avatarScene.release.test.ts` fails on anything left over (a geometry, material, texture or skeleton, a
+listener, observer, frame loop or renderer): it needs no change for new code, and plants leaks to show it catches them.
 
 - 120 × 168 px canvas, up to 2× pixel ratio, ACES tone mapping. Soft studio light: a warm hemisphere, a key from the front
   left, a warm orange rim from behind on the right; a soft round shadow under the feet. Framed for an adult, so a child
   stands smaller.
 - The idle clip loops from a per-person phase; every 4-10 s the head glances up to ~30° aside and back (`glanceAt`). The
   pack's rig has no eye bones, so the head turns, not the eyes.
-- Orbit view (three's `OrbitControls`, limits in `ORBIT` in `avatarScene.ts`): drag circles the person, scroll or pinch
+- Orbit view (three's `OrbitControls`, limits in `ORBIT` in `avatarStage.ts`): drag circles the person, scroll or pinch
   zooms towards the cursor (down to a face), right-drag or two fingers move the view (kept on the person), double-click
   resets. The camera stays above ground and the lights turn with it, so every side is lit like the front. It never moves
   by itself. Events stop at the canvas: the map and the card under it never see them, and a drag in the left column's
@@ -261,6 +273,10 @@ total 1,677 KiB. `pnpm visual` (flag off): all ten scenes pass, `rome-1000bce-pe
   rows and outfits; small children; determinism; atlas overrides (real source yes, model over a checked row no).
 - `lib/avatarWork.test.ts`: tools by role, era gates, routine mapping, keyframes name rig bones and stay in range, loops
   move, work and rest alternate deterministically.
+- `overlays/avatarScene.test.ts`: the viewer run without a graphics card (`avatarScene.testkit.ts`) on the real GLBs: which
+  files a person loads, which meshes and covered skin, the colours, the pose at set times, the camera and lights, the draw
+  loop. Its snapshot is the look; update it (`pnpm test avatarScene.test -u`) only for a change meant to be seen.
+- `overlays/avatarScene.release.test.ts`: closing gives everything back, also over 20 quick reopenings.
 - `node footstep-generator/avatar/sheet.mjs [out] [--only ids] [--at s] [--offline]`: the contact sheet.
 - `pnpm visual` (flag off): unchanged. `node scripts/first-load.mjs --flags`: `?avatar=3d` loads its chunk, the default
   visit does not.

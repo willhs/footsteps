@@ -13,10 +13,10 @@ Built 2026-12-23, all **off by default** and independent: keep any one alone. Wi
 
 | Flag | What you get | Link |
 |---|---|---|
-| `?follow=1` | Press **Follow their day**: the camera goes with one person from waking to sleep in about a minute, the sun moving over them | [A fisher, East Africa, 50,000 BCE](https://footsteps.willhs.me/?year=-50000&lat=4.7769&lon=35.9869&zoom=17&follow=1) |
-| `?wild=1` | A herd of large wild animals walks past the camp | [Mammoths, Volga, 18,000 BCE](https://footsteps.willhs.me/?year=-18000&lat=51.19681&lon=45.55534&zoom=16.8&wild=1) · [Reindeer, Dnieper](https://footsteps.willhs.me/?year=-18000&lat=49.85033&lon=31.42513&zoom=16.8&wild=1) · [Elephants, Serengeti, 10,000 BCE](https://footsteps.willhs.me/?year=-10000&lat=-2.15156&lon=34.51485&zoom=16.8&wild=1) · [Bison, Great Plains, 1000 CE](https://footsteps.willhs.me/?year=1000&lat=44.23854&lon=-101.46674&zoom=16.8&wild=1) |
-| `?sound=1` | A Sound button in the controls: wind, water, birds, crickets, fires and work, from what is near the middle of the view | [Night, Serengeti, 10,000 BCE](https://footsteps.willhs.me/?year=-10000&lat=-2.15156&lon=34.51485&zoom=17.5&hour=22.5&sound=1) |
-| All three | | [Mammoth camp](https://footsteps.willhs.me/?year=-18000&lat=51.19681&lon=45.55534&zoom=17&follow=1&wild=1&sound=1) |
+| `?follow=1` | Press **Follow their day**: the camera goes with one person from waking to sleep in about a minute, the sun moving over them | [A fisher, East Africa, 50,000 BCE](https://footsteps.willhs.me/?year=-50000&lat=4.65666&lon=36.00811&zoom=17&follow=1) |
+| `?wild=1` | A herd of large wild animals walks past the camp | [Mammoths, Volga, 18,000 BCE](https://footsteps.willhs.me/?year=-18000&lat=50.17057&lon=44.32565&zoom=16.8&wild=1) · [Reindeer, Dnieper](https://footsteps.willhs.me/?year=-18000&lat=51.23737&lon=32.17649&zoom=16.8&wild=1) · [Elephants, Serengeti, 10,000 BCE](https://footsteps.willhs.me/?year=-10000&lat=-1.98600&lon=34.50528&zoom=16.8&wild=1) · [Bison, Great Plains, 1000 CE](https://footsteps.willhs.me/?year=1000&lat=44.67982&lon=-101.03645&zoom=16.8&wild=1) |
+| `?sound=1` | A Sound button in the controls: wind, water, birds, crickets, fires and work, from what is near the middle of the view | [Night, Serengeti, 10,000 BCE](https://footsteps.willhs.me/?year=-10000&lat=-1.98600&lon=34.50528&zoom=17.5&hour=22.5&sound=1) |
+| All three | | [Mammoth camp](https://footsteps.willhs.me/?year=-18000&lat=50.17057&lon=44.32565&zoom=17&follow=1&wild=1&sound=1) |
 
 **What to judge.** Follow: is a minute right, and is the camera calm enough? Wild: animals are drawn up to four times their size when far
 out, so they show beside people, who are enlarged more; is that all right? Sound: nobody has listened to it yet. It was checked by
@@ -57,6 +57,11 @@ recording it and reading the spectrogram, so your ears are the test.
 The code of all three loads only with its flag (`overlays/aliveLazy.ts`, `hooks/useWildHerds.ts`).
 
 ## Checks
+
+**The links above** (and any added to this page) must each open on a group the map draws, and a wild link on a herd of the animal it
+names: `pnpm --dir footsteps-web check:links` (`lib/closeUpLinks.real.test.ts`; CI runs it on every push, with the year images from
+the live site). A change to who is drawn where can empty them: on 2026-12-25 all seven were, when thin cells stopped each holding a
+group ([settlements](settlements.md)). A failing link's message gives the nearest spot that passes, ready to paste here.
 
 On a built `out/`, with real data: `node footsteps-web/scripts/alive-shots.mjs <command> --to DIR`
 

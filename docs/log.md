@@ -4,6 +4,95 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] refactor | The 3D person is built, moved and drawn by separate files
+
+`avatarScene.ts` (24 KB) is now a 2 KB join of building (`avatarBuild.ts`, `avatarPaint.ts`), moving (`avatarMove.ts`) and
+drawing (`avatarStage.ts`), with one release list ([the viewer](ops/avatar.md#the-viewer)). The viewer is now tested without
+a graphics card on the real assets, and six still figures rendered byte for byte the same before and after. The new release
+check found that closing a card never gave back the figure's skeletons, or a hair material made and never worn; both are
+fixed. The GPU context was already released, so no lasting graphics memory is known to have been lost.
+
+## [2026-12-26] refactor | fields.ts split so each field rule has one owner
+
+`layers/fields.ts` now says where land goes, `fieldShapes.ts` its shape, `fieldCrops.ts` what grows and every colour; the unused
+fresh-water reading is deleted. Patches are exactly as before. The first-load check covers `layers/field*` by prefix. Not looked at on
+screen: the work machine has no data. [Note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md).
+
+## [2026-12-26] refactor | One owner per rule of a person's day
+
+The ages that count as infant, child and elder, when a trip's legs turn, what someone is doing now, the wake time and the local
+sun hour were each written more than once; each now has one owner, and `lib/guards/routineRules.test.ts` fails on a second
+copy. Nothing a visitor sees changes (`lib/routine.pin.test.ts`, recorded on the old code). Five disagreements between parts
+of the app are kept and listed for Will, among them the 3D figure knapping while its card says "Asleep in the town", in
+[the findings](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
+
+## [2026-12-26] test | The shared distances and grid cells have their own tests
+
+`footsteps-web/lib/geo.test.ts` covers `distanceKm`, `fiveDegreeKey`, `gridCellOf` and `lowerBound`, which many modules use and
+no test imported directly ([spec](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md)): the poles, 180 degrees, cell edges, repeated
+values and a length shorter than the array. Each function was broken on purpose and a test failed. No bug found.
+
+## [2026-12-26] refactor | The card column is decided in one place
+
+`cardColumn.ts` decides which card the bottom left column shows and `overlays/CardColumn.tsx` draws it
+([note](research/cloud-architecture-1.md)). Written by a cloud session without data; checked here on real data, old build against
+new, on desktop and phone sizes. `verify-phone-layout.mjs` is out of date on main: it expects a phone sheet with no card open.
+
+## [2026-12-26] chore | The food and anthropology Python is type-checked in pytest
+
+`footstep-generator/tests/test_types.py` runs mypy over `footstep-generator/food` and `anthropology` (settings in
+`pyproject.toml`), so a type error there fails the normal test run. The existing errors are fixed with annotations and
+narrow asserts, with no ignores; `types-pyyaml` is a new dev dependency. See
+[common mistakes](guides/common-mistakes.md).
+
+## [2026-12-26] fix | The seven close-up links open on people again
+
+All seven links in [close-up-alive](ops/close-up-alive.md) opened on empty ground. They were aimed at groups that existed only because
+every populated 5′ cell held one; since 415b7f7c (25 December) a thin cell holds one by chance. That change is intended, so the links
+moved. `pnpm check:links` (now in CI) rebuilds each link's view with the map's own code and fails when a link has no group, or no herd of
+the animal it names. Also fixed: the "no group in this view" note stayed silent when the only groups in view belonged to the other data
+year of the pair, and so were not drawn.
+
+## [2026-12-26] research | Where is the step change?
+
+One page on what would make Footsteps a different project to walk through ([research 0035](research/0035-step-change/research.md)). Recommended as a cheap bet, not
+proven: deal the visitor a random life instead of asking them to find someone. Runners-up: stand in one spot while time runs, and live one day with choices. Two small
+scripts measure how varied each would be. Found on the way: all seven links for judging Follow, wild herds and sound open on empty ground. No app changes.
+
+## [2026-12-26] refactor | The map layers: one owner per repeated rule, and a check for each repeated mistake
+
+A month of fixes to `useGridLayer`, `Close3DLayer`, `useTerrainLayers` and `FootstepsViz`, grouped by cause
+([common mistakes](guides/common-mistakes.md), "The map layers"; [task 0025](tasks/0025-stop-repeat-map-layer-bugs/plan.md)).
+New owners: `layers/stacking.ts` (how a layer sits against the ground), `hooks/usePairProgress.ts` (time between two data years) and
+`lib/datedNotes.ts` (when a note about the year shows). ESLint refuses depth settings, plain `BitmapLayer` and a second glide elsewhere;
+three new test files and ten proof cases cover the rest. `scripts/map-layers.mjs` compares two builds: 20 views, 539 layers, every
+input and pixel the same before and after. One change in behaviour, on failure only: a dropped connection no longer turns the
+past-water pictures off for the session.
+
+## [2026-12-25] feat | Ice age Europe's people gather where camps are found
+
+- 85% of western and central Europe's people move into the core areas archaeologists mapped, which change from period to period. Totals
+  are unchanged, and the gathering fades out by 10,000 BCE ([core areas](ops/core-areas.md), [research 0034](research/0034-ice-age-clustering/research.md)).
+- The person cards use the same step.
+
+## [2026-12-25] fix | Ice age people no longer stop on straight lines or fill the map at one zoom step
+
+- **Groups.** A 5′ cell with fewer people than one group now holds a whole group by chance (people ÷ group size, fixed per cell) instead of always one:
+  110,276 groups at 19,835 BCE, not 1,259,694. Rows and the even carpet are gone ([settlements](ops/settlements.md)).
+- **Zoom.** Groups fill in gradually from zoom 5.6 to 8 instead of all at 5.6 to 6.4.
+- **Straight edges.** The two ice-age abandonment boxes fade over 300 km, in the app and the person cards alike.
+- **Ice.** The margin is a smooth line with a thin rim at every zoom ([ice sheets](ops/ice-sheets.md)).
+- **Year.** Modelled years read to the nearest century (19,800 BCE, not 19,835).
+
+## [2026-12-25] update | A quieter on-screen display
+
+Will picked one candidate for each of six problems found by using the live site. The year and people are said once, on the time bar, and
+the legend is gone. The hover card is short enough to fit, and a click keeps that same card open instead of swapping it. The settlements
+note, "About the data", close-up note and `?explain=1` panel became one "How we know this" panel under the **?**. The controls are a strip
+of four icons, with seven switches and "All options" behind one. A marked moment is named beside the year and no longer moves the panels.
+On phones the bottom sheet (`?sheet`) is on by default and a place opens it only as far as its first facts. Rules:
+[design/hud.md](design/hud.md). A garbled site name ("Osteria dell’Osa") reads correctly.
+
 ## [2026-12-25] update | A zoomed-in link's first groups come 3 s sooner
 
 On a phone profile a link that opens close in (Rome, the Ganges, Mongolia) now draws its first groups at about 7 s, not 10-11 s.

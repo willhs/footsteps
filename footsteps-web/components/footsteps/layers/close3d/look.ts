@@ -16,8 +16,6 @@ export const FIELD_DETAIL = new FieldDetail();
 
 /** Colours that carry their own light (a baked hillshade, or SkyLight's): lit flat by deck.gl. */
 export const FLAT_MATERIAL = { ambient: 1, diffuse: 0, shininess: 1, specularColor: [0, 0, 0] as [number, number, number] };
-/** Shadows lie on the ground: tested against it, written to no depth, pulled a little towards the camera so the ground does not hide them. */
-export const SHADOW_DEPTH = { depthWriteEnabled: false, depthCompare: 'less-equal', depthBias: -4, depthBiasSlopeScale: -4 } as const;
 /** Shadows of trees, dwellings and hearths (lib/sunShadow.ts) are drawn from this zoom, where a crown is a few pixels across. */
 export const SHADOW_ZOOM = 13;
 

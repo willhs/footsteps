@@ -29,6 +29,7 @@ import {
   type TileData,
   type TileFeature,
 } from './close3d/tileFeature';
+import { THE_GROUND } from './stacking';
 
 // The lazy module's other exports (hooks/useCloseUp.ts loads this file on first use): the feature list and the sky's tint for the backdrop.
 export { closeUpFeatures } from './close3d/features';
@@ -62,10 +63,6 @@ type Props = {
   onCovered?: () => void;
 };
 
-/** The ground takes no depth offset, so what lies on it stays in front of it however many layers are in view. deck.gl's default pulls
- * each layer further forward the later it is in the list ([0, -layerIndex * 100]), and a layer's own `parameters.depthBias` replaces that
- * (luma.gl): a later tile's ground then covered the fields and shadows (at the Nile, once the trees' layers pushed the grounds down the list). */
-const GROUND_OFFSET = (): [number, number] => [0, 0];
 const built = new WeakMap<TileData, GroundMesh>();
 /** A sea lower than this (m, against today's) moves the drawn ground enough to need other tiles at the screen's edge. */
 const LOW_SEA_M = -5;
@@ -285,8 +282,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
             // Colours carry a baked hillshade (lib/close3d.ts), or none when SkyLight lights them: light them flat.
             material: FLAT_MATERIAL,
             pickable: false,
-            getPolygonOffset: GROUND_OFFSET,
-            parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
+            ...THE_GROUND,
           }),
           ...featureLayers(features, tile, ctx),
         ];

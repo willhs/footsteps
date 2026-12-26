@@ -12,10 +12,8 @@ import useGlobeViewState from '@/components/footsteps/hooks/useGlobeViewState';
 import MapControls, { type ControlPanel } from '@/components/ui/MapControls';
 import usePhone from '@/components/ui/usePhone';
 import WhatToDraw from '@/components/ui/WhatToDraw';
-import PhoneSheet from '@/components/ui/PhoneSheet';
 import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
-import { personCard } from '@/components/footsteps/layers/personCard';
 import type { Person } from '@/components/footsteps/layers/peopleGen';
 import { nearestDataYear } from '@/lib/time';
 import { close3dNote } from '@/lib/close3dNote';
@@ -30,55 +28,34 @@ import usePresenceLayers from '@/components/footsteps/hooks/usePresenceLayers';
 import useNameBook from '@/components/footsteps/hooks/useNameBook';
 import { VILLAGE_ZOOM, villageVisibility } from './layers/mapLabels';
 import { tagVisibility } from './layers/personTags';
+import { cardColumn } from './cardColumn';
+import CardColumn from './overlays/CardColumn';
 import MapLabels from './overlays/MapLabels';
 import { FOLLOW_DAY, SOUND_BUTTON } from './overlays/aliveLazy';
-import PersonPanel, { KnewBlock } from './overlays/PersonPanel';
 import { HOW_WE_KNOW } from './overlays/howWeKnowLazy';
-import OtherHumansKey from './overlays/OtherHumansKey';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
 import { PEOPLE_MODES, showsGroups, type PeopleMode } from './hooks/peopleView';
 import { UnitKind } from './layers/units';
-import PlaceCard from './overlays/PlaceCard';
-
-import FeaturedPerson from './overlays/FeaturedPerson';
-import useRegionalGroup from './hooks/useRegionalGroup';
-import useLargestSettlement from './hooks/useLargestSettlement';
 import useOtherHumansLayer from './hooks/useOtherHumansLayer';
-import OtherHumansTooltip from './overlays/OtherHumansTooltip';
-import useHoverPoint, { type HoverPoint, type Unproject } from './hooks/useHoverPoint';
+import useHoverPoint, { type Unproject } from './hooks/useHoverPoint';
 import usePageFlags, { liveFlag } from './hooks/usePageFlags';
 import useOtherHumansInView from './hooks/useOtherHumansInView';
 import useSunDial from './hooks/useSunDial';
 import useFeaturedPerson from './hooks/useFeaturedPerson';
 import useEmptyViewNote from './hooks/useEmptyViewNote';
 import { screenSize, type ViewContext } from './hooks/viewContext';
-import { dayRequest, personSelection, selectionFromClick, type Selection } from './selection';
+import { personSelection, selectionFromClick, type Selection } from './selection';
 import { epochHour } from '@/lib/routine';
 import { DEFAULT_RENDER_MODE } from '@/lib/pageFlags';
-import FirstHints from './FirstHints';
-
 import { datedNotes } from '@/lib/datedNotes';
 import useScenariosInView from './hooks/useScenariosInView';
-import { loadGroups, type GroupTable } from '@/lib/theirGroup';
 import { whoTheyKnew } from '@/lib/whoTheyKnew';
 import { knewRingsLayer } from './layers/knewRings';
-
-
-import ShelterTooltip from './overlays/ShelterTooltip';
 import { shelterHoverOf } from './layers/shelters';
 
 // The look follows zoom ('auto', lib/pageFlags.ts). ?mode=units|grid is a debug override and also reveals the mode button.
 const RENDER_MODE_LABEL: Record<PeopleMode, string> = { auto: 'Auto', grid: 'Grid', units: 'Units' };
-const UNIT_KIND_LABEL: Record<number, string> = {
-  [UnitKind.Band]: 'Forager band',
-  [UnitKind.Village]: 'Farming village',
-  [UnitKind.Camp]: 'Herding camp',
-  [UnitKind.Glow]: 'Town or city',
-};
-/** The bottom left corner the card opens in, up from the time bar: pointing there shows no card, which would cover the spot. CSS pixels. */
-const CARD_CORNER = { width: 384, height: 420 } as const;
-const TIME_BAR_ROOM_PX = 124;
 
 interface FootstepsVizProps {
   /** Continuous year; data years are points along it. */
@@ -157,19 +134,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const selectedPlace = selection?.place ?? null;
   const selectedGroup = selection?.group ?? null;
   const selectedPerson = selection?.person ?? null;
-  // The clicked or tapped spot, which the open card is about.
-  const selectedPoint = useMemo<HoverPoint | null>(
-    () => (selection ? { x: 0, y: 0, lon: selection.place[0], lat: selection.place[1] } : null),
-    [selection],
-  );
-  // `?theirgroup=1` (lib/theirGroup.ts): what was recorded for the analog society of the person's group.
-  // Fetched when a person is first opened, not on page load.
-  // `?lived=1` (lib/howTheyLived.ts, a trial) adds belief, conflict and trade rows to the same block, from the same table.
-  const [groups, setGroups] = useState<GroupTable | null>(null);
-  const wantsGroups = !!selectedPerson && (page.theirgroup || page.lived);
-  useEffect(() => {
-    if (wantsGroups) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
-  }, [wantsGroups]);
   // Imagined names (lib/names.ts) on the map and the cards: ?names=0 turns them off. The library and its sound data load once a name
   // is about to show: close enough for village names, or a person opened.
   const names = useNameBook(page.names && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
@@ -221,25 +185,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const [followLayers, setFollowLayers] = useState<Layer[]>([]);
   const [followed, setFollowed] = useState<Person | null>(null);
 
-  // The regional group (the level above a camp, the settlement model only): a hover-card line for the group under the cursor. Close in,
-  // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a
-  // stray light, not a group.
-  const regionOn = settlements && blend.pickable && peopleView;
-  const inCardCorner = ({ x, y }: { x: number; y: number }) =>
-    size !== undefined && x < CARD_CORNER.width && y > size.height - CARD_CORNER.height - TIME_BAR_ROOM_PX;
-  // One thing at a time in the column: a hovered site, band or dwelling beats the place card under it.
-  const otherHover = otherHumans.hover && !inCardCorner(otherHumans.hover) ? otherHumans.hover : null;
-  const shelterInfo = closeUp.flags.shelters && !otherHover && shelterHover && shelters.length && !inCardCorner(shelterHover) ? shelterHover : null;
-  const cardPoint = hoverCard && !otherHover && !shelterInfo && hoverPoint && !inCardCorner(hoverPoint) ? hoverPoint : null;
-  // "How we know this" is about the spot under the cursor, and keeps the last one when the cursor leaves for the panel.
-  const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
-  if (cardPoint) lastPointRef.current = { lon: cardPoint.lon, lat: cardPoint.lat };
-  const hoverRegion = useRegionalGroup(grid, selectedPoint ?? hoverPoint, regionOn);
-  const hoverLargest = useLargestSettlement(grid, year, selectedPoint ?? hoverPoint, settlements && peopleView);
-  const placeInput = (point: HoverPoint) => ({ point, time, year, grid, region: hoverRegion, largest: hoverLargest });
-  // On touch screens a tap shows what hovering does: the dwelling or site tapped, above the place's card.
-  const mark = selection?.mark?.year === Math.round(time) ? selection.mark : null;
-
   // Name tags beside the walkers at the closest zoom: imagined, like the people (layers/personTags.ts).
   // On by default; ?tags=0 turns them off (to compare frame rates, or for a plain view of the prints).
   // Their walkers (other kinds of human) get tags too.
@@ -249,7 +194,24 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   );
   // At street zoom the left column shows someone in frame without a click (hooks/useFeaturedPerson.ts): whoever is followed, while they are.
   const inFrame = useFeaturedPerson(taggedPeople, ctx, peopleView && blend.people >= 0.5 && !is3DMode && !selectedPlace);
-  const featured = selectedPlace ? null : followed ?? inFrame;
+  // What the bottom left column shows, and what the rest of the page needs to know of it (cardColumn.ts).
+  const column = cardColumn({
+    time,
+    peopleView,
+    size,
+    selection,
+    pointing: {
+      other: otherHumans.hover,
+      // The last dwelling pointed at may outlive the dwellings.
+      shelter: closeUp.flags.shelters && shelters.length ? shelterHover : null,
+      land: hoverPoint,
+    },
+    followed,
+    inFrame,
+  });
+  // "How we know this" is about the spot under the cursor, and keeps the last one when the cursor leaves for the panel.
+  const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
+  if (column.spot) lastPointRef.current = { lon: column.spot.lon, lat: column.spot.lat };
   // Tags fade in with the drawn camera's zoom (layers/personTags.ts), village names with the view's (layers/mapLabels.ts).
   const personTagOpacity = page.tags && !is3DMode ? tagVisibility(ctx.camera.zoom) * blend.people : 0;
   const villageNameOpacity = villageVisibility(viewState.zoom) * blend.units;
@@ -292,18 +254,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source, anyGroupIn);
   const humansInView = useOtherHumansInView(otherHumans.marks, ctx);
   const dated = datedNotes({ year, on: page, mode: renderMode === 'grid' ? 'grid' : 'units', grid, unresolved, inView: scenariosInView });
-
-  // On a phone the open card sits in a short sheet over the time bar, or beside it on its side (components/ui/PhoneSheet.tsx). The
-  // attribute lets app/globals.css move the time bar and controls clear of it.
-  const hasCard = (peopleView && selection !== null) || featured !== null;
-  const sheet = page.sheet && touch && hasCard;
-  useEffect(() => {
-    if (!sheet) return;
-    document.documentElement.dataset.phoneSheet = '';
-    return () => void delete document.documentElement.dataset.phoneSheet;
-  }, [sheet]);
-  const openHow = () => setPanel('how');
-  const closeCard = () => setSelection(null);
 
   const layers: LayersList = [
     ...sceneBackground,
@@ -369,79 +319,32 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
       {wild.labels}
       {followDay && (
-        <followDay.default ctx={ctx} camera={camera} turnDial={turnDial} target={selectedPerson ?? featured} names={names} year={Math.round(time)} onLayers={setFollowLayers} onFollow={setFollowed} />
+        <followDay.default ctx={ctx} camera={camera} turnDial={turnDial} target={selectedPerson ?? column.featured} names={names} year={Math.round(time)} onLayers={setFollowLayers} onFollow={setFollowed} />
       )}
 
       {page.fps && <FrameRate />}
 
-      {/* Bottom left, above the time bar: one card at a time. Empty until something is pointed at. (The variables are for the phone sheet.) */}
-      <div
-        className={`${followed ? 'max-md:hidden' : ''} ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]`}
-        style={{
-          left: 'var(--ov-column-left, var(--ov-left))',
-          right: 'var(--ov-right)',
-          bottom: 'var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px))',
-        }}
-      >
-        {/* A new visitor's hints (lib/hints.ts): over the column, or centred above the timeline on a wide screen. */}
-        <FirstHints time={time} zoom={viewState.zoom} personOpen={!!selectedPerson} someoneOnScreen={featured !== null} />
-        {humansInView.length > 0 && !hasCard && <OtherHumansKey names={humansInView} />}
-        {emptyNote && peopleView && !hasCard && (
-          <div className="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">
-            {emptyNote}
-          </div>
-        )}
-        <PhoneSheet
-          on={sheet}
-          card={peopleView && selection ? `${selection.place.join()}${selection.person ? ' person' : ''}` : null}
-          tall={selectedPerson !== null || mark !== null}
-        >
-          {mark?.kind === 'other' && <OtherHumansTooltip hover={mark.hover} />}
-          {mark?.kind === 'shelter' && <ShelterTooltip hover={mark.hover} table={closeUp.dwellings} />}
-          {peopleView && selectedPlace && selectedPoint && (
-            selectedPerson ? (
-              <PersonPanel
-                person={personCard(selectedPerson, page.routine ? now.getTime() : undefined, groups, { group: page.theirgroup, lived: page.lived })}
-                portrait={{ person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }}
-                day={grid ? dayRequest(selectedPerson, selectedPlace, grid, year, time) : null}
-                place={placeInput(selectedPoint)}
-                knew={knew}
-                names={names}
-                modelled={modelled}
-                onClose={closeCard}
-                onHow={openHow}
-              />
-            ) : (
-              <PlaceCard
-                {...placeInput(selectedPoint)}
-                open={{
-                  group: selectedGroup && {
-                    label: UNIT_KIND_LABEL[selectedGroup.kind] ?? 'Group',
-                    people: selectedGroup.people,
-                    placed: selectedGroup.kind !== UnitKind.Glow,
-                  },
-                  onClose: closeCard,
-                  onHow: openHow,
-                  extra: knew && knew.rings.length > 0 ? <KnewBlock knew={knew} /> : null,
-                }}
-              />
-            )
-          )}
-          {/* What the mouse is over, docked here rather than following it; an open card takes the place card's room. */}
-          {otherHover && <OtherHumansTooltip hover={otherHover} />}
-          {shelterInfo && <ShelterTooltip hover={shelterInfo} table={closeUp.dwellings} />}
-          {featured && (
-            <FeaturedPerson
-              person={featured}
-              year={Math.round(time)}
-              routineMs={page.routine ? now.getTime() : undefined}
-              names={names}
-              onOpen={() => setSelection(personSelection(featured))}
-            />
-          )}
-          {cardPoint && !featured && !(peopleView && selectedPlace) && <PlaceCard {...placeInput(cardPoint)} />}
-        </PhoneSheet>
-      </div>
+      <CardColumn
+        column={column}
+        page={page}
+        touch={touch}
+        time={time}
+        year={year}
+        grid={grid}
+        zoom={viewState.zoom}
+        nowMs={now.getTime()}
+        modelled={modelled}
+        // Close in, where groups can be picked one by one, a place names its regional group.
+        model={{ region: settlements && blend.pickable && peopleView, largest: settlements && peopleView }}
+        dwellings={closeUp.dwellings}
+        names={names}
+        knew={knew}
+        kindsInView={humansInView}
+        emptyNote={peopleView ? emptyNote : null}
+        onOpenPerson={(person) => setSelection(personSelection(person))}
+        onClose={() => setSelection(null)}
+        onHow={() => setPanel('how')}
+      />
 
       <MapControls
         phone={phone}

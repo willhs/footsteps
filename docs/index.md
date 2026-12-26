@@ -108,6 +108,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0034-ice-age-clustering/research.md`](research/0034-ice-age-clustering/research.md) — why ice age people look evenly spread, what predicts where dated sites lie, and gathering bands into core areas that change over time (Europe built)
 - [`research/0035-step-change/research.md`](research/0035-step-change/research.md) — where a step change could come from: be dealt a random life, the cheap test of it, two runners-up, and what a month of small steps bought
 - [`research/cloud-pilot-faster-tests.md`](research/cloud-pilot-faster-tests.md) — three causes of slow tests fixed (food gate, day API shutdown, `Math` in jest), with before and after timings
+- [`research/cloud-architecture-1.md`](research/cloud-architecture-1.md) — which card the bottom left column shows, decided in one module instead of all over `FootstepsViz.tsx`: what was tangled, what changed, how it was shown to look the same, what was not checked
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

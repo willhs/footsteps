@@ -101,9 +101,10 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   ones before them and the `MODERN_YEARS` after (1950–2025).
 - The place card is on by default while hovering (`?hover=0` hides it) (`overlays/PlaceCard.tsx`, facts from `hooks/usePlaceFacts.ts`): people and how they lived, habitat, climate and more under the cursor. A click keeps the same card open.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
-  (`FootstepsViz.tsx` `pointed`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
+  (`cardColumn.ts` `tapped`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
   When no one is in view (zoom ≥ 4, flat map, data loaded) the column says so (`lib/emptyView.ts`: people per cell in the view box, other-human bands), checked 400 ms after the view settles.
-  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card), docked in `FootstepsViz.tsx`'s left column above the time bar.
+  Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card), above the time bar.
+  `cardColumn.ts` decides which card shows and `overlays/CardColumn.tsx` draws it; only that file may import a card (`lib/guards/cardColumn.test.ts`).
   `lib/hoverCard.ts` decides the words, `lib/habitat.ts` reads the lookups (`public/habitat_meta.json` holds the encoding),
   `hooks/useHoverPoint.ts` is the desktop-only, per-frame pointer tracking, and `hooks/useHabitatLookups.ts` fetches the
   `/habitat/*.webp` images lazily. The "animals here" row (`lib/fauna.ts`, `hooks/useFauna.ts`) reads

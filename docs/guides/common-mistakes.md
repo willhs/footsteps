@@ -71,7 +71,7 @@ Fix one, delete its entry from the list in the test.
 | Check | Recorded failures |
 |---|---|
 | `loaders` known list | `loads` (`lib/scriptFonts.ts`) |
-| `fileSize` known list | `layers/fields.ts`, `FootstepsViz.tsx` (each with a ceiling; split one and delete its line) |
+| `fileSize` known list | `layers/fields.ts` (with a ceiling; split it and delete its line) |
 
 Also fixed while adding the checks: three verify scripts passed a no-op `?settlements=1`, and the smoke test never asked for
 the animals, food or dated-sites files.

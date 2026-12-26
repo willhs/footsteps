@@ -72,7 +72,7 @@ export default function useHoverPoint({
 
   return {
     point: on && !suspended ? point : null,
-    /** No pointer that can hover: what hovering shows is shown on tap instead (FootstepsViz). */
+    /** No pointer that can hover: what hovering shows is shown on tap instead (cardColumn.ts). */
     touch: fine === false,
     bind: { onPointerMove, onPointerDown: clear, onPointerLeave: clear },
   };

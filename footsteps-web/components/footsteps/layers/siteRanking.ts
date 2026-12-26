@@ -171,25 +171,6 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   /** Wet share of one terrain pixel at `drop` metres below today's sea: its sea share if its sea is still under water, else 0. */
   const wetShare = (i: number, drop: number) => (depth[i] > drop ? shareOf[packed[i] >> 4] : 0);
 
-  // The four pixels of a grid around a point and their bilinear weights (x wraps, y stops at the poles).
-  const cornerX = new Int32Array(4);
-  const cornerY = new Int32Array(4);
-  const weight = new Float64Array(4);
-  function around(px: number, py: number, width: number, height: number) {
-    const fx0 = Math.floor(px);
-    const fy0 = Math.floor(py);
-    const fx = px - fx0;
-    const fy = py - fy0;
-    cornerX[0] = cornerX[2] = wrapX(fx0 | 0, width);
-    cornerX[1] = cornerX[3] = wrapX(cornerX[0] + 1, width);
-    cornerY[0] = cornerY[1] = clampY(fy0 | 0, height);
-    cornerY[2] = cornerY[3] = clampY((fy0 | 0) + 1, height);
-    weight[0] = (1 - fx) * (1 - fy);
-    weight[1] = fx * (1 - fy);
-    weight[2] = (1 - fx) * fy;
-    weight[3] = fx * fy;
-  }
-
   let touchedKinds = 0; // `cause` bits of the exclusion pixels read since it was last cleared
   /** 1 when a terrain pixel is in the modelled water or ice of an exclusion in force, else 0. */
   const modelledAt = (x: number, y: number) => {
@@ -212,46 +193,80 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   let current = 0; // the candidate, its offset in ox, oy
   const spot: SpotFacts = { wet: 0, wetToday: false, modelled: false, slopeDeg: 0, noise: 1, waterM: waterAt, coastM: coastAt };
 
-  /** Bilinear sea, lake and slope around the point (u, v) of the current cell, into `spot`. */
+  let calm = false; // nothing around the surveyed cell can be wet: no sea under water in its window, no modelled layer in force
+
+  /** Bilinear sea, lake and slope around the point (u, v) of the current cell, into `spot`. The four corners are written out: a loop
+   * over shared corner arrays made a cold year clearly slower. */
   function sample(u: number, v: number, drop: number) {
-    around((col + 0.5 + u) * tScale - 0.5, (row + 0.5 - v) * tScale - 0.5, tw, th);
-    let sea = 0;
-    let lake = 0; // today's lakes and the modelled layers
-    let ownLake = 0; // today's lakes alone
-    let modelled = 0; // the modelled layers alone
-    let slope = 0;
-    for (let c = 0; c < 4; c++) {
-      const i = cornerY[c] * tw + cornerX[c];
-      const w = weight[c];
-      const own = packed[i] & 8;
-      const added = modelledAt(cornerX[c], cornerY[c]);
-      sea += w * wetShare(i, drop);
-      slope += w * slopeDegrees[packed[i] & 7];
-      if (own) ownLake += w;
-      if (own || added) lake += w;
-      modelled += w * added;
+    const px = (col + 0.5 + u) * tScale - 0.5;
+    const py = (row + 0.5 - v) * tScale - 0.5;
+    const fx0 = Math.floor(px);
+    const fy0 = Math.floor(py);
+    const fx = px - fx0;
+    const fy = py - fy0;
+    const xa = wrapX(fx0 | 0, tw);
+    const xb = wrapX(xa + 1, tw);
+    const rowA = clampY(fy0 | 0, th);
+    const rowB = clampY((fy0 | 0) + 1, th);
+    const w00 = (1 - fx) * (1 - fy);
+    const w10 = fx * (1 - fy);
+    const w01 = (1 - fx) * fy;
+    const w11 = fx * fy;
+    const i00 = rowA * tw + xa;
+    const i10 = rowA * tw + xb;
+    const i01 = rowB * tw + xa;
+    const i11 = rowB * tw + xb;
+    const p00 = packed[i00];
+    const p10 = packed[i10];
+    const p01 = packed[i01];
+    const p11 = packed[i11];
+    spot.slopeDeg = w00 * slopeDegrees[p00 & 7] + w10 * slopeDegrees[p10 & 7] + w01 * slopeDegrees[p01 & 7] + w11 * slopeDegrees[p11 & 7];
+    // Most of the land: with no lake at these pixels either, every water term below is zero.
+    if (calm && !((p00 | p10 | p01 | p11) & 8)) {
+      spot.wet = 0;
+      spot.wetToday = false;
+      spot.modelled = false;
+      return;
     }
-    spot.wet = Math.max(sea, lake);
-    spot.wetToday = Math.max(sea, ownLake) >= WET_EDGE;
-    spot.modelled = modelled > 0;
-    spot.slopeDeg = slope;
+    const sea = w00 * wetShare(i00, drop) + w10 * wetShare(i10, drop) + w01 * wetShare(i01, drop) + w11 * wetShare(i11, drop);
+    // `s`: the modelled layers at each corner; `own`: today's lakes alone; `lake`: either.
+    const s00 = modelledAt(xa, rowA);
+    const s10 = modelledAt(xb, rowA);
+    const s01 = modelledAt(xa, rowB);
+    const s11 = modelledAt(xb, rowB);
+    const lake = (p00 & 8 || s00 ? w00 : 0) + (p10 & 8 || s10 ? w10 : 0) + (p01 & 8 || s01 ? w01 : 0) + (p11 & 8 || s11 ? w11 : 0);
+    const own = (p00 & 8 ? w00 : 0) + (p10 & 8 ? w10 : 0) + (p01 & 8 ? w01 : 0) + (p11 & 8 ? w11 : 0);
+    spot.wet = sea > lake ? sea : lake;
+    spot.wetToday = sea >= WET_EDGE || own >= WET_EDGE;
+    spot.modelled = w00 * s00 + w10 * s10 + w01 * s01 + w11 * s11 > 0;
   }
 
-  /** Metres to fresh water at the candidate, between the four 5′ cell centres around it: the live epoch's patch where it covers one,
-   * else the static image (the two agree at the patch's edge). */
-  function waterAt() {
-    const u = ox[current];
-    const v = oy[current];
-    around((col + 0.5 + u) * wScale - 0.5, (row + 0.5 - v) * wScale - 0.5, water.width, water.height);
+  /** The distance code of one 5′ cell: the live epoch's patch where it covers the cell, else the static image (the two agree at the
+   * patch's edge). */
+  const codeAt = (x: number, y: number) => {
     const patch = liveWater;
-    let metres = 0;
-    for (let n = 0; n < 4; n++) {
-      const c = patch ? cornerX[n] - patch.x0 : -1;
-      const r = patch ? cornerY[n] - patch.y0 : -1;
-      const patched = patch && c >= 0 && r >= 0 && c < patch.width && r < patch.height;
-      metres += weight[n] * waterMetres[patched ? patch.code[r * patch.width + c] : water.code[cornerY[n] * water.width + cornerX[n]]];
+    if (patch) {
+      const c = x - patch.x0;
+      const r = y - patch.y0;
+      if (c >= 0 && r >= 0 && c < patch.width && r < patch.height) return patch.code[r * patch.width + c];
     }
-    return metres;
+    return water.code[y * water.width + x];
+  };
+
+  /** Metres to fresh water at the candidate, between the four 5′ cell centres around it. */
+  function waterAt() {
+    const px = (col + 0.5 + ox[current]) * wScale - 0.5;
+    const py = (row + 0.5 - oy[current]) * wScale - 0.5;
+    const fx0 = Math.floor(px);
+    const fy0 = Math.floor(py);
+    const fx = px - fx0;
+    const fy = py - fy0;
+    const xa = wrapX(fx0 | 0, water.width);
+    const xb = wrapX(xa + 1, water.width);
+    const ya = clampY(fy0 | 0, water.height);
+    const yb = clampY((fy0 | 0) + 1, water.height);
+    return (1 - fx) * (1 - fy) * waterMetres[codeAt(xa, ya)] + fx * (1 - fy) * waterMetres[codeAt(xb, ya)]
+      + (1 - fx) * fy * waterMetres[codeAt(xa, yb)] + fx * fy * waterMetres[codeAt(xb, yb)];
   }
 
   // The window of terrain pixels around the current cell, and the sea pixel centres in it (pixels at least half sea).
@@ -299,12 +314,18 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   const factor = new Float64Array(CANDIDATES);
   const choose = spotChooser(CANDIDATES);
   let levelDrop = 0;
+  let placed = -1; // the cell whose offsets are in ox, oy
 
-  /** Sets out the current cell for measuring at `drop`; `readWindow` must have run. */
-  function survey(cellId: number, drop: number) {
+  /** Sets out the current cell for measuring at `drop`; `sea` is what `readWindow` returned for it. */
+  function survey(cellId: number, drop: number, sea: number) {
     levelDrop = drop;
+    placed = cellId;
     seaCount = 0;
-    for (let j = 0; j < WINDOW; j++) {
+    // Most cells have no sea under water in their window, and then there are no sea pixels to look for: skipping the second read of
+    // the window and the cosine is a large part of a cold year.
+    const rows = sea === INLAND || sea === 0 ? 0 : WINDOW;
+    calm = rows === 0 && liveMasks.length === 0;
+    for (let j = 0; j < rows; j++) {
       const at = clampY(y0 + j, th) * tw;
       for (let i = 0; i < WINDOW; i++) {
         if (wetShare(at + wrapX(x0 + i, tw), drop) >= WET_EDGE) {
@@ -314,7 +335,7 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
         }
       }
     }
-    cos = Math.cos((90 - (row + 0.5) * (360 / cellsAcross)) * Math.PI / 180);
+    if (seaCount) cos = Math.cos((90 - (row + 0.5) * (360 / cellsAcross)) * Math.PI / 180);
     for (let k = 0; k < CANDIDATES; k++) factor[k] = place(cellId, k, ox, oy);
     touchedKinds = 0;
   }
@@ -358,7 +379,7 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
       slot[cellId] = e + 1;
     }
     const at = e * ENTRY_BYTES;
-    survey(cellId, drop);
+    survey(cellId, drop, sea);
     const { usable, blamed } = choose(measure, bytes, at);
     bytes[at + SEA] = sea;
     bytes[at + DRY] = usable;
@@ -370,9 +391,13 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   function spotsFor(cellId: number, seaLevelM: number, count = CANDIDATES, epochs: Epochs = NO_EPOCHS) {
     const at = entryFor(cellId, Math.max(0, -seaLevelM), epochs) * ENTRY_BYTES;
     const n = Math.min(count, CANDIDATES);
+    const fresh = placed === cellId; // just ranked: the offsets are still there
     for (let s = 0; s < n; s++) {
       const k = bytes[at + s];
-      place(cellId, k, ox, oy);
+      if (!fresh) {
+        placed = -1; // ox, oy now hold this cell's offsets only in part
+        place(cellId, k, ox, oy);
+      }
       spots.x[s] = ox[k];
       spots.y[s] = oy[k];
     }
@@ -388,6 +413,7 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
       row = Math.floor(cellId / cellsAcross);
       col = cellId - row * cellsAcross;
       setLive(row, col, epochs);
+      calm = false; // any point may be asked about, not only one of a surveyed cell
       sample(x, y, Math.max(0, -seaLevelM));
       return spot.wet >= WET_EDGE;
     },
@@ -402,8 +428,7 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
       const drop = Math.max(0, -seaLevelM);
       const at = entryFor(cellId, drop, epochs) * ENTRY_BYTES;
       const rank = bytes.subarray(at, at + CANDIDATES).indexOf(k);
-      readWindow(drop); // sets the window: the entry may have come from the cache
-      survey(cellId, drop);
+      survey(cellId, drop, readWindow(drop)); // read again: the entry may have come from the cache
       const s = measure(k);
       const rule = SPOT_RULES[ruleOf(s)];
       const { wet, modelled, slopeDeg, noise } = s;

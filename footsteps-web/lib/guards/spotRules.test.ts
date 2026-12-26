@@ -8,8 +8,9 @@ import ts from 'typescript';
 const LAYERS = path.join(__dirname, '../../components/footsteps/layers');
 
 /** Branches outside the list today: walking the list and the choice's verdict (siteRules.ts); caching, grid edges, live exclusions and
- * reading the images (siteRanking.ts). Lower a number when one goes. Raise it only for plumbing that cannot change a cell's choice. */
-const BRANCHES = { 'siteRules.ts': 15, 'siteRanking.ts': 45 };
+ * reading the images (siteRanking.ts). Lower a number when one goes. Raise it only for plumbing that cannot change a cell's choice.
+ * siteRanking.ts went 45 -> 61 for speed alone: the four corner reads written out, the no-water shortcut and reusing fresh offsets. */
+const BRANCHES = { 'siteRules.ts': 15, 'siteRanking.ts': 61 };
 
 const BRANCHING: ts.SyntaxKind[] = [
   ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken,

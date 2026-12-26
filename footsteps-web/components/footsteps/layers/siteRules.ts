@@ -69,10 +69,26 @@ const keyOf = (r: number, s: SpotFacts) => (r === 0 ? first.key(s) : r === 1 ? s
 /** `usable`: how many spots at the head of the order groups may use. `blamed`: none, because of the modelled lake or ice. */
 export type CellChoice = { usable: number; blamed: boolean };
 
+/** Candidate numbers into `ranked`, by rule, then key, ties in their own order (an insertion sort). Its own function for speed: with
+ * the sort inside the measuring loop, JavaScriptCore (Safari's engine) ranked a cold year clearly slower. */
+function rankByRule(ranked: Uint8Array, rule: Uint8Array, key: Float64Array) {
+  for (let k = 0; k < ranked.length; k++) {
+    const r = rule[k];
+    const x = key[k];
+    let p = k;
+    while (p > 0 && (r < rule[ranked[p - 1]] || (r === rule[ranked[p - 1]] && x < key[ranked[p - 1]]))) {
+      ranked[p] = ranked[p - 1];
+      p--;
+    }
+    ranked[p] = k;
+  }
+}
+
 /** A ranker of cells of `count` candidates: writes their numbers, best first, to `order[base ..]`. The result is reused by the next call. */
 export function spotChooser(count: number) {
   const rule = new Uint8Array(count);
   const key = new Float64Array(count);
+  const ranked = new Uint8Array(count);
   const choice: CellChoice = { usable: 0, blamed: false };
   return (measure: (k: number) => SpotFacts, order: Uint8Array, base: number): CellChoice => {
     let lostGround = false; // the modelled lake or ice reaches a spot that is above today's water
@@ -82,16 +98,12 @@ export function spotChooser(count: number) {
       rule[k] = r;
       key[k] = keyOf(r, spot);
       lostGround ||= r === FLOODED && !spot.wetToday;
-      let p = base + k; // insertion sort
-      while (p > base && (r < rule[order[p - 1]] || (r === rule[order[p - 1]] && key[k] < key[order[p - 1]]))) {
-        order[p] = order[p - 1];
-        p--;
-      }
-      order[p] = k;
     }
-    const best = rule[order[base]];
+    rankByRule(ranked, rule, key);
+    for (let s = 0; s < count; s++) order[base + s] = ranked[s];
+    const best = rule[ranked[0]];
     let usable = 0;
-    while (SPOT_RULES[best].usable && usable < count && rule[order[base + usable]] === best) usable++;
+    while (SPOT_RULES[best].usable && usable < count && rule[ranked[usable]] === best) usable++;
     choice.usable = usable;
     choice.blamed = usable === 0 && (best === FLOODED || lostGround);
     return choice;

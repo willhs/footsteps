@@ -1,3 +1,9 @@
 ts	phase	decision	why	evidence	result
 2026-12-26T18:00:02Z	plan	basis declared with typing.Annotated beside each value; only two kinds, Source and Guess	values stay plain numbers so output cannot change; a third kind would be an escape hatch (model-the-domain)	plan.md Core data shape	chosen over a registry dict and a wrapper type
 2026-12-26T18:00:02Z	plan	findings live in the task folder, not a new research number	same as task 0029; one doc to find	docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md	done
+2026-12-26T18:07:52Z	pin	built all 90 years plus early and late dates from untouched code	the pin has to exist before anything moves	workspace evidence/before*, capacity-before.txt	same bytes as the published images and committed totals
+2026-12-26T18:07:52Z	steps	kept one file; moved arrival, range, scaling and hand-over out of Model.step into named functions	splitting files would add imports to trace (minimize-reader-load); names other scripts use are unchanged	footstep-generator/prehistory_population.py STEPS	91 of 91 files identical
+2026-12-26T18:07:52Z	steps	12, 40, 70 and 100 ka curve figures marked Guess, not Source	they are research 0002's own reading of the literature, not a published number	docs/research/0002-pre-hyde-population-model/research.md section 2	15 of 18 figures are guesses
+2026-12-26T18:07:52Z	check	broke copies of the real files five ways	a check that never fails proves nothing	workspace evidence/break_check.txt	all five caught; the first run also found a real bare -90.0
+2026-12-26T18:07:52Z	compare	traced Europe's 68,000 at 23 ka against the 130,000-140,000 intended	the gap contradicted research 0016's stated aim	workspace evidence/europe_23ka.txt	no cut gives 204,000, 0016's baseline; reported, not changed
+2026-12-26T18:07:52Z	compare	left scripts/check_data_drift.py alone	known_current needs the landed commit's hash, which the land rebase can change	scripts/check_data_drift.py:54	open: set after landing

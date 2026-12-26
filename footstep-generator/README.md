@@ -8,6 +8,8 @@ describes each one and names its ops doc in `docs/ops/`.
 
 - `grid_image.py`: one HYDE 3.5 population-density grid per year → a small lossless WebP (`data/tiles/grid/`).
 - `prehistory_population.py`: the modelled population before HYDE, 100,000–11,000 BCE, in the same encoding.
+- `compare_published_totals.py`: that model against the published estimates the repo cites (prints a table, changes nothing).
+- `provenance.py`: `Source` and `Guess`, the basis declared beside each number of the model.
 - `modern_population.py`: people after 1900 from GHS-POP, scaled to UN WPP.
 - `hyde_climate_spread.py`, `holocene_shares.py`, `world_corrections.py`: cited corrections and the climate-adjusted spread.
 - `terrain_image.py`, `terrain_tiles.py`: the Earth image per era and the close-in photo pyramid.

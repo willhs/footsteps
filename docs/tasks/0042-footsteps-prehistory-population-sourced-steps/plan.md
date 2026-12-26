@@ -36,27 +36,27 @@ a wrapper type around each value, which every caller and formula would have to u
 
 ## Phase 1: Pin
 
-- [ ] Build all 90 years, and four years each for `--dates early` and `late`, from untouched code into the workspace's `evidence/`
+- [x] Build all 90 years, and four years each for `--dates early` and `late`, from untouched code into the workspace's `evidence/`
 
 ## Phase 2: Provenance and steps
 
-- [ ] Add `footstep-generator/provenance.py` (`Source`, `Guess`)
-- [ ] Give every number in `prehistory_population.py` a name and a basis
-- [ ] Move each step out of `Model.step` into a named function with In / Out / Source, listed in `STEPS`
-- [ ] Give the habitat rules, shared fields and `density_multiplier` rows of `arrivals.yaml` a `basis`
-- [ ] Run: `poetry run pytest footstep-generator/tests/test_prehistory_population.py -q`
+- [x] Add `footstep-generator/provenance.py` (`Source`, `Guess`)
+- [x] Give every number in `prehistory_population.py` a name and a basis
+- [x] Move each step out of `Model.step` into a named function with In / Out / Source, listed in `STEPS`
+- [x] Give the habitat rules, shared fields and `density_multiplier` rows of `arrivals.yaml` a `basis`
+- [x] Run: `poetry run pytest footstep-generator/tests/test_prehistory_population.py -q`
 
 ## Phase 3: The check
 
-- [ ] Add `footstep-generator/tests/test_prehistory_sources.py`, including bad examples it must reject
-- [ ] Break the real file by hand (drop a basis, add a bare number, drop a yaml basis) and see it fail
+- [x] Add `footstep-generator/tests/test_prehistory_sources.py`, including bad examples it must reject
+- [x] Break the real file by hand (drop a basis, add a bare number, drop a yaml basis) and see it fail
 
 ## Phase 4: Proof and comparison
 
-- [ ] Rebuild and compare every byte with Phase 1
-- [ ] Add `footstep-generator/compare_published_totals.py`; write `findings.md`
+- [x] Rebuild and compare every byte with Phase 1
+- [x] Add `footstep-generator/compare_published_totals.py`; write `findings.md`
 
 ## Phase 5: Wrap
 
-- [ ] Docs: `docs/ops/prehistory-population.md`, generator README, architecture, log and index fragments
-- [ ] `manager test`, then commit
+- [x] Docs: `docs/ops/prehistory-population.md`, generator README, architecture, log and index fragments
+- [x] `manager test`, then commit

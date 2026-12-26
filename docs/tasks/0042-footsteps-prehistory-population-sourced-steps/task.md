@@ -48,6 +48,6 @@ Vision alignment: `docs/philosophy/vision.md` (measured vs modelled vs imagined)
 
 ## Success Criteria
 
-- [ ] Named steps from evidence to number
-- [ ] A check that every constant has a source or is marked as a guess
-- [ ] Output identical, and gaps from published ranges listed
+- [x] Named steps from evidence to number
+- [x] A check that every constant has a source or is marked as a guess
+- [x] Output identical, and gaps from published ranges listed

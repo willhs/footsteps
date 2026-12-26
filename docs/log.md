@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-27] refactor | The population before 10,000 BCE: named steps, and a source or an admitted guess for every number
+
+`prehistory_population.py` now runs nine named steps from past climate to people on the map, each saying what goes in, what comes out and
+whose work it rests on ([method](ops/prehistory-population.md#method)). Every number in it and in `arrivals.yaml` names a source or is marked
+our guess, and `test_prehistory_sources.py` fails when one has neither. All 90 images and the totals are byte for byte the same, so nothing
+needs publishing. `compare_published_totals.py` sets the model against the estimates we cite. Europe's ice age dip turns out about twice
+as deep as intended, and Sahul is far above the low estimates: [findings for Will](tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md).
+
 ## [2026-12-26] fix | The person's-day API survives a failing model or store
 
 A bad model answer (wrong shape, empty, broken off) is no longer stored as a real day, two people asking for the same

@@ -83,7 +83,8 @@ describe('estimate panel words', () => {
     expect(correctionsAt(-19, 65, 1500)).toHaveLength(0);
     expect(correctionsAt(-1.5, 52.5, -20000)[0].text).toMatch(/^Left empty/); // England at the LGM
     expect(correctionsAt(2, 48, -20000)[0].text).toMatch(/^Gathered/); // ice age Europe's core areas
-    expect(correctionsAt(134, -25, -20000)).toHaveLength(0);
+    expect(correctionsAt(134, -25, -20000)[0].text).toMatch(/imagined/); // the rest of the ice age world
+    expect(correctionsAt(134, -25, -9000)).toHaveLength(0);
     expect(correctionsAt(-109.35, -27.12, 1600)[0].text).toMatch(/Rapa Nui/);
     expect(correctionsAt(2, 48, 1500)).toHaveLength(0);
   });

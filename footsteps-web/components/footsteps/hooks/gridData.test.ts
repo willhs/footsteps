@@ -1,3 +1,4 @@
+import { CORRECTION_STEPS, runSteps, startWorld } from './correctWorld';
 import { decodeYearGrid, gridDataFrom, gridUrl } from './gridData';
 // The fixtures' cells sit in open sea and at the Amazon mouth. Let every domesticate be everywhere from HYDE's first year, so the tests
 // are about reading land use; what had arrived is tested in lib/arrivals.test.ts.
@@ -190,7 +191,10 @@ describe('modelled people stay out of the sea', () => {
     expect(grid.length).toBe(18);
     expect(Array.from(grid.cellIds).every((id) => (id % 4320) - 2400 >= 3)).toBe(true);
     expect(grid.total).toBeCloseTo(people, 6); // exact: no rounding to levels
-    expect(grid.people.every((p) => Math.abs(p - people / 18) < 1e-3 * people)).toBe(true);
+    // An equal share each, before the block's people gather within it (the later `coreAreas` step).
+    const upToSpread = CORRECTION_STEPS.slice(0, CORRECTION_STEPS.findIndex((step) => step.name === 'spread') + 1);
+    const spread = runSteps(startWorld(-21000, pop(), null, terrain((c) => c < 3, 255)), upToSpread).cells!;
+    expect(spread.exact.every((p) => Math.abs(p - people / 18) < 1e-3 * people)).toBe(true);
     expect(grid.seaBlocks).toBe(0);
   });
 

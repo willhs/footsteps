@@ -7,7 +7,7 @@
 // between two periods they cross-fade.
 //
 // The outlines and dates are coreAreas.json (footstep-generator/core_areas.py; University of Cologne, CRC 806, CC BY). They cover
-// western and central Europe only; anywhere else the model is drawn as it is. How it works: docs/ops/core-areas.md.
+// western and central Europe only; the rest of the world gathers at likely places (lib/likelyPlaces.ts). How it works: docs/ops/core-areas.md.
 // The Python port is `core_area_factors` in footstep-generator/world_corrections.py.
 import table from './coreAreas.json';
 
@@ -25,6 +25,9 @@ const TABLE = table as Table;
 const GRID = TABLE.grid;
 
 export const CORE_AREAS_SOURCE = TABLE.source;
+
+/** Share of a region's people who gather; the rest stay thinly around. */
+export const PEOPLE_IN_CORES = TABLE.people_in_cores;
 
 const PRESENT = 1950; // "before present" counts back from 1950 CE
 const FIRST_LEVEL = 'A'.charCodeAt(0); // '.' is 0, 'A' is 1 (core_areas.py `encode`)
@@ -97,6 +100,17 @@ export function studiedAt(lon: number, lat: number): number {
   return cell === OUTSIDE ? 0 : weightsOf(TABLE.region)[cell];
 }
 
+/** `studiedAt` for many points: centres in `positions` as lon, lat pairs. */
+export function studiedShares(positions: ArrayLike<number>): Float64Array {
+  const region = weightsOf(TABLE.region);
+  const out = new Float64Array(positions.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    const cell = tableCell(positions[i * 2], positions[i * 2 + 1]);
+    if (cell !== OUTSIDE) out[i] = region[cell];
+  }
+  return out;
+}
+
 /** How much of a point lies in a period's core areas, 0..1. */
 export function inCoreAreaAt(lon: number, lat: number, periodId: string): number {
   const period = TABLE.periods.find((p) => p.id === periodId);
@@ -130,7 +144,7 @@ export function coreAreaFactors(
 
   // What each cell's people are multiplied by at full strength, blended over the year's periods.
   const gathered = new Float64Array(cells.length);
-  const shareInside = TABLE.people_in_cores;
+  const shareInside = PEOPLE_IN_CORES;
   periodWeights(year).forEach((weight, index) => {
     if (weight === 0) return;
     const areas = weightsOf(TABLE.periods[index].areas);

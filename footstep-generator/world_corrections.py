@@ -4,7 +4,8 @@ The app corrects the people it draws in named steps, run in a fixed order (CORRE
 footsteps-web/components/footsteps/hooks/correctWorld.ts): islands emptied before their first settlers and ice-age
 abandonments (lib/firstSettlement.ts), islands HYDE misses (lib/missingIslands.ts), the forager model's blocks spread to their
 land, regional totals moved toward published figures (lib/regionTotals.ts), continental shares across the hand-over to HYDE
-(lib/holoceneShares.ts), ice age Europe's people gathered into core areas (lib/coreAreas.ts), each cell's way of life (lib/waysOfLife.ts), and the
+(lib/holoceneShares.ts), ice age people gathered into core areas (lib/coreAreas.ts) and at likely
+places (lib/likelyPlaces.ts), each cell's way of life (lib/waysOfLife.ts), and the
 world total kept after the shares. The anthropology atlas behind the person cards (anthropology/build.py, deep.py) reads the
 same images, so it runs the same steps here (`correct_world`, CORRECTION_STEPS), from the same tables, and the card and the
 map describe one world.
@@ -13,6 +14,7 @@ Tables, all in footsteps-web/lib/ (one source of truth):
     firstSettlement.json        islands and their first-settlement years
     holoceneShares.json         continent boxes and multipliers, 13,000-4,000 BCE (holocene_shares.py)
     coreAreas.json              where most ice age camps of Europe are found, by period (core_areas.py)
+    likelyPlaces.json           the pattern of likely places in the rest of the ice age world (likely_places.py)
     domesticatesGate.json       first era any crop / herd animal reached each 1 degree cell (food/gate.py)
     worldCorrections.json       abandonments, missing islands, region totals: exported from the TS tables by
                                 lib/worldCorrections.test.ts, with answers the TS gives (tests/test_world_corrections.py checks them)
@@ -57,7 +59,8 @@ def _table(name: str) -> dict | list:
     return json.loads((LIB / name).read_text())
 
 
-TABLES = ("firstSettlement.json", "holoceneShares.json", "coreAreas.json", "domesticatesGate.json", "worldCorrections.json")
+TABLES = ("firstSettlement.json", "holoceneShares.json", "coreAreas.json", "likelyPlaces.json", "domesticatesGate.json", "worldCorrections.json",
+          "../public/climate_series.json")  # the sea level that moves the likely places
 
 
 def tables_digest() -> str:
@@ -236,6 +239,17 @@ def _core_area_grids() -> tuple[np.ndarray, list[np.ndarray]]:
     return decode(table["region"]), [decode(period["areas"]) for period in table["periods"]]
 
 
+def mapped_europe(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
+    """How far each point is in the studied region, 0..1 (`studiedAt`)."""
+    grid = _table("coreAreas.json")["grid"]
+    col = np.floor((lon - grid["west"]) * grid["per_deg"]).astype(int)
+    row = np.floor((grid["north"] - lat) * grid["per_deg"]).astype(int)
+    inside = (col >= 0) & (col < grid["width"]) & (row >= 0) & (row < grid["height"])
+    out = np.zeros(len(lon))
+    out[inside] = _core_area_grids()[0][row[inside] * grid["width"] + col[inside]]
+    return out
+
+
 def core_area_factors(year: int, lon: np.ndarray, lat: np.ndarray, people: np.ndarray) -> np.ndarray:
     """A multiplier per cell that gathers people into the year's core areas and keeps the region's total
     (`coreAreaFactors`)."""
@@ -268,6 +282,119 @@ def core_area_factors(year: int, lon: np.ndarray, lat: np.ndarray, people: np.nd
         gathered += weight * (inside_factor * area + outside_factor * (1 - area))
     factors[inside_grid] = 1 + strength * region * (gathered - 1)
     return factors
+
+
+# --- likely places in the rest of the ice age world (lib/likelyPlaces.ts) -----------------------------------------------
+
+BLOCK_ROWS, BLOCK_COLS = 360, 720  # half-degree blocks, the forager model's own cells
+BLOCK_KM = KM_PER_DEG / 2
+
+
+def sea_level(year: float) -> float:
+    """Metres against today (`seaLevelAt`, lib/climate.ts)."""
+    series = _table("../public/climate_series.json")
+    return float(np.interp(year, series["years"], series["seaLevel"]["values"]))
+
+
+def refuge_strength(year: float) -> float:
+    """How strongly the refuges count in a year (`refugeStrength`)."""
+    refuges = _table("likelyPlaces.json")["refuges"]
+    bp = PRESENT - year
+    start, end = refuges["bp"]
+    return max(0.0, 1 - max(bp - start, end - bp, 0) / refuges["fade_years"])
+
+
+@lru_cache(maxsize=None)
+def _place_patterns() -> list[np.ndarray]:
+    """The fixed pattern and the climate's two at every block's centre."""
+    lat, lon = (np.radians(axis) for axis in cell_centres(BLOCK_ROWS, BLOCK_COLS))
+    x = np.cos(lat)[:, None] * np.cos(lon)[None, :]
+    y = np.cos(lat)[:, None] * np.sin(lon)[None, :]
+    z = np.sin(lat)[:, None]
+    waves = _table("likelyPlaces.json")["waves"]
+    return [sum(amplitude * np.sin(kx * x + ky * y + kz * z + phase) for kx, ky, kz, phase, amplitude in rows)
+            for rows in (waves["fixed"], *waves["climate"])]
+
+
+def likely_places(year: int, cells: np.ndarray, width: int) -> np.ndarray:
+    """How much each cell of a whole-world grid is part of a likely place in a year, 0..1 (`likelyPlaces`)."""
+    table = _table("likelyPlaces.json")
+    fixed, first, second = _place_patterns()
+    share, turn = table["climate_share"], sea_level(year) / table["sea_level_turn_m"]
+    likelihood = np.sqrt(1 - share**2) * fixed + share * np.cos(turn) * first + share * np.sin(turn) * second
+
+    lat, lon = cell_centres(BLOCK_ROWS, BLOCK_COLS)
+    boost = np.zeros_like(likelihood)  # the full boost at a centre, none at the radius
+    for refuge in table["refuges"]["places"]:
+        north = (lat - refuge["lat"])[:, None] * KM_PER_DEG
+        east = (lon - refuge["lon"])[None, :] * KM_PER_DEG * np.cos(np.radians(refuge["lat"]))
+        boost = np.maximum(boost, 1 - (north**2 + east**2) / refuge["radius_km"] ** 2)
+    likelihood = likelihood + boost * refuge_strength(year) * table["refuges"]["boost"]
+
+    per_block = width / BLOCK_COLS
+    y = np.clip((cells // width + 0.5) / per_block - 0.5, 0, BLOCK_ROWS - 1)
+    x = (cells % width + 0.5) / per_block - 0.5
+    top = np.minimum(np.floor(y).astype(int), BLOCK_ROWS - 2)
+    left = np.floor(x).astype(int)
+    down, right = y - top, x - left
+    west, east = left % BLOCK_COLS, (left + 1) % BLOCK_COLS
+    value = ((1 - down) * ((1 - right) * likelihood[top, west] + right * likelihood[top, east])
+             + down * ((1 - right) * likelihood[top + 1, west] + right * likelihood[top + 1, east]))
+    return 1 / (1 + np.exp(-table["sharpness"] * (value - table["threshold"])))
+
+
+def _nearness(step_km: float, steps: np.ndarray) -> np.ndarray:
+    """Weight of a distance in steps, from 1 at 0 to 0 at the reach (`nearness`)."""
+    return np.clip(1 - (steps * step_km / _table("likelyPlaces.json")["reach_km"]) ** 2, 0, None) ** 2
+
+
+def _sum_down(values: np.ndarray) -> np.ndarray:
+    """Each block's sum over the blocks above and below it, by nearness (`sumDown`)."""
+    rows = np.arange(BLOCK_ROWS)
+    return _nearness(BLOCK_KM, np.abs(rows[:, None] - rows[None, :])) @ values
+
+
+def _sum_across(values: np.ndarray) -> np.ndarray:
+    """Each block's sum along its own row, round the globe, by nearness at that latitude (`sumAcross`)."""
+    out = np.zeros_like(values)
+    lat, _ = cell_centres(BLOCK_ROWS, BLOCK_COLS)
+    for row in np.flatnonzero(values.any(axis=1)):
+        weights = _nearness(BLOCK_KM * np.cos(np.radians(lat[row])), np.arange(BLOCK_COLS // 2 + 1))
+        for step in np.flatnonzero(weights):
+            if step == 0:
+                out[row] += values[row]
+            elif step == BLOCK_COLS // 2:
+                out[row] += weights[step] * np.roll(values[row], step)
+            else:
+                out[row] += weights[step] * (np.roll(values[row], step) + np.roll(values[row], -step))
+    return out
+
+
+def likely_place_factors(year: int, cells: np.ndarray, width: int, people: np.ndarray, mapped: np.ndarray) -> np.ndarray:
+    """A multiplier per cell that gathers people outside mapped Europe at the year's likely places and keeps their total
+    (`likelyPlaceFactors`)."""
+    strength = gathering_strength(year)
+    if strength == 0:
+        return np.ones(len(cells))
+    share = _table("coreAreas.json")["people_in_cores"]
+    likely = likely_places(year, cells, width)
+    per_block = width // BLOCK_COLS
+    block = (cells // width // per_block) * BLOCK_COLS + cells % width // per_block
+    shape, size = (BLOCK_ROWS, BLOCK_COLS), BLOCK_ROWS * BLOCK_COLS
+    taking = people * (1 - mapped)
+    in_block = np.bincount(block, taking, size).reshape(shape)
+    in_places = np.bincount(block, taking * likely, size).reshape(shape)
+
+    lat, _ = cell_centres(*shape)
+    density = in_block / np.cos(np.radians(lat))[:, None]
+    draw = in_places * density ** (_table("likelyPlaces.json")["density_power"] - 1)
+    within_reach = _sum_across(_sum_down(draw))
+    has_reach = within_reach > 0
+    leavers_per_draw = np.divide(share * in_block, within_reach, out=np.zeros(shape), where=has_reach)
+    arriving = _sum_down(_sum_across(leavers_per_draw)) * draw  # the same sums in the opposite order: nobody is lost
+    per_place = np.divide(arriving, in_places, out=np.zeros(shape), where=in_places > 0).reshape(-1)
+    stay = np.where(has_reach, 1 - share, 1.0).reshape(-1)
+    return 1 + strength * (1 - mapped) * (stay[block] + per_place[block] * likely - 1)
 
 
 # --- regional totals (lib/regionTotals.ts) -----------------------------------------------------------------------------
@@ -560,8 +687,8 @@ def scale_continental_shares(world: World) -> None:
 
 
 def gather_into_core_areas(world: World) -> None:
-    """Ice age Europe's people gathered into the period's core areas (lib/coreAreas.ts), the forager model's years only. The
-    areas are finer than the model's blocks, so a whole block is gathered as its 5' sub-cells, equally peopled, and summed
+    """Ice age people gathered into the period's core areas in mapped Europe (lib/coreAreas.ts) and at likely places elsewhere
+    (lib/likelyPlaces.ts), the forager model's years only. The areas are finer than the model's blocks, so a whole block is gathered as its 5' sub-cells, equally peopled, and summed
     (the map leaves out the ones under the sea)."""
     if world.year >= _table("domesticatesGate.json")["eras"][0] or world.source.shape[1] < MIN_WORLD_WIDTH:
         return
@@ -572,7 +699,9 @@ def gather_into_core_areas(world: World) -> None:
     lat = 90 - (rows + 0.5) * (360 / HYDE_WIDTH)
     lon = -180 + (cols + 0.5) * (360 / HYDE_WIDTH)
     people = np.repeat(world.people / len(k), len(k))
-    factors = core_area_factors(world.year, lon.reshape(-1), lat.reshape(-1), people)
+    lon, lat, ids = lon.reshape(-1), lat.reshape(-1), (rows * HYDE_WIDTH + cols).reshape(-1)
+    factors = (core_area_factors(world.year, lon, lat, people) - 1
+               + likely_place_factors(world.year, ids, HYDE_WIDTH, people, mapped_europe(lon, lat)))
     world.people = (people * factors).reshape(-1, len(k)).sum(axis=1)
 
 

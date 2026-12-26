@@ -6,6 +6,9 @@ const createJestConfig = nextJest({
 
 const customJestConfig = {
   testEnvironment: 'jsdom',
+  // Jest runs each file in a VM sandbox where every bare global is a slow lookup. Handing `Math` to each module as an argument
+  // makes it a local: the same object, so spies still work, and maths-heavy suites (names, correctWorld) run several times faster.
+  sandboxInjectedGlobals: ['Math'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js', '@testing-library/jest-dom'],
   // Prevent Playwright e2e tests from being picked up by Jest
   testPathIgnorePatterns: ['/node_modules/', '/e2e/'],

@@ -76,8 +76,8 @@ Each breakage was made once, seen to fail, and undone (Python ones in throwaway 
   stale town count) made these fail: `names`, `farmerIslands`, `correctWorld`, `worldCorrectionsCheck`, `worldCorrections`, `gridData`,
   `regionTotals`, `gait` and `peopleGen`. `scripts`, the tenth slowest, was not tried.
 
-**One breakage was not caught:** a gate that reads only each cell's centre, not its five points, passes `test_food_gate.py`. The new
-gate gives the same output as the old one, so this gap should predate the change, but that was not confirmed on the old code.
+**One breakage was not caught:** a gate that reads only each cell's centre, not its five points, passes `test_food_gate.py`. The same
+breakage passes on the old code too, so the gap predates this work. It was left alone: closing it needs a new test.
 
 ## What was missing here
 

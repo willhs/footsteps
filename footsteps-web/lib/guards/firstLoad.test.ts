@@ -7,13 +7,13 @@ import ts from 'typescript';
 
 const WEB = path.join(__dirname, '../..');
 
-/** Loaded on demand, each by the module named. Matched against files (without extension) and package names. */
+/** Loaded on demand, each by the module named. Matched against files (without extension) and package names; a name ending in `*` takes
+ * every file that starts so, a new part of a split module too. */
 const LAZY: Record<string, string> = {
   'components/footsteps/layers/Close3DLayer': 'hooks/useCloseUp.ts CLOSE3D_MODULE',
   'components/footsteps/layers/TreeLayer': 'layers/close3d/treeFeature.ts',
   'components/footsteps/layers/SmokeLayer': 'hooks/useSmokeLayer.ts',
-  'components/footsteps/layers/fields': 'hooks/useLand.ts',
-  'components/footsteps/layers/fieldsDrape': 'with Close3DLayer',
+  'components/footsteps/layers/field*': 'hooks/useLand.ts, or with Close3DLayer',
   'components/footsteps/layers/herds': 'hooks/useHerds.ts',
   'components/footsteps/layers/WildHerdLayer': 'hooks/useWildHerds.ts',
   'components/footsteps/overlays/Avatar3D': 'overlays/avatarLazy.ts',
@@ -63,16 +63,22 @@ function firstLoad(entries: string[]): Map<string, string> {
 }
 
 const stem = (file: string) => file.replace(/\.(tsx?|jsx?)$/, '');
+const names = (rule: string, file: string) => (rule.endsWith('*') ? file.startsWith(rule.slice(0, -1)) : file === rule);
+const ruleFor = (file: string) => Object.keys(LAZY).find((rule) => names(rule, stem(file)));
 
 it('keeps the on-demand modules out of what the page loads first', () => {
   const entries = fs.readdirSync(path.join(WEB, 'app'), { recursive: true }) as string[];
   const reached = firstLoad(entries.filter((f) => /(page|layout)\.tsx$/.test(f)).map((f) => path.join('app', f)));
   expect(reached.size).toBeGreaterThan(100); // the walk followed the app
-  const pulledIn = [...reached].filter(([file]) => stem(file) in LAZY).map(([file, by]) => `${file}, imported by ${by} (load it from ${LAZY[stem(file)]})`);
+  const pulledIn = [...reached].filter(([file]) => ruleFor(file)).map(([file, by]) => `${file}, imported by ${by} (load it from ${LAZY[ruleFor(file)!]})`);
   expect(pulledIn).toEqual([]);
 });
 
 it('every module on the list still exists, so a rename cannot empty the check', () => {
-  const missing = Object.keys(LAZY).filter((m) => m.includes('/') && !EXTENSIONS.some((e) => fs.existsSync(path.join(WEB, m + e))));
+  const there = (m: string) =>
+    m.endsWith('*')
+      ? fs.readdirSync(path.join(WEB, path.dirname(m))).some((f) => names(m, path.join(path.dirname(m), f)))
+      : EXTENSIONS.some((e) => fs.existsSync(path.join(WEB, m + e)));
+  const missing = Object.keys(LAZY).filter((m) => m.includes('/') && !there(m));
   expect(missing).toEqual([]);
 });

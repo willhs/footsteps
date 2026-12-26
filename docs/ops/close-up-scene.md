@@ -250,8 +250,10 @@ other. Nothing is draped where the ground is sea, past water (`?pastwater=1`) or
 
 **How it is built.** `components/footsteps/layers/fields.ts` turns the groups in view (`useGridLayer`'s `inView`, the list the shelters use,
 built once per snapped view box) into a flat list of ground quads (`LandPatch`), seeded per group like households; each site's patches are
-cached by its inputs and its neighbours, so a pan rebuilds only the sites whose neighbourhood changed. `hooks/useLand.ts` reads the inputs
-(a window of the 5′ land-use and water-distance images, the people per cell from the year's grid, the food table). `layers/fieldsDrape.ts`
+cached by its inputs and its neighbours, so a pan rebuilds only the sites whose neighbourhood changed. Each rule has one owner: `fields.ts`
+where land goes and how much, `fieldShapes.ts` the shape of blocks, clearings, rings, tracks and lanes, `fieldCrops.ts` what grows and every
+colour. `hooks/useLand.ts` reads the inputs (a window of the 5′ land-use image, the people per cell from the year's grid, the food table).
+`layers/fieldsDrape.ts`
 drapes them per elevation tile, once per tile and patch set under the close-up's frame budget: each patch is cut into pieces a ground cell
 across, whose corners sit on the highest corner of the cell under them (so no piece dips under the ground) a few metres up; washes (grazed
 grass) are painted into the ground mesh's own vertex colours and drawn as a second copy of the ground, so they follow every fold.

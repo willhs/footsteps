@@ -1,19 +1,18 @@
 'use client';
 
 // The land round the groups in view (`?fields=1`; layers/fields.ts): reads what each group's place says (HYDE cropland and grazing shares of
-// its 0.5° cell, the crops around its 5° cell, distance and way to fresh water) and builds the patches once per view box (useGridLayer's
-// `inView`), never per frame. Nothing is fetched while the flag is off.
+// its 0.5° cell and the crops around its 5° cell) and builds the patches once per view box (useGridLayer's `inView`), never per frame.
+// Nothing is fetched while the flag is off.
 import { useEffect, useMemo, useState } from 'react';
 import { cropsAround } from '@/lib/food';
 import { herdsAround } from '@/lib/waysOfLife';
-import { dataUrl } from '@/lib/dataFiles';
 import { fetchDataBitmap } from '@/lib/dataImage';
-import { loads, once } from '@/lib/loadOnce';
+import { loads } from '@/lib/loadOnce';
 import type { GridData } from './gridData';
 import { landUseUrl, WATER_CELL_DEG } from './landUseGrid';
 import { hasLandUse } from '@/lib/provenance';
 import type { LandSet } from '../layers/close3d/landFeature';
-// layers/fields.ts (30 KiB) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
+// The fields code (layers/field*.ts) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
 import { UnitKind } from '../layers/units';
 import type { GroupsInView } from '../layers/groupsInView';
 import useFood from './useFood';
@@ -30,8 +29,7 @@ async function readGridImage(url: string): Promise<GridImage> {
   bmp.close();
   return { width: canvas.width, height: canvas.height, ctx };
 }
-// The water image is kept for the page; land-use images only for the latest year asked for.
-const waterImage = once(() => readGridImage(dataUrl('water', 'distance')));
+// Land-use images are kept only for the latest year asked for.
 const landUseImages = loads<string, GridImage>(1);
 
 type GridWindow = { col0: number; row0: number; width: number; height: number; r: Uint8Array; g: Uint8Array };
@@ -85,10 +83,6 @@ export default function useLand({ enabled, inView, grid }: { enabled: boolean; i
   useEffect(() => {
     if (wantFields) import('../layers/fields').then(setFields).catch((error) => console.warn('[fields] no fields code', error));
   }, [wantFields]);
-  const [water, setWater] = useState<GridImage | null>(null);
-  useEffect(() => {
-    if (enabled) waterImage().then(setWater).catch((error) => console.warn('[fields] no water distance; no paths to water', error));
-  }, [enabled]);
   // HYDE land use of the year at 5′ (the image the grid worker classes ways of life by; the browser has it cached), not the hover card's 0.5°
   // average, which blurs a river valley's fields into the desert beside it.
   const useYear = enabled && inView && hasLandUse(inView.year) ? inView.year : null;
@@ -108,30 +102,27 @@ export default function useLand({ enabled, inView, grid }: { enabled: boolean; i
   const use = landUse && landUse.year === useYear ? landUse.img : null;
   return useMemo(() => {
     if (!enabled || !inView || !use || !fields) return null;
-    const { landPatches, waterHere } = fields;
     const { groups, towns, year } = inView;
     const all = [...groups, ...towns];
     if (!all.length) return null;
     const box = [Math.min(...all.map((g) => g.lon)), Math.min(...all.map((g) => g.lat)), Math.max(...all.map((g) => g.lon)), Math.max(...all.map((g) => g.lat))] as const;
-    const wet = water ? gridWindow(water, ...box) : null;
-    const w = wet && { col0: wet.col0, row0: wet.row0, width: wet.width, height: wet.height, code: wet.r };
     const shares = gridWindow(use, ...box);
     const cellShare = (lon: number, lat: number, people: number) => {
       const cell = grid ? cellPeople(grid, lon, lat) : null;
       return cell && cell > 0 ? Math.min(1, people / cell) : 1;
     };
-    const patches = landPatches(
+    const patches = fields.landPatches(
       groups.map((g) => {
         const u = landUseAt(shares, g.lon, g.lat);
         return {
           lon: g.lon, lat: g.lat, kind: g.kind, people: g.people, crop: g.kind === UnitKind.Village ? u.crop : 0, grazing: u.grazing,
-          cellShare: cellShare(g.lon, g.lat, g.people), water: w && waterHere(w, g.lon, g.lat),
+          cellShare: cellShare(g.lon, g.lat, g.people),
         };
       }),
-      towns.map((t) => ({ ...t, crop: landUseAt(shares, t.lon, t.lat).crop, cellShare: cellShare(t.lon, t.lat, t.people), water: w && waterHere(w, t.lon, t.lat) })),
+      towns.map((t) => ({ ...t, crop: landUseAt(shares, t.lon, t.lat).crop, cellShare: cellShare(t.lon, t.lat, t.people) })),
       { crops: (lon, lat) => (food ? cropsAround(food, lon, lat, year) : []), herds: food ? (lon, lat) => herdsAround(food, lon, lat, year) : undefined },
     );
     // A new key for every new set of patches: the close-up drapes a tile again only when its key changes.
     return { key: `land${++landVersion}`, patches };
-  }, [enabled, inView, use, water, food, grid, fields]);
+  }, [enabled, inView, use, food, grid, fields]);
 }

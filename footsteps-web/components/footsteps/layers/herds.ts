@@ -2,8 +2,9 @@
 // ground (close3d/herdFeature.ts draws them, HerdLayer.ts moves them). WHICH animals had reached a place by the year is the food
 // table's (lib/food.ts, MODELLED); how many there are, what they look like and where they stand are IMAGINED. No wild animals.
 // Everything is a pure function of the groups in view (seeded by `groupSeed`, as households are), so a place always has the same herd.
-import { corralOf, patchArea, villageCore, type AreaPatch, type Corner, type LandPatch } from './fields';
-import { offsetByMetres } from './households';
+import { corralOf, villageCore } from './fields';
+import { patchArea, type AreaPatch, type Corner, type LandPatch } from './fieldShapes';
+import { MEAN_HOUSEHOLD, offsetByMetres } from './households';
 import { groupSeed, nominalPeople } from './peopleGen';
 import type { ShelterGroup } from './shelters';
 import { UnitKind } from './units';
@@ -90,8 +91,6 @@ const SPACING_M = 6.5;
 /** How far a spot is shaken off the even pattern, metres. */
 const JITTER_M = 1.5;
 const GOLDEN_ANGLE = 2.399963229728653;
-/** People per household (households.ts), for a village's size. */
-const MEAN_HOUSEHOLD = 4.5;
 /** A village's herd grazes the nearest strip of pasture or fallow this close to its middle, metres. */
 const GRAZING_REACH_M = 700;
 /** A smaller piece of land holds no herd (a swidden clearing is drawn as thin wedges). */

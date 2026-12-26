@@ -28,8 +28,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`; the note says "surface imagined"); imagined weather in the
   same shader (`?weather=0`, `lib/weather.ts`); light from the local sun clock, haze into a CSS sky backdrop and moving water (`?sky=0`, `lib/sky.ts`,
   `layers/skyLight.ts`; lifts the camera over high ground, `hooks/useGroundLift.ts`); fields, gardens, terraces, corrals, grazed grass and worn paths
-  round each group (`?fields=0`; `layers/fields.ts` generates, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
-  cropland, water distance and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
+  round each group (`?fields=0`; `layers/fields.ts` says where land goes, `layers/fieldShapes.ts` its shape, `layers/fieldCrops.ts` what grows
+  and every colour, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
+  cropland and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
   which animals from the food table, the rest imagined).
   See `docs/ops/close-up-scene.md`.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.

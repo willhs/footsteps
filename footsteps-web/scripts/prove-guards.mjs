@@ -81,6 +81,12 @@ const CASES = {
     whole: { rev: 'ae15fab~1', folder: 'footsteps-web' },
     expect: ['components/footsteps/layers/fields.ts, imported by'],
   },
+  'first-load-fields-part': {
+    mistake: 'a constant taken straight from one part of the fields code, pulling it into the first chunk (the ae15fab slip, after the split)',
+    check: 'footsteps-web/lib/guards/firstLoad.test.ts',
+    edit: ['footsteps-web/components/footsteps/hooks/useLand.ts', "import useFood from './useFood';", "import useFood from './useFood';\nexport { BLOCK_M } from '../layers/fieldShapes';"],
+    expect: ['components/footsteps/layers/fieldShapes.ts, imported by components/footsteps/hooks/useLand.ts'],
+  },
   'own-cache': {
     mistake: 'a failed ground index kept until reload (fixed in 0e09c2d)',
     check: 'footsteps-web/lib/guards/loaders.test.ts',

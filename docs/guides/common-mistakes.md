@@ -22,7 +22,7 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 | A proof script proving nothing, or stale (a8f4318, 039a8b9, bcb31a2, 3eb7859 ...) | 8 | **new** `lib/guards/proofScripts.test.ts`: no script compares a default-on flag with `?flag=1`. Stale selectors and wording: none (needs data and a GPU) | `on-with-on` |
 | Something drawn where nothing can stand (f00b67c, 892c0be, 41a4d97, 18224df, bug B) | 5 | **new** `lib/guards/dryGround.test.ts` (sea, lake, ice); existing `lib/riverPlacement.test.ts` (rivers) | `people-in-lakes`, `huts-in-lakes` |
 | A hand-written load cache that keeps a failure (93a7bb2, bug D, bug E) | 3 | **new** `lib/guards/loaders.test.ts`: cache through `lib/loadOnce.ts` | `own-cache` |
-| Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` | `first-load` |
+| Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` (a split module is listed by prefix, `layers/field*`, so a new part is covered) | `first-load`, `first-load-fields-part` |
 | One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/`; `lib/guards/gridHook.test.ts`: only the map imports the grid hook, so types and queries live with their owner ([research 0032](../research/0032-map-layers-architecture-review/research.md)) | `big-file`, `hook-as-library` |
 | A rule of a person's day written again beside its owner: the age bands, the legs of a trip, what someone is doing now ([task 0029](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md)) | 3 rules | **new** `lib/guards/routineRules.test.ts`: ages through `lib/ageBands.ts`, legs and "now" through `lib/routine.ts` | `age-typed`, `legs-walked-again`, `now-put-together` |
 
@@ -74,7 +74,6 @@ Fix one, delete its entry from the list in the test.
 | Check | Recorded failures |
 |---|---|
 | `loaders` known list | `loads` (`lib/scriptFonts.ts`) |
-| `fileSize` known list | `layers/fields.ts` (with a ceiling; split it and delete its line) |
 
 Also fixed while adding the checks: three verify scripts passed a no-op `?settlements=1`, and the smoke test never asked for
 the animals, food or dated-sites files.

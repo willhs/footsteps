@@ -1,7 +1,7 @@
 // Fields, gardens, terraces, corrals, grazed grass and worn paths round the groups in view (`?fields=0` off; layers/fields.ts generates them,
 // layers/fieldsDrape.ts drapes them on a tile), fading in with the people as the dwellings do.
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
-import { BLOCK_M, type LandPatch } from '../fields';
+import { BLOCK_M, type LandPatch } from '../fieldShapes';
 import { drapeLand, tileLandKey, type DrapedMesh } from '../fieldsDrape';
 import { FIELD_DETAIL, FLAT_MATERIAL, groundShading, standingLight } from './look';
 import type { CloseUpContext, GroundTile, TileFeature } from './tileFeature';
@@ -13,7 +13,7 @@ export type LandSet = { key: string; patches: readonly LandPatch[] };
  * tile's own patches and ground it was draped from. */
 type Draped = { tileKey: string; solid: object | null; ground: object | null };
 
-/** A field block (fields.ts BLOCK_M) narrower than this many screen pixels on a tile: the tile is not draped, the haze and the ground's own
+/** A field block (fieldShapes.ts BLOCK_M) narrower than this many screen pixels on a tile: the tile is not draped, the haze and the ground's own
  * colour stand in, and panning does not spend frames draping land nobody can make out. */
 export const LAND_MIN_PX = 1.5;
 

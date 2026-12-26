@@ -29,6 +29,7 @@ isort = "^5.13.0"
 flake8 = "^7.0.0"
 mypy = "^1.8.0"
 pytest = "^8.0.0"
+types-pyyaml = "^6.0.12.20261223"
 
 [build-system]
 requires = ["poetry-core"]
@@ -47,6 +48,13 @@ python_version = "3.11"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
+# Run by footstep-generator/tests/test_types.py. The scripts import each other by putting
+# these folders on sys.path, so mypy resolves module names from the same places.
+files = ["footstep-generator/food", "footstep-generator/anthropology"]
+mypy_path = ["footstep-generator", "footstep-generator/anthropology", "deploy/budgie/api"]
+explicit_package_bases = true
+# Modules outside `files` are read for their types; their own errors are not reported.
+follow_imports = "silent"
 
 [tool.flake8]
 max-line-length = 88

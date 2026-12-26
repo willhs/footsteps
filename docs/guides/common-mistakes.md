@@ -57,6 +57,8 @@ then `--compare`. It checks every layer and pixel of 20 views, and every input e
 | Shader and layer traps (89bf8c1, b9cd405, d5a34ef, bb4daa2, 2646a92) | 5 | `shaderInjections.test.ts`, `closeUpDepth.test.ts`, `iceSheets.test.ts`, and ESLint for depth and plain `BitmapLayer` (next section) |
 | A cache key missing an input (4a654a6, 82f5590, 133502d, 03d472f) | 4 | keys are built from whole records or a hash of the prompt, with tests |
 
+A type error in `footstep-generator/food` or `anthropology` fails pytest (`test_types.py`; settings in `pyproject.toml`).
+
 ## Causes with no check
 
 | Cause | Count | Why none |

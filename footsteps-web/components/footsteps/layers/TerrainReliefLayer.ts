@@ -4,6 +4,7 @@ import type { BitmapLayer, BitmapLayerProps } from '@deck.gl/layers';
 import ViewBitmapLayer from './ViewBitmapLayer';
 import { TERRAIN_DESATURATE, TERRAIN_TINT } from '@/lib/eraGround';
 import { DEM_MAX_REQUESTS, DEM_TILE_URLS, TERRARIUM_GLSL } from '@/lib/demTiles';
+import { LAID_FLAT } from './stacking';
 
 /** The decoded pair actually on screen, including while a new year is loading. */
 export type TerrainSurface = {
@@ -256,7 +257,7 @@ export default class TerrainReliefLayer extends CompositeLayer<TerrainSurface> {
           seaLevel: this.props.seaLevel,
           tileIndex: [x, y, z],
           pickable: false,
-          parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
+          parameters: LAID_FLAT,
         });
       },
     });

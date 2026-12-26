@@ -28,7 +28,8 @@ from food.model import CELL_DEG, ERAS, cell_origin, era_index
 
 def load(path: Path) -> dict:
     with gzip.open(path, "rt", encoding="utf-8") as f:
-        return json.load(f)
+        data: dict = json.load(f)
+    return data
 
 
 def _level(s: str, i: int, names: list[str]) -> str:
@@ -74,4 +75,5 @@ def _claim_confidence(t: dict, lat0: int, lon0: int) -> str:
     held = [c for c in t["claims"] if any(x0 <= lon <= x1 and y0 <= lat <= y1 for x0, x1, y0, y1 in c["boxes"])]
     oldest = max(c["ka"] for c in held)
     order = {"high": 2, "medium": 1, "low": 0}
-    return max((c["confidence"] for c in held if c["ka"] == oldest), key=order.__getitem__)
+    best: str = max((c["confidence"] for c in held if c["ka"] == oldest), key=order.__getitem__)
+    return best

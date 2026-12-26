@@ -3,6 +3,7 @@
 // Pure, so it can be tested; FootstepsViz feeds it the people in view and the view's box.
 
 import type { Person } from '@/components/footsteps/layers/peopleGen';
+import { isInfant } from './ageBands';
 
 type Placed = { position: [number, number] };
 export type Box = { west: number; south: number; east: number; north: number };
@@ -47,14 +48,14 @@ export function pickFeatured<P extends Placed & { age?: number }>(people: readon
     if (kept && inside(kept, keep)) return kept;
   }
   const cosLat = Math.cos((centre[1] * Math.PI) / 180);
-  // Someone with a day to show: a person aged 5 or more when there is one, a baby only if no one else is in frame.
+  // Someone with a day to show: a person past infancy when there is one, a baby only if no one else is in frame.
   let best: P | null = null;
   let bestD = Infinity;
   let baby: P | null = null;
   let babyD = Infinity;
   for (const p of people) {
     if (!inside(p, inner)) continue;
-    if (p.age !== undefined && p.age < 5) {
+    if (p.age !== undefined && isInfant(p.age)) {
       const ex = (p.position[0] - centre[0]) * cosLat;
       const ey = p.position[1] - centre[1];
       const d = ex * ex + ey * ey;

@@ -5,6 +5,7 @@
 import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import type { State } from './routine';
+import { ELDER_FROM } from './ageBands';
 import { OTHER_HUMANS } from './otherHumans';
 import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
 import { rng } from './rng';
@@ -108,7 +109,7 @@ export function avatarSpec(person: Person, looks: Looks, { year, rec = null, sta
   const grown = Math.min(1, childCm(person.age) / ADULT_CM);
   const height = person.age < 18 ? grown : looks.elder ? 0.98 : 1;
   const headScale = 1 + 0.6 * (1 - grown);
-  const stoop = looks.elder ? Math.min(0.4, 0.2 + 0.006 * (person.age - 55)) : 0;
+  const stoop = looks.elder ? Math.min(0.4, 0.2 + 0.006 * (person.age - ELDER_FROM)) : 0;
   const beard = !person.female && person.age >= 18 && r() < 0.4;
   const phase = r();
   const turnSeed = Math.floor(r() * 2 ** 31);

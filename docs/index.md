@@ -28,7 +28,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/climate-series.md`](ops/climate-series.md) — sources, method and regeneration of the global sea-level and temperature series
 - [`ops/close-up-scene.md`](ops/close-up-scene.md) — how the close-up 3D ground is drawn: surface detail, weather, sky, trees, fields, smoke and firelight
 - [`ops/ethnography.md`](ops/ethnography.md) — the D-PLACE ethnographic export and the "nearest known analog" function behind the day prompt
-- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the `?explain=1` "How we estimate this" panel: what it says, where its words come from, how to add a line
+- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the "Sources for this place and year" lines of the "How we know this" panel: what they say, where its words come from, how to add a line
 - [`ops/fauna.md`](ops/fauna.md) — the large-animal ranges dataset (PHYLACINE + a cited extinction table), read by the anthropology atlas
 - [`ops/first-load.md`](ops/first-load.md) — what a cold first visit costs, how to measure it, and what keeps it down
 - [`ops/flags.md`](ops/flags.md) — every URL flag the app reads (default, what it does, reviewed or not) and the flag sweep
@@ -61,6 +61,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
 - [`ops/name-scripts.md`](ops/name-scripts.md) — writing an imagined name in its era's script: the library, its sign tables and lazy Noto subsets, the browser check and limits
 - [`ops/close-up-alive.md`](ops/close-up-alive.md) — three close-up prototypes to pick from (follow a day, wild herds, sound): links, what is imagined, checks, ideas not built
+- [`ops/core-areas.md`](ops/core-areas.md) — ice age Europe's people gathered into core areas that change with the climate (research 0034)
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 
@@ -106,6 +107,9 @@ separate series from `tasks/0001-0003`.
 - [`research/0032-map-layers-architecture-review/research.md`](research/0032-map-layers-architecture-review/research.md) — architecture review of the three biggest web map files: three candidates with caller and commit evidence; the grid hook split by owner is built, the left column's cards and `fields.ts` are not
 - [`research/0033-open-faster-phone/research.md`](research/0033-open-faster-phone/research.md) — before and after for opening the site on a phone-like connection: what held up the first draw, three fixes (built), and what is left
 - [`research/0034-ice-age-clustering/research.md`](research/0034-ice-age-clustering/research.md) — why ice age people look evenly spread, what predicts where dated sites lie, and gathering bands into core areas that change over time (Europe built)
+- [`research/0035-step-change/research.md`](research/0035-step-change/research.md) — where a step change could come from: be dealt a random life, the cheap test of it, two runners-up, and what a month of small steps bought
+- [`research/cloud-pilot-faster-tests.md`](research/cloud-pilot-faster-tests.md) — three causes of slow tests fixed (food gate, day API shutdown, `Math` in jest), with before and after timings
+- [`research/cloud-architecture-1.md`](research/cloud-architecture-1.md) — which card the bottom left column shows, decided in one module instead of all over `FootstepsViz.tsx`: what was tangled, what changed, how it was shown to look the same, what was not checked
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 
@@ -137,6 +141,11 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0022-close-up-tests-sleep-cycle/task.md`](tasks/0022-close-up-tests-sleep-cycle/task.md) ([plan](tasks/0022-close-up-tests-sleep-cycle/plan.md)) — sleep-cycle tests for the Dec 20 close-up changes: herds in the draw order and by zoom, index fragments in the docs check, dead `evidenceAt` removed
 - [`tasks/0023-close-up-alive-prototypes/task.md`](tasks/0023-close-up-alive-prototypes/task.md) ([plan](tasks/0023-close-up-alive-prototypes/plan.md)) — three small ways to make the close-up feel alive, each behind its own flag
 - [`tasks/0024-one-owner-ways-of-life/task.md`](tasks/0024-one-owner-ways-of-life/task.md) ([plan](tasks/0024-one-owner-ways-of-life/plan.md)) — one module for how people lived and which animals had arrived (review candidate 1)
+- [`tasks/0025-stop-repeat-map-layer-bugs/task.md`](tasks/0025-stop-repeat-map-layer-bugs/task.md) ([plan](tasks/0025-stop-repeat-map-layer-bugs/plan.md)) — the map layers: one owner per repeated rule, a check per repeated mistake
+- [`tasks/0026-footsteps-type-check-the-food-and/task.md`](tasks/0026-footsteps-type-check-the-food-and/task.md) — mypy over the food and anthropology Python, run by pytest
+- [`tasks/0037-footsteps-tests-for-lib-geo-ts/task.md`](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md) — tests for `lib/geo.ts`, the shared distances and grid cells
+- [`tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md`](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md) ([spec](tasks/0029-footsteps-lib-routine-ts-one-owner/task.md)) — one owner per rule of what people do at each hour, and where the app still disagrees with itself, for Will
+- [`tasks/0027-footsteps-fields-ts-31-kb-split/task.md`](tasks/0027-footsteps-fields-ts-31-kb-split/task.md) ([note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md)) — fields.ts split so each field rule has one owner
 
 ## Design
 
@@ -146,3 +155,4 @@ separate series from `tasks/0001-0003`.
 - [`philosophy/design-philosophy.md`](philosophy/design-philosophy.md) — Will's design philosophy: the experience wanted and the design system that follows
 - [`philosophy/human-constants.md`](philosophy/human-constants.md) — the constants of human life Footsteps could show, beyond where and how many
 - [`philosophy/one-pager.md`](philosophy/one-pager.md) — historical: the original one-page pitch, superseded by the vision
+- [`design/hud.md`](design/hud.md) — what each part of the on-screen display is for, and the rules for adding to it

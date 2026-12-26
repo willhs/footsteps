@@ -92,7 +92,8 @@ def modal_biome(biome: np.ndarray) -> np.ndarray:
 
 def coastal(biome: np.ndarray) -> np.ndarray:
     """A cell is coastal when it has both sea (0) and land (>0) pixels."""
-    return ((biome == 0).any(-1) & (biome > 0).any(-1)).astype(np.uint8)
+    both: np.ndarray = (biome == 0).any(-1) & (biome > 0).any(-1)
+    return both.astype(np.uint8)
 
 
 def cell_key(lat0: int, lon0: int) -> str:

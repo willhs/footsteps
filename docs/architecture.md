@@ -21,15 +21,16 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
 - **Flags:** kept features are on by default and read as off switches (`?name=0`). Opt-in: `theirgroup`, `knew`, `lived`,
-  `herds`, `wild`, `follow`, `sound`, `explain`, `sheet`, `coast`. `docs/ops/flags.md` lists every flag.
+  `herds`, `wild`, `follow`, `sound`, `coast`. `docs/ops/flags.md` lists every flag.
 - Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
   `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail; `?close3d=0` keeps it flat.
   On top, each on by default: biome trees (`?trees=0`, `layers/TreeLayer.ts`, imagined); biome surface detail in the ground shader (`?ground=0`: grass,
   canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`; the note says "surface imagined"); imagined weather in the
   same shader (`?weather=0`, `lib/weather.ts`); light from the local sun clock, haze into a CSS sky backdrop and moving water (`?sky=0`, `lib/sky.ts`,
   `layers/skyLight.ts`; lifts the camera over high ground, `hooks/useGroundLift.ts`); fields, gardens, terraces, corrals, grazed grass and worn paths
-  round each group (`?fields=0`; `layers/fields.ts` generates, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
-  cropland, water distance and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
+  round each group (`?fields=0`; `layers/fields.ts` says where land goes, `layers/fieldShapes.ts` its shape, `layers/fieldCrops.ts` what grows
+  and every colour, `layers/fieldsDrape.ts` drapes per elevation tile, `hooks/useLand.ts` reads 5′ HYDE
+  cropland and the food table: extent modelled, layout imagined), and behind `?herds=1` (off until reviewed) domestic herds by herding camps and villages (`layers/herds.ts`:
   which animals from the food table, the rest imagined).
   See `docs/ops/close-up-scene.md`.
 - `footsteps-web/lib/firstSettlement.ts`: islands HYDE peoples before their first settlers (Iceland, Faroes, Galápagos, Canaries, Madagascar, Hawaii, Caribbean...) are left empty before a cited year (`gridDataFrom`). Research 0015.
@@ -41,7 +42,8 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   imported only by the map. Each job has its owner: `hooks/useUnitMorph.ts` (the unit morph between two data years, and
   building the next pair ahead), `layers/groupsInView.ts` (which groups and towns are in a box; pure),
   `hooks/useStreetScene.ts` (people, dwellings, hearths and village names close in) and `hooks/useGridDots.ts` (Grid
-  mode's dots and year cross-fade).
+  mode's dots and year cross-fade). `hooks/usePairProgress.ts` says how far between two data years the groups and the fires are
+  drawn; `layers/stacking.ts` is the only place a layer's depth is set.
 - `footstep-generator/modern_population.py`: people after 1900, 1980–2025 from GHS-POP and 1950–1970 a rough blend (research 0021).
 - `footstep-generator/terrain_image.py`: Krapp2021 biomes + Blue Marble colours + HYDE
   farmland → one ~200 KB Earth image per terrain year in `data/tiles/terrain/`, drawn
@@ -117,7 +119,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   dates (in step with `arrivals.yaml` `other_hominins`) and 24 key dated sites, plus guessed bands of ~15 (drawn as
   our own people's fires, lavender) placed by `footstep-generator/other_humans_bands.py` (guessed numbers in `other_humans/bands.yaml` × the pre-HYDE habitat
   model inside hand-drawn ranges → `footsteps-web/public/other_humans/bands.json`, committed), drawn by `hooks/useOtherHumansLayer.ts`
-  until each was last seen. On by default (Features menu; `?humans=0` off). See `docs/ops/other-humans.md`.
+  until each was last seen. On by default ("What to draw"; `?humans=0` off). See `docs/ops/other-humans.md`.
 - `footstep-generator/evidence/`: p3k14c radiocarbon dates calibrated, grouped into sites and exported
   (`data/evidence/p3k14c_sites.json.gz`); read by `footsteps-web/lib/evidence.ts` for the details panel's "evidence nearby" list. Copy it to `footsteps-web/public/evidence/`. See its README and research 0003.
   `evidence/aadr.py`: AADR ancient-DNA individuals (date, place, hominin) as a second kind of evidence
@@ -156,4 +158,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
   options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
 
-- Features menu (map controls, top right): the features behind flags as checkboxes, remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).
+- `components/footsteps/cardColumn.ts`: which cards the bottom left column shows, decided once from what is clicked, pointed at and in
+  frame. `overlays/CardColumn.tsx` draws the answer and is the only file that imports a card (`lib/guards/cardColumn.test.ts`);
+  the page passes the inputs and reads the result ([design/hud.md](design/hud.md)).
+- "What to draw" (map controls, top right): the features behind flags as switches, seven grouped ones first ([design/hud.md](design/hud.md)), remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

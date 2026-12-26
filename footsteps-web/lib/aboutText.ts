@@ -16,7 +16,7 @@ export type Kind = { tier: Tier; kind: (typeof TIER_LABEL)[Tier]; examples: stri
 
 const ROWS: Record<Tier, Pick<Kind, 'examples' | 'looks'>> = {
   measured: { examples: 'HYDE head counts per cell, land use', looks: 'The glow and density of people on the map' },
-  modelled: { examples: 'Unit type (band, village, city), positions within a cell, way of life', looks: 'Drawn on the map like measured data; explained in the legend' },
+  modelled: { examples: 'Unit type (band, village, city), positions within a cell, way of life', looks: 'Drawn on the map like measured data; explained under the ?' },
   imagined: { examples: 'AI-written days, portraits', looks: 'Always labelled "speculative" where it appears' },
 };
 

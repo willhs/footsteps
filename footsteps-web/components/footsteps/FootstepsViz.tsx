@@ -6,18 +6,17 @@ import { prefetchAfterFirstView, useLazy } from '@/lib/lazyModule';
 import useTerrainLayers from '@/components/footsteps/hooks/useTerrainLayers';
 import { useCloseUp, useCloseUpScene } from '@/components/footsteps/hooks/useCloseUp';
 import type { Layer, LayersList } from '@deck.gl/core';
-import SupportingText from '@/components/footsteps/overlays/SupportingText';
 import { MapCanvas, useMapCamera } from '@/components/footsteps/views/MapCamera';
 import FrameRate from '@/components/ui/FrameRate';
 import useGlobeViewState from '@/components/footsteps/hooks/useGlobeViewState';
-import VizToggles from '@/components/ui/VizToggles';
-import PhoneSheet from '@/components/ui/PhoneSheet';
+import MapControls, { type ControlPanel } from '@/components/ui/MapControls';
+import usePhone from '@/components/ui/usePhone';
+import WhatToDraw from '@/components/ui/WhatToDraw';
 import CameraButtons from '@/components/ui/CameraButtons';
 import { cameraActions } from '@/lib/touchCamera';
-import ControlRow from '@/components/ui/ControlRow';
-import { personCard } from '@/components/footsteps/layers/personCard';
 import type { Person } from '@/components/footsteps/layers/peopleGen';
-import { nearestDataYear, populationAt } from '@/lib/time';
+import { nearestDataYear } from '@/lib/time';
+import { close3dNote } from '@/lib/close3dNote';
 import { provenance, tierAt } from '@/lib/provenance';
 import useSmokeLayer from '@/components/footsteps/hooks/useSmokeLayer';
 import useCloseUpGround from '@/components/footsteps/hooks/useCloseUpGround';
@@ -29,58 +28,34 @@ import usePresenceLayers from '@/components/footsteps/hooks/usePresenceLayers';
 import useNameBook from '@/components/footsteps/hooks/useNameBook';
 import { VILLAGE_ZOOM, villageVisibility } from './layers/mapLabels';
 import { tagVisibility } from './layers/personTags';
+import { cardColumn } from './cardColumn';
+import CardColumn from './overlays/CardColumn';
 import MapLabels from './overlays/MapLabels';
 import { FOLLOW_DAY, SOUND_BUTTON } from './overlays/aliveLazy';
-import GroundingPanel from './overlays/GroundingPanel';
+import { HOW_WE_KNOW } from './overlays/howWeKnowLazy';
 import { AVATAR_3D } from './overlays/avatarLazy';
 
-import { groundingFacts } from './layers/grounding';
 import { PEOPLE_MODES, showsGroups, type PeopleMode } from './hooks/peopleView';
 import { UnitKind } from './layers/units';
-import HoverCard from './overlays/HoverCard';
-import { ESTIMATE_PANEL } from './overlays/estimateLazy';
-import DataLegend, { TerrainPanel, useLegendNotes } from './overlays/DataLegend';
-
-import FeaturedPerson from './overlays/FeaturedPerson';
-import useRegionalGroup from './hooks/useRegionalGroup';
-import useLargestSettlement from './hooks/useLargestSettlement';
 import useOtherHumansLayer from './hooks/useOtherHumansLayer';
-import OtherHumansTooltip from './overlays/OtherHumansTooltip';
-import useHoverPoint, { type HoverPoint, type Unproject } from './hooks/useHoverPoint';
-import usePublishHeight from './hooks/usePublishHeight';
-import usePageFlags from './hooks/usePageFlags';
+import useHoverPoint, { type Unproject } from './hooks/useHoverPoint';
+import usePageFlags, { liveFlag } from './hooks/usePageFlags';
+import useOtherHumansInView from './hooks/useOtherHumansInView';
 import useSunDial from './hooks/useSunDial';
 import useFeaturedPerson from './hooks/useFeaturedPerson';
 import useEmptyViewNote from './hooks/useEmptyViewNote';
 import { screenSize, type ViewContext } from './hooks/viewContext';
-import { dayRequest, personSelection, selectionFromClick, type Selection } from './selection';
+import { personSelection, selectionFromClick, type Selection } from './selection';
 import { epochHour } from '@/lib/routine';
 import { DEFAULT_RENDER_MODE } from '@/lib/pageFlags';
-import { SettlementNote } from './SettlementNote';
-import FirstHints from './FirstHints';
-
-import { pastWaterNote } from '@/lib/pastWater';
-import { iceNote } from '@/lib/iceSheets';
+import { datedNotes } from '@/lib/datedNotes';
 import useScenariosInView from './hooks/useScenariosInView';
-import { spreadNote } from '@/lib/adjustedSpread';
-import TimeOfDayDial from '@/components/ui/TimeOfDayDial';
-import FeaturesMenu from '@/components/ui/FeaturesMenu';
-import { loadGroups, type GroupTable } from '@/lib/theirGroup';
 import { whoTheyKnew } from '@/lib/whoTheyKnew';
 import { knewRingsLayer } from './layers/knewRings';
-
-
-import ShelterTooltip from './overlays/ShelterTooltip';
 import { shelterHoverOf } from './layers/shelters';
 
 // The look follows zoom ('auto', lib/pageFlags.ts). ?mode=units|grid is a debug override and also reveals the mode button.
 const RENDER_MODE_LABEL: Record<PeopleMode, string> = { auto: 'Auto', grid: 'Grid', units: 'Units' };
-const UNIT_KIND_LABEL: Record<number, string> = {
-  [UnitKind.Band]: 'A forager band',
-  [UnitKind.Village]: 'A farming village',
-  [UnitKind.Camp]: 'A herding camp',
-  [UnitKind.Glow]: 'A town or city',
-};
 
 interface FootstepsVizProps {
   /** Continuous year; data years are points along it. */
@@ -96,7 +71,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   // Everything the browser alone knows (query string, cookie) is applied after mount (hooks/usePageFlags.ts): the static HTML and the
   // first client render both use the defaults, or React throws hydration error #418. Which flags are on by default: lib/flagRegistry.js.
-  const { page, setGlobe, setHumans, setRenderMode } = usePageFlags();
+  const { page, setGlobe, setLive, setRenderMode } = usePageFlags();
   const { renderMode, settlements, globe: is3DMode, hover: hoverCard } = page;
   // The zoom-chosen view (or `?mode=units`) draws groups and people; `?mode=grid` one dot per cell.
   const peopleView = showsGroups(renderMode);
@@ -107,8 +82,11 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // the sun clock, so they are rebuilt once an hour, not every tick.
   const { now, lightLon, lightLat, shownHour, shownPhase, turnDial } = useSunDial(viewState);
   const routineEpoch = page.routine ? epochHour(now.getTime()) : null;
-  // `?explain=1` (lib/estimate.ts): a quiet "How is this estimated?" link opens a panel naming the sources, methods and a confidence word.
-  const [explainOpen, setExplainOpen] = useState(false);
+  // The open panel of the map controls: the dial, "What to draw" or "How we know this" (components/ui/MapControls.tsx).
+  const [panel, setPanel] = useState<ControlPanel | null>(null);
+  const phone = usePhone();
+  // Sound switched on in the menu starts at once; an address with `?sound=1` waits for its button (overlays/SoundButton.tsx).
+  const [soundChosen, setSoundChosen] = useState(false);
 
   const [featureCount, setFeatureCount] = useState<number>(0);
 
@@ -129,8 +107,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const ctx: ViewContext = { view: viewState, camera: camera.viewState, size, globe: is3DMode, routineEpoch, onGround: close3d, wet };
   // The 3D person (`?avatar=0` off): fetch its code once the first view is up, so a click shows the figure without waiting for it.
   useEffect(() => (page.avatar ? prefetchAfterFirstView(AVATAR_3D) : undefined), [page.avatar]);
+  useEffect(() => prefetchAfterFirstView(HOW_WE_KNOW), []);
+  const howWeKnow = useLazy(HOW_WE_KNOW, panel === 'how');
 
-  const legendNotes = useLegendNotes();
   const unprojectRef = useRef<Unproject | null>(null);
   const { point: hoverPoint, touch, bind: hoverBind } = useHoverPoint({
     enabled: hoverCard,
@@ -138,36 +117,23 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     unprojectRef,
   });
 
-  // `?sheet=1`, on a touch screen (docs/ops/mobile.md): the card column in a bottom sheet, or a side panel on
-  // its side. The attribute lets app/globals.css move the time bar and controls clear of it.
-  const sheet = page.sheet && touch;
-  useEffect(() => {
-    if (!sheet) return;
-    document.documentElement.dataset.phoneSheet = '';
-    return () => void delete document.documentElement.dataset.phoneSheet;
-  }, [sheet]);
-
   // Other kinds of human (Neanderthals, Denisovans, ...): ?humans=0 or the Features menu turns it off.
   const otherHumans = useOtherHumansLayer({ enabled: page.humans, time, ctx, banks: closeUp.banks });
 
   const [selection, setSelection] = useState<Selection | null>(null);
+  // Escape puts away the last thing opened: a panel of the controls, else the card.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (panel) setPanel(null);
+      else setSelection(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [panel]);
   const selectedPlace = selection?.place ?? null;
   const selectedGroup = selection?.group ?? null;
   const selectedPerson = selection?.person ?? null;
-  // Touch screens cannot hover: the tapped spot is the one the hover card (and its lines) are about.
-  const tappedPoint = useMemo(
-    () => (touch && hoverCard && selection ? { x: 0, y: 0, lon: selection.place[0], lat: selection.place[1] } : null),
-    [touch, hoverCard, selection],
-  );
-  const lookPoint = touch ? tappedPoint : hoverPoint;
-  // `?theirgroup=1` (lib/theirGroup.ts): what was recorded for the analog society of the person's group.
-  // Fetched when a person is first opened, not on page load.
-  // `?lived=1` (lib/howTheyLived.ts, a trial) adds belief, conflict and trade rows to the same block, from the same table.
-  const [groups, setGroups] = useState<GroupTable | null>(null);
-  const wantsGroups = !!selectedPerson && (page.theirgroup || page.lived);
-  useEffect(() => {
-    if (wantsGroups) loadGroups().then(setGroups).catch((error) => console.warn('[their group] failed to load', error));
-  }, [wantsGroups]);
   // Imagined names (lib/names.ts) on the map and the cards: ?names=0 turns them off. The library and its sound data load once a name
   // is about to show: close enough for village names, or a person opened.
   const names = useNameBook(page.names && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
@@ -216,42 +182,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const wild = useWildHerds({ enabled: closeUp.rules.wild, inView, ctx, world: closeUpGround.world, time, now });
   const sound = useLazy(SOUND_BUTTON, page.sound);
   const followDay = useLazy(FOLLOW_DAY, page.follow);
-  const estimatePanel = useLazy(ESTIMATE_PANEL, explainOpen);
   const [followLayers, setFollowLayers] = useState<Layer[]>([]);
   const [followed, setFollowed] = useState<Person | null>(null);
-
-  // The regional group (the level above a camp, the settlement model only): a hover-card line for the group under the cursor. Close in,
-  // where groups can be picked one by one. Its soft tint (nested squares round the cursor) was removed on 2026-11-28: it read as a
-  // stray light, not a group.
-  const regionOn = settlements && blend.pickable && peopleView;
-  // The left column swaps its legend for the hover card while the cursor is on the map; over the column itself
-  // (to reach the legend or "About the data") there is no card, so the legend comes back.
-  const columnRef = useRef<HTMLDivElement | null>(null);
-  const controlsRef = useRef<HTMLDivElement | null>(null);
-  usePublishHeight(controlsRef, '--ov-controls-h');
-  const columnRight = columnRef.current?.getBoundingClientRect().right ?? 0;
-  const onMap = (x: number) => x > columnRight + 8;
-  // One thing at a time in the column: a hovered site, band or evidence mark beats the place card under it.
-  const otherHover = otherHumans.hover && onMap(otherHumans.hover.x) ? otherHumans.hover : null;
-  const shelterInfo = closeUp.flags.shelters && !otherHover && shelterHover && shelters.length && onMap(shelterHover.x) ? shelterHover : null;
-  const cardPoint = hoverCard && !otherHover && !shelterInfo && hoverPoint && onMap(hoverPoint.x) ? hoverPoint : null;
-  const columnBusy = Boolean(cardPoint || otherHover || shelterInfo);
-  // The explainer follows the cursor while it is on the map, and keeps the last spot when the cursor leaves for the panel.
-  const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
-  if (cardPoint) lastPointRef.current = { lon: cardPoint.lon, lat: cardPoint.lat };
-  const hoverRegion = useRegionalGroup(grid, lookPoint, regionOn);
-  const hoverLargest = useLargestSettlement(grid, year, lookPoint, settlements && peopleView);
-  const placeCard = (point: HoverPoint) => <HoverCard point={point} time={time} year={year} grid={grid} region={hoverRegion} largest={hoverLargest} />;
-  // On touch screens the details panel carries what hovering shows: the dwelling or site tapped, else the place card.
-  const mark = selection?.mark?.year === Math.round(time) ? selection.mark : null;
-  const pointed =
-    mark?.kind === 'other' ? (
-      <OtherHumansTooltip hover={mark.hover} />
-    ) : mark?.kind === 'shelter' ? (
-      <ShelterTooltip hover={mark.hover} table={closeUp.dwellings} />
-    ) : tappedPoint ? (
-      placeCard(tappedPoint)
-    ) : null;
 
   // Name tags beside the walkers at the closest zoom: imagined, like the people (layers/personTags.ts).
   // On by default; ?tags=0 turns them off (to compare frame rates, or for a plain view of the prints).
@@ -262,7 +194,24 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   );
   // At street zoom the left column shows someone in frame without a click (hooks/useFeaturedPerson.ts): whoever is followed, while they are.
   const inFrame = useFeaturedPerson(taggedPeople, ctx, peopleView && blend.people >= 0.5 && !is3DMode && !selectedPlace);
-  const featured = selectedPlace ? null : followed ?? inFrame;
+  // What the bottom left column shows, and what the rest of the page needs to know of it (cardColumn.ts).
+  const column = cardColumn({
+    time,
+    peopleView,
+    size,
+    selection,
+    pointing: {
+      other: otherHumans.hover,
+      // The last dwelling pointed at may outlive the dwellings.
+      shelter: closeUp.flags.shelters && shelters.length ? shelterHover : null,
+      land: hoverPoint,
+    },
+    followed,
+    inFrame,
+  });
+  // "How we know this" is about the spot under the cursor, and keeps the last one when the cursor leaves for the panel.
+  const lastPointRef = useRef<{ lon: number; lat: number } | null>(null);
+  if (column.spot) lastPointRef.current = { lon: column.spot.lon, lat: column.spot.lat };
   // Tags fade in with the drawn camera's zoom (layers/personTags.ts), village names with the view's (layers/mapLabels.ts).
   const personTagOpacity = page.tags && !is3DMode ? tagVisibility(ctx.camera.zoom) * blend.people : 0;
   const villageNameOpacity = villageVisibility(viewState.zoom) * blend.units;
@@ -292,9 +241,8 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     setFeatureCount(0);
   }, [year]);
 
-  // The past-water and ice notes name only what shows on screen.
+  // Ice, past lakes and the adjusted spread are named under "How we know this" only while they show on screen.
   const scenariosInView = useScenariosInView(year, ctx, page.pastwater, page.ice);
-  const showGlowLegend = renderMode === 'auto' && blend.units < 0.5;
 
   // From 10,000 BCE people are measured (HYDE, later GHS-POP); before that they are the model's (lib/provenance.ts).
   const modelled = tierAt(Math.round(time)) === 'modelled';
@@ -304,6 +252,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
   // An empty view reads as "still loading": say when no one is on screen (hooks/useEmptyViewNote.ts).
   const emptyNote = useEmptyViewNote(loading ? null : grid, ctx, otherHumans.bands, modelled ? 'model' : counted.source, anyGroupIn);
+  const humansInView = useOtherHumansInView(otherHumans.marks, ctx);
+  const dated = datedNotes({ year, on: page, mode: renderMode === 'grid' ? 'grid' : 'units', grid, unresolved, inView: scenariosInView });
+
   const layers: LayersList = [
     ...sceneBackground,
     ...otherHumans.below,
@@ -329,7 +280,9 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   }, []);
 
   return (
-    <div className="relative w-full h-full">
+    // data-marks, data-look: how many groups (or cells) the year has, and whether they or the glow are drawn, for the browser checks to
+    // wait on (scripts/visual-lib.mjs DRAWN).
+    <div className="relative w-full h-full" data-marks={featureCount} data-look={blend.units >= 0.5 ? 'groups' : 'glow'} data-zoom={viewState.zoom.toFixed(1)}>
       <MapCanvas
         onAfterRender={onAfterRender}
         camera={camera}
@@ -366,128 +319,49 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
 
       {wild.labels}
       {followDay && (
-        <followDay.default ctx={ctx} camera={camera} turnDial={turnDial} target={selectedPerson ?? featured} names={names} year={Math.round(time)} onLayers={setFollowLayers} onFollow={setFollowed} />
+        <followDay.default ctx={ctx} camera={camera} turnDial={turnDial} target={selectedPerson ?? column.featured} names={names} year={Math.round(time)} onLayers={setFollowLayers} onFollow={setFollowed} />
       )}
 
       {page.fps && <FrameRate />}
 
-      {/* Data info overlay */}
-      <SupportingText
-        dotCount={featureCount}
-        countLabel={renderMode === 'grid' ? 'Cells, whole map' : 'Groups, whole map'}
-        totalPopulation={populationAt(time)}
-        viewState={viewState}
-        closeUp={closeUp.rules}
-        pastWater={page.pastwater ? pastWaterNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved, scenariosInView.water) : null}
-        ice={page.ice && scenariosInView.ice ? iceNote(year, renderMode === 'grid' ? 'grid' : 'units', unresolved) : null}
-        spread={page.spread ? spreadNote(year, grid ? grid.adjusted === true : undefined) : null}
-        year={Math.round(time)}
-        names={!!names && ((villageNameOpacity > 0 && villages.length > 0) || (personTagOpacity > 0 && taggedPeople.length > 0))}
-        now={now}
+      <CardColumn
+        column={column}
+        page={page}
+        touch={touch}
+        time={time}
+        year={year}
+        grid={grid}
+        zoom={viewState.zoom}
+        nowMs={now.getTime()}
+        modelled={modelled}
+        // Close in, where groups can be picked one by one, a place names its regional group.
+        model={{ region: settlements && blend.pickable && peopleView, largest: settlements && peopleView }}
+        dwellings={closeUp.dwellings}
+        names={names}
+        knew={knew}
+        kindsInView={humansInView}
+        emptyNote={peopleView ? emptyNote : null}
+        onOpenPerson={(person) => setSelection(personSelection(person))}
+        onClose={() => setSelection(null)}
+        onHow={() => setPanel('how')}
       />
 
-      {/* Bottom-left stack: details panel above the legend, both above the timeline. (The variables are for the phone sheet.) */}
-      <div
-        ref={columnRef}
-        className={`${followed ? 'max-md:hidden' : ''} ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]`}
-        style={{
-          left: 'var(--ov-column-left, var(--ov-left))',
-          right: 'var(--ov-right)',
-          bottom: 'var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px))',
-        }}
-      >
-        {/* A new visitor's hints (lib/hints.ts): over the column, or centred above the timeline on a wide screen. */}
-        <FirstHints time={time} zoom={viewState.zoom} personOpen={!!selectedPerson} someoneOnScreen={featured !== null} />
-        <PhoneSheet on={sheet} card={peopleView && selection ? `${selection.place.join()}${selection.person ? ' person' : ''}` : null}>
-          {peopleView && selectedPlace && (
-            <GroundingPanel
-              facts={grid ? groundingFacts(grid, year, ...selectedPlace) : null}
-              place={{ lat: selectedPlace[1], lon: selectedPlace[0], year: Math.round(time) }}
-              modelled={modelled}
-              group={
-                selectedGroup && {
-                  label: UNIT_KIND_LABEL[selectedGroup.kind] ?? 'A group',
-                  people: selectedGroup.people,
-                  placed: selectedGroup.kind !== UnitKind.Glow,
-                }
-              }
-              person={selectedPerson ? personCard(selectedPerson, page.routine ? now.getTime() : undefined, groups, { group: page.theirgroup, lived: page.lived }) : null}
-              knew={knew}
-              names={names}
-              portrait={
-                selectedPerson
-                  ? { person: selectedPerson, year: Math.round(time), lat: selectedPerson.position[1] }
-                  : null
-              }
-              day={selectedPerson && grid ? dayRequest(selectedPerson, selectedPlace, grid, year, time) : null}
-              pointed={pointed}
-              onClose={() => setSelection(null)}
-            />
-          )}
-
-          {emptyNote && peopleView && (
-            <div className="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">
-              {emptyNote}
-            </div>
-          )}
-          {/* The settlement model's one-line note, above the hover card. */}
-          {settlements && renderMode !== 'grid' && (
-            <SettlementNote shelters={closeUp.flags.shelters} smoke={closeUp.flags.smoke} />
-          )}
-          {/* Hover card, docked here rather than following the cursor; the details panel takes its place while open. */}
-          {otherHover && <OtherHumansTooltip hover={otherHover} />}
-          {shelterInfo && <ShelterTooltip hover={shelterInfo} table={closeUp.dwellings} />}
-          {featured && (
-            <FeaturedPerson
-              person={featured}
-              year={Math.round(time)}
-              routineMs={page.routine ? now.getTime() : undefined}
-              names={names}
-              onOpen={() => setSelection(personSelection(featured))}
-            />
-          )}
-          {cardPoint && !featured && !(peopleView && selectedPlace) && placeCard(cardPoint)}
-
-          {/* Legend: hidden while the details panel or the hover card is up, which need the height. */}
-          {peopleView ? (
-            !selectedPlace && !columnBusy && !featured && (
-              <DataLegend
-                notes={legendNotes}
-                modelled={modelled}
-                counted={counted}
-                glow={showGlowLegend}
-                pickable={blend.pickable}
-                dwellings={closeUp.flags.shelters && shelters.length > 0}
-                otherHumans={otherHumans.shown}
-                terrainTiles={page.closeUp.terrain_tiles}
-              />
-            )
-          ) : (
-            <TerrainPanel terrainTiles={page.closeUp.terrain_tiles} />
-          )}
-        </PhoneSheet>
-      </div>
-
-      {/* Map controls */}
-      <div ref={controlsRef} className="ov-controls absolute z-30" style={{ top: 'var(--ov-top)', right: 'var(--ov-clear-right, var(--ov-right))' }}>
-        <VizToggles
-          is3DMode={is3DMode}
-          onModeChange={setGlobe}
-        >
-          <ControlRow label="Time of day">
-            <TimeOfDayDial hour={shownHour} phase={shownPhase} onChange={turnDial} />
-          </ControlRow>
-          {sound && <sound.default view={viewState} time={time} inView={inView} world={closeUpGround.world} herds={wild.herds} />}
-          {/* Without the sheet an open card starts below these controls (upright), so it gets the height back instead. */}
-          {touch && !is3DMode && (sheet || !selectedPlace) && (
-            <CameraButtons
-              actions={cameraActions(camera.viewState, close3d)}
-              // As a right-drag would: the lift stays with the view (views/MapCamera.tsx).
-              onCamera={(change) => camera.onViewStateChange({ viewState: { ...camera.viewState, ...change }, interactionState: { isRotating: true } })}
-            />
-          )}
-          <FeaturesMenu
-            live={{ humans: { on: page.humans, set: setHumans } }}
+      <MapControls
+        phone={phone}
+        globe={is3DMode}
+        onGlobe={setGlobe}
+        dial={{ hour: shownHour, phase: shownPhase, onChange: turnDial }}
+        panel={panel}
+        onPanel={setPanel}
+        draw={
+          <WhatToDraw
+            live={{
+              isOn: (name) => liveFlag(page, name),
+              set: (name, on) => {
+                if (name === 'sound') setSoundChosen(on);
+                setLive(name, on);
+              },
+            }}
             viewParams={() => ({
               lat: viewState.latitude.toFixed(4),
               lon: viewState.longitude.toFixed(4),
@@ -495,65 +369,54 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
               year: String(Math.round(time)),
             })}
           />
-          {/* A new tab, so the place and year on the map are not lost. A plain link: nothing of /about loads with the map. */}
-          <ControlRow label="About">
-            <a
-              href="/about"
-              target="_blank"
-              rel="noopener"
-              aria-label="About Footsteps and its sources"
-              title="About and sources"
-              data-testid="about-link"
-              className="ov-icon-btn pointer-events-auto border border-[var(--ov-border)] text-[14px] font-semibold"
-            >
-              ?
-            </a>
-          </ControlRow>
-          {/* Debug only (?mode=): compare the zoom-chosen view with fixed ones */}
-          {page.debugModes && (
-            <ControlRow label="Mode (debug)">
-              <button
-                type="button"
-                onClick={() =>
-                  setRenderMode((m) => PEOPLE_MODES[(PEOPLE_MODES.indexOf(m) + 1) % PEOPLE_MODES.length])
-                }
-                className="ov-seg-btn border border-[var(--ov-border)]"
-                title="Auto: look chosen by zoom. Units: bands, villages and city glow at every zoom. Grid: one dot per HYDE cell."
-              >
-                {RENDER_MODE_LABEL[renderMode]}
-              </button>
-            </ControlRow>
-          )}
-        </VizToggles>
-        {/* `?explain=1`: where the numbers come from. Beside the hover card, not instead of it: that says what is here, this says how we know. */}
-        {page.explain && (
-          <div className="mt-2 flex flex-col items-end gap-2">
-            <button
-              type="button"
-              onClick={() => setExplainOpen((o) => !o)}
-              aria-expanded={explainOpen}
-              aria-label="How we estimate this"
-              title="How we estimate this"
-              data-testid="explain-toggle"
-              className={`ov-panel pointer-events-auto flex h-8 w-8 items-center justify-center !rounded-full !p-0 text-[14px] font-semibold ${explainOpen ? 'text-[var(--ov-text)]' : 'text-[var(--ov-text-3)]'} hover:text-[var(--ov-text)]`}
-            >
-              ?
-            </button>
-            {explainOpen && estimatePanel && (
-              <estimatePanel.default
-                time={time}
-                adjusted={adjusted}
-                place={
-                  selectedPlace
-                    ? { lon: selectedPlace[0], lat: selectedPlace[1] }
-                    : lastPointRef.current ?? { lon: viewState.longitude, lat: viewState.latitude }
-                }
-                onClose={() => setExplainOpen(false)}
-              />
-            )}
+        }
+        how={
+          howWeKnow && <howWeKnow.default
+            time={time}
+            adjusted={adjusted}
+            place={
+              selectedPlace
+                ? { lon: selectedPlace[0], lat: selectedPlace[1] }
+                : lastPointRef.current ?? { lon: viewState.longitude, lat: viewState.latitude }
+            }
+            on={{
+              settlements: settlements && renderMode !== 'grid',
+              shelters: closeUp.flags.shelters,
+              smoke: closeUp.flags.smoke,
+              names: !!names && ((villageNameOpacity > 0 && villages.length > 0) || (personTagOpacity > 0 && taggedPeople.length > 0)),
+              otherHumans: humansInView.length > 0,
+              closeUp: close3d ? close3dNote(closeUp.rules) : null,
+              terrainTiles: page.closeUp.terrain_tiles,
+              dated,
+            }}
+            counts={{ zoom: viewState.zoom, marks: featureCount, what: renderMode === 'grid' ? 'cells on the map' : 'groups on the map' }}
+          />
+        }
+      >
+        {sound && page.sound && (
+          <div className="ov-panel ov-rail">
+            <sound.default startNow={soundChosen} view={viewState} time={time} inView={inView} world={closeUpGround.world} herds={wild.herds} />
           </div>
         )}
-      </div>
+        {touch && !is3DMode && (
+          <CameraButtons
+            actions={cameraActions(camera.viewState, close3d)}
+            // As a right-drag would: the lift stays with the view (views/MapCamera.tsx).
+            onCamera={(change) => camera.onViewStateChange({ viewState: { ...camera.viewState, ...change }, interactionState: { isRotating: true } })}
+          />
+        )}
+        {/* Debug only (?mode=): compare the zoom-chosen view with fixed ones */}
+        {page.debugModes && (
+          <button
+            type="button"
+            onClick={() => setRenderMode((m) => PEOPLE_MODES[(PEOPLE_MODES.indexOf(m) + 1) % PEOPLE_MODES.length])}
+            className="ov-panel ov-seg-btn !px-2.5 !py-1"
+            title="Auto: look chosen by zoom. Units: bands, villages and city glow at every zoom. Grid: one dot per HYDE cell."
+          >
+            {RENDER_MODE_LABEL[renderMode]}
+          </button>
+        )}
+      </MapControls>
     </div>
   );
 }

@@ -7,8 +7,8 @@ purpose: "Sources, encoding, regeneration and limits of the hover card's habitat
 
 # Habitat lookup (the hover card)
 
-The web map shows a card, docked in the left column in place of the legend while the cursor is on the map (moving over the column brings the legend back): what that spot
-was like at the slider's year. It is off by default. Desktop only (a precise pointer that
+The web map shows a card, docked in the left column while the cursor is on the map: what that spot
+was like at the slider's year. A click keeps it open ([hud.md](../design/hud.md)). On by default. Hovering is desktop only (a precise pointer that
 can hover), never while a mouse button is down, and one update per animation frame. It is
 also hidden while the view zooms or pans, and re-aimed when it settles.
 
@@ -20,14 +20,13 @@ fetched until the cursor first rests on the map (`?hover=0` turns the card off).
 
 | Line | Source | Label |
 |---|---|---|
-| Place: lat/lon, rounded to 0.1° | cursor position | none (a position, not a claim). No region name: nothing in the repo maps a point to a name, and a lookup table of continents would be wrong at the edges |
-| Habitat: Krapp biome name, or Open sea / Land ice; global sea level | Krapp et al. 2021 (the same `biome` reading as `terrain_image.biome`); `lib/climate.ts` | modelled |
+| Habitat: Krapp biome name, or Open sea / Land ice, with HYDE's cropland and grazing shares where people are counted; global sea level in the hover text | Krapp et al. 2021 (the same `biome` reading as `terrain_image.biome`); `lib/climate.ts` | modelled |
 | Climate: annual mean temperature, annual precipitation, change vs today | Beyer, Krapp & Manica 2020 `BIO1`, `BIO12` | modelled |
 | People: head count in the cell | the decoded population image (`groundingFacts`): HYDE 3.5 from 10,000 BCE, the pre-HYDE model before | measured / modelled |
-| Way of life: Farming, Herding and grazing, Foraging | HYDE land use (cropland and grazing share), HYDE years only, only where people are counted | modelled |
+| Way of life, in the title ("≈ 2,300 people, farming") | HYDE land use (cropland and grazing share), HYDE years only, only where people are counted | modelled |
 
-Nothing on the card is imagined yet (the "glimpse of the ground" is not built). People and way
-of life are the only warm-coloured lines.
+Each line's kind is its hover text; the title says "modelled" when the head count is. The picture at the top is imagined and says so
+([ground-view.md](ground-view.md)). The title is the only warm-coloured line.
 
 ## Files
 

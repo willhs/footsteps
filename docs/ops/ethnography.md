@@ -128,7 +128,7 @@ The second number is among the 425 societies the settlement model draws groups f
 
 ## Their group on the person card
 
-`?theirgroup=1`, off until reviewed (Features menu "Their group"). A block on the clicked person's card (not the small featured card):
+`?theirgroup=1`, off until reviewed ("What to draw", All options, "Their group"). A block on the clicked person's card (not the small featured card):
 
 - **Household and group** here ("Household of 5 in a band of 21"): imagined and modelled (`layers/households.ts`, the settlement model). The
   line is left out when the card's head count is below the household size: thin cells show "Band of 2" while a band of 30 is drawn.
@@ -158,7 +158,7 @@ Two small trials of showing more about how people lived without cluttering the m
   Hill et al. 2014 (doi:10.1371/journal.pone.0102806) is behind the ⓘ: adults of different bands met often, so the wider world was people
   they could meet. Membership is a modelling choice (nearest foragers in the year's grid, outward from the click), so a ring is a distance,
   not a border. Rings past 600 km are left out. Foragers only. Nothing on the map until you click; the card names each ring.
-  The hover card's "Part of a regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
+  The hover card's "Regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
 - **How they lived** (`?lived=1`, `lib/howTheyLived.ts`): belief, conflict and trade as one short row each (✨ ⚔️ 🔁), inside the person
   card's "Their group" block under its one "Recorded for the X" line (alone, the block is headed "How they lived"). Replaced the first
   trial's icon row (2026-12-09), which hid each line behind a tap and repeated "Recorded for" under Their group. Only the analog

@@ -24,6 +24,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree
@@ -124,7 +125,8 @@ def aggregate_cells(people: np.ndarray, landuse: np.ndarray, land: np.ndarray,
     rows, cols = h // cell_px, w // cell_px
 
     def cell_sum(a: np.ndarray) -> np.ndarray:
-        return a.reshape(rows, cell_px, cols, cell_px).sum(axis=(1, 3))
+        total: np.ndarray = a.reshape(rows, cell_px, cols, cell_px).sum(axis=(1, 3))
+        return total
 
     area = np.broadcast_to(pixel_km2, (h, w))
     land_km2 = cell_sum(np.where(land, area, 0.0))
@@ -152,7 +154,9 @@ class Images:
         if self.base:
             if name in self.fetched:
                 return self.fetched[name]
-            year = int(re.search(r"_(-?\d+)\.", name).group(1))
+            dated = re.search(r"_(-?\d+)\.", name)
+            assert dated, f"no year in image name {name!r}"
+            year = int(dated.group(1))
             # What the app asks for, ?v= and all: the edge keeps old copies of reused URLs.
             dataset = "hydeGrids" if year >= anth.HYDE_FIRST else "modelledGrids"
             address = data_files.url(dataset, "people" if name.startswith("humans_") else "landUse", year=year)
@@ -184,9 +188,10 @@ def hyde_cells(images: Images | None = None) -> dict[str, list]:
     (world_corrections.correct_world, gated_landuse)."""
     images = images or Images()
     g = grid_image.GLOBAL_GRID
+    nrows, ncols = int(g["nrows"]), int(g["ncols"])  # GLOBAL_GRID also holds floats
     cell_px = round(anth.CELL_DEG / g["cellsize"])
-    pixel_km2 = grid_image.cell_areas_km2(g["nrows"], g["cellsize"], g["yllcorner"])[:, None]
-    land = np.zeros((g["nrows"], g["ncols"]), dtype=bool)
+    pixel_km2 = grid_image.cell_areas_km2(nrows, g["cellsize"], g["yllcorner"])[:, None]
+    land = np.zeros((nrows, ncols), dtype=bool)
     for year in anth.ERAS:  # land = people or land use in any era, people as the map draws them (missing islands count)
         land |= (world_corrections.corrected_people(images.people(year), year) > 0) | (images.landuse(year).max(axis=2) > 0)
     per_era = []
@@ -258,8 +263,13 @@ EA042_CLASS = {1: "foraging", 2: "fishing", 3: "foraging", 4: "herding", 5: "far
                6: "farming", 7: "farming", 9: "farming"}
 
 
-def dwelling(codes: dict) -> dict | None:
-    plan, wall, roof = EA079_PLAN.get(codes.get("EA079")), codes.get("EA081"), EA083_ROOF.get(codes.get("EA083"))
+Codes = dict[str, int]  # one society's Ethnographic Atlas answers, variable -> code; -1 below stands for unanswered
+
+
+def dwelling(codes: Codes) -> dict[str, str | None] | None:
+    plan, wall, roof = (EA079_PLAN.get(codes.get("EA079", -1)), codes.get("EA081", -1),
+                        EA083_ROOF.get(codes.get("EA083", -1)))
+    material: str | None
     if wall == 11 and roof:
         phrase, material = f"walls and roof of {roof}", roof
     elif EA081_WALL.get(wall) or roof:
@@ -272,32 +282,32 @@ def dwelling(codes: dict) -> dict | None:
     return {"phrase": f"{noun}, {phrase}", "material": material}
 
 
-def diet(codes: dict) -> list[str] | None:
+def diet(codes: Codes) -> list[str] | None:
     items = []
-    if crop := EA029_CROP.get(codes.get("EA029")):
+    if crop := EA029_CROP.get(codes.get("EA029", -1)):
         items.append(crop)
-    if animals := EA040_ANIMALS.get(codes.get("EA040")):
+    if animals := EA040_ANIMALS.get(codes.get("EA040", -1)):
         items.append(f"meat from {animals}")
         if codes.get("EA041") == 2:
             items.append("milk")
     return items or None
 
 
-def way_class(codes: dict) -> str | None:
+def way_class(codes: Codes) -> str | None:
     dep = {"foraging": codes.get("EA001", -1) + codes.get("EA002", -1) + 1,
            "fishing": codes.get("EA003", -1), "herding": codes.get("EA004", -1),
            "farming": codes.get("EA005", -1)}
-    best = max(dep, key=dep.get)
+    best = max(dep, key=dep.__getitem__)
     if dep[best] < 0:
-        return EA042_CLASS.get(codes.get("EA042"))
+        return EA042_CLASS.get(codes.get("EA042", -1))
     if sorted(dep.values())[-2] == dep[best]:  # a tie: the coder's dominant activity decides
-        return EA042_CLASS.get(codes.get("EA042"), best)
+        return EA042_CLASS.get(codes.get("EA042", -1), best)
     return best
 
 
 def decode_societies(ea_zip: Path, teow_zip: Path) -> dict[str, dict]:
     societies = {r["ID"]: r for r in read_csv(ea_zip, "cldf/societies.csv")}
-    codes: dict[str, dict] = {sid: {} for sid in societies}
+    codes: dict[str, Codes] = {sid: {} for sid in societies}
     for row in read_csv(ea_zip, "cldf/data.csv"):
         m = re.fullmatch(r"(EA\d+)-(\d+)", row["Code_ID"] or "")
         if m and row["Soc_ID"] in codes:
@@ -312,7 +322,7 @@ def decode_societies(ea_zip: Path, teow_zip: Path) -> dict[str, dict]:
             "lat": float(s["Latitude"]), "lon": float(s["Longitude"]),
             "year": int(s["main_focal_year"]) if s["main_focal_year"] else None,
             "region": s["region"], "class": way_class(c),
-            "settlement": EA030_SETTLEMENT.get(c.get("EA030")),
+            "settlement": EA030_SETTLEMENT.get(c.get("EA030", -1)),
             "dwelling": dwelling(c), "diet": diet(c), "biome": biomes.get(sid),
         }
     return out
@@ -323,10 +333,12 @@ def distances_km(lat: np.ndarray, lon: np.ndarray, lat2: np.ndarray, lon2: np.nd
     p1, p2 = np.radians(lat)[:, None], np.radians(lat2)[None, :]
     dl = np.radians(lon2)[None, :] - np.radians(lon)[:, None]
     a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
-    return 2 * grid_image.EARTH_R_KM * np.arcsin(np.sqrt(np.clip(a, 0, 1)))
+    km: np.ndarray = 2 * grid_image.EARTH_R_KM * np.arcsin(np.sqrt(np.clip(a, 0, 1)))
+    return km
 
 
-def nearest(cell_keys: list[str], societies: dict[str, dict], max_km: float, keep) -> list:
+def nearest(cell_keys: list[str], societies: dict[str, dict], max_km: float,
+            keep: Callable[[dict], bool]) -> list:
     """Per cell: [society id, km] of the nearest society passing `keep`, or None."""
     ids = [sid for sid, s in societies.items() if keep(s)]
     if not ids:
@@ -350,34 +362,44 @@ def xlsx_sheet(path: Path, sheet: str) -> list[dict]:
     shared = [("".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")))
               for si in ElementTree.fromstring(inner.read("xl/sharedStrings.xml")).findall("m:si", ns)]
     book = ElementTree.fromstring(inner.read("xl/workbook.xml"))
-    rid = next(s.get(f"{{{ns['r']}}}id") for s in book.find("m:sheets", ns) if s.get("name") == sheet)
+    sheets = book.find("m:sheets", ns)
+    assert sheets is not None, f"{path}: workbook lists no sheets"
+    rid = next(s.get(f"{{{ns['r']}}}id") for s in sheets if s.get("name") == sheet)
     rels = ElementTree.fromstring(inner.read("xl/_rels/workbook.xml.rels"))
-    target = next(r.get("Target") for r in rels if r.get("Id") == rid).lstrip("/")
+    link = next(r.get("Target") for r in rels if r.get("Id") == rid)
+    assert link is not None, f"{path}: sheet {sheet} has no target"
+    target = link.lstrip("/")
     root = ElementTree.fromstring(inner.read(target if target.startswith("xl/") else f"xl/{target}"))
 
     def col(ref: str) -> int:
         n = 0
-        for ch in re.match(r"[A-Z]+", ref).group():
+        letters = re.match(r"[A-Z]+", ref)
+        assert letters, f"{path}: cell reference {ref!r} has no column"
+        for ch in letters.group():
             n = n * 26 + ord(ch) - 64
         return n - 1
 
     rows = []
     for row in root.iter(f"{{{ns['m']}}}row"):
-        values = {}
+        values: dict[int, str | None] = {}
         for c in row.findall("m:c", ns):
             v = c.find("m:v", ns)
+            ref = c.get("r", "")
             if c.get("t") == "s":
-                values[col(c.get("r"))] = shared[int(v.text)]
+                assert v is not None and v.text, f"{path}: shared-string cell {ref} has no index"
+                values[col(ref)] = shared[int(v.text)]
             elif c.get("t") == "inlineStr":
-                values[col(c.get("r"))] = "".join(t.text or "" for t in c.iter(f"{{{ns['m']}}}t"))
+                values[col(ref)] = "".join(t.text or "" for t in c.iter(f"{{{ns['m']}}}t"))
             elif v is not None:
-                values[col(c.get("r"))] = v.text
+                values[col(ref)] = v.text
         rows.append(values)
     header = rows[0]
     return [{header[i]: r.get(i) for i in header} for r in rows[1:]]
 
 
-def number(v) -> float | None:
+def number(v: str | None) -> float | None:
+    if v is None:
+        return None
     try:
         x = float(v)
     except (TypeError, ValueError):
@@ -430,14 +452,18 @@ def cell_entries(cells: dict[str, list]) -> tuple[dict[str, dict], dict[str, dic
     HYDE rows, nearest analogue societies by way of life, nearest ecoregion and Seshat snapshots."""
     societies = decode_societies(RAW / "dplace" / "dplace-dataset-ea.zip", RAW / "dplace" / "dplace-dataset-teow.zip")
     keys = sorted(cells)
-    analogues = {cls: nearest(keys, societies, 2500, lambda s, cls=cls: s["class"] == cls)
+
+    def of_class(cls: str) -> Callable[[dict], bool]:
+        return lambda s: s["class"] == cls
+
+    analogues = {cls: nearest(keys, societies, 2500, of_class(cls))
                  for cls in ("foraging", "fishing", "herding", "farming")}
     biome = nearest(keys, societies, 1000, lambda s: bool(s["biome"]))
     seshat = seshat_snapshots(RAW / "seshat" / "equinox.zip")
     used: set[str] = set()
     out_cells = {}
     for i, key in enumerate(keys):
-        entry = {"hyde": cells[key], "analogues": {c: v[i] for c, v in analogues.items() if v[i]}}
+        entry: dict = {"hyde": cells[key], "analogues": {c: v[i] for c, v in analogues.items() if v[i]}}
         if biome[i]:
             entry["biome"] = [societies[biome[i][0]]["biome"], biome[i][1]]
         if key in seshat:
@@ -475,9 +501,10 @@ def main() -> None:
         import deep  # the 100,000-11,000 BCE section; needs the habitat, prehistory and fauna data (see deep.py)
         import languages  # the ~1500 CE language baseline; needs data/raw/glottolog (languages.py fetch)
         atlas = languages.add_to(deep.add_to(atlas, images.people), RAW)
+    cells: dict[str, dict] = atlas["cells"]
     args.out.write_bytes(gzip.compress(json.dumps(atlas, separators=(",", ":")).encode(), mtime=0))
     print(f"{len(atlas['cells'])} land cells, {len(atlas['societies'])} societies, "
-          f"{sum('seshat' in c for c in atlas['cells'].values())} Seshat cells -> "
+          f"{sum('seshat' in c for c in cells.values())} Seshat cells -> "
           f"{args.out} ({args.out.stat().st_size / 1e6:.2f} MB)")
 
 

@@ -1,7 +1,7 @@
 import meta from '../public/habitat_meta.json';
 import { GLACIAL_END, SCENE_IDS, eraFor, groundImageUrl, groundView, landscapeOf, sceneFor } from './groundScene';
 import type { HabitatCell } from './habitat';
-import { hoverCardRows } from './hoverCard';
+import { placeHeadline } from './hoverCard';
 import { WayOfLife } from './waysOfLife';
 
 const land = (biome: string, tempC: number | null = 5): HabitatCell => ({ surface: 'land', biome, tempC, precipMm: 500 });
@@ -71,16 +71,12 @@ test('picture urls are versioned', () => {
 // Architecture review 2026-12, bug A: the picture asked its own rule about HYDE's land use on a coarser cell, so hovering herders often showed
 // foragers above a row that said Herding.
 test.each([
-  ['foragers', WayOfLife.Forager, 'steppe-holocene', 'foraging', 'Foraging'],
-  ['farmers', WayOfLife.Farmer, 'steppe-farming', 'farming', 'Farming'],
-  ['herders', WayOfLife.Herder, 'steppe-herding', 'herding', 'Herding'],
-  ['townspeople', WayOfLife.Urban, 'steppe-farming', 'farming', 'Town or city'],
-])('the picture, its caption and the card\'s row show %s where the map does', (_, way, scene, word, row) => {
+  ['foragers', WayOfLife.Forager, 'steppe-holocene', 'foraging', 'foraging'],
+  ['farmers', WayOfLife.Farmer, 'steppe-farming', 'farming', 'farming'],
+  ['herders', WayOfLife.Herder, 'steppe-herding', 'herding', 'herding'],
+  ['townspeople', WayOfLife.Urban, 'steppe-farming', 'farming', 'in a town or city'],
+])('the picture, its caption and the card\'s title show %s where the map does', (_, way, scene, word, row) => {
   const habitat = land('Temperate grassland');
   expect(groundView({ time: 1000, habitat, way })).toEqual({ scene, basis: ['Temperate grassland', '5.0 °C', word] });
-  // The land use around the cell only fills in the row's percentages.
-  for (const landUse of [{ crop: 0, grazing: 0 }, { crop: 0.5, grazing: 0 }, { crop: 0, grazing: 0.5 }]) {
-    const rows = hoverCardRows({ time: 1000, habitat, today: null, landUse, people: { count: 40, source: 'hyde', cellDeg: 360 / 4320, way } });
-    expect(rows.find((r) => r.id === 'life')?.text).toBe(row);
-  }
+  expect(placeHeadline({ habitat, people: { count: 40, source: 'hyde', cellDeg: 360 / 4320, way } })?.text).toBe(`≈ 40 people, ${row}`);
 });

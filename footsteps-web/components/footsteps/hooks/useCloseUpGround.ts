@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flags } from '@/lib/flags';
 import { biomeCorrectionKey, withBiomeCorrections } from '@/lib/biomeNotes';
-import { clampTime } from '@/lib/time';
+import { clampTime, shareBetween } from '@/lib/time';
 import type { Ground } from '@/lib/close3d';
 import { makeGround, type EraImages } from '@/lib/eraGround';
 import { habitatStep, habitatUrl } from '@/lib/habitat';
@@ -77,7 +77,7 @@ export default function useCloseUpGround(time: number, on: boolean, era: Terrain
   const shown = era?.shown ?? null;
   const refPixels = era?.refPixels ?? null;
   // Blend weight quantised so the 3D ground is rebuilt at most ~20 times across a terrain step.
-  const fq = shown ? Math.round(Math.min(1, Math.max(0, (clampTime(time) - shown.y0) / Math.max(1, shown.y1 - shown.y0))) * 20) / 20 : 0;
+  const fq = shown ? Math.round(shareBetween(shown.y0, shown.y1, clampTime(time)) * 20) / 20 : 0;
   // The biome corrections change at a few fixed dates: rebuild the ground when the set that holds changes, not per frame. Any year with
   // the same key gives the same corrections, so the memo may keep the year it was built at.
   const biomeKey = biomeCorrectionKey(clampTime(time));

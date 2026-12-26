@@ -65,6 +65,11 @@ export function bracketIn(years: readonly number[], time: number): { y0: number;
   return { y0: last, y1: last, f: 0 };
 }
 
+/** How far `time` is from `y0` to `y1`, 0..1: held at the ends, and 0 when they are one year. */
+export function shareBetween(y0: number, y1: number, time: number): number {
+  return y1 > y0 ? Math.min(1, Math.max(0, (time - y0) / (y1 - y0))) : 0;
+}
+
 /** The years of a bracket whose pictures show: one at a data year (the other is covered, or drawn at nothing), both in between.
  * What a first draw waits for. Self-contained: app/layout.tsx inlines it with `bracketIn`. */
 export function drawnYears({ y0, y1, f }: { y0: number; y1: number; f: number }): number[] {

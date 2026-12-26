@@ -2,25 +2,23 @@
 id: estimate-panel
 datasets: [hyde, krapp, beyer, spratt, terrain-tiles]
 type: ops
-purpose: "The ?explain=1 'How we estimate this' panel: what it says, where its words come from, and how to add a line"
-updated: 2026-11-28
+purpose: "The 'Sources for this place and year' lines of the How we know this panel: what they say, where the words come from, and how to add one"
+updated: 2026-12-25
 ---
 
-# How we estimate this (`?explain=1`)
+# Sources for this place and year
 
-A prototype, off by default, for one way of answering "how sure is this?": instead of drawing uncertainty on the map, a
-small **?** button under the map controls (top right) opens a panel beside them. It does not replace the hover card: the card
-says what is here; the panel says how we know, for the year on the slider and the place under the cursor (else the clicked
+One way of answering "how sure is this?": instead of drawing uncertainty on the map, the **?** in the map controls opens "How we
+know this" ([hud.md](../design/hud.md)), and these lines unfold at its foot. The place card says what is here; these say how we know, for the year on the slider and the place under the cursor (else the clicked
 spot, else the map centre). One line per part of the map, in the order it is built (people, where in the region, between data
 years, way of life, groups close in, coasts and land, climate): an icon, a short label, the source in a few words and one
 trust word (its meaning on hover). Click a line for the method and why. Known problems at the place show as 📍 lines.
 
-Will has not decided how, or whether, uncertainty is shown (2026-11-28); this is for trying, not a decision. It draws
-nothing on the map.
+It was a panel of its own (`?explain=1`) until 2026-12-25. It draws nothing on the map.
 
 ## Where the words come from
 
-`footsteps-web/lib/estimate.ts` is pure and tested (`lib/estimate.test.ts`); `components/footsteps/overlays/EstimatePanel.tsx` lays it out.
+`footsteps-web/lib/estimate.ts` is pure and tested (`lib/estimate.test.ts`); `components/footsteps/overlays/HowWeKnow.tsx` lays it out.
 
 | Line | Source | Confidence from |
 |---|---|---|
@@ -39,4 +37,4 @@ nothing on the map.
 Add a row to `HYDE_CAVEATS` (a rough box and years, the text, the source), or a function to `estimateLines`, and a test.
 Keep the panel text-only: no bars, colours or numbers for confidence.
 
-Screenshots (1280 × 800, prod data through a local build): [1000 CE, first line open](estimate-panel/rome-1000.webp), [20,000 BCE](estimate-panel/lgm-20000bce.webp), [Australia 1500 CE with a place caveat](estimate-panel/australia-1500.webp).
+Screenshots of the lines in their old panel (1280 × 800): [1000 CE, first line open](estimate-panel/rome-1000.webp), [20,000 BCE](estimate-panel/lgm-20000bce.webp), [Australia 1500 CE with a place caveat](estimate-panel/australia-1500.webp).

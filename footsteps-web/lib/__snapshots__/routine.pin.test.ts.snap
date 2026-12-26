@@ -1,0 +1,98 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`the routine as a table by era and age: footwear, the portrait’s child and elder, and the 3D figure’s work 1`] = `
+[
+  "-50000: 86b953d3",
+  "-20000: 4d158089",
+  "-8000: 890f5371",
+  "-5000: 089306bf",
+  "1: f536682c",
+  "1500: f536682c",
+]
+`;
+
+exports[`the routine as a table farmer: who does what, when, and in which words 1`] = `
+[
+  "0° Mar: asleep 3706, hearth 5047, playing 1205, trip 410; 7bef403c",
+  "0° Jun: asleep 3706, hearth 5015, playing 1196, trip 451; 04cb6a7c",
+  "0° Sep: asleep 3702, hearth 5028, playing 1200, trip 438; 72ada91d",
+  "0° Dec: asleep 3698, hearth 5004, playing 1201, trip 465; e9ddcada",
+  "52°N Mar: asleep 3715, hearth 5035, playing 1205, trip 413; ce1561dc",
+  "52°N Jun: asleep 3707, hearth 5000, playing 1195, trip 466; 5f624d0b",
+  "52°N Sep: asleep 3704, hearth 5024, playing 1201, trip 439; 4dfdd0f3",
+  "52°N Dec: asleep 3699, hearth 5003, playing 1202, trip 464; 2aa7c2a2",
+  "68°N Mar: asleep 3685, hearth 5062, playing 1204, trip 417; cb8a35be",
+  "68°N Jun: asleep 3700, hearth 5012, playing 1191, trip 465; 23f8f10d",
+  "68°N Sep: asleep 3742, hearth 5009, playing 1196, trip 421; d193f137",
+  "68°N Dec: asleep 3704, hearth 5002, playing 1201, trip 461; bbcd59df",
+  "35°S Mar: asleep 3726, hearth 5023, playing 1203, trip 416; e5b79768",
+  "35°S Jun: asleep 3723, hearth 4986, playing 1195, trip 464; 146b0ae3",
+  "35°S Sep: asleep 3711, hearth 5018, playing 1199, trip 440; 4dce2db7",
+  "35°S Dec: asleep 3692, hearth 5014, playing 1198, trip 464; 070ce693",
+]
+`;
+
+exports[`the routine as a table forager: who does what, when, and in which words 1`] = `
+[
+  "0° Mar: asleep 4629, hearth 6494, playing 1508, trip 329; 6e125b1a",
+  "0° Jun: asleep 4631, hearth 6462, playing 1496, trip 371; 49809ad8",
+  "0° Sep: asleep 4624, hearth 6555, playing 1503, trip 278; 2da8b610",
+  "0° Dec: asleep 4620, hearth 6502, playing 1503, trip 335; dbd97afd",
+  "52°N Mar: asleep 4639, hearth 6500, playing 1509, trip 312; 1329c106",
+  "52°N Jun: asleep 4633, hearth 6462, playing 1495, trip 370; 5d89249f",
+  "52°N Sep: asleep 4626, hearth 6550, playing 1505, trip 279; 170b479e",
+  "52°N Dec: asleep 4617, hearth 6502, playing 1505, trip 336; c96e7ce3",
+  "68°N Mar: asleep 4609, hearth 6525, playing 1507, trip 319; 62d528c1",
+  "68°N Jun: asleep 4620, hearth 6477, playing 1495, trip 368; 9ac13764",
+  "68°N Sep: asleep 4672, hearth 6503, playing 1499, trip 286; bdc68c2c",
+  "68°N Dec: asleep 4626, hearth 6495, playing 1504, trip 335; 1342a40a",
+  "35°S Mar: asleep 4656, hearth 6473, playing 1505, trip 326; 9d745086",
+  "35°S Jun: asleep 4645, hearth 6457, playing 1498, trip 360; acb97328",
+  "35°S Sep: asleep 4643, hearth 6524, playing 1500, trip 293; a840d348",
+  "35°S Dec: asleep 4609, hearth 6546, playing 1500, trip 305; 8000b47e",
+]
+`;
+
+exports[`the routine as a table herder: who does what, when, and in which words 1`] = `
+[
+  "0° Mar: asleep 3706, hearth 4945, playing 1205, trip 512; e245674b",
+  "0° Jun: asleep 3706, hearth 4952, playing 1196, trip 514; 8db230e4",
+  "0° Sep: asleep 3702, hearth 4956, playing 1200, trip 510; 0d036f70",
+  "0° Dec: asleep 3698, hearth 4920, playing 1201, trip 549; ed5f3d19",
+  "52°N Mar: asleep 3715, hearth 4937, playing 1205, trip 511; 9e7a4fe0",
+  "52°N Jun: asleep 3707, hearth 4950, playing 1195, trip 516; 006df7f0",
+  "52°N Sep: asleep 3704, hearth 4955, playing 1201, trip 508; 8bc467c6",
+  "52°N Dec: asleep 3699, hearth 4926, playing 1202, trip 541; 1a39d8e6",
+  "68°N Mar: asleep 3685, hearth 4964, playing 1204, trip 515; 8050ca7d",
+  "68°N Jun: asleep 3700, hearth 4969, playing 1191, trip 508; d7d703f3",
+  "68°N Sep: asleep 3742, hearth 4931, playing 1196, trip 499; 1160bcdd",
+  "68°N Dec: asleep 3704, hearth 4923, playing 1201, trip 540; 7d21d06b",
+  "35°S Mar: asleep 3726, hearth 4954, playing 1203, trip 485; b6f3f3b1",
+  "35°S Jun: asleep 3723, hearth 4945, playing 1195, trip 505; 7bd755f7",
+  "35°S Sep: asleep 3711, hearth 4949, playing 1199, trip 509; 73fb745f",
+  "35°S Dec: asleep 3692, hearth 4939, playing 1198, trip 539; 6c9d23a2",
+]
+`;
+
+exports[`the routine as a table the fires through the day and the year 1`] = `"d4581cef"`;
+
+exports[`the routine as a table town: who does what, when, and in which words 1`] = `
+[
+  "0° Mar: asleep 5545, hearth 7219, playing 1815, trip 973; 227021f4",
+  "0° Jun: asleep 5549, hearth 7255, playing 1800, trip 948; 9f67d99e",
+  "0° Sep: asleep 5543, hearth 7341, playing 1807, trip 861; 0adcd5e1",
+  "0° Dec: asleep 5537, hearth 7183, playing 1808, trip 1024; 83e3fa50",
+  "52°N Mar: asleep 5557, hearth 7202, playing 1816, trip 977; 865f385e",
+  "52°N Jun: asleep 5551, hearth 7254, playing 1799, trip 948; 08ab1ee9",
+  "52°N Sep: asleep 5544, hearth 7344, playing 1809, trip 855; 1bdc47e5",
+  "52°N Dec: asleep 5534, hearth 7218, playing 1810, trip 990; 525dbbfd",
+  "68°N Mar: asleep 5514, hearth 7241, playing 1814, trip 983; d5ff2e32",
+  "68°N Jun: asleep 5543, hearth 7257, playing 1800, trip 952; 05e0127c",
+  "68°N Sep: asleep 5596, hearth 7305, playing 1802, trip 849; b5dd50ae",
+  "68°N Dec: asleep 5539, hearth 7217, playing 1809, trip 987; c48ecedf",
+  "35°S Mar: asleep 5571, hearth 7208, playing 1808, trip 965; 2c0ae4c9",
+  "35°S Jun: asleep 5564, hearth 7225, playing 1802, trip 961; 6b0eaa6b",
+  "35°S Sep: asleep 5553, hearth 7287, playing 1808, trip 904; e8e0b7fc",
+  "35°S Dec: asleep 5529, hearth 7252, playing 1803, trip 968; 119bb890",
+]
+`;

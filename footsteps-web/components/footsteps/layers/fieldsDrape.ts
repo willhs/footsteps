@@ -6,7 +6,7 @@
 import { EXAGGERATION, MESH_STEP, metersPerPixel, type Bbox } from '@/lib/close3d';
 import type { WorldAt } from '@/lib/worldAt';
 import { offsetByMetres } from './households';
-import type { AreaPatch, Corner, LandPatch } from './fields';
+import type { AreaPatch, Corner, LandPatch } from './fieldShapes';
 
 /** Farmland steeper than this (degrees) is terraced along the contour (imagined). */
 export const TERRACE_FROM_DEG = 8;

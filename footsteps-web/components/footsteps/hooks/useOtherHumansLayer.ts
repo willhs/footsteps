@@ -13,13 +13,15 @@ import { kaToYear, otherHumansAt, type OtherHuman, type Site } from '@/lib/other
 import { BANDS_URL, bandStepKa, bandsAt, type Band, type BandsFile } from '@/lib/otherHumanBands';
 import { populationAt } from '@/lib/time';
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
-import FireLayer, { FIRE_BLEND, fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
+import FireLayer, { fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
 import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
+import { isChild, isElder } from '@/lib/ageBands';
 import { peopleForGroups, type Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { stands } from '../layers/households';
+import { GLOWING, OVER_ALL } from '../layers/stacking';
 
 // Lavender: cool like the evidence marks (blue, teal) but distinct; our own people are the warm colours.
 export const OTHER_HUMANS_RGB: [number, number, number] = [190, 150, 255];
@@ -27,6 +29,7 @@ const RGB = OTHER_HUMANS_RGB;
 
 export type BandDatum = Band & { human: OtherHuman; people: number };
 type SiteDatum = Site & { human: OtherHuman; presence: number; active: boolean };
+const NO_MARKS: (BandDatum | SiteDatum)[] = [];
 const SITES_ID = 'other-humans-sites';
 const BANDS_ID = 'other-humans-bands';
 
@@ -50,7 +53,6 @@ export function bandShare(bandPeople: number, year: number, zoom: number, far: n
 
 // On the flat map (and its close-up 3D relief, which writes depth) bands and sites always draw over the ground, as our own
 // group marks do (PeopleLayer.ts). On the globe they stay depth-tested so the far side does not show through.
-const OVER_GROUND = { depthCompare: 'always', depthWriteEnabled: false } as const;
 
 /** Walkers' colours by age, as ours (peopleGen.ts) but lavender: child, elder, adult. */
 const WALKER_RGBA = {
@@ -77,7 +79,7 @@ export function walkersOf(
     if (lon < box.west - pad || lon > box.east + pad || lat < box.south - pad || lat > box.north + pad) continue;
     for (const p of peopleForGroups([{ lon, lat, kind: UnitKind.Band, people: b.people }], year, 'hearths', banks)) {
       if (out.length >= MAX_WALKERS) return out;
-      const rgba = p.age < 13 ? WALKER_RGBA.child : p.age >= 55 ? WALKER_RGBA.elder : WALKER_RGBA.adult;
+      const rgba = isChild(p.age) ? WALKER_RGBA.child : isElder(p.age) ? WALKER_RGBA.elder : WALKER_RGBA.adult;
       out.push({ ...p, id: WALKER_ID_BASE + out.length, color: [...rgba], kindOfHuman: b.human.id });
     }
   }
@@ -132,7 +134,7 @@ export default function useOtherHumansLayer({
       }
       for (const s of human.sites) sites.push({ ...s, human, presence, active: siteActive(s, year) });
     }
-    return { bands, sites };
+    return { bands, sites, marks: [...bands, ...sites] };
     // `key`, the band step and the rounded thousand capture every change that matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, bandsFile, stepKa, Math.round(year / 1000)]);
@@ -187,7 +189,7 @@ export default function useOtherHumansLayer({
               id: BANDS_ID,
               data: fires as never,
               visibleFraction: 1,
-              parameters: globe ? FIRE_BLEND : { ...FIRE_BLEND, ...OVER_GROUND },
+              parameters: globe ? GLOWING : { ...GLOWING, ...OVER_ALL },
               pickable: true,
               onHover: onHover as never,
             }),
@@ -231,7 +233,7 @@ export default function useOtherHumansLayer({
               stroked: true,
               filled: true,
               radiusUnits: 'pixels',
-              parameters: globe ? {} : OVER_GROUND,
+              parameters: globe ? {} : OVER_ALL,
               pickable: true,
               onHover,
               updateTriggers: { getRadius: year, getLineColor: [key, year], getLineWidth: year },
@@ -253,6 +255,8 @@ export default function useOtherHumansLayer({
     hover: enabled ? hover : null,
     pick,
     shown: shown.length > 0,
+    /** Every mark drawn now, bands and dated sites (hooks/useOtherHumansInView.ts). */
+    marks: enabled ? data.marks : NO_MARKS,
     /** Guessed bands drawn now (positions only matter to the empty-view check). */
     bands: enabled ? data.bands : [],
   };

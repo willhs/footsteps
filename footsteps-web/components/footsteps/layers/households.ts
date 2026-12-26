@@ -20,6 +20,9 @@ export const HOUSEHOLD_SIZES: readonly (readonly [number, number])[] = [
   [7, 0.07],
 ];
 
+/** People per household, for counting a group's homes (the mean above, rounded). */
+export const MEAN_HOUSEHOLD = 4.5;
+
 /** Where a household stands, in metres east and north of the group's spot. */
 export type Household = { index: number; size: number; x: number; y: number };
 
@@ -63,7 +66,7 @@ export function* householdsOf(seed: number, spacing: number): Generator<Househol
 
 const M_PER_DEG = 111_320;
 /** Metres in a degree of longitude and of latitude at `lat`. */
-const metresPerDegree = (lat: number): [number, number] => [M_PER_DEG * Math.max(0.2, Math.cos((lat * Math.PI) / 180)), M_PER_DEG];
+export const metresPerDegree = (lat: number): [number, number] =>[M_PER_DEG * Math.max(0.2, Math.cos((lat * Math.PI) / 180)), M_PER_DEG];
 
 /** Whether a point of the ground is sea, past water or ice. Each asker says how it knows the height there (shelterFeature.ts by its
  * tile, people and smoke by the drawn tiles, lib/demTiles.ts `wetAt`). */

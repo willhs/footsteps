@@ -23,6 +23,7 @@ import store  # noqa: E402
 
 WEB = ROOT / "footsteps-web"
 SOCKET_WAIT_S = 20  # generous for a loaded machine, and below the server's own timeout so a hang still fails
+SHUTDOWN_POLL_S = 0.01  # how often the server looks for shutdown(); the 0.5 s default was a wait at the end of every test
 MARKER = "zebra-marker-text"
 
 
@@ -48,7 +49,7 @@ def start(monkeypatch, tmp_path, **server_args):
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = day_api.Server(("127.0.0.1", 0), day_api.Handler, **server_args)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, args=(SHUTDOWN_POLL_S,), daemon=True).start()
     return httpd, calls
 
 

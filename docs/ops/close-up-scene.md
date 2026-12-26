@@ -23,7 +23,7 @@ triggers, per-tile build cached under its own key, and sublayers) over one share
 draw order in `layers/close3d/features.ts`. A new feature is added there, with no new prop or key on the layer. The camera (lift, far plane, pitch cap) is `views/MapCamera.tsx` (`useMapCamera`, pure rules in `lib/mapCamera.ts`); smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
-The stats panel's label ("3D: ground measured, ... imagined") is built from the same `closeUpRules` answer that decides what is drawn
+What "How we know this" lists as imagined "close in" is built from the same `closeUpRules` answer that decides what is drawn
 (`lib/close3dNote.ts`), so it names a layer only where the zoom, the year, `?mode=` and `?settlements=` let it be drawn. It does not
 know about the place: herds are still named where no herd animal had arrived, and fields where there is no cropland.
 
@@ -250,8 +250,10 @@ other. Nothing is draped where the ground is sea, past water (`?pastwater=1`) or
 
 **How it is built.** `components/footsteps/layers/fields.ts` turns the groups in view (`useGridLayer`'s `inView`, the list the shelters use,
 built once per snapped view box) into a flat list of ground quads (`LandPatch`), seeded per group like households; each site's patches are
-cached by its inputs and its neighbours, so a pan rebuilds only the sites whose neighbourhood changed. `hooks/useLand.ts` reads the inputs
-(a window of the 5′ land-use and water-distance images, the people per cell from the year's grid, the food table). `layers/fieldsDrape.ts`
+cached by its inputs and its neighbours, so a pan rebuilds only the sites whose neighbourhood changed. Each rule has one owner: `fields.ts`
+where land goes and how much, `fieldShapes.ts` the shape of blocks, clearings, rings, tracks and lanes, `fieldCrops.ts` what grows and every
+colour. `hooks/useLand.ts` reads the inputs (a window of the 5′ land-use image, the people per cell from the year's grid, the food table).
+`layers/fieldsDrape.ts`
 drapes them per elevation tile, once per tile and patch set under the close-up's frame budget: each patch is cut into pieces a ground cell
 across, whose corners sit on the highest corner of the cell under them (so no piece dips under the ground) a few metres up; washes (grazed
 grass) are painted into the ground mesh's own vertex colours and drawn as a second copy of the ground, so they follow every fold.
@@ -414,7 +416,7 @@ Known limits: tree spacing is capped at 18,000 candidates per DEM tile (roughly 
 On by default since 2026-11-28 (`?smoke=0` off). Every household of a group in view has a hearth: a thin plume of smoke, and at night
 (by the local sun clock, `lib/sunTime.ts` through `lib/solarClock.ts`, so `?utc=` and `?warp=` bend it) a warm, flickering pool of light on the ground,
 about a household's spacing wide, so a camp at night reads as a ring of fires. Everything about it is imagined: where a hearth is, how it burns, which way
-the wind blows. The settlement note says so.
+the wind blows. "How we know this" says so.
 
 - **Data** (`lib/hearths.ts`, pure and tested): `hearthsForView` takes the groups and towns in view that `useStreetScene` already reads for dwellings and returns one `Hearth`
   per household, at the place `sheltersForGroups` / `sheltersForTown` stand a dwelling (so the smoke is over its roof when `?shelters=1` is also on; it needs no dwelling table).

@@ -1,5 +1,5 @@
 // Is anyone in view? A blurry, empty close-up reads as "still loading", so when the model or HYDE puts no one on screen
-// the left column says so (FootstepsViz.tsx). Counts cells whose centre is inside the view box, plus half a cell, so a
+// the left column says so (overlays/CardColumn.tsx). Counts cells whose centre is inside the view box, plus half a cell, so a
 // group just past the edge still counts.
 import type { Region } from '@/components/footsteps/hooks/unitRegion';
 import type { Source } from './provenance';

@@ -13,14 +13,19 @@ import { LANGUAGES_FROM, languageLine, type LanguageBlock } from './languages';
 import { EXPANSIONS_FLOOR_YEAR, expansionLine, type ExpansionRow } from './languageExpansions';
 
 export type CardRow = {
-  id: 'habitat' | 'ice' | 'climate' | 'climate-note' | 'people' | 'life' | 'region' | 'largest' | 'animals' | 'food' | 'languages' | 'spread';
-  /** An icon before the text (lib/icons.ts), for rows that read better with a picture. */
-  icon?: IconName;
+  id: 'habitat' | 'ice' | 'climate' | 'climate-note' | 'people' | 'region' | 'largest' | 'animals' | 'food' | 'languages' | 'spread';
+  icon: IconName;
   text: string;
+  /** A few quieter words after the text. */
   detail?: string;
+  /** What the line is and how it is known, shown on hover (or a tap). */
+  more?: string;
   /** Measured = counted or observed; modelled = reconstructed by a model; imagined = drawn to look plausible. (No row is imagined yet.) */
   evidence: Tier;
 };
+
+/** The card's title: how many people, living how, over what area. */
+export type PlaceHeadline = { text: string; detail?: string };
 
 export type HoverCardInput = {
   time: number;
@@ -51,11 +56,12 @@ export type HoverCardInput = {
   largest?: LargestSettlement | null;
 };
 
-const WAY_TEXT: Record<WayOfLifeValue, string> = {
-  [WayOfLife.Forager]: 'Foraging',
-  [WayOfLife.Farmer]: 'Farming',
-  [WayOfLife.Herder]: 'Herding',
-  [WayOfLife.Urban]: 'Town or city',
+/** How the headline says it: "≈ 2,200 people, farming". */
+const LIVING: Record<WayOfLifeValue, string> = {
+  [WayOfLife.Forager]: 'foraging',
+  [WayOfLife.Farmer]: 'farming',
+  [WayOfLife.Herder]: 'herding',
+  [WayOfLife.Urban]: 'in a town or city',
 };
 
 const MINUS = '−';
@@ -64,6 +70,11 @@ const signed = (n: number, digits: number, unit: string) => {
   return `${r < 0 ? MINUS : r > 0 ? '+' : ''}${Math.abs(r).toFixed(digits)}${unit}`;
 };
 const twoFigures = (n: number) => Number(n.toPrecision(2)).toLocaleString('en-US');
+/** "≈ 1,800 people": two figures, since no count of the past is better than that. */
+export const approxPeople = (n: number) => {
+  const people = Math.max(1, Math.round(n));
+  return people === 1 ? '≈ 1 person' : `≈ ${twoFigures(people)} people`;
+};
 const share = (s: number) => (s > 0 && s < 0.005 ? '<1%' : `${Math.round(s * 100)}%`);
 
 function boundText(b: LargestSettlement['bound']): string {
@@ -76,16 +87,29 @@ export function formatPlace(lon: number, lat: number): string {
   return `${Math.abs(lat).toFixed(1)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(1)}°${lon >= 0 ? 'E' : 'W'}`;
 }
 
-function habitatRow(time: number, h: HabitatCell): CardRow {
+/** The smallest share of cropland or grazing worth a word on the card. */
+const SHARE_WORTH_SAYING = 0.01;
+
+function habitatRow(time: number, h: HabitatCell, use: LandUse | null): CardRow {
   const text = h.surface === 'sea' ? 'Open sea' : h.surface === 'ice' ? 'Land ice' : (h.biome ?? 'Land');
-  return { id: 'habitat', text, detail: `global ${seaLevelLabel(time)}`, evidence: 'modelled' };
+  const used = use
+    ? [use.crop >= SHARE_WORTH_SAYING && `${share(use.crop)} cropland`, use.grazing >= SHARE_WORTH_SAYING && `${share(use.grazing)} grazing`].filter(Boolean)
+    : [];
+  return {
+    id: 'habitat',
+    icon: 'fact-land',
+    text,
+    detail: used.join(', ') || undefined,
+    more: `The land then, from a vegetation model; ${use ? `HYDE land use: ${share(use.crop)} cropland, ${share(use.grazing)} grazing; ` : ''}global ${seaLevelLabel(time)}`,
+    evidence: 'modelled',
+  };
 }
 
 function climateRow(h: HabitatCell, today: HabitatCell | null): CardRow | null {
   if (h.tempC === null && h.precipMm === null) return null;
   const parts = [
     h.tempC !== null ? `${h.tempC.toFixed(1).replace('-', MINUS)} °C` : null,
-    h.precipMm !== null ? `${twoFigures(h.precipMm)} mm rain a year` : null,
+    h.precipMm !== null ? `${twoFigures(h.precipMm)} mm rain` : null,
   ].filter(Boolean);
   const change = climateChange(h, today);
   const dT = change?.tempC != null ? Number(change.tempC.toFixed(1)) : null;
@@ -94,11 +118,12 @@ function climateRow(h: HabitatCell, today: HabitatCell | null): CardRow | null {
     dT !== null ? signed(dT, 1, ' °C') : null,
     dP !== null ? `rain ${signed(dP, 0, '%')}` : null,
   ].filter(Boolean);
-  const same = delta.length > 0 && !dT && !dP;
   return {
     id: 'climate',
-    text: parts.join(' · '),
-    detail: delta.length ? (same ? 'same as today' : `vs today ${delta.join(', ')}`) : undefined,
+    icon: 'fact-climate',
+    text: parts.join(', '),
+    detail: dT === null ? undefined : dT ? `${Math.abs(dT).toFixed(1)}° ${dT < 0 ? 'cooler' : 'warmer'} than today` : 'as warm as today',
+    more: `Average over a year${delta.length ? `; against today ${delta.join(', ')}` : ''}`,
     evidence: 'modelled',
   };
 }
@@ -112,13 +137,41 @@ const NO_ONE: Record<Source, string> = {
   ghs: 'No one counted',
 };
 
+/** How wide the square the people are counted in is, km: a HYDE or GHS-POP cell, or a block of the model. */
+const squareKm = (cellDeg: number) => (cellDeg <= 0.1 ? 10 : 55);
+
+const countWords = (count: number, source: Source) =>
+  count <= 0 ? NO_ONE[source] : count < 1 ? 'Under 1 person' : approxPeople(count);
+
 function peopleRow(p: NonNullable<HoverCardInput['people']>): CardRow {
-  const km = p.cellDeg <= 0.1 ? 10 : 55;
-  const cell = `in this ~${km} km ${p.source === 'model' ? 'block' : 'cell'}`;
-  // The adjusted spread is a model on HYDE's (lib/adjustedSpread.ts), so the row says so and its tier is not "measured".
-  const detail = p.source === 'adjusted' ? `${cell} · adjusted spread (modelled on HYDE)` : cell;
-  const count = p.count < 1 ? 'Under 1 person' : `≈ ${p.count < 10 ? Math.round(p.count) : twoFigures(p.count)} people`;
-  return { id: 'people', text: p.count <= 0 ? NO_ONE[p.source] : count, detail, evidence: SOURCE_TIER[p.source] };
+  const { label, note } = PEOPLE_FROM[p.source];
+  return {
+    id: 'people',
+    icon: 'fact-people',
+    text: countWords(p.count, p.source),
+    detail: `in a ~${squareKm(p.cellDeg)} km square`,
+    more: `${label}${note}`,
+    evidence: SOURCE_TIER[p.source],
+  };
+}
+
+/** Whose counts, for the people line's hover text. The adjusted spread is a model on HYDE's (lib/adjustedSpread.ts), and says so. */
+const PEOPLE_FROM: Record<Source, { label: string; note: string }> = {
+  model: { label: 'Footsteps’ own model', note: ': no one has counted these people' },
+  hyde: { label: 'HYDE 3.5', note: '' },
+  adjusted: { label: 'Adjusted spread', note: ' (modelled on HYDE)' },
+  blend: { label: 'A rough blend of HYDE and GHS-POP', note: '' },
+  ghs: { label: 'GHS-POP', note: '' },
+};
+
+/** The card's title for a place: its people and how they lived, or what is there when no one is. Null until anything is known. */
+export function placeHeadline(i: Pick<HoverCardInput, 'habitat' | 'people'>): PlaceHeadline | null {
+  if (i.habitat?.surface === 'sea' && (i.people?.count ?? 0) <= 0) return { text: 'Open sea' };
+  if (!i.people) return null;
+  const { count, source, cellDeg, way } = i.people;
+  const living = count > 0 && way !== null ? `, ${LIVING[way]}` : '';
+  const tier = SOURCE_TIER[source] === 'modelled' ? ' · modelled' : '';
+  return { text: `${countWords(count, source)}${living}`, detail: `in a ~${squareKm(cellDeg)} km square${tier}` };
 }
 
 /** HYDE's land use, only where it counted people living here (the adjusted spread keeps HYDE's land use). Null before HYDE and
@@ -127,71 +180,83 @@ function settledUse(i: Pick<HoverCardInput, 'people' | 'landUse'>): LandUse | nu
   return i.people && i.people.source !== 'model' && i.people.count > 0 ? i.landUse : null;
 }
 
+/** The card's lines under its title, one fact each, people first. */
 export function hoverCardRows(i: HoverCardInput): CardRow[] {
   const rows: CardRow[] = [];
-  if (i.habitat) {
-    rows.push(habitatRow(i.time, i.habitat));
-    if (i.ice) rows.push({ id: 'ice', ...i.ice, evidence: 'modelled' });
-    const c = climateRow(i.habitat, i.today);
-    if (c) rows.push(c);
-    if (i.climateNote && i.habitat.surface === 'land') rows.push({ id: 'climate-note', ...i.climateNote, evidence: 'modelled' });
-  }
   // Open sea with no one in it says nothing about people.
   const emptySea = i.habitat?.surface === 'sea' && (i.people?.count ?? 0) <= 0;
   if (i.people && !emptySea) rows.push(peopleRow(i.people));
-  const use = settledUse(i);
-  const way = i.people?.way ?? null;
-  if (use && way !== null) {
+  if (i.habitat) {
+    rows.push(habitatRow(i.time, i.habitat, settledUse(i)));
+    if (i.ice) rows.push({ id: 'ice', icon: 'fact-ice', text: i.ice.text, more: i.ice.detail, evidence: 'modelled' });
+    const c = climateRow(i.habitat, i.today);
+    if (c) rows.push(c);
+    if (i.climateNote && i.habitat.surface === 'land') {
+      rows.push({ id: 'climate-note', icon: i.climateNote.icon, text: i.climateNote.text, more: i.climateNote.detail, evidence: 'modelled' });
+    }
+  }
+  if (i.largest) {
+    const l = i.largest;
     rows.push({
-      id: 'life',
-      text: WAY_TEXT[way],
-      detail: `${share(use.crop)} cropland, ${share(use.grazing)} grazing`,
+      id: 'largest',
+      icon: 'fact-settlement',
+      text: l.city ? `${l.city} ≈ ${twoFigures(l.people)}` : `Largest settlement ≈ ${twoFigures(l.people)}`,
+      detail: `in ~${l.blockKm} km`,
+      more: l.city
+        ? 'The largest settlement around here: a named city, its population estimated'
+        : `The largest settlement around here, from a tail of bigger and smaller villages, exponent ${l.exponent} assumed (imagined); ${boundText(l.bound)}`,
+      evidence: 'modelled',
+    });
+  }
+  if (i.region) {
+    rows.push({
+      id: 'region',
+      icon: 'fact-region',
+      text: `Regional group ≈ ${twoFigures(i.region.people)} people`,
+      more: 'The bands or villages that met and married; its edge is imagined',
+      evidence: 'modelled',
+    });
+  }
+  const onLand = i.habitat?.surface === 'land';
+  if (i.animals?.length && onLand) {
+    rows.push({ id: 'animals', icon: 'fact-animals', text: sentence(i.animals.map(plainName)), more: `Large animals here, by natural range: ${i.animals.join(', ')}`, evidence: 'modelled' });
+  }
+  if (i.food?.length && onLand) {
+    const food = i.food.slice(0, MAX_FOODS);
+    rows.push({
+      id: 'food',
+      icon: 'fact-food',
+      text: sentence(food.map((f) => plainName(f.name))),
+      more: `Possible foods, a 5° model and not a measured diet: ${food.map((f) => `${f.name} (${f.confidence}${f.checked ? ', checked' : ', not verified'})`).join('; ')}`,
       evidence: 'modelled',
     });
   }
   if (i.languages && i.time >= LANGUAGES_FROM) {
     // A recorded baseline, not a measurement for this year: no family colours, nothing before it.
-    rows.push({ id: 'languages', ...languageLine(i.languages), evidence: 'measured' });
+    const { text, detail } = languageLine(i.languages);
+    rows.push({ id: 'languages', icon: 'fact-language', text, more: detail, evidence: 'measured' });
   }
-  if (i.expansions?.length && i.time >= EXPANSIONS_FLOOR_YEAR && i.habitat?.surface === 'land') {
+  if (i.expansions?.length && i.time >= EXPANSIONS_FLOOR_YEAR && onLand) {
     // Cited spreads drawn as hand-made 5° areas: modelled, even where the date is a written record.
-    rows.push({ id: 'spread', ...expansionLine(i.expansions), evidence: 'modelled' });
-  }
-  if (i.region) {
-    rows.push({
-      id: 'region',
-      text: `Part of a regional group of about ${twoFigures(i.region.people)} people`,
-      detail: 'its edge is imagined',
-      evidence: 'modelled',
-    });
-  }
-  if (i.largest) {
-    const l = i.largest;
-    const block = `a ~${l.blockKm} km block`;
-    rows.push({
-      id: 'largest',
-      text: l.city
-        ? `Largest settlement around here: ${l.city}, about ${twoFigures(l.people)} people`
-        : `Largest settlement around here: about ${twoFigures(l.people)} people`,
-      detail: l.city
-        ? `a named city, population estimated · in ${block}`
-        : `a tail of bigger and smaller villages, exponent ${l.exponent} assumed (imagined) · ${boundText(l.bound)} · in ${block}`,
-      evidence: 'modelled',
-    });
-  }
-  if (i.animals?.length && i.habitat && i.habitat.surface === 'land') {
-    rows.push({ id: 'animals', text: i.animals.join(', '), detail: 'animals here, natural range', evidence: 'modelled' });
-  }
-  if (i.food?.length && i.habitat?.surface === 'land') {
-    rows.push({
-      id: 'food',
-      text: `Food here: ${i.food.slice(0, 4).map((f) => `${f.name} (${f.confidence}${f.checked ? ', checked' : ', not verified'})`).join('; ')}`,
-      detail: 'possible foods · 5° model, not a measured diet',
-      evidence: 'modelled',
-    });
+    const { text, detail } = expansionLine(i.expansions);
+    rows.push({ id: 'spread', icon: 'fact-language', text, more: detail, evidence: 'modelled' });
   }
   return rows;
 }
+
+/** The most foods named on the card. */
+const MAX_FOODS = 4;
+
+/** Peoples and places inside animal and plant names keep their capital. */
+const PLACE_WORDS = /\b(african|american|asian|asiatic|australian|european|eurasian|indian|irish|siberian|tasmanian)\b/g;
+const capital = (word: string) => word.replace(/^./, (c) => c.toUpperCase());
+/** "Wheat, barley, goats" */
+const sentence = (names: string[]) => capital(names.join(', ').replace(PLACE_WORDS, capital));
+/** "Wheat (einkorn, emmer, then durum)" as "wheat": the kinds are in the row's hover text. */
+const plainName = (name: string) => name.replace(/ *\([^)]*\)/g, '').toLowerCase();
+
+/** A line's hover text: what it is, and which kind of claim. */
+export const rowTitle = (row: CardRow) => [row.more, row.evidence].filter(Boolean).join(' · ');
 
 /** The two viewport calls `lonLatAt` needs (deck.gl's `Viewport` has both). */
 export type PixelViewport = {

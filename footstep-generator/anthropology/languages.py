@@ -36,6 +36,7 @@ import re
 import sys
 import urllib.request
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -132,7 +133,7 @@ def languages_of(rows: list[dict], macroarea: dict[str, str], historical: tuple[
     Each: {glottocode, name, family (glottocode), family_name, lat, lon}. An isolate is its own family."""
     by_id = {r["id"]: r for r in rows}
 
-    def ancestors(r: dict):
+    def ancestors(r: dict) -> Iterator[dict]:
         while r["parent_id"]:
             r = by_id[r["parent_id"]]
             yield r

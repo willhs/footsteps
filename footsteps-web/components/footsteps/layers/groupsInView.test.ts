@@ -1,4 +1,4 @@
-import { cityTowns, groupsInView } from './groupsInView';
+import { anyoneInBox, cityTowns, groupsInView } from './groupsInView';
 
 describe('groupsInView: the close-up scene follows the year, not the half-way point', () => {
   // Four groups: kept (100 -> 300), arriving (0 -> 50), leaving (80 -> 0), and one outside the view.
@@ -47,6 +47,21 @@ describe('groupsInView: the close-up scene follows the year, not the half-way po
       { lon: 10, lat: 45, people: 25_000, planPeople: 30_000 },
       { lon: 10.2, lat: 45, people: 4_000, planPeople: 8_000 },
     ]);
+  });
+});
+
+describe('anyoneInBox: only who is drawn counts', () => {
+  // One group at the earlier year only, as the Serengeti close-up had at 10,000 BCE (2026-12-26): drawn at no strength at the later end.
+  const gone = {
+    y0: -11000, y1: -10000, citiesFrom: [], citiesTo: [],
+    data: { attributes: { getPosition: { value: new Float32Array([10, 45]) } }, info: { kind: new Uint8Array([1]), people: new Float32Array([0]), fromPeople: new Float32Array([30]), society: new Int16Array(1) } },
+  } as never;
+  const box = { west: 9, east: 11, south: 44, north: 46 };
+
+  test('a group of the other year does not silence the empty-view note', () => {
+    expect(anyoneInBox(gone, box, 1)).toBe(false);
+    expect(anyoneInBox(gone, box, 0)).toBe(true);
+    expect(anyoneInBox(gone, box, 0.5)).toBe(true); // fading out, still on screen
   });
 });
 

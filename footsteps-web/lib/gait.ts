@@ -9,7 +9,7 @@
 
 import { smoothstep } from './math';
 import { animSeconds } from './still';
-import { WALK_MS, stateAt, styleOf, type DayPlan, type State } from './routine';
+import { WALK_MS, stateAt, type DayPlan, type State } from './routine';
 
 /** The shared animation clock (seconds), as the shader's `peopleAnim.time` uniform gets it. */
 export const animClock = () => animSeconds(100_000);
@@ -40,8 +40,13 @@ export type Gait = {
  * `DOORSTEP_SIDE_M` it keeps them inside the lane, which the roofs keep clear of). */
 export const LANE_SWAY_M = 0.4;
 
+/** The gait style the shader draws for a routine state (0 as before, 1 asleep, 2 play, 3 working away). */
+export function styleOf(s: State): 0 | 1 | 2 | 3 {
+  return s.activity === 'asleep' ? 1 : s.activity === 'playing' ? 2 : s.activity === 'trip' && s.leg === 'there' ? 3 : 0;
+}
+
 /** Print `k` (0 newest, 1 and 2 the fading ones behind it) of the person with hash `h` at `clock` seconds.
- * `style` is the daily routine's (lib/routine.ts `styleOf`): 0 as the person is by default, 1 asleep (both
+ * `style` is the daily routine's (`styleOf`):0 as the person is by default, 1 asleep (both
  * feet together, no steps), 2 playing (on the move, in a wide loop), 3 working at the end of a trip (on
  * the move in a small, slow loop). `lane` is a town person's lane bearing (radians anticlockwise from east,
  * lib/townPlan.ts): their loop is folded onto it, up and down the lane with a little sway, so they never

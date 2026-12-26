@@ -6,7 +6,8 @@
 import { newestPrint } from '@/lib/gait';
 import type { ShownName } from '@/lib/nameBook';
 import { nameId, personNamed } from '@/lib/nameId';
-import { localHourAt, planOf } from '@/lib/routine';
+import { planOf } from '@/lib/routine';
+import { localHourAt } from '@/lib/sunTime';
 import { TAG_FONT_PX, TAG_PAD_PX } from './labelStyle';
 import { clear, labelParts, labelWidth, type Box, type LabelParts, type MeasureText, type Project, type Projected } from './mapLabels';
 import type { Person } from './peopleGen';

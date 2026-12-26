@@ -6,7 +6,7 @@ import { flags } from '@/lib/flags';
 // the flag (overlays/avatarLazy.ts). Same inputs and the same palette as the SVG (lib/avatar.ts): it waits for the atlas
 // the same way, then builds the figure once. If WebGL or the files fail, it shows the SVG instead.
 // An imagined illustration of the kind of person, never a likeness; the caption says so.
-// Orbit view (avatarScene.ts): drag to circle, scroll or pinch to zoom, right-drag to move, double-click to reset. The
+// Orbit view (avatarStage.ts): drag to circle, scroll or pinch to zoom, right-drag to move, double-click to reset. The
 // expand button opens the same person large over the map, with its own canvas; Esc or a click outside closes it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,16 +19,16 @@ import { mountAvatar } from './avatarScene';
 import { portraitLooks } from '@/lib/avatar';
 import { Icon } from '@/components/ui/Icon';
 import { avatarCaption, avatarSpec, OTHER_HUMAN_BODY_NOTE } from '@/lib/avatarSpec';
-import { epochHour, localHourAt, planOf, stateAt } from '@/lib/routine';
+import { stateOf } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
 import { stillOn } from '@/lib/still';
 import { CloseIcon, ExpandIcon } from '@/components/ui/icons';
 
-/** With `?routine=1`, what the person is doing now (read once when the card opens). */
-function routineNow(person: Person) {
+/** With `?routine=1`, what the person is doing now. Read once when the card opens, while the card's Now line follows the clock: they
+ * disagree, left for Will (docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md). */
+function stateAtOpening(person: Person) {
   if (typeof window === 'undefined' || !flags().enabled('routine')) return null;
-  const ms = solarNowMs();
-  return stateAt(planOf(person, epochHour(ms)), localHourAt(ms, person.position[0]));
+  return stateOf(person, solarNowMs());
 }
 
 let canvasCount = 0;
@@ -146,7 +146,7 @@ export default function Avatar3D({ person, year, lat }: { person: Person; year: 
   const atlas = useAnthropology(lat, person.position[0], year);
   const rec = atlas.kind === 'settled' ? atlas.rec : undefined;
   const spec = useMemo(
-    () => (rec === undefined ? null : avatarSpec(person, portraitLooks(person, year, lat, rec), { year, rec, state: routineNow(person) })),
+    () => (rec === undefined ? null : avatarSpec(person, portraitLooks(person, year, lat, rec), { year, rec, state: stateAtOpening(person) })),
     [person, year, lat, rec],
   );
   const [failed, setFailed] = useState(false);

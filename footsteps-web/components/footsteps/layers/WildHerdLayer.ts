@@ -7,6 +7,7 @@ import { animClock } from '@/lib/gait';
 import { sunShadowNow } from '@/lib/sunShadow';
 import { GROW_MAX, ROUTE_FADE_M, ROUTE_HALF_M, WIND_LENGTH_M, WIND_M, type Member, type WildHerd } from '@/lib/wildHerds';
 import { FIGURE_MIN_PX, SHOULDERS_M } from './PeopleLayer';
+import { OVER_ALL } from './stacking';
 
 /** The quad reaches this many body lengths from the middle: tusks, antlers and tail lie inside. */
 const REACH_LENGTHS = 1.45;
@@ -147,7 +148,7 @@ export default class WildHerdLayer extends ScatterplotLayer<unknown, WildProps> 
     antialiasing: false,
     pickable: false,
     // Over the ground without a depth test, as people are (PeopleLayer.ts).
-    parameters: { depthCompare: 'always', depthWriteEnabled: false },
+    parameters: OVER_ALL,
     getPosition: (w: unknown) => as(w).position,
     getFillColor: (w: unknown) => as(w).member.rgb,
     getBody: { type: 'accessor', value: (w: unknown) => [look(w).length * as(w).member.size, look(w).width * as(w).member.size, look(w).height * as(w).member.size, look(w).head] },

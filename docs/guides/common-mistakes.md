@@ -24,6 +24,7 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 | A hand-written load cache that keeps a failure (93a7bb2, bug D, bug E) | 3 | **new** `lib/guards/loaders.test.ts`: cache through `lib/loadOnce.ts` | `own-cache` |
 | Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` | `first-load` |
 | One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/`; `lib/guards/gridHook.test.ts`: only the map imports the grid hook, so types and queries live with their owner ([research 0032](../research/0032-map-layers-architecture-review/research.md)) | `big-file`, `hook-as-library` |
+| A rule of a person's day written again beside its owner: the age bands, the legs of a trip, what someone is doing now ([task 0029](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md)) | 3 rules | **new** `lib/guards/routineRules.test.ts`: ages through `lib/ageBands.ts`, legs and "now" through `lib/routine.ts` | `age-typed`, `legs-walked-again`, `now-put-together` |
 
 ## The map layers, 26 November to 26 December 2026
 

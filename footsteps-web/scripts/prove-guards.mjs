@@ -182,6 +182,24 @@ const CASES = {
     edit: ['footsteps-web/components/footsteps/hooks/useFood.ts', "dataUrl('food', 'table')", "'/food/food.json'"],
     expect: ['useFood.ts: /food/food.json'],
   },
+  'age-typed': {
+    mistake: 'the ages of a child typed into the card again, as before lib/ageBands.ts',
+    check: 'footsteps-web/lib/guards/routineRules.test.ts',
+    from: { rev: '7e07ba2', files: ['footsteps-web/components/footsteps/layers/personCard.ts'] },
+    expect: ['personCard.ts: age: p.age < 13'],
+  },
+  'legs-walked-again': {
+    mistake: 'the follow-a-day player working out the legs of a trip itself',
+    check: 'footsteps-web/lib/guards/routineRules.test.ts',
+    from: { rev: '7e07ba2', files: ['footsteps-web/lib/followDay.ts'] },
+    expect: ['lib/followDay.ts: pace: WALK_MS'],
+  },
+  'now-put-together': {
+    mistake: 'the 3D figure putting together what a person is doing now',
+    check: 'footsteps-web/lib/guards/routineRules.test.ts',
+    from: { rev: '7e07ba2', files: ['footsteps-web/components/footsteps/overlays/Avatar3D.tsx'] },
+    expect: ['Avatar3D.tsx: now: stateAt(planOf('],
+  },
 };
 
 async function run(name) {

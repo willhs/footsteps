@@ -2,6 +2,7 @@
 import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import type { Person } from './peopleGen';
+import { isChild } from '@/lib/ageBands';
 import { animClock, LANE_SWAY_M } from '@/lib/gait';
 import { WALK_MS, planAttributes, planOf } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
@@ -334,7 +335,7 @@ export class PeopleLayer extends ScatterplotLayer<unknown, RoutineProps> {
     routine: false,
     figures: false,
     topdown: 0,
-    getHeight: { type: 'accessor', value: (p: unknown) => as(p).age < 13 ? 0.6 : 1 },
+    getHeight: { type: 'accessor', value: (p: unknown) => isChild(as(p).age) ? 0.6 : 1 },
     getEquipment: { type: 'accessor', value: 0 },
     pickable: true,
   } as DefaultProps<Props>;

@@ -19,16 +19,16 @@ import { mountAvatar } from './avatarScene';
 import { portraitLooks } from '@/lib/avatar';
 import { Icon } from '@/components/ui/Icon';
 import { avatarCaption, avatarSpec, OTHER_HUMAN_BODY_NOTE } from '@/lib/avatarSpec';
-import { epochHour, localHourAt, planOf, stateAt } from '@/lib/routine';
+import { stateOf } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
 import { stillOn } from '@/lib/still';
 import { CloseIcon, ExpandIcon } from '@/components/ui/icons';
 
-/** With `?routine=1`, what the person is doing now (read once when the card opens). */
-function routineNow(person: Person) {
+/** With `?routine=1`, what the person is doing now. Read once when the card opens, while the card's Now line follows the clock: they
+ * disagree, left for Will (docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md). */
+function stateAtOpening(person: Person) {
   if (typeof window === 'undefined' || !flags().enabled('routine')) return null;
-  const ms = solarNowMs();
-  return stateAt(planOf(person, epochHour(ms)), localHourAt(ms, person.position[0]));
+  return stateOf(person, solarNowMs());
 }
 
 let canvasCount = 0;
@@ -146,7 +146,7 @@ export default function Avatar3D({ person, year, lat }: { person: Person; year: 
   const atlas = useAnthropology(lat, person.position[0], year);
   const rec = atlas.kind === 'settled' ? atlas.rec : undefined;
   const spec = useMemo(
-    () => (rec === undefined ? null : avatarSpec(person, portraitLooks(person, year, lat, rec), { year, rec, state: routineNow(person) })),
+    () => (rec === undefined ? null : avatarSpec(person, portraitLooks(person, year, lat, rec), { year, rec, state: stateAtOpening(person) })),
     [person, year, lat, rec],
   );
   const [failed, setFailed] = useState(false);

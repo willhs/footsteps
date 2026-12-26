@@ -17,6 +17,7 @@ import FireLayer, { fireRadius, fireVisibleFraction, peoplePerFire } from '../la
 import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
 import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
+import { isChild, isElder } from '@/lib/ageBands';
 import { peopleForGroups, type Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { stands } from '../layers/households';
@@ -78,7 +79,7 @@ export function walkersOf(
     if (lon < box.west - pad || lon > box.east + pad || lat < box.south - pad || lat > box.north + pad) continue;
     for (const p of peopleForGroups([{ lon, lat, kind: UnitKind.Band, people: b.people }], year, 'hearths', banks)) {
       if (out.length >= MAX_WALKERS) return out;
-      const rgba = p.age < 13 ? WALKER_RGBA.child : p.age >= 55 ? WALKER_RGBA.elder : WALKER_RGBA.adult;
+      const rgba = isChild(p.age) ? WALKER_RGBA.child : isElder(p.age) ? WALKER_RGBA.elder : WALKER_RGBA.adult;
       out.push({ ...p, id: WALKER_ID_BASE + out.length, color: [...rgba], kindOfHuman: b.human.id });
     }
   }

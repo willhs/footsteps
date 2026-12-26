@@ -3,6 +3,7 @@ jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import fs from 'fs';
 import path from 'path';
 import { peopleForGroups, type Person } from '@/components/footsteps/layers/peopleGen';
+import { personCard } from '@/components/footsteps/layers/personCard';
 import { UnitKind } from '@/components/footsteps/layers/units';
 import {
   FOOD_GETTING_HOURS,
@@ -11,16 +12,15 @@ import {
   WALK_MS,
   describeState,
   epochHour,
-  localHourAt,
   planAttributes,
   planDay,
-  routineLine,
   stateAt,
-  styleOf,
   laneTrip,
   type DayPlan,
   type State,
 } from './routine';
+import { styleOf } from './gait';
+import { localHourAt } from './sunTime';
 
 // The equinox, so day length is 12 h everywhere and the schedule is the same at every latitude.
 const EQUINOX = Date.UTC(2026, 2, 20, 12);
@@ -230,9 +230,9 @@ describe('words', () => {
 
   it('says it is imagined on the card', () => {
     const ms = EQUINOX - 12 * 3_600_000 + (mid - trip.position[0] / 15) * 3_600_000;
-    const line = routineLine(trip, ms);
-    expect(line).toMatch(/^Now: gathering, about/);
-    expect(line).toContain('Imagined: the pattern is modelled from time-use studies');
+    const { detail, notes } = personCard(trip, ms);
+    expect(detail).toMatch(/ Now: gathering, about .* from camp\. Imagined: the pattern is modelled from time-use studies of small-scale societies, this person's day is not known\.$/);
+    expect(notes).toContain("Now: the pattern is modelled from time-use studies of small-scale societies; this person's day is not known.");
   });
 
   it('chooses the hearth word from the role and the half hour', () => {

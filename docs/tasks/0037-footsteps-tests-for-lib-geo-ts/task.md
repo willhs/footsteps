@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: tests for lib/geo.ts, the shared distances and grid cells"
 tags: [offload]
 steady_task_id: 24999665-9634-4a81-93cd-e9ca6e6972a5
-offload: cloud
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: S

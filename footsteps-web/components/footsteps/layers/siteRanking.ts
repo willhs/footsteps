@@ -141,7 +141,16 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   // The exclusions a call's `epochs` name, in `regions` order: filtered once per epochs list, not once per cell.
   let activeFor: Epochs | null = null;
   let active: Exclusion[] = [];
+  // The units builder asks about one cell many times in a row (its spots, then each hamlet house): the last answer is kept. Without
+  // this, lookups made a year's pass slower, in Safari's engine even the first one.
+  let lastRow = -1;
+  let lastCol = -1;
+  let lastEpochs: Epochs | null = null;
   const setLive = (row: number, col: number, epochs: Epochs) => {
+    if (row === lastRow && col === lastCol && epochs === lastEpochs) return;
+    lastRow = row;
+    lastCol = col;
+    lastEpochs = epochs;
     if (epochs !== activeFor) {
       activeFor = epochs;
       active = regions.filter((r) => epochs.includes(r.id));

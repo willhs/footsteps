@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] research | Where is the step change?
+
+One page on what would make Footsteps a different project to walk through ([research 0035](research/0035-step-change/research.md)). Recommended as a cheap bet, not
+proven: deal the visitor a random life instead of asking them to find someone. Runners-up: stand in one spot while time runs, and live one day with choices. Two small
+scripts measure how varied each would be. Found on the way: all seven links for judging Follow, wild herds and sound open on empty ground. No app changes.
+
 ## [2026-12-26] refactor | The map layers: one owner per repeated rule, and a check for each repeated mistake
 
 A month of fixes to `useGridLayer`, `Close3DLayer`, `useTerrainLayers` and `FootstepsViz`, grouped by cause

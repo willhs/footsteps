@@ -106,6 +106,7 @@ separate series from `tasks/0001-0003`.
 - [`research/0032-map-layers-architecture-review/research.md`](research/0032-map-layers-architecture-review/research.md) — architecture review of the three biggest web map files: three candidates with caller and commit evidence; the grid hook split by owner is built, the left column's cards and `fields.ts` are not
 - [`research/0033-open-faster-phone/research.md`](research/0033-open-faster-phone/research.md) — before and after for opening the site on a phone-like connection: what held up the first draw, three fixes (built), and what is left
 - [`research/0034-ice-age-clustering/research.md`](research/0034-ice-age-clustering/research.md) — why ice age people look evenly spread, what predicts where dated sites lie, and gathering bands into core areas that change over time (Europe built)
+- [`research/0035-step-change/research.md`](research/0035-step-change/research.md) — where a step change could come from: be dealt a random life, the cheap test of it, two runners-up, and what a month of small steps bought
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 

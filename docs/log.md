@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-26] refactor | The 3D person is built, moved and drawn by separate files
+
+`avatarScene.ts` (24 KB) is now a 2 KB join of building (`avatarBuild.ts`, `avatarPaint.ts`), moving (`avatarMove.ts`) and
+drawing (`avatarStage.ts`), with one release list ([the viewer](ops/avatar.md#the-viewer)). The viewer is now tested without
+a graphics card on the real assets, and six still figures rendered byte for byte the same before and after. The new release
+check found that closing a card never gave back the figure's skeletons, or a hair material made and never worn; both are
+fixed. The GPU context was already released, so no lasting graphics memory is known to have been lost.
+
 ## [2026-12-26] refactor | fields.ts split so each field rule has one owner
 
 `layers/fields.ts` now says where land goes, `fieldShapes.ts` its shape, `fieldCrops.ts` what grows and every colour; the unused

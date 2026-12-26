@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: avatarScene.ts (24 KB), split building a person from moving and drawing them"
 tags: [offload]
 steady_task_id: a0bad7fd-0436-499b-bac5-4ea76bc423f4
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

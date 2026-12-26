@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: siteRanking.ts (25 KB), say why each dated site is shown and make the rule small"
 tags: [offload]
 steady_task_id: df36a637-e17b-4cc0-ab57-6fce7542eeef
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: fields.ts (31 KB) split so each field rule has one owner"
 tags: [offload]
 steady_task_id: 30d912c0-146d-457f-b78b-b0609e6962d7
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

@@ -46,6 +46,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/routine.md`](ops/routine.md) — how people at street zoom follow a daily routine, its sources, and the URL flags
 - [`ops/settlements.md`](ops/settlements.md) — the settlement model (the default Units view): cities, settlement mixes, households, farm layouts
 - [`ops/site-terrain.md`](ops/site-terrain.md) — where a group sits inside its cell: the baked terrain image, the ranking rule, how to measure it
+- [`ops/smoothness.md`](ops/smoothness.md) — the optional smoothness tests: zooming in and dragging the time bar, what counts as rough, limits, first results
 - [`ops/terrain-bench.md`](ops/terrain-bench.md) — the terrain benchmark: how to run it, what each number means, baseline against the goal
 - [`ops/terrain-bench/baseline-5943d1f.md`](ops/terrain-bench/baseline-5943d1f.md) — terrain benchmark baseline table at commit 5943d1f
 - [`ops/terrain-bench/close-compare.md`](ops/terrain-bench/close-compare.md) — close-up time to detail, before and after task 0009 (headless, interleaved)

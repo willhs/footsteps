@@ -4,6 +4,12 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-25] add | Smoothness tests for zooming and the time bar
+
+`pnpm smooth` makes seven fixed journeys (four zooms, three drags of the time bar) and measures sudden colour changes, ground that goes
+dark and comes back, and hitches, following the ground as the camera moves. Optional: it needs a real GPU for the moving part, so it is
+not in CI. On the code of that day all four zooms failed and the three drags had no colour faults. `docs/ops/smoothness.md`.
+
 ## [2026-12-26] refactor | The 3D person is built, moved and drawn by separate files
 
 `avatarScene.ts` (24 KB) is now a 2 KB join of building (`avatarBuild.ts`, `avatarPaint.ts`), moving (`avatarMove.ts`) and

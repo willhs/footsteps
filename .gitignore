@@ -55,6 +55,10 @@ footsteps-web/terrain-bench-out/
 # visual regression output: actual images, diff sheets, report (scripts/visual.mjs)
 footsteps-web/visual-out/
 footsteps-web/visual-cache/
+
+# smoothness tests: report, picture strips, data kept from the live site (scripts/smoothness.mjs)
+footsteps-web/smooth-out/
+footsteps-web/smooth-cache/
 footsteps-web/phone-out/
 footsteps-web/pastwater-shots/
 footsteps-web/sky-shots/

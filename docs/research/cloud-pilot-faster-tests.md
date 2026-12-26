@@ -56,8 +56,9 @@ One earlier break failed nothing: making a Near East herd claim 1,000 years late
 - **Data:** no `data/` folder and no `footsteps-web/public/grid/` (HYDE, Krapp, Beyer, Natural Earth, AADR, PHYLACINE and others). 26 of the
   27 skipped Python tests need these.
 - **History:** the clone is shallow, which skips the other one (`test_check_data_drift.py`).
-- **jest:** the 38 skipped tests are in ten `*.real.test.ts` files, switched on by environment variables; most need real data. `closeUpLinks.real` was
-  run on its own with `pnpm check:links` and passes.
+- **jest:** the 38 skipped tests are in ten `*.real.test.ts` files, switched on by environment variables; most need real data.
+- **Network:** the live site is out of reach, so `pnpm check:links` (a CI step) could not be checked: 7 of its 8 tests stop at "fetch failed",
+  with the old jest config too. CI has to confirm it.
 - **Services:** the Steady, Horizon and Manager servers could not be reached. Nothing here needed them.
 
 ## Next slowest

@@ -8,7 +8,7 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 
 Adding a close-up layer, a dataset or a rule about the past: start from its guide in [docs/guides/](../docs/guides/).
 `lib/guards/` holds codebase-wide checks for [repeat mistakes](../docs/guides/common-mistakes.md): the close-up label, dry
-ground, lazy loading, load caches, proof-script flags and file size (25 KB a source file). When one fails, fix the code; its recorded lists only shrink.
+ground, lazy loading, load caches, proof-script flags, spot rules and file size (25 KB a source file). When one fails, fix the code; its recorded lists only shrink.
 
 - `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and the on-screen display: `docs/design/hud.md`, read it before adding a panel, a note or a key).
 - The default people view loads `/grid/humans_{year}.webp` through
@@ -28,7 +28,7 @@ ground, lazy loading, load caches, proof-script flags and file size (25 KB a sou
   `unitMorphVertex.ts` reads a mark's kind from its colour, so `waysOfLife.test.ts` pins the palette.
   Copy `../data/tiles/grid/landuse_*.png` into `public/grid/` for local dev.
 - The settlement model is the default Units view (`flags().enabled('settlements')` in `lib/flags.ts`, read by the page and the grid worker;
-  `?settlements=0` gives the old even groups at random spots). It also ranks spots inside each cell (`layers/siteRanking.ts`, one ranker per worker, cached by cell id; reads `/sites/site_terrain.webp` and
+  `?settlements=0` gives the old even groups at random spots). It also ranks spots inside each cell (`layers/siteRanking.ts`, by the ordered rules of `layers/siteRules.ts`; one ranker per worker, cached by cell id; reads `/sites/site_terrain.webp` and
   `/water/water_distance.webp` through `readChannels` in `hooks/gridData.ts`): group *k* sits at spot *k*, off the sea and lakes at the year's sea level. `?sites=0` turns it off to compare.
   `components/footsteps/layers/settlementSites.real.test.ts` is the gated real-data count (docs/ops/site-terrain.md "Measure").
   Also in the model: `layers/households.ts` packs a group's people into households of about 4-5 at street zoom (`peopleForMorph(..., 'households')`), and `lib/regionalGroup.ts`

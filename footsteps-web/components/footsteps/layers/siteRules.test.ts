@@ -51,6 +51,24 @@ test('a spot belongs to the first rule in the list that claims it', () => {
   }
 });
 
+test('every key of a rule lies below every key of the next, so the sort needs only the key', () => {
+  const lowest = SPOT_RULES.map(() => Infinity);
+  const highest = SPOT_RULES.map(() => -Infinity);
+  for (const wet of [0, SURE_DRY - 1e-9, SURE_DRY, 0.3, WET_EDGE - 1e-9, WET_EDGE, 0.9, 1, 1 + 1e-9]) {
+    for (const modelled of [false, true]) {
+      for (const slopeDeg of [0, 45]) {
+        for (const metres of [0, 2_000_000]) {
+          const spot = facts({ wet, modelled, slopeDeg, noise: 0.65, waterM: () => metres, coastM: () => metres });
+          const r = ruleOf(spot);
+          lowest[r] = Math.min(lowest[r], SPOT_RULES[r].key(spot));
+          highest[r] = Math.max(highest[r], SPOT_RULES[r].key(spot));
+        }
+      }
+    }
+  }
+  SPOT_RULES.slice(1).forEach((_, i) => expect(highest[i]).toBeLessThan(lowest[i + 1]));
+});
+
 /** The choice for a cell of these spots: the order, and what may be used. */
 function choose(spots: Partial<SpotFacts>[]) {
   const order = new Uint8Array(spots.length + 2); // written at an offset, as the ranker's cache does
@@ -90,4 +108,30 @@ test('why: the rule, key and facts behind one spot', () => {
   expect(best).toMatchObject({ rule: 'dry land', used: true, wet: 0, waterM: 0, coastM: Infinity, cause: 0 });
   expect(best.key).toBe(-suitability(facts({ noise: best.noise, slopeDeg: best.slopeDeg })));
   expect(all.find((r) => r.rank === CANDIDATES - 1)).toMatchObject({ rule: 'sea or lake', used: false });
+});
+
+/** A ranker of a flat 8 x 4 cell world with no sea; the east pixel column of cell 14 (row 1, column 6) is a lake. */
+function smallWorld(cellsAcross = 8) {
+  const [width, height] = [cellsAcross * 2, cellsAcross];
+  const packed = new Uint8Array(width * height);
+  for (const y of [2, 3]) packed[y * width + 13] = 8;
+  return createSiteRanker(
+    { terrain: { width, height, depth: new Uint8Array(width * height), packed }, water: { width: cellsAcross, height: cellsAcross / 2, code: new Uint8Array((cellsAcross * cellsAcross) / 2) } },
+    cellsAcross,
+  );
+}
+
+test('a lake is wet when asked straight after ranking a cell with no water near it', () => {
+  const ranker = smallWorld();
+  ranker.spotsFor(2, 0);
+  expect(ranker.isWet(14, 0.4, 0, 0)).toBe(true);
+});
+
+test('a cached cell keeps its order after the cache grows', () => {
+  const ranker = smallWorld(64);
+  const cells = 1500; // more than the cache first holds (1024)
+  const first = Array.from(ranker.spotsFor(0, 0).x);
+  for (let cell = 1; cell < cells; cell++) ranker.spotsFor(cell, 0);
+  expect(ranker.size).toBe(cells);
+  expect(Array.from(ranker.spotsFor(0, 0).x)).toEqual(first);
 });

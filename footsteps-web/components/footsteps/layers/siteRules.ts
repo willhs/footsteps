@@ -1,6 +1,7 @@
 // Which of a cell's candidate spots groups take: every choice is here. A spot belongs to the first rule in `SPOT_RULES` that claims
 // it; spots rank by rule, then by the rule's key (lowest first), ties keeping the candidates' own order. A new case is a new rule in
 // that list, not a branch elsewhere (lib/guards/spotRules.test.ts). siteRanking.ts only measures what the rules ask about.
+// Each rule's keys lie above every earlier rule's (siteRules.test.ts), so sorting by the key alone ranks by rule, then key.
 
 /** A point is sea (or lake) when at least this share of the area around it is. */
 export const WET_EDGE = 0.5;
@@ -43,7 +44,7 @@ export type SpotRule = {
   /** Groups may stand on such a spot, when the cell has no spot of an earlier rule. */
   usable: boolean;
   claims(s: SpotFacts): boolean;
-  /** Order among the rule's spots, lowest first. */
+  /** Order among the rule's spots, lowest first; above every key of an earlier rule. */
   key(s: SpotFacts): number;
 };
 
@@ -60,23 +61,23 @@ export const SPOT_RULES: readonly [SpotRule, SpotRule, SpotRule, SpotRule] = [
 ];
 const FLOODED = SPOT_RULES.length - 1;
 
-// Walked by hand: a call through `SPOT_RULES[r]` sees every rule's function, so V8 inlines none, and a cold year ranks a third slower.
-const [first, second, third, last] = SPOT_RULES;
+// Walked by hand, through constants: calls through the list's objects cannot be inlined, and ranked a cold year 7 % slower in Safari's
+// engine (and a third slower in Chrome's, when walked in a loop).
+const [{ claims: isDry, key: dryKey }, { claims: isShore, key: shoreKey }, { claims: isWater, key: waterKey }, { key: floodedKey }] = SPOT_RULES;
 /** The index in `SPOT_RULES` of the first rule that claims a spot (the last claims any). */
-export const ruleOf = (s: SpotFacts) => (first.claims(s) ? 0 : second.claims(s) ? 1 : third.claims(s) ? 2 : 3);
-const keyOf = (r: number, s: SpotFacts) => (r === 0 ? first.key(s) : r === 1 ? second.key(s) : r === 2 ? third.key(s) : last.key(s));
+export const ruleOf = (s: SpotFacts) => (isDry(s) ? 0 : isShore(s) ? 1 : isWater(s) ? 2 : 3);
+const keyOf = (r: number, s: SpotFacts) => (r === 0 ? dryKey(s) : r === 1 ? shoreKey(s) : r === 2 ? waterKey(s) : floodedKey(s));
 
 /** `usable`: how many spots at the head of the order groups may use. `blamed`: none, because of the modelled lake or ice. */
 export type CellChoice = { usable: number; blamed: boolean };
 
-/** Candidate numbers into `ranked`, by rule, then key, ties in their own order (an insertion sort). Its own function for speed: with
- * the sort inside the measuring loop, JavaScriptCore (Safari's engine) ranked a cold year clearly slower. */
-function rankByRule(ranked: Uint8Array, rule: Uint8Array, key: Float64Array) {
+/** Candidate numbers into `ranked`, lowest key first, ties in their own order (an insertion sort). Its own loop for speed: with the
+ * sort inside the measuring loop, JavaScriptCore (Safari's engine) ranked a cold year about a fifth slower. */
+function sortByKey(ranked: Uint8Array, key: Float64Array) {
   for (let k = 0; k < ranked.length; k++) {
-    const r = rule[k];
     const x = key[k];
     let p = k;
-    while (p > 0 && (r < rule[ranked[p - 1]] || (r === rule[ranked[p - 1]] && x < key[ranked[p - 1]]))) {
+    while (p > 0 && x < key[ranked[p - 1]]) {
       ranked[p] = ranked[p - 1];
       p--;
     }
@@ -99,7 +100,7 @@ export function spotChooser(count: number) {
       key[k] = keyOf(r, spot);
       lostGround ||= r === FLOODED && !spot.wetToday;
     }
-    rankByRule(ranked, rule, key);
+    sortByKey(ranked, key);
     for (let s = 0; s < count; s++) order[base + s] = ranked[s];
     const best = rule[ranked[0]];
     let usable = 0;

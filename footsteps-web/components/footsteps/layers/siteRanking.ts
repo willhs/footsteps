@@ -314,12 +314,10 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   const factor = new Float64Array(CANDIDATES);
   const choose = spotChooser(CANDIDATES);
   let levelDrop = 0;
-  let placed = -1; // the cell whose offsets are in ox, oy
 
   /** Sets out the current cell for measuring at `drop`; `sea` is what `readWindow` returned for it. */
   function survey(cellId: number, drop: number, sea: number) {
     levelDrop = drop;
-    placed = cellId;
     seaCount = 0;
     // Most cells have no sea under water in their window, and then there are no sea pixels to look for: skipping the second read of
     // the window and the cosine is a large part of a cold year.
@@ -391,13 +389,9 @@ export function createSiteRanker(layers: SiteLayers, cellsAcross: number) {
   function spotsFor(cellId: number, seaLevelM: number, count = CANDIDATES, epochs: Epochs = NO_EPOCHS) {
     const at = entryFor(cellId, Math.max(0, -seaLevelM), epochs) * ENTRY_BYTES;
     const n = Math.min(count, CANDIDATES);
-    const fresh = placed === cellId; // just ranked: the offsets are still there
     for (let s = 0; s < n; s++) {
       const k = bytes[at + s];
-      if (!fresh) {
-        placed = -1; // ox, oy now hold this cell's offsets only in part
-        place(cellId, k, ox, oy);
-      }
+      place(cellId, k, ox, oy); // also straight after ranking: skipping it then made every later pass 30 % slower in Safari's engine
       spots.x[s] = ox[k];
       spots.y[s] = oy[k];
     }

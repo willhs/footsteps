@@ -163,9 +163,12 @@ function readoutYear(time: number): number {
   return modelledTo(year, year);
 }
 
+/** The calendar has no year zero: HYDE's data year 0 reads as 1 CE. */
+const calendarYear = (y: number) => Math.abs(y) || 1;
+
 /** "1800 CE", "3000 BCE", "10,000 BCE" (no thousands separator below 10,000). */
 function eraYear(y: number): string {
-  const n = Math.abs(y);
+  const n = calendarYear(y);
   const text = n >= 10000 ? exactCount(n) : String(n);
   return y < 0 ? `${text} BCE` : `${text} CE`;
 }
@@ -179,15 +182,22 @@ export const scaleYear = (year: number) => (Number.isFinite(year) ? eraYear(Math
 
 export function agoLabel(time: number): string {
   if (!Number.isFinite(time)) return NO_DATE;
-  return `${exactCount(modelledTo(NOW - time, Math.round(time)))} years ago`;
+  const ago = exactCount(modelledTo(NOW - time, Math.round(time)));
+  return `${ago} ${ago === '1' ? 'year' : 'years'} ago`;
+}
+
+/** A time as a screen reader hears it: the same years the screen shows, and "modelled" where the screen says so. */
+export function spokenTime(time: number): string {
+  if (!Number.isFinite(time)) return NO_DATE;
+  return `${agoLabel(time)}, ${calendarLabel(time)}${tierAt(Math.round(time)) === 'modelled' ? ', modelled' : ''}`;
 }
 
 /** Dated finds, to the year the laboratory gives: "12,300–11,800 BCE" or "2100 BCE – 40 CE" across the eras; the era is said
- * once when the two share it. Year 0 is "CE", as `calendarLabel` has it. */
+ * once when the two share it. Year 0 is "1 CE", as `calendarLabel` has it. */
 export function datedRange(from: number, to: number): string {
   if (!Number.isFinite(from) || !Number.isFinite(to)) return NO_DATE;
   const [a, b] = [Math.round(from), Math.round(to)];
-  const figure = (y: number) => exactCount(Math.abs(y));
+  const figure = (y: number) => exactCount(calendarYear(y));
   const era = (y: number) => (y < 0 ? 'BCE' : 'CE');
   if (a === b) return `${figure(a)} ${era(a)}`;
   return era(a) === era(b) ? `${figure(a)}–${figure(b)} ${era(b)}` : `${figure(a)} ${era(a)} – ${figure(b)} ${era(b)}`;

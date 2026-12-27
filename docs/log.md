@@ -4,6 +4,19 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-27] fix | The two time bars share one idea of time
+
+`lib/timeScale.ts` is now the one home for position and year, snapping, keys and what a screen reader hears, used by the
+time bar and the `?bar=old` navigator. Fixed on the way: a tap on a moment with a finger's wobble missed it, a marker
+beside the needle could not be pressed, Escape saved the typed year, a second finger took the drag, Alt+Left was
+swallowed, the screen reader heard a different year from the screen, and year 0 read "0 CE". The look is unchanged.
+Findings: [plan](tasks/0040-footsteps-the-time-bar-and-time/plan.md).
+
+## [2026-12-27] research | Ice age clusters stay in mapped Europe only
+
+- Clusters at imagined places in the rest of the world were built, tuned and dropped: nothing says where they were, or that people there were
+  as clustered ([research 0034](research/0034-ice-age-clustering/research.md)).
+
 ## [2026-12-27] update | One rule for every number on screen (task 0041)
 
 `lib/estimate.ts` is now the only place that rounds a figure, writes a range or hedges it; the sources panel it used to hold is

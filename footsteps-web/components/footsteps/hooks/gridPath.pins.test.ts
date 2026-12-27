@@ -47,7 +47,12 @@ function digest(value: unknown): string {
   const hash = createHash('sha1');
   const walk = (v: unknown) => {
     if (ArrayBuffer.isView(v)) hash.update(`${v.constructor.name}:`).update(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
-    else if (v && typeof v === 'object') for (const key of Object.keys(v).sort()) (hash.update(`${key}=`), walk((v as Record<string, unknown>)[key]));
+    else if (v && typeof v === 'object') {
+      for (const key of Object.keys(v).sort()) {
+        hash.update(`${key}=`);
+        walk((v as Record<string, unknown>)[key]);
+      }
+    }
     else if (typeof v !== 'function') hash.update(`${String(v)};`);
   };
   walk(value);

@@ -15,6 +15,8 @@ import { sliceUnits, type Region } from './unitRegion';
 declare const self: DedicatedWorkerGlobalScope;
 /** The groups of one view ahead of the whole map's: the morph and each year's cities. */
 export type ViewMorph = { data: MorphPoints; citiesFrom: AllocatedCity[]; citiesTo: AllocatedCity[] };
+/** What can be asked of a worker, and what comes back. */
+export type GridAnswers = { snapshot: YearGrid; morph: MorphPoints; view: ViewMorph; grid: GridData };
 export type GridReply =
   | { year: number; snapshot: YearGrid }
   /** The decoded grid ahead of the snapshot (a copy: the worker still builds the units from it). */
@@ -26,19 +28,18 @@ export type GridReply =
   | { id: string; grid: GridData }
   | { id: string; error: string };
 type Pair = { id: string; fromYear: number; toYear: number; region: Region };
-type Request =
-  /** The page's options, once before any request (gridWorkerClient.ts). */
-  | { options: GridOptions }
+export type GridRequest =
   | { year: number }
   /** The year's decoded grid alone: no settlement files, no units. For the firelight's background warm-up. */
   | { id: string; year: number; gridOnly: true }
   /** `view`: build only the region's cells from the years' readings, never a whole year (gridLoader sends these to their own worker). */
   | (Pair & { view?: true });
+/** The page's options, once before any request (gridWorkerClient.ts). */
+type Options = { options: GridOptions };
 type Endpoint = { units: Units; width: number };
-type ViewEndpoint = Endpoint & { cities: AllocatedCity[] };
 // Retain only compact unit endpoints in the worker; render buffers transfer to
 // the UI. This cache is independent of the UI's five decoded snapshots.
-const units = new Map<number, ViewEndpoint>();
+const units = new Map<number, Endpoint>();
 // Years being read, and being built: each is read and built once however many requests want it.
 const readings = new Map<number, ReturnType<typeof readYearGrid>>();
 const builds = new Map<number, Promise<DecodedYearGrid>>();
@@ -47,7 +48,7 @@ const builds = new Map<number, Promise<DecodedYearGrid>>();
 const READINGS_KEPT = 4;
 // Fixed per page; past water's epochs and the ice patches are functions of the year, so the year-keyed caches stay right.
 let options: GridOptions = {};
-function remember(year: number, source: ViewEndpoint) {
+function remember(year: number, source: Endpoint) {
   units.delete(year);
   units.set(year, source);
   if (units.size > 4) units.delete(units.keys().next().value!);
@@ -73,7 +74,7 @@ function build(year: number): Promise<DecodedYearGrid> {
       .then(({ data, settlement }) => {
         readings.delete(year);
         const snapshot = prepareYearGrid(year, data, settlement);
-        remember(year, { units: snapshot.units, width: widthOf(data), cities: snapshot.cities ?? [] });
+        remember(year, { units: snapshot.units, width: widthOf(data) });
         return snapshot;
       })
       .finally(() => builds.delete(year));
@@ -87,10 +88,8 @@ async function endpoints(year: number): Promise<Endpoint> {
   const snapshot = await build(year);
   return { units: snapshot.units, width: widthOf(snapshot.data) };
 }
-/** One year's groups round `region`: from the built year if it is held, else built for those cells alone. */
-async function viewEndpoint(year: number, region: Region): Promise<ViewEndpoint> {
-  const cached = units.get(year);
-  if (cached) return cached;
+/** One year's groups round `region`, built for those cells alone. */
+async function viewEndpoint(year: number, region: Region): Promise<Endpoint & { cities: AllocatedCity[] }> {
   const inputs = await read(year, region).inputs(region);
   const built = yearUnits(inputs, region);
   return { units: built.units, width: widthOf(inputs.data), cities: built.cities ?? [] };
@@ -116,7 +115,7 @@ const morphBuffers = (morph: MorphPoints) =>
     morph.info.society,
   ]);
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-self.onmessage = ({ data }: MessageEvent<Request>) => {
+self.onmessage = ({ data }: MessageEvent<GridRequest | Options>) => {
   if ('options' in data) {
     options = data.options;
     units.clear();

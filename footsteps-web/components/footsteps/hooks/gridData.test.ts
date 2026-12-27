@@ -1,4 +1,5 @@
-import { decodeYearGrid, gridDataFrom, gridUrl } from './gridData';
+import { decodeYearGrid } from './gridData.testkit';
+import { gridDataFrom, gridUrl } from './gridData';
 // The fixtures' cells sit in open sea and at the Amazon mouth. Let every domesticate be everywhere from HYDE's first year, so the tests
 // are about reading land use; what had arrived is tested in lib/arrivals.test.ts.
 jest.mock('../../../lib/domesticatesGate.json', () => {

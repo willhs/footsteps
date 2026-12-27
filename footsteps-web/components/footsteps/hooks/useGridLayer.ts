@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import type { LayersList } from '@deck.gl/core';
 import { blendCities } from '@/lib/settlements';
 import type { DwellingTable } from '@/lib/dwellings';
@@ -6,16 +6,13 @@ import type { Hearth } from '@/lib/hearths';
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import type { Shelter } from '../layers/shelters';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
-import { PEOPLE_YEARS } from '@/lib/constants';
 import type { Village } from '../layers/mapLabels';
 import { anyoneInBox, peoplePerGroup, type GroupsInView } from '../layers/groupsInView';
 import { peoplePerFire } from '../layers/FireLayer';
 import { populationAt } from '@/lib/time';
 import type { Person } from '../layers/peopleGen';
 import GridYearLayer from '../layers/GridYearLayer';
-import { type GridData, type YearGrid } from './gridData';
-import { loadGrid, loadGridData } from './gridLoader';
-import { afterFirstView } from '@/lib/firstLoadMarks';
+import type { GridData, YearGrid } from './gridData';
 import { WORLD, type Region } from './unitRegion';
 import {
   ALL_GROUPS_ZOOM,
@@ -33,6 +30,7 @@ import useGridDots from './useGridDots';
 import useHandover from './useHandover';
 import useStreetScene from './useStreetScene';
 import useUnitMorph from './useUnitMorph';
+import useYearGrid from './useYearGrid';
 
 const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
 
@@ -40,8 +38,8 @@ const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
  * zoom (see peopleView.ts): firelight (drawn elsewhere, faded by `blend.glow`) far out, unit marks for the
  * cells around the viewport closer in, cross-faded in between.
  *
- * This puts the looks together; each has its owner: the morph between data years (useUnitMorph), what is round the view close
- * in (useStreetScene) and Grid mode's dots (useGridDots). */
+ * This only puts the looks together and asks for nothing itself; each has its owner: the year's grid (useYearGrid), the morph
+ * between data years (useUnitMorph), what is round the view close in (useStreetScene) and Grid mode's dots (useGridDots). */
 export default function useGridLayer({
   year,
   time,
@@ -123,21 +121,7 @@ export default function useGridLayer({
         );
   const region = regionRef.current ?? WORLD;
 
-  const [grid, setGrid] = useState<YearGrid | null>(null);
-  // The year's decoded people arrive well before its whole-map units (which wait behind every view request): the labels that
-  // read the grid (the spread note, the estimate panel, hover) take these as soon as the people are drawn.
-  const [early, setEarly] = useState<{ year: number; data: GridData } | null>(null);
-  useEffect(() => {
-    let live = true;
-    loadGridData(year)
-      .then((data) => {
-        if (live) setEarly({ year, data });
-      })
-      .catch((error) => console.warn('[grid] failed to load the people', year, error));
-    return () => {
-      live = false;
-    };
-  }, [year]);
+  const { latest, whole, cells } = useYearGrid({ year, unitsMode, setFeatureCount });
   // Units are one morph between the data years either side of `time`, built from the prefetch zoom on (and kept while
   // there), drawn only once the groups fade in.
   const unitsDrawn = marksOn && unitsMode;
@@ -163,33 +147,7 @@ export default function useGridLayer({
     [morphScene],
   );
 
-  useEffect(() => {
-    let live = true;
-    loadGrid(year)
-      .then((snapshot) => {
-        if (!live) return;
-        setGrid(snapshot);
-        setFeatureCount(
-          unitsMode ? snapshot.units.length : snapshot.data.length,
-        );
-        const index = PEOPLE_YEARS.indexOf(year);
-        // The neighbouring years, for the next step of the slider: not on screen, so after the first view.
-        void afterFirstView().then(() => {
-          if (!live) return;
-          for (const neighbour of [PEOPLE_YEARS[index - 1], PEOPLE_YEARS[index + 1]]) {
-            if (neighbour !== undefined)
-              void loadGrid(neighbour).catch((error) => console.warn('[grid] prefetch failed', neighbour, error));
-          }
-        });
-      })
-      .catch((error) => {
-        if (live) console.warn('[grid] failed to load', year, error);
-      });
-    return () => {
-      live = false;
-    };
-  }, [year, unitsMode, setFeatureCount]);
-  const dots = useGridDots({ year, grid, marksOn, paused: unitsDrawn });
+  const dots = useGridDots({ year, grid: latest, marksOn, paused: unitsDrawn });
 
   // The groups take over from the fires only once their data is in: until then the fires stay at full strength (no empty map
   // while it builds), and then the two cross-fade over HANDOVER_MS whatever the zoom is doing.
@@ -230,9 +188,9 @@ export default function useGridLayer({
     if (!unitsMode) return [];
     const cities = (unitsDrawn && morphScene
       ? blendCities(morphScene.citiesFrom, morphScene.citiesTo, morph.progress)
-      : grid?.cities ?? []).filter((city) => city.people > 0);
+      : latest?.cities ?? []).filter((city) => city.people > 0);
     return cities.length ? buildCityLayers(cities, units, view.zoom) : [];
-  }, [grid, unitsMode, units, view.zoom, unitsDrawn, morphScene, morph.progress]);
+  }, [latest, unitsMode, units, view.zoom, unitsDrawn, morphScene, morph.progress]);
   // The flat households give way to the close-up's 3D dwellings only once those are built (from street zoom, with the people).
   // Keyed on `homes3d` alone, the groups drew nothing but a faint wash from the close-up's start (zoom 8, CLOSE3D_ZOOM) to street zoom.
   const homesIn3d = homes3d && street.shelters.length > 0;
@@ -260,8 +218,8 @@ export default function useGridLayer({
   }, [unitsDrawn, dots, morphLayer, morph.progress, street.layers, blend.people, units, minPx, brightness, pickable, blend.settle, blend.halo, homesIn3d, shown]);
   return {
     layers: [...layerList, ...cityLayers],
-    grid: grid?.year === year ? grid.data : early?.year === year ? early.data : null,
-    unresolved: grid?.year === year ? grid.units.unresolved : undefined,
+    grid: cells,
+    unresolved: whole?.units.unresolved,
     blend: shownBlend,
     // What the view is waiting on: zoomed in, the unit morph for the visible region.
     loading: unitsDrawn && units > 0 && !morph.built ? morph.years : null,

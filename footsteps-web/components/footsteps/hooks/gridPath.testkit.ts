@@ -71,7 +71,7 @@ export const inProcess = { made: [] as InProcess[], waiting: 0 };
 export function makeInProcessWorker(options: object): InProcess {
   let handle: Handler | null = null;
   jest.isolateModules(() => {
-    require('./gridWorker');
+    jest.requireActual('./gridWorker');
     handle = window.onmessage as unknown as Handler;
   });
   const worker: InProcess = {

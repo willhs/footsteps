@@ -33,27 +33,27 @@ drawn first is never asked of the worker that builds whole years.
 
 ## Phase 1: Pin (untouched code)
 
-- [ ] `hooks/gridPath.pins.test.ts`: every data array the hook gives the map, 24 times by 4 looks, through the real loader, worker and decoder
-- [ ] `hooks/gridPath.test.ts`: fast scrubbing, answers out of order, a failed fetch, a worker error, going back to a loaded year
-- [ ] Timing before
-- [ ] `findings.md`: the path, who decides each step, the bugs that came back
+- [x] `hooks/gridPath.pins.test.ts`: every data array the hook gives the map, 24 times by 4 looks, through the real loader, worker and decoder
+- [x] `hooks/gridPath.test.ts`: fast scrubbing, answers out of order, a failed fetch, a worker error, going back to a loaded year
+- [x] Timing before
+- [x] `findings.md`: the path, who decides each step, the bugs that came back
 
 ## Phase 2: Subtract
 
-- [ ] Delete what production cannot reach, each with why in `findings.md`
+- [x] Delete what production cannot reach, each with why in `findings.md`
 
 ## Phase 3: One owner per rule
 
-- [ ] `hooks/gridLane.ts`: asking a worker (once while waiting, matching answers, a crash)
-- [ ] `hooks/gridLoader.ts`: what is kept, who is asked, what waits for what
-- [ ] `hooks/useYearGrid.ts`: the year on the page; `useGridLayer.ts` has no effects of its own
+- [x] `hooks/gridLane.ts`: asking a worker (once while waiting, matching answers, a crash)
+- [x] `hooks/gridLoader.ts`: what is kept, who is asked, what waits for what
+- [x] `hooks/useYearGrid.ts`: the year on the page; `useGridLayer.ts` has no effects of its own
 
 ## Phase 4: The check
 
-- [ ] `lib/guards/buildsBlockNobody.test.ts`: with the whole-year worker never answering, all that shows first still shows
-- [ ] Cases in `scripts/prove-guards.mjs`, run
+- [x] `lib/guards/buildsBlockNobody.test.ts`: with the whole-year worker never answering, all that shows first still shows
+- [x] Cases in `scripts/prove-guards.mjs`, run
 
 ## Phase 5: Wrap
 
-- [ ] Timing after; pins equal; docs (`architecture.md`, `common-mistakes.md`, `AGENTS.md` where stale)
-- [ ] `manager test`; commit
+- [x] Timing after; pins equal; docs (`architecture.md`, `common-mistakes.md`, `AGENTS.md` where stale)
+- [x] `manager test`; commit

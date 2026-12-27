@@ -340,13 +340,3 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
   };
   return { data, ready: model, inputs };
 }
-
-/** One year read and built whole. `onData` hears the decoded grid as soon as it is in, before the units are built. */
-export async function decodeYearGrid(year: number, options: GridOptions = {}, onData?: (data: GridData) => void): Promise<DecodedYearGrid> {
-  const reading = readYearGrid(year, options);
-  reading.ready.catch(() => {}); // awaited below; a failed grid image rejects both
-  const data = await reading.data;
-  onData?.(data);
-  const { settlement } = await reading.inputs();
-  return prepareYearGrid(year, data, settlement);
-}

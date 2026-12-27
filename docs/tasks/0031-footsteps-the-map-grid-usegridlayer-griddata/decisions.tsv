@@ -1,0 +1,12 @@
+ts	phase	decision	why	evidence	result
+2026-12-27T10:49:41Z	premise	gridLoader.ts is in scope though the spec names three other files	most of the mixed rules are there since the hook was split in e1b9093	findings.md, The path	scope moved to the file with the rules
+2026-12-27T10:49:41Z	pin	recorded every array at 24 times by 4 looks on untouched code, with a made-up world	no population data on this machine; the committed fixture image has people in one small place only	hooks/gridPath.pins.test.ts	recorded, then the same on a second run
+2026-12-27T10:49:41Z	pin	ran all looks at each time instead of all times per look	the first version took 72 s; sharing each year's build takes about 11 s with the same coverage	hooks/gridPath.pins.test.ts	tests green
+2026-12-27T10:49:41Z	reshape	one lane per worker owns asking, matching and crashes; the messages are unchanged	the existing loader and worker tests then run unedited as pins; one map of waiting questions replaces six	hooks/gridLane.ts	tests green
+2026-12-27T10:49:41Z	reshape	a question that cannot be sent fails instead of throwing into the page	my first version threw; the old useGridLayer test caught it	hooks/gridLane.ts ask	fixed
+2026-12-27T10:49:41Z	reshape	put back two effects in useYearGrid after merging them	merged, a caller with a new callback each render looped for good; the pins test hung	hooks/useYearGrid.ts	fixed
+2026-12-27T10:49:41Z	reshape	kept loadUnitMorph and loadGrid as two calls joined in useUnitMorph	joining them in the loader would change the contract other tests rest on and save no rule	hooks/useUnitMorph.ts	left alone
+2026-12-27T10:49:41Z	check	the guard makes the whole-year worker silent for good	small things waiting behind builds came back most	scripts/prove-guards.mjs, 3 cases	all 3 caught
+2026-12-27T10:49:41Z	prove	compared old and new builds in Chromium with real workers	jest fakes the worker boundary	workspace evidence/browser-old-vs-new.txt	14 of 14 the same
+2026-12-27T10:49:41Z	prove	aimed four more browser views at the fixture's people	the groups views of the first run were empty, so proved nothing about groups	workspace evidence/browser-groups-old-vs-new.txt	4 of 4 the same, 21 to 126 groups
+2026-12-27T10:49:41Z	prove	timed by processor time, old and new at once	page timings at load 65 pointed both ways	workspace evidence/timing-pins.txt	level

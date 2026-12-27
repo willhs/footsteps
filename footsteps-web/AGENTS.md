@@ -13,7 +13,7 @@ ground, lazy loading, load caches, proof-script flags, spot rules and file size 
 - `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and the on-screen display: `docs/design/hud.md`, read it before adding a panel, a note or a key).
 - The default people view loads `/grid/humans_{year}.webp` through
   `components/footsteps/hooks/useGridLayer.ts` (decoded in a worker, cached per year; only the map imports it, and each job
-  has its owner: `hooks/useUnitMorph.ts`, `useStreetScene.ts`, `useGridDots.ts`, `layers/groupsInView.ts`)
+  has its owner: `hooks/useYearGrid.ts`, `gridLoader.ts` (what is drawn first is never asked of its whole-year worker), `useUnitMorph.ts`, `useStreetScene.ts`, `useGridDots.ts`, `layers/groupsInView.ts`)
   and picks its look from zoom (`hooks/peopleView.ts` `ZOOM`): firelight far out (`layers/FireLayer.ts`),
   cross-fading to Units from 5.6 to 6.4; only a share of the groups is drawn there (`groupsShown`), growing to all of them at zoom 8, so one
   step of zoom never fills thin country; from 7 unit marks are clickable. Units are built only for a

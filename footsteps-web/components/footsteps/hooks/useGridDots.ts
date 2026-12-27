@@ -38,18 +38,7 @@ export default function useGridDots({
   // cannot use stale endpoints.
   useEffect(() => {
     if (paused || !marksOn || !grid || grid.year !== year || frames.length === 2 || grid.year === ready?.year) return;
-    let live = true;
-    const fromYear = ready?.year ?? grid.year;
-    Promise.resolve(grid.gridPoints)
-      .then((data) => {
-        if (live) setScene({ year: grid.year, fromYear, data });
-      })
-      .catch((error) => {
-        if (live) console.warn('[grid] failed to prepare transition', error);
-      });
-    return () => {
-      live = false;
-    };
+    setScene({ year: grid.year, fromYear: ready?.year ?? grid.year, data: grid.gridPoints });
   }, [paused, marksOn, year, grid, ready?.year, frames.length]);
 
   const first = frames[0]?.snapshot;

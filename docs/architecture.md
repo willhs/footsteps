@@ -43,11 +43,14 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   `footsteps-web/lib/keyboardPan.ts` (one frame of the WASD pan) are plain functions; `hooks/useGlobeViewState.ts` keeps the
   view, the key listeners and the frame loop.
 - The people on the map (`footsteps-web/components/footsteps/`): `hooks/useGridLayer.ts` puts the looks together and is
-  imported only by the map. Each job has its owner: `hooks/useUnitMorph.ts` (the unit morph between two data years, and
+  imported only by the map. Each job has its owner: `hooks/useYearGrid.ts` (the year on the page, and what stands in until it
+  is in), `hooks/gridLoader.ts` (what is kept, which of two workers is asked, what waits for what), `hooks/gridLane.ts` (asking a
+  worker: once, matched to its answer, failed if it dies), `hooks/useUnitMorph.ts` (the unit morph between two data years, and
   building the next pair ahead), `layers/groupsInView.ts` (which groups and towns are in a box; pure),
   `hooks/useStreetScene.ts` (people, dwellings, hearths and village names close in) and `hooks/useGridDots.ts` (Grid
   mode's dots and year cross-fade). `hooks/usePairProgress.ts` says how far between two data years the groups and the fires are
-  drawn; `layers/stacking.ts` is the only place a layer's depth is set.
+  drawn; `layers/stacking.ts` is the only place a layer's depth is set. The whole path, step by step:
+  [task 0031](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md).
 - `footstep-generator/modern_population.py`: people after 1900, 1980–2025 from GHS-POP and 1950–1970 a rough blend (research 0021).
 - `footstep-generator/terrain_image.py`: Krapp2021 biomes + Blue Marble colours + HYDE
   farmland → one ~200 KB Earth image per terrain year in `data/tiles/terrain/`, drawn

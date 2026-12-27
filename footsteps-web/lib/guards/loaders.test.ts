@@ -9,10 +9,6 @@ const WEB = path.join(__dirname, '../..');
 
 /** The loaders that may hold their own promises, and why. A new one uses `once` or `loads` from lib/loadOnce.ts. */
 const OWN_CACHE: Record<string, string> = {
-  'components/footsteps/hooks/gridLoader.ts: gridOnly': 'only requests in flight, over the worker protocol',
-  'components/footsteps/hooks/gridLoader.ts: morphCache': 'its own limit, and marks which answers have landed',
-  'components/footsteps/hooks/gridLoader.ts: viewCache': 'its own limit, forgets failures',
-  'components/footsteps/hooks/gridLoader.ts: pending': 'callers waiting on a worker reply, not a cache',
   'components/footsteps/hooks/gridWorker.ts: builds': 'only builds in flight, in the worker',
   'components/footsteps/hooks/usePresenceLayers.ts: inFlight': 'only requests in flight',
   'lib/snowLine.ts: loading': 'many tiles share one result; forgets failures',

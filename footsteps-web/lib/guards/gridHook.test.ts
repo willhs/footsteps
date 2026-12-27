@@ -11,6 +11,9 @@ const ALLOWED = new Set([
   'components/footsteps/FootstepsViz.tsx',
   'components/footsteps/hooks/useGridLayer.test.ts',
   'components/footsteps/hooks/useGridLayer.dry.test.ts',
+  'components/footsteps/hooks/gridPath.test.ts',
+  'components/footsteps/hooks/gridPath.pins.test.ts',
+  'lib/guards/buildsBlockNobody.test.ts',
 ]);
 
 /** `from`, `import()` or `require` naming the hook, by any path. */

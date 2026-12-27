@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: close3d.ts, one clear set of steps from zooming in to the 3D close-up and back"
 tags: [offload]
 steady_task_id: ac5d3402-3364-4611-bdcc-f235801d2ceb
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: L

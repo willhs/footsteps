@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: script_glyphs.py and anthropology/build.py, smaller steps and a check that every claim has a source"
 tags: [offload]
 steady_task_id: 7253993e-adb9-4d89-9853-64dbfc4ed30a
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

@@ -152,6 +152,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0043-footsteps-avatarspec-ts-one-named-step/task.md`](tasks/0043-footsteps-avatarspec-ts-one-named-step/task.md) — split `avatarSpec()` into named steps with the order of its random draws in one place, no figure changed
 - [`tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md`](tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md) ([findings](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)) — the sign-table and atlas builds split into read, check, fill and write, and what the new claims check found in the hand-written fact files
 - [`tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md`](tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md) — the map's limits and the WASD pan as plain functions with tests, behaviour unchanged
+- [`tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md`](tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md) — `buildSettlementUnits` split into named steps, each with its own test, and the map unchanged to the last number
 
 ## Design
 

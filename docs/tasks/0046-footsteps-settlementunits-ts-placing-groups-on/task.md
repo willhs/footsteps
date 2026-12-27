@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: settlementUnits.ts, placing groups on the map as named steps, with the same map to the last number"
 tags: [offload]
 steady_task_id: eb86c7a0-791e-4146-a199-1d6633a7c013
-offload: cloud
+offload: done
 created: 2026-12-27
 updated: 2026-12-27
 size: M

@@ -99,6 +99,8 @@ bodies lack.
   WHO medians) for under-18s, 0.98 for elders; a bigger head for children (`Head` bone × 1 + 0.6 × (1 − height)); elders
   (55+) stoop (0.2-0.4 rad over spine and neck, the head lifted back to look ahead) and idle at 0.8× speed. Adult men get
   a beard 40% of the time. Beard, idle phase, glances and everything below draw from a second seed, so the SVG is untouched.
+  It works in named steps: `bodyAndHeight`, `hasBeard`, `clothColours`, `hairFor`, `ornamentsAndPaint`, `workNow`, joined by `figureFrom`.
+  All draws come from one generator, so **their order must not change**: `DRAW_ORDER` lists them, and a new one goes last.
 - Clothes, hair and ornaments from the wardrobe (below); tool and work loop from the role (below).
 - Other kinds of human (`Person.kindOfHuman`) get the same figure and the line "Illustration of our own species' body;
   their build differed." No body-proportion change is applied: none was both cited and cheap enough. They wear a draped
@@ -122,7 +124,7 @@ fibre, linen, wool, cotton, silk, felt), plus a caption. A long-sleeved top over
 coat tails. The table's 36 rows each name an era band and, where it matters, regions, climate and way of life; the most
 specific match wins (other kind of human, then region, climate, way), the narrower era on a tie.
 
-Way of life comes from the person's group (`wardrobeWay` in `lib/avatarSpec.ts`, through `WAY_OF_KIND`): band forager,
+Way of life comes from the person's group (`wayWord` in `layers/units.ts`): band forager,
 village farmer, camp herder, town `town`. Before 2026-12-19 the kind numbers were read wrong, so a town's people wore the
 herders' rows and a camp's the foragers'. A town person takes a **town row** (`town`, `town-hot`, and the regional
 `near-east-town`, `nile-town`, `south-asia-town`, `east-asia-town`, `africa-town`, `americas-town`: longer, dyed cloth, more
@@ -189,7 +191,7 @@ With `?routine=1` (docs/ops/routine.md) the state when the card opens chooses in
 playing → the dance clip; walking out or back → the walk clip with what they carry; there → the trip's work (gathering
 digs, hunting and fishing hold a spear, water and wood carry a pot or basket, fields reap or dig, herding herds, visiting
 talks); at the hearth → the role's work. The caption reads "<outfit>; <doing>".
-- Deterministic: the seed is the person's spot and id (`personSeed`).
+- Deterministic: the seed is the person's spot, not their id (`personSeed`).
 
 ## The viewer
 
@@ -269,6 +271,9 @@ total 1,677 KiB. `pnpm visual` (flag off): all ten scenes pass, `rome-1000bce-pe
 - `lib/avatar.test.ts`: determinism, latitude pull, atlas palettes, elder grey, child build, hair mapping, beards, cloth
   colours equal the SVG's where they should, the 3D draws do not move the SVG's, outfit/tool/loop by era, place and role,
   the routine state.
+- `lib/avatarSpec.test.ts`: each step's rules on its own, with chosen draws, and that the steps draw in `DRAW_ORDER`.
+- `lib/avatarSpec.pin.test.ts`: the whole spec of 98 made-up people, as it was before the steps were split (2026-12-27). Update its
+  snapshot only for a change meant to be seen, never for a refactor.
 - `lib/wardrobe.test.ts`: every row sourced; a row for anyone anywhere; regions and climate; the contact-sheet people's
   rows and outfits; small children; determinism; atlas overrides (real source yes, model over a checked row no).
 - `lib/avatarWork.test.ts`: tools by role, era gates, routine mapping, keyframes name rig bones and stay in range, loops

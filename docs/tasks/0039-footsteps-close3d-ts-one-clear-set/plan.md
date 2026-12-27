@@ -25,7 +25,8 @@ a header that still says the map tilts by itself. The steps between the flat map
 (`scripts/verify-close-up-visits.mjs`):
 
 1. *Leaving half way leaves a loop running for good.* The guards ask `this.internalState`, which deck.gl never clears when it finalizes a
-   layer. Ten interrupted visits: 1 animation-frame callback a frame before, 21 after, for the life of the page.
+   layer. Ten interrupted visits: 1 animation-frame callback a frame before,
+   11 after (one a visit, more when the view moves during it), for the life of the page.
 2. *A scene that fails to load counts as covering the view.* deck.gl calls a failed tile loaded, with null content; `whenMeshed` passed those. The
    flat map then drops its relief, ice and colour tiles with no 3D ground over it: a dark blur.
 
@@ -66,21 +67,35 @@ shows); keeping the booleans and only fixing the two bugs (the pair `covered && 
 
 ## Phase 2: The table
 
-- [ ] `lib/closeUpSteps.ts` with the table, `move` and `stepFor`; tests for every step and move, and fast back-and-forth
-- [ ] `useCloseUp` keeps one step; `useTerrainLayers` takes the flat map's look instead of two booleans; old props gone
-- [ ] Hook tests: code that fails to load, leaving half way, late reports
+- [x] `lib/closeUpSteps.ts` with the table, `moved` and `stepAt`; tests for every step and move, and fast back-and-forth
+- [x] `useCloseUp` keeps one step; `useTerrainLayers` takes the flat map's look instead of two booleans; old props gone
+- [x] Hook tests: code that fails to load, leaving half way, late reports
 
 ## Phase 3: The layer
 
-- [ ] `Close3DLayer`: no loop; report cover or a gap at most once a frame, never after it has gone
-- [ ] Layer tests: failed tile, leaving before the meshes are in, coming back
+- [x] `Close3DLayer`: no loop; report cover or a gap at most once a frame, never after it has gone
+- [x] Layer tests: failed tile, leaving before the meshes are in, coming back
 
 ## Phase 4: Subtract
 
-- [ ] `lib/close3d.ts`: exports nothing uses, the stale header
-- [ ] Docs: `docs/ops/close-up-scene.md`, `docs/architecture.md`, log fragment
+- [x] `lib/close3d.ts`: exports nothing uses, the stale header
+- [x] Docs: `docs/ops/close-up-scene.md`, `docs/architecture.md`, log fragment
 
 ## Phase 5: Prove
 
-- [ ] The browser check passes on the new build; same layers and same pixels as the old build at rest
-- [ ] `manager test`; commit
+- [x] The browser check passes on the new build; same layers and same pixels as the old build at rest
+- [x] `manager test`; commit
+
+## Results (2026-12-27)
+
+`node scripts/verify-close-up-visits.mjs`, old build against new, headless Chromium drawing on the CPU, made-up world:
+
+| Check | Old | New |
+|---|---|---|
+| Frame loops after ten visits left half way (1 before) | 11 | 1 |
+| Every tile fails: the flat map stays whole | no | yes |
+| Out and in again after that: the ground shows | yes | yes |
+| Ten fast crossings, one a frame: ends covered, and ends flat | yes | yes |
+| Graphics memory after visit 1, 5 and 10 | 15.29 MB each | 15.29 MB each |
+
+At rest at zoom 9 the two builds draw the same picture, byte for byte. Not checked: real data and a real graphics card (none here).

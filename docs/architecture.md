@@ -24,6 +24,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   `herds`, `wild`, `follow`, `sound`, `coast`. `docs/ops/flags.md` lists every flag.
 - Close-up 3D: from zoom 8 on the flat map the ground is drawn as a 3D landscape, seen from straight above (bird's-eye at every zoom; it never tilts by itself as you zoom, a right-drag tilts it by hand) (`footsteps-web/components/footsteps/layers/Close3DLayer.ts`,
   `lib/close3d.ts`): Terrarium relief, water at the year's sea level, era-image colour with the colour pyramid's detail; `?close3d=0` keeps it flat.
+  The steps in and back out are one table, `lib/closeUpSteps.ts` ([going in and coming back out](ops/close-up-scene.md#going-in-and-coming-back-out-2026-12-27-task-0039)).
   On top, each on by default: biome trees (`?trees=0`, `layers/TreeLayer.ts`, imagined); biome surface detail in the ground shader (`?ground=0`: grass,
   canopy, sand ripples, cracked ice, reeds, rock; `components/footsteps/layers/groundDetail.ts`; the note says "surface imagined"); imagined weather in the
   same shader (`?weather=0`, `lib/weather.ts`); light from the local sun clock, haze into a CSS sky backdrop and moving water (`?sky=0`, `lib/sky.ts`,

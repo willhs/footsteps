@@ -49,6 +49,28 @@ MapController grabs at sea level, so over hills at zoom 20 (camera ~100 m above 
 | Weather (`?weather=0` off) | cloud shadows and gusts in the same shader; cover from the place's modelled rainfall, [Weather](#weather) | rainfall modelled, the weather imagined |
 | Fields, gardens, corrals, grazed grass, paths (`?fields=0` off) | farmed area from HYDE cropland, layout invented, below | imagined (extent modelled) |
 
+## Going in and coming back out (2026-12-27, task 0039)
+
+Every step between the flat map and the close-up is one row of `CLOSE_UP_STEPS` in `footsteps-web/lib/closeUpSteps.ts`: what is on screen and
+which moves lead where. `useCloseUp` keeps the step; the flat map (`useTerrainLayers`) and the 3D ground (`Close3DLayer`) follow from it.
+
+| Step | On screen | Moves on when | Moves back when |
+|---|---|---|---|
+| `flat` | the whole flat map | the view wants the 3D ground (zoom 7.5, flat map, flag on) | |
+| `fetching` | the whole flat map | the layer's code is in | the view leaves |
+| `building` | the whole flat map, 3D tiles arriving over it | every ground tile in view is drawn | the view leaves |
+| `covered` | the 3D ground, the Earth's plain colours past it | | a tile in view failed (to `building`), or the view leaves |
+
+- **Zooming back half way**: `flat` at once from any step. The layer goes, its tile requests are dropped, and nothing of it asks for another frame.
+- **Something fails to load** (code, a tile, the year's data): the flat map stays whole. Zooming out and in again asks again.
+- **Another year**: no move; each tile keeps its last mesh until the new one is built. **Another place**: no move until every tile there has been
+  answered, so a pan off the loaded ground shows the plain backdrop for a moment.
+
+deck.gl does not tell a layer's late callbacks that it is gone (`internalState` is never cleared), so `Close3DLayer` keeps `state.gone` itself:
+ask that in anything that comes back after a frame or a load. Until 2026-12-27 it asked `internalState`, and each visit left half way kept a
+frame loop running for the life of the page. `node scripts/verify-close-up-visits.mjs` goes in and out ten times, settled, half way and fast,
+and with every tile failing, and checks loops and graphics memory. It makes up its own data, so it runs anywhere.
+
 ## How the ground streams in (2026-11-21, task 0009)
 
 - **Tiles one zoom coarser, same vertices.** The elevation `TileLayer` uses `zoomOffset: -1` and each tile is meshed every
@@ -130,7 +152,7 @@ the sun stands where the local sun clock puts it; the light's colour, haze, sky 
 | Tilt | by hand only (right-drag). 55° is 16.6° short of the horizon (deck.gl's 36.9° field of view), so with the sky the cap is raised to 80° (`SKY_MAX_PITCH`); at 74° (`SKY_PITCH`) the horizon sits ~7% below the top | `lib/sky.ts` |
 | Camera lift | deck.gl measures the camera from sea level; at 74° and zoom 13 it is ~2.2 km up, inside the Alps' drawn (×1.6) summits. The flag lifts the whole camera (`viewState.position[2]`) to the drawn ground height at the view centre, or more if the ground under the camera needs it, from one zoom-10 Terrarium tile; the elevation `TileLayer` gets the same height as `zRange` so it picks the foreground tiles | `hooks/useGroundLift.ts`, `lib/sky.ts` `cameraLift`, `Close3DLayer` `groundTop` |
 | Things on the ground | rivers, fields, trees and shelters take the same light and haze (`SkyTint`): their daylight colours times the light on flat ground now over noon's (`lib/sky.ts` `overlayTint`, 1 by day, moonlit blue at night), then the ground's distance haze. Before 2026-11-28 they stayed noon-bright over a night-dark ground and stood out unhazed at the horizon; the painted ground under grazed land (`land-paint`) takes the ground's own extensions | `layers/skyLight.ts` `SkyTint`, `Close3DLayer.ts` |
-| Arrival | the 3D ground replaces the flat map in one step at zoom 7.5. The sea keeps the flat map's dark navy at every zoom (`lib/eraGround.ts` `FLAT_SEA`; Will's choice, 2026-12-26). The haze over land, and the ripples, glint and foam, come in by zoom 11.5 (`closeUpLook`). The flat map keeps its colour tiles and relief under it until every ground tile in view is meshed (`Close3DLayer` `onCovered`), and its sea is hazed as the water is (`SkyBackdrop`), so a tile still loading is not a patch in the sea. Before 2026-12-25 the sea flashed from near-black through a dark grey blur to pale blue in that one step | `lib/sky.ts` `closeUpLook`, `layers/skyLight.ts`, `hooks/useCloseUp.ts`, `hooks/useTerrainLayers.ts` |
+| Arrival | the 3D ground replaces the flat map in one step at zoom 7.5. The sea keeps the flat map's dark navy at every zoom (`lib/eraGround.ts` `FLAT_SEA`; Will's choice, 2026-12-26). The haze over land, and the ripples, glint and foam, come in by zoom 11.5 (`closeUpLook`). The flat map keeps its colour tiles and relief under it until every ground tile in view is meshed (the `covered` step, [above](#going-in-and-coming-back-out-2026-12-27-task-0039)), and its sea is hazed as the water is (`SkyBackdrop`), so a tile still loading is not a patch in the sea. Before 2026-12-25 the sea flashed from near-black through a dark grey blur to pale blue in that one step | `lib/sky.ts` `closeUpLook`, `layers/skyLight.ts`, `hooks/useCloseUp.ts`, `hooks/useTerrainLayers.ts` |
 | Land by the sea | the Earth images are ~20 km a pixel, so capes and small islands are sea pixels in them and were drawn near-black. The sea of the images is filled with the land colours beside it (lakes are kept) before the ground reads them | `lib/landColours.ts` |
 | Water | wherever the mesh's cover layer says open water (sea, `?pastwater=1` lakes; `?ice=1` has no meltwater of its own, so water by the ice is sea or a past-water lake): the flat map's dark navy, dimmed at night, whatever the depth. On it two drifting noise layers as ripples (lattice ≥ 4 px so they do not shimmer) that lighten and darken it equally, the sky's reflection at grazing angles only, a faint glint toward the sun or moon, and a broken foam line where the layer crosses the shoreline (−0.75), pulsing with the shader clock. The haze leaves out the air straight below the camera over water, so only the far sea of a tilted view pales | `layers/skyLight.ts` |
 | Sea with no bathymetry | from tile zoom 11 Terrarium is 0 m over most seas (the Atlantic, the Aegean, Java; not the English Channel). The depths of the zoom 10 tile are put back as each tile loads (2026-12-25): before, the sea turned from blue to shallow teal at view zoom ~10.5, and an Ice Age sea turned to land. Where that tile fails, a patch within 0.1 m of 0 that reaches the tile edge (or is large) counts as sea while the sea level is within 2 m of today's, lit or not (so with `?sky=0` too), and for where plants and trees may stand | `lib/demTiles.ts` `fetchGroundHeights`, `lib/worldAt.ts` `tileWater` |

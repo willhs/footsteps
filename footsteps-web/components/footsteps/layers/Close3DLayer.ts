@@ -59,8 +59,11 @@ type Props = {
   groundTop?: number;
   /** What stands or lies on each tile, in draw order (layers/close3d/features.ts `closeUpFeatures`). */
   features?: readonly TileFeature[];
-  /** Called when every ground tile in view is loaded and meshed: nothing of the flat map under it shows any more. */
-  onCovered?: () => void;
+  /** What the page takes the tiles in view for: covering it, or not (lib/closeUpSteps.ts). */
+  covered?: boolean;
+  /** Called when that is wrong: true once every tile in view is loaded and meshed, so nothing of the flat map under them shows any more;
+   * false once they have all been answered and one failed, so the flat map shows through the hole. */
+  onCover?: (covered: boolean) => void;
 };
 
 const built = new WeakMap<TileData, GroundMesh>();
@@ -96,11 +99,26 @@ class DemTileset extends Tileset2D {
 export default class Close3DLayer extends CompositeLayer<Props> {
   static layerName = 'Close3DLayer';
 
-  /** `ctx`: the last render's, for tiles meshed as they load (meshedFirst). */
-  declare state: { buildTick: number; rebuildQueued: boolean; weatherRef: WeatherRef; ctx: CloseUpContext | null };
+  /** `ctx`: the last render's, for tiles meshed as they load (meshedFirst). `inView`: the tiles of the last view all of whose tiles were
+   * answered. `gone`: the layer was taken off the map; deck.gl keeps this one state object for all the layer's instances, and tells in no
+   * other way (it never clears `internalState`). Whatever comes back later (a frame, a load) asks it first. */
+  declare state: {
+    buildTick: number;
+    rebuildQueued: boolean;
+    coverQueued: boolean;
+    weatherRef: WeatherRef;
+    ctx: CloseUpContext | null;
+    inView: readonly { content: TileData | null }[] | null;
+    gone: boolean;
+  };
 
   initializeState() {
-    this.state = { buildTick: 0, rebuildQueued: false, weatherRef: { current: null }, ctx: null };
+    this.state = { buildTick: 0, rebuildQueued: false, coverQueued: false, weatherRef: { current: null }, ctx: null, inView: null, gone: false };
+  }
+
+  finalizeState(context: Parameters<CompositeLayer<Props>['finalizeState']>[0]) {
+    Object.assign(this.state, { gone: true, inView: null, ctx: null });
+    super.finalizeState(context);
   }
 
   shouldUpdateState({ changeFlags }: UpdateParameters<this>) {
@@ -110,10 +128,10 @@ export default class Close3DLayer extends CompositeLayer<Props> {
   /** Some tile or feature went unbuilt this frame (over the build budget), or a feature's lazy load landed: render the tiles again next
    * frame. */
   queueRebuild() {
-    if (this.state.rebuildQueued) return;
+    if (this.state.rebuildQueued || this.state.gone) return;
     this.state.rebuildQueued = true;
     requestAnimationFrame(() => {
-      if (!this.internalState) return; // finalized meanwhile
+      if (this.state.gone) return;
       this.setState({ buildTick: this.state.buildTick + 1, rebuildQueued: false });
     });
   }
@@ -134,11 +152,21 @@ export default class Close3DLayer extends CompositeLayer<Props> {
     return best;
   }
 
-  /** Tells the page (`onCovered`) once the given tiles, all loaded, are meshed too: the meshes come over the next frames, under the build budget. */
-  whenMeshed(tiles: readonly { content: TileData | null }[]) {
-    if (!this.internalState) return; // finalized meanwhile
-    if (tiles.every(({ content }) => !content || built.has(content))) this.props.onCovered?.();
-    else requestAnimationFrame(() => this.whenMeshed(tiles));
+  /** Looks, next frame, at whether the tiles in view cover it, and tells the page if it has that wrong. Asked at each render and each time a
+   * view's tiles are all answered, never in a loop: a tile still to be meshed brings another render (queueRebuild). */
+  queueCoverCheck() {
+    const { state } = this;
+    if (state.coverQueued || state.gone || !state.inView) return;
+    state.coverQueued = true;
+    requestAnimationFrame(() => {
+      state.coverQueued = false;
+      if (state.gone || !state.inView) return;
+      const failed = state.inView.some(({ content }) => !content);
+      if (!failed && !state.inView.every(({ content }) => built.has(content!))) return; // some still wait for their mesh
+      // The newest instance's props: what the page thinks may have changed since this was asked for.
+      const { covered = false, onCover } = this.getCurrentLayer()!.props as Props;
+      if (covered === failed) onCover?.(!failed);
+    });
   }
 
   /** The tile's ground mesh for the context's key, built under the frame budget. Over the budget the tile keeps its last mesh until its turn
@@ -200,6 +228,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
     const seaSurface = world.seaLevel < LOW_SEA_M ? world.seaLevel * EXAGGERATION : 0;
     const redraw = () => this.queueRebuild();
     prepareFeatures(features, redraw);
+    this.queueCoverCheck();
     // The one place the ice sheet reaches the biome (colour, shader cover, plants); the meshes and what stands on them ask `world` directly.
     const ground = bare && world.dress(bare);
     // The weather is the place at the screen centre's, set on every view change: the ground tiles read it each frame without being rebuilt.
@@ -249,7 +278,10 @@ export default class Close3DLayer extends CompositeLayer<Props> {
         }
         return data;
       },
-      onViewportLoad: (tiles) => this.whenMeshed(tiles),
+      onViewportLoad: (tiles) => {
+        this.state.inView = tiles;
+        this.queueCoverCheck();
+      },
       // The ground's key, the zoom (fades), the build tick, the light, and every feature's own triggers.
       updateTriggers: {
         renderSubLayers: [ctx?.groundKey ?? '', Math.round(zoom * 4), this.state.buildTick, light?.key, ...(ctx ? featureTriggers(features, ctx) : [])],

@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { Layer } from '@deck.gl/core';
 import useTerrainLayers from './useTerrainLayers';
 import { linearOpacity } from '@/lib/linearOpacity';
+import type { FlatMapLook } from '@/lib/closeUpSteps';
 
 jest.mock('@mapbox/tiny-sdf', () => class {}); // ES-only, pulled in by deck.gl's text layer; no text is drawn here
 jest.mock('@deck.gl/geo-layers', () => ({ TileLayer: class {} })); // does not load under Jest; the relief's tiles are not drawn here
@@ -36,8 +37,8 @@ jest.mock('../../../lib/iceSheets', () => {
 });
 
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 0))));
-const mount = async (time: number, { close3d = false, zoom = 0 } = {}) => {
-  const hook = renderHook((p) => useTerrainLayers(p.time, p.close3d, p.zoom), { initialProps: { time, close3d, zoom } });
+const mount = async (time: number, { look = 'whole' as FlatMapLook, zoom = 0 } = {}) => {
+  const hook = renderHook((p) => useTerrainLayers(p.time, p.look, p.zoom), { initialProps: { time, look, zoom } });
   for (let i = 0; i < 5; i++) await settle();
   return hook;
 };
@@ -60,7 +61,7 @@ test('past-water pictures are asked for again after the line drops, not given up
   const hook = await mount(-7000);
   expect(pastWaterAsked()).toBeGreaterThan(0);
   fetchMock.mockReset().mockImplementation(async () => ok());
-  hook.rerender({ time: -6000, close3d: false, zoom: 0 });
+  hook.rerender({ time: -6000, look: 'whole', zoom: 0 });
   for (let i = 0; i < 5; i++) await settle();
   expect(pastWaterAsked()).toBeGreaterThan(0);
   warn.mockRestore();
@@ -83,10 +84,18 @@ test('between data years: the later Earth is laid over the earlier one at its sh
 });
 
 test('under the close-up only the backdrop is left, and it hides nothing', async () => {
-  const { result } = await mount(ICE_EDGE_YEAR, { close3d: true });
+  const { result } = await mount(ICE_EDGE_YEAR, { look: 'backdrop' });
   expect(result.current.layers.map((l) => l.id).every((id) => /^terrain--\d+$/.test(id))).toBe(true);
   expect(result.current.layers.map(depth).every(([writes]) => writes === false)).toBe(true);
   expect(result.current.era?.ice?.masks.length).toBeGreaterThan(0);
+});
+
+test('while the 3D ground is still arriving the flat map is whole under it, but hides none of it', async () => {
+  const whole = await mount(ICE_EDGE_YEAR);
+  const under = await mount(ICE_EDGE_YEAR, { look: 'under' });
+  expect(under.result.current.layers.map((l) => l.id)).toEqual(whole.result.current.layers.map((l) => l.id));
+  expect(depth(whole.result.current.layers[0])).toEqual([true, 'less-equal']);
+  expect(depth(under.result.current.layers[0])).toEqual([false, 'less-equal']);
 });
 
 test('while the ice hands over, both epochs are drawn over the relief, each patch once, never hidden by the ground', async () => {
@@ -103,7 +112,7 @@ test('the Earth on screen stays until the next one is in', async () => {
   let release!: () => void;
   const held = new Promise<void>((done) => (release = done));
   fetchMock.mockImplementation(async () => held.then(ok));
-  hook.rerender({ time: -40000, close3d: false, zoom: 0 });
+  hook.rerender({ time: -40000, look: 'whole', zoom: 0 });
   await settle();
   expect(hook.result.current.era?.shown.y0).toBe(-5000);
   expect(hook.result.current.layers[0].id).toBe('terrain--5000');

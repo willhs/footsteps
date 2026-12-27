@@ -78,7 +78,7 @@ test('only the years that show are asked for until the first view is drawn, and 
 });
 
 test('the terrain detail data is asked for only from the zoom that draws it', async () => {
-  const { rerender } = renderHook(({ zoom }) => useTerrainLayers(YEAR, false, zoom), { initialProps: { zoom: VIEW.zoom } });
+  const { rerender } = renderHook(({ zoom }) => useTerrainLayers(YEAR, 'whole', zoom), { initialProps: { zoom: VIEW.zoom } });
   await act(() => jest.advanceTimersByTimeAsync(WHILE_MS));
   expect(detailAsked()).toEqual([]);
 

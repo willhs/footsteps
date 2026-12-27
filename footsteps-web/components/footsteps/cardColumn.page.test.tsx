@@ -63,7 +63,7 @@ jest.mock('./hooks/useGlobeViewState', () => () => ({
 }));
 jest.mock('./hooks/useSunDial', () => () => ({ now: new Date(0), lightLon: 0, lightLat: 0, shownHour: 0, shownPhase: 'day', turnDial: () => {} }));
 jest.mock('./hooks/useCloseUp', () => ({
-  useCloseUp: () => ({ flags: { shelters: mockWorld.sheltersOn, smoke: false }, rules: { on: false, wild: false }, rulesAt: () => ({}), dwellings: null, banks: null, people: {} }),
+  useCloseUp: () => ({ step: 'flat', flags: { shelters: mockWorld.sheltersOn, smoke: false }, rules: { on: false, wild: false }, rulesAt: () => ({}), dwellings: null, banks: null, people: {} }),
   useCloseUpScene: () => ({ layers: [], light: null, shelterHover: mockWorld.shelter && { ...mockWorld.shelter, shelter: {} } }),
 }));
 jest.mock('./hooks/useTerrainLayers', () => () => ({ layers: [], era: null }));

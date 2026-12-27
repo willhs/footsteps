@@ -25,9 +25,9 @@ Do: write down every state between the flat map and the 3D close-up, what moves 
 
 ## Done when
 
-- [ ] States and moves listed as one table
-- [ ] Interrupted and failed moves are tested
-- [ ] Memory is steady after ten times in and out
+- [x] States and moves listed as one table
+- [x] Interrupted and failed moves are tested
+- [x] Memory is steady after ten times in and out
 
 ## References
 

@@ -26,6 +26,7 @@ import {
   type DetailManifest,
 } from '@/lib/terrainDetail';
 import { loads, once } from '@/lib/loadOnce';
+import type { FlatMapLook } from '@/lib/closeUpSteps';
 import { LAID_FLAT, OVER_ALL, OVER_ALL_SOLID, SOLID } from '../layers/stacking';
 
 // The colour pyramid's layer loads on first use (lib/lazyModule.ts, docs/ops/first-load.md).
@@ -149,9 +150,9 @@ export type TerrainEra = {
 };
 
 /** The flat Earth at continuous `time`, and the era it shows (null, with no layers, until its images are decoded).
- * `close3d`: the 3D ground is on screen (useCloseUp.ts), drawn over this. `covered`: and it fills the view, so this is only the backdrop under it:
- * no colour tiles, relief, ice or coastline. Dropped before that, they left a dark blur on screen until the 3D ground was in. */
-export default function useTerrainLayers(time: number, close3d = false, zoom = 0, covered = close3d): { layers: Layer[]; era: TerrainEra | null } {
+ * `look`: how much of it the close-up's step leaves (lib/closeUpSteps.ts). As the `backdrop` it has no colour tiles, relief, ice or coastline:
+ * dropped before the 3D ground covers the view, they left a dark blur on screen until it was in. */
+export default function useTerrainLayers(time: number, look: FlatMapLook = 'whole', zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
   const pair = terrainBracket(time);
   const { y0, y1 } = pair;
   // The image(s) that show: at a data year one, which stands for both ends of the pair until time leaves that year.
@@ -189,7 +190,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
   // Not before the view wants it: the layer draws nothing below DETAIL_MIN_ZOOM - 0.5 (the default view is zoom 1.5), so the manifest,
   // the reference photo (~285 KiB) and the layer's chunk wait until the first zoom in (or the close-up, which reads the photo). Once asked, kept.
   const [detailWanted, setDetailWanted] = useState(false);
-  if (!detailWanted && (close3d || zoom >= DETAIL_MIN_ZOOM - 0.5)) setDetailWanted(true);
+  if (!detailWanted && (look !== 'whole' || zoom >= DETAIL_MIN_ZOOM - 0.5)) setDetailWanted(true);
   useEffect(() => {
     if (!detailWanted || !flags().enabled('terrain_tiles')) return;
     let live = true;
@@ -224,7 +225,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
     if (flags().enabled('coast')) fetchCoastline().then(setCoast, () => {});
   }, []);
 
-  const detailModule = useLazy(DETAIL_MODULE, !!detail && !covered);
+  const detailModule = useLazy(DETAIL_MODULE, !!detail && look !== 'backdrop');
   const lower = shown && bitmaps.get(shown.y0);
   const upper = shown && bitmaps.get(shown.y1);
   if (!shown || !lower || !upper) return { layers: [], era: null };
@@ -245,7 +246,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
       id: `terrain-${shown.y0}`,
       image: lower,
       // Under the 3D ground the flat map is only a backdrop: it must not hide water below z = 0.
-      parameters: close3d ? LAID_FLAT : SOLID,
+      parameters: look === 'whole' ? SOLID : LAID_FLAT,
     }),
   ];
   if (f > 0.002 && upper !== lower) {
@@ -260,7 +261,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
     );
   }
   // Once the close-up covers the view nothing else flat: its ground takes the pyramid's colour and the ice itself, and flat tiles would only be hidden.
-  if (covered) return { layers, era };
+  if (look === 'backdrop') return { layers, era };
   if (detail && detailModule) {
     const TerrainDetailLayer = detailModule.default;
     layers.push(

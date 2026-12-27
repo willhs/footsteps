@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: globals.css (893 lines), styles live with their part, dead ones go"
 tags: [offload]
 steady_task_id: 9934cd6e-9012-4ed2-83a5-c02f296f9bbf
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

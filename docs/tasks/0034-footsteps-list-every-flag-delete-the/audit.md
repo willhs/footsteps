@@ -24,8 +24,10 @@ The registry held 46 flags. **2 are deleted**, 44 stay:
 
 ## For Will
 
-Links open the live site. They were taken from the docs and proof scripts, or built from places those use, and were **not
-opened** while writing this (no live site or data where it was written).
+Links open the live site. They were taken from the docs and proof scripts, or built from places those use. **They are not
+checked against the real site or data**: neither could be reached where this was written. A local build with made-up
+population images showed the "Follow …’s day" and sound buttons and the "Their group" block; it could not show whether
+the rest look as their sentences say. If a link shows nothing to judge, treat the link as wrong, not the feature.
 
 ### 1. Should "What to draw" keep a switch for each finished feature?
 
@@ -42,7 +44,7 @@ options". **Look at which switches a visitor would miss**; name the ones to drop
 |---|---|---|
 | `herds` | [Mongolia, 1000 CE](https://footsteps.willhs.me/?year=1000&lat=49.754&lon=105.8273&zoom=16.5&herds=1) | Whether the flocks beside the camps read as herds and are worth having. |
 | `wild` | [Mammoths, Volga](https://footsteps.willhs.me/?year=-18000&lat=50.17057&lon=44.32565&zoom=16.8&wild=1) | Whether the passing herd looks like the animal it names. |
-| `follow` | [A fisher, East Africa](https://footsteps.willhs.me/?year=-50000&lat=4.65666&lon=36.00811&zoom=17&follow=1) | Press "Follow their day": is a day in about a minute worth watching? |
+| `follow` | [A fisher, East Africa](https://footsteps.willhs.me/?year=-50000&lat=4.65666&lon=36.00811&zoom=17&follow=1) | Press the "Follow …’s day" button (it names the person): is a day in about a minute worth watching? |
 | `sound` | [Night, Serengeti](https://footsteps.willhs.me/?year=-10000&lat=-1.98600&lon=34.50528&zoom=17.5&hour=22.5&sound=1) | Press the Sound button: does the synthesised night sound real enough? |
 | `theirgroup` | [A band, East Africa](https://footsteps.willhs.me/?year=-50000&lat=4.65666&lon=36.00811&zoom=16&theirgroup=1) | Click a person: is the "Their group" block clear about being borrowed from a recorded society? |
 | `lived` | [A band, East Africa](https://footsteps.willhs.me/?year=-50000&lat=4.65666&lon=36.00811&zoom=16&theirgroup=1&lived=1) | Click a person: are the belief, conflict and trade rows fair to show as theirs? |

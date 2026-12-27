@@ -3,7 +3,11 @@
 // above the ground but, over 500 m hills drawn 1.6x, ~900 m above sea level, so a drag moved the map ~9x further than the cursor.
 // This controller grabs the map on the plane the camera looks at (sea level + lift), so the ground under the cursor stays under it while
 // dragging and zooming. With no lift (the globe, far out) it leaves everything to MapController.
+//
+// Zooming in with the pointer on or near a mark, it zooms about the mark (lib/zoomMarks.ts), given as the controller option `marks`.
 import { MapController, WebMercatorViewport } from '@deck.gl/core';
+
+import { ZoomTarget, type MarkSet } from './zoomMarks';
 
 type LngLat = number[];
 type Pos = [number, number];
@@ -34,7 +38,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type StateClass = new (...args: any[]) => any;
 
-function groundState(Base: StateClass): StateClass {
+function groundState(Base: StateClass, target: ZoomTarget): StateClass {
+  /** How far the mark a pinch began on is from the pinch's middle, pixels: kept until the fingers lift. */
+  let pinchOffset: Pos | null = null;
   return class GroundMapState extends Base {
     _unproject(pos?: Pos) {
       const props = this.getViewportProps();
@@ -50,8 +56,44 @@ function groundState(Base: StateClass): StateClass {
       return this._getUpdatedState(panOnPlane(this.makeViewport(props), startPanLngLat, pos, grabHeightM(props)));
     }
 
-    // As MapState.zoom (deck.gl 9.1), keeping the point under the cursor on the lifted plane.
+    /** The mark meant by the pointer at `pos`, and where it is on the screen. */
+    _markAt(pos: Pos): { place: LngLat; pos: Pos } | null {
+      const props = this.getViewportProps();
+      const viewport = this.makeViewport(props);
+      const height = grabHeightM(props);
+      const screen = {
+        project: (place: number[]) => viewport.project([place[0], place[1], height]),
+        unproject: (at: number[]) => lngLatAtHeight(viewport, at as Pos, height),
+      };
+      const place = target.find(screen, pos);
+      if (!place) return null;
+      const [x, y] = screen.project(place);
+      return { place, pos: [x, y] };
+    }
+
+    zoomStart({ pos }: { pos: Pos }) {
+      const mark = this._markAt(pos);
+      pinchOffset = mark && [mark.pos[0] - pos[0], mark.pos[1] - pos[1]];
+      return super.zoomStart({ pos: mark?.pos ?? pos });
+    }
+
+    zoomEnd() {
+      pinchOffset = null;
+      return super.zoomEnd();
+    }
+
     zoom({ pos, startPos, scale }: { pos: Pos; startPos?: Pos; scale: number }) {
+      if (this.getState().startZoomLngLat) {
+        // A pinch: about what it began on.
+        const [dx, dy] = pinchOffset ?? [0, 0];
+        return this._zoomAbout({ pos: [pos[0] + dx, pos[1] + dy], scale });
+      }
+      const mark = scale > 1 ? this._markAt(pos) : null;
+      return this._zoomAbout(mark ? { pos: mark.pos, scale } : { pos, startPos, scale });
+    }
+
+    // As MapState.zoom (deck.gl 9.1), keeping the point under the cursor on the lifted plane.
+    _zoomAbout({ pos, startPos, scale }: { pos: Pos; startPos?: Pos; scale: number }) {
       if (!grabHeightM(this.getViewportProps())) return super.zoom({ pos, startPos, scale });
       let { startZoom, startZoomLngLat } = this.getState();
       if (!startZoomLngLat) {
@@ -72,6 +114,7 @@ export class GroundMapController extends MapController {
     super(...args);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const self = this as any;
-    self.ControllerState = groundState(self.ControllerState);
+    const target = new ZoomTarget(() => (self.props?.marks as (() => readonly MarkSet[]) | undefined)?.() ?? []);
+    self.ControllerState = groundState(self.ControllerState, target);
   }
 }

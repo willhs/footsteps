@@ -9,6 +9,7 @@ import {
 } from './gridData';
 import { buildUnitMorph, type MorphPoints } from './unitMorph';
 import type { Units } from '../layers/units';
+import { peoplePerFire } from '@/lib/fires';
 import type { AllocatedCity } from '@/lib/settlements';
 import { sliceUnits, type Region } from './unitRegion';
 
@@ -34,7 +35,8 @@ type Request =
   | { id: string; year: number; gridOnly: true }
   /** `view`: build only the region's cells from the years' readings, never a whole year (gridLoader sends these to their own worker). */
   | (Pair & { view?: true });
-type Endpoint = { units: Units; width: number };
+/** `total`: the year's people, whole world: what its fires are shared out by. */
+type Endpoint = { units: Units; width: number; total: number };
 type ViewEndpoint = Endpoint & { cities: AllocatedCity[] };
 // Retain only compact unit endpoints in the worker; render buffers transfer to
 // the UI. This cache is independent of the UI's five decoded snapshots.
@@ -73,7 +75,7 @@ function build(year: number): Promise<DecodedYearGrid> {
       .then(({ data, settlement }) => {
         readings.delete(year);
         const snapshot = prepareYearGrid(year, data, settlement);
-        remember(year, { units: snapshot.units, width: widthOf(data), cities: snapshot.cities ?? [] });
+        remember(year, { units: snapshot.units, width: widthOf(data), total: data.total, cities: snapshot.cities ?? [] });
         return snapshot;
       })
       .finally(() => builds.delete(year));
@@ -85,7 +87,7 @@ async function endpoints(year: number): Promise<Endpoint> {
   const cached = units.get(year);
   if (cached) return cached;
   const snapshot = await build(year);
-  return { units: snapshot.units, width: widthOf(snapshot.data) };
+  return { units: snapshot.units, width: widthOf(snapshot.data), total: snapshot.data.total };
 }
 /** One year's groups round `region`: from the built year if it is held, else built for those cells alone. */
 async function viewEndpoint(year: number, region: Region): Promise<ViewEndpoint> {
@@ -93,7 +95,7 @@ async function viewEndpoint(year: number, region: Region): Promise<ViewEndpoint>
   if (cached) return cached;
   const inputs = await read(year, region).inputs(region);
   const built = yearUnits(inputs, region);
-  return { units: built.units, width: widthOf(inputs.data), cities: built.cities ?? [] };
+  return { units: built.units, width: widthOf(inputs.data), total: inputs.data.total, cities: built.cities ?? [] };
 }
 function buffers(arrays: ArrayBufferView[]) {
   return [...new Set(arrays.map((array) => array.buffer))].filter(
@@ -105,6 +107,7 @@ function morphOf(from: Endpoint, to: Endpoint, pair: Pair) {
     sliceUnits(from.units, from.width, pair.region),
     sliceUnits(to.units, to.width, pair.region),
     options.settlements === true,
+    { from: peoplePerFire(from.total), to: peoplePerFire(to.total) },
   );
 }
 const morphBuffers = (morph: MorphPoints) =>
@@ -114,6 +117,7 @@ const morphBuffers = (morph: MorphPoints) =>
     morph.info.people,
     morph.info.fromPeople,
     morph.info.society,
+    morph.info.ids,
   ]);
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 self.onmessage = ({ data }: MessageEvent<Request>) => {

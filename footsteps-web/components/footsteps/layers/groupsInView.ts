@@ -57,10 +57,11 @@ export function peoplePerGroup({ data }: Pick<MorphScene, 'data'>): number {
   return groups ? sum / groups : 0;
 }
 
-/** Whether any group or town is drawn inside `box`, `share` (0..1) of the way through the pair: at either end, one of only the
+/** Whether any group or town stands (`sited`) inside `box`, `share` (0..1) of the way through the pair: at either end, one of only the
  * other year is drawn at no strength. */
-export function anyoneInBox(scene: PairGroups, box: Region, share: number): boolean {
-  return morphGroupsInView(scene, box, (lon, lat) => [lon, lat], 0).some((g) => (g.from > 0 && share < 1) || (g.to > 0 && share > 0));
+export function anyoneInBox(scene: PairGroups, box: Region, share: number, sited: Sited): boolean {
+  const inside = (g: MorphGroupInView) => g.lon >= box.west && g.lon <= box.east && g.lat >= box.south && g.lat <= box.north;
+  return morphGroupsInView(scene, box, sited).some((g) => inside(g) && ((g.from > 0 && share < 1) || (g.to > 0 && share > 0)));
 }
 
 /** Cell groups and named cities inside `bounds` (padded by `pad` degrees), with each cell's people at the pair's two endpoints. */

@@ -12,6 +12,7 @@ import type { GridData } from '../hooks/gridData';
 import { UnitKind, KIND_OF_WAY, groupSize, type Units, type UnitKindValue } from './units';
 import type { WayOfLifeValue } from '@/lib/waysOfLife';
 import { rng } from '@/lib/rng';
+import { cellDraw } from '@/lib/fires';
 import { foragerUsesClimate, layoutOfPattern, profileAt, type Layout, type SettlementCatalog, type SettlementComponent } from '@/lib/settlements';
 import { rasterWorldAt } from '@/lib/worldAt';
 import { CAUSE_ICE, CAUSE_WATER, sitesAt, type SiteRanker } from './siteRanking';
@@ -28,8 +29,7 @@ const MOST_IN_A_CELL = Math.max(...MOST_GROUPS);
 // A cell's random streams, seeded by its id alone, so its groups are the same every year. They are separate so that a draw added to one
 // step cannot shift another's. Within a stream the order of the draws is part of the map: each draw takes the next number, so one
 // added, dropped or moved gives every later draw of the cell another number, and its groups other sizes, analogs or places.
-/** One draw: whether a thin cell holds a group (`groupsIn`). */
-const hasGroupDraw = (cellId: number) => rng(cellId * 3266489917 + 5);
+// The first stream, one draw for whether a thin cell holds a group, is shared with the far-out fires (lib/fires.ts `cellDraw`).
 /** Two draws a group, group by group: its analog, then its size (`drawGroups`). */
 const analogDraws = (cellId: number) => rng(cellId * 2654435761);
 /** Four draws for the cell's two clusters (x, y, x, y), then two a group, x then y (`placeAnywhere`). */
@@ -42,7 +42,7 @@ const placeDraws = (cellId: number) => rng(cellId * 2246822519 + 7);
  * maximum as an even carpet of 1.26 million "groups" of about 3. */
 export function groupsIn(cellId: number, kind: UnitKindValue, people: number, size: number): number {
   if (kind === UnitKind.Glow) return 1; // a town's glow is the cell
-  if (people < size) return hasGroupDraw(cellId)() < people / size ? 1 : 0;
+  if (people < size) return cellDraw(cellId) < people / size ? 1 : 0;
   return Math.min(MOST_GROUPS[kind], Math.max(1, Math.round(people / size)));
 }
 

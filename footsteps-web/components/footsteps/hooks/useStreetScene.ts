@@ -1,14 +1,12 @@
 // What is round the view close in: the people (and their layers), the dwellings and hearths, the groups the land and herds are
 // drawn from, and the village names. All from one data-year pair's morph, through layers/groupsInView.ts.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { LayersList } from '@deck.gl/core';
-import { siteClose } from '@/lib/campSiting';
 import { drawnGroundZ, groundVersion, subscribeGround } from '@/lib/demTiles';
 import type { DwellingTable } from '@/lib/dwellings';
 import { hearthsForView, type Hearth } from '@/lib/hearths';
 import type { RiverBanks } from '@/lib/riverBanks';
-import { loadRivers, type Rivers } from '@/lib/rivers';
-import { groupsInView, morphGroupsInView, type GroupsInView, type MorphScene } from '../layers/groupsInView';
+import { groupsInView, morphGroupsInView, type GroupsInView, type MorphScene, type Sited } from '../layers/groupsInView';
 import type { Village } from '../layers/mapLabels';
 import { newPeopleCache, peopleForMorph, standingPeople, type Person } from '../layers/peopleGen';
 import { PeopleLayer, figureBlend, footprintData, routineProps } from '../layers/PeopleLayer';
@@ -22,7 +20,6 @@ const NO_PEOPLE: readonly Person[] = [];
 const NO_SHELTERS: readonly Shelter[] = [];
 const NO_VILLAGES: readonly Village[] = [];
 const NO_HEARTHS: readonly Hearth[] = [];
-const unsited = (lon: number, lat: number): [number, number] => [lon, lat];
 
 /** Steps per data-year pair at which the close-up's dwellings and hearths are rebuilt while scrubbing: each step adds or leaves
  * about 1/40 of the change in homes (a 100-year pair: every 2.5 years). More steps rebuild the instanced homes more often. */
@@ -40,6 +37,7 @@ export default function useStreetScene({
   fields,
   smoke,
   banks,
+  sited,
 }: {
   /** The pair whose groups are drawn, or null when no units are (useUnitMorph). */
   scene: MorphScene | null;
@@ -56,6 +54,8 @@ export default function useStreetScene({
   fields: boolean;
   smoke: boolean;
   banks: RiverBanks;
+  /** Where each group stands close in (useSited.ts). */
+  sited: Sited;
 }): {
   layers: LayersList;
   people: readonly Person[];
@@ -71,17 +71,6 @@ export default function useStreetScene({
   // stays inside it. Snapping the view to 0.02° rebuilt them (a scan of every group of the year and a re-upload of every
   // footprint) every ~150 px of a pan at street zoom; now only when the view leaves the box, or the box grows far past it.
   const peopleBox = useRef<Region | null>(null);
-  // Close in, camps and villages near a mapped river stand on its bank (lib/campSiting.ts): the rivers load with the close-up anyway.
-  const [rivers, setRivers] = useState<Rivers | null>(null);
-  useEffect(() => {
-    if (!peopleOn || rivers) return;
-    let live = true;
-    loadRivers().then((r) => live && setRivers(r)).catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [peopleOn, rivers]);
-  const sited = useCallback((lon: number, lat: number, kind: number) => siteClose(rivers, banks, lon, lat, kind), [rivers, banks]);
   const viewBox = peopleOn ? viewBounds(view, size.width, size.height) : null;
   peopleBox.current = viewBox ? stickyBox(peopleBox.current, viewBox) : null; // idempotent: mutate-in-render
   const bounds = peopleBox.current;
@@ -110,18 +99,18 @@ export default function useStreetScene({
     () => (sceneWanted && scene && bounds ? groupsInView(scene, bounds, nearTo ? 1 : 0, nearTo ? scene.y1 : scene.y0, sited) : null),
     [sceneWanted, scene, bounds, nearTo, sited],
   );
-  // The villages in view, for their names: from the zoom where they are told apart, before the people appear. Where the
-  // people are drawn a village stands where they do (by its river), else at its mark.
+  // The villages in view, for their names: from the zoom where they are told apart, before the people appear, where
+  // its mark and its people stand (by its river).
   const villageBox = useRef<Region | null>(null);
   const villagesWanted = villagesShown && !!scene;
   villageBox.current = villagesWanted ? stickyBox(villageBox.current, viewBounds(view, size.width, size.height)) : null;
   const named = villageBox.current;
   const villages = useMemo(() => {
     if (!villagesWanted || !scene || !named) return NO_VILLAGES;
-    return groupsInView(scene, named, nearTo ? 1 : 0, nearTo ? scene.y1 : scene.y0, peopleOn ? sited : unsited)
+    return groupsInView(scene, named, nearTo ? 1 : 0, nearTo ? scene.y1 : scene.y0, sited)
       .groups.filter((g) => g.kind === UnitKind.Village)
       .map((g): Village => ({ home: g.home!, position: [g.lon, g.lat] }));
-  }, [villagesWanted, scene, named, nearTo, peopleOn, sited]);
+  }, [villagesWanted, scene, named, nearTo, sited]);
   const stage = Math.round(progress * SCENE_STAGES) / SCENE_STAGES;
   const staged = useMemo(
     () => ((dwellings || smoke) && sceneWanted && scene && bounds ? groupsInView(scene, bounds, stage, nearTo ? scene.y1 : scene.y0, sited) : null),

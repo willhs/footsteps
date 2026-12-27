@@ -129,7 +129,7 @@ test('Beyer climate chooses a different forager residential scenario, including 
   expect(Array.from(b.mobility!)).toEqual([0]);
   expect(Array.from(sliceUnits(b, 3600, WORLD).mobility!)).toEqual([0]);
   const morph = buildUnitMorph(b, b, true);
-  expect(Array.from(morph.attributes.getCrowd.value)).toEqual([0, 1]);
+  expect(Array.from(morph.attributes.getCrowd.value)).toEqual([0, 1, 0]);
 });
 
 describe('Holocene foragers far from any recorded foragers', () => {

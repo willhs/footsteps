@@ -63,7 +63,8 @@ its group. Expected people over an area stay right; one thin cell's do not. The 
 Before this every populated cell got at least one group. At 19,835 BCE that drew 1,259,694 groups of about 3 people, one per 5′ cell: rows, an even
 carpet, and people everywhere. Now it is 110,276 groups of about 35.
 
-**Zooming in.** The far-out fires hand over to groups at zoom 5.6 to 6.4. `groupsShown` (`hooks/peopleView.ts`) draws only as many groups there as keep
+**Zooming in.** The far-out fires hand over to groups at zoom 5.6 to 6.4, each to a group of its own cell in the same place
+([zoom-to-a-camp](zoom-to-a-camp.md)). `groupsShown` (`hooks/peopleView.ts`) draws only as many groups there as keep
 the marks on screen about level with the fires, then adds the rest evenly up to zoom 8 (`ALL_GROUPS_ZOOM`). Each group appears at its own fixed zoom, and
 while few are drawn each is brighter. An empty view says "Thinly peopled" when people live there but no group falls in it (`lib/emptyView.ts`).
 

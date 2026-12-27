@@ -2,6 +2,7 @@ import { UnitKind, WAY_OF_KIND, type Units } from '../layers/units';
 import { LOOKS } from '@/lib/waysOfLife';
 import type { PointBuffers } from './gridData';
 import { NO_SOCIETY } from '@/lib/dwellings';
+import { firesIn } from '@/lib/fires';
 
 // Alpha at full brightness. Zoom dims bands and villages with a uniform
 // (`brightness`), so changing zoom never rebuilds or re-uploads marks.
@@ -13,11 +14,14 @@ export type MorphPoints = PointBuffers & {
   attributes: PointBuffers['attributes'] & {
     getTargetRadius: { value: Float32Array; size: 1 };
     getTargetFillColor: { value: Uint8ClampedArray; size: 4 };
-    /** Per mark: its rank among the marks of its 5′ cell, and how many there are (the shader thins crowded cells far out). */
-    getCrowd: { value: Float32Array; size: 2 };
+    /** Per mark: its rank among the marks of its 5′ cell, how many there are (the shader thins crowded cells far out), and 1 if a
+     * far-out fire leads to it at either end (drawn as soon as the groups are, so no fire goes out as you zoom in on it). */
+    getCrowd: { value: Float32Array; size: 3 };
+    /** Where each mark stands close in, by its river (hooks/useSited.ts); none: where it is. */
+    getSited?: { value: Float32Array; size: 2 };
   };
-  /** CPU-only endpoint populations; zero means absent at that endpoint. */
-  info: { kind: Uint8Array; people: Float32Array; fromPeople: Float32Array; society: Uint16Array };
+  /** CPU-only: ids (Units.ids) and endpoint populations; zero means absent at that endpoint. */
+  info: { kind: Uint8Array; people: Float32Array; fromPeople: Float32Array; society: Uint16Array; ids: Uint32Array };
 };
 export function isMorphPoints(
   points: PointBuffers | MorphPoints,
@@ -67,10 +71,27 @@ function color(
             );
 }
 
+const IDS_PER_CELL = 32; // units.ts: id = cell * 32 + slot
+
+/** Which of a year's units a far-out fire leads to (1): the first of each cell, as many as it has fires (layers/fireToGroup.ts). */
+function firesOver(units: Units, perFire: number): Uint8Array {
+  const lit = new Uint8Array(units.length);
+  for (let start = 0; start < units.length; ) {
+    const cell = Math.floor(units.ids[start] / IDS_PER_CELL);
+    let end = start;
+    let people = 0;
+    for (; end < units.length && Math.floor(units.ids[end] / IDS_PER_CELL) === cell; end++) people += units.people[end];
+    lit.fill(1, start, Math.min(end, start + firesIn(cell, people, perFire)));
+    start = end;
+  }
+  return lit;
+}
+
 /** Merge sorted stable unit IDs. Persistent marks occupy one vertex instance;
- * missing endpoints use alpha zero, with radii and colours interpolated on GPU.
+ * missing endpoints use alpha zero, with radii and colours interpolated on GPU. `perFire`: the people one far-out fire stands for at
+ * each end (lib/fires.ts `peoplePerFire`); without it no mark is known to have a fire.
  */
-export function buildUnitMorph(from: Units, to: Units, settlements = false): MorphPoints {
+export function buildUnitMorph(from: Units, to: Units, settlements = false, perFire?: { from: number; to: number }): MorphPoints {
   let a = 0;
   let b = 0;
   let length = 0;
@@ -86,11 +107,14 @@ export function buildUnitMorph(from: Units, to: Units, settlements = false): Mor
   const targetRadii = new Float32Array(length);
   const colors = new Uint8ClampedArray(length * 4);
   const targetColors = new Uint8ClampedArray(length * 4);
-  const crowd = new Float32Array(length * 2);
+  const crowd = new Float32Array(length * 3);
+  const markIds = new Uint32Array(length);
   const kinds = new Uint8Array(length);
   const people = new Float32Array(length);
   const fromPeople = new Float32Array(length);
   const society = new Uint16Array(length).fill(NO_SOCIETY);
+  const fromLit = perFire ? firesOver(from, perFire.from) : null;
+  const toLit = perFire ? firesOver(to, perFire.to) : null;
   a = 0;
   b = 0;
   let runCell = -1;
@@ -116,17 +140,19 @@ export function buildUnitMorph(from: Units, to: Units, settlements = false): Mor
     fromPeople[i] = hasOld ? oldPeople : 0;
     society[i] = (hasNew ? to.society?.[b] : from.society?.[a]) ?? NO_SOCIETY;
     // Ids are cell * 32 + slot, sorted, so a cell's marks are consecutive.
-    const cell = Math.floor(Math.min(oldId, newId) / 32);
+    const cell = Math.floor(Math.min(oldId, newId) / IDS_PER_CELL);
+    markIds[i] = Math.min(oldId, newId);
     if (cell !== runCell) {
-      for (let k = runStart; k < i; k++) crowd[k * 2 + 1] = i - runStart;
+      for (let k = runStart; k < i; k++) crowd[k * 3 + 1] = i - runStart;
       runCell = cell;
       runStart = i;
     }
-    crowd[i * 2] = i - runStart;
+    crowd[i * 3] = i - runStart;
+    crowd[i * 3 + 2] = (hasOld && fromLit?.[a]) || (hasNew && toLit?.[b]) ? 1 : 0;
     if (hasOld) a++;
     if (hasNew) b++;
   }
-  for (let k = runStart; k < length; k++) crowd[k * 2 + 1] = length - runStart;
+  for (let k = runStart; k < length; k++) crowd[k * 3 + 1] = length - runStart;
   return {
     length,
     attributes: {
@@ -135,8 +161,8 @@ export function buildUnitMorph(from: Units, to: Units, settlements = false): Mor
       getFillColor: { value: colors, size: 4 },
       getTargetRadius: { value: targetRadii, size: 1 },
       getTargetFillColor: { value: targetColors, size: 4 },
-      getCrowd: { value: crowd, size: 2 },
+      getCrowd: { value: crowd, size: 3 },
     },
-    info: { kind: kinds, people, fromPeople, society },
+    info: { kind: kinds, people, fromPeople, society, ids: markIds },
   };
 }

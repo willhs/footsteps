@@ -43,6 +43,7 @@ import useHoverPoint, { type Unproject } from './hooks/useHoverPoint';
 import usePageFlags, { liveFlag } from './hooks/usePageFlags';
 import useOtherHumansInView from './hooks/useOtherHumansInView';
 import useSunDial from './hooks/useSunDial';
+import useZoomMarks from './hooks/useZoomMarks';
 import useFeaturedPerson from './hooks/useFeaturedPerson';
 import useEmptyViewNote from './hooks/useEmptyViewNote';
 import { screenSize, type ViewContext } from './hooks/viewContext';
@@ -139,7 +140,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // is about to show: close enough for village names, or a person opened.
   const names = useNameBook(page.names && (viewState.zoom >= VILLAGE_ZOOM.from || !!selectedPerson));
   const nameVillages = page.names && !is3DMode && viewState.zoom > VILLAGE_ZOOM.from;
-  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown, anyGroupIn } = useGridLayer({
+  const { layers: gridLayers, grid, unresolved, blend, loading, people, shelters, inView, hearths, villages, groupsShown, anyGroupIn, scene, drawnGroups } = useGridLayer({
     year,
     time,
     mode: renderMode,
@@ -217,12 +218,14 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   const personTagOpacity = page.tags && !is3DMode ? tagVisibility(ctx.camera.zoom) * blend.people : 0;
   const villageNameOpacity = villageVisibility(viewState.zoom) * blend.units;
 
-  const { layers: presenceLayers, waiting: presenceWaiting } = usePresenceLayers({
+  const { layers: presenceLayers, marks: fireMarks, waiting: presenceWaiting } = usePresenceLayers({
     enabled: renderMode === 'auto',
     time,
     view: viewState,
     far: blend.glow,
+    scene,
   });
+  const zoomMarks = useZoomMarks(viewState.zoom, fireMarks, drawnGroups);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -292,6 +295,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         layers={layers}
         containerProps={hoverCard ? hoverBind : undefined}
         unprojectRef={hoverCard ? unprojectRef : undefined}
+        marks={zoomMarks}
         // Night lights flicker and bands/villages move on the GPU over the terrain; redraw continuously.
         animate
         touch={touch}

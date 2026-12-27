@@ -5,8 +5,10 @@ import { animSeconds } from '@/lib/still';
 
 /** `homes`: 0..1, how much of a group's households (and a town's roofs) to draw close in; 0 where the close-up stands 3D dwellings
  * in their place (`?shelters=1`), which the flat house icons, added on top, turned into a glowing cream pancake.
- * `shown`: 0..1, the share of groups drawn at this zoom (hooks/peopleView.ts `groupsShown`). */
-type MorphProps = { progress: number; brightness: number; settle: number; halo: number; homes: number; shown: number };
+ * `shown`: 0..1, the share of groups drawn at this zoom (hooks/peopleView.ts `groupsShown`).
+ * `shade`: 0..1, how much the ground darkens under a mark (`viewBlend`). Drawn with stacking.ts COVERING.
+ * `sited`: 0..1, how far a group by a river has slid to its bank (`getSited`, hooks/useSited.ts). */
+type MorphProps = { progress: number; brightness: number; settle: number; halo: number; homes: number; shown: number; sited: number; shade: number };
 const block = /* glsl */ `uniform morphUniforms {
   float progress;
   float brightness;
@@ -15,13 +17,15 @@ const block = /* glsl */ `uniform morphUniforms {
   float halo;
   float homes;
   float shown;
+  float sited;
+  float shade;
 } morph;
 `;
 const morph = {
   name: 'morph',
   vs: block,
   fs: block,
-  uniformTypes: { progress: 'f32', brightness: 'f32', time: 'f32', settle: 'f32', halo: 'f32', homes: 'f32', shown: 'f32' },
+  uniformTypes: { progress: 'f32', brightness: 'f32', time: 'f32', settle: 'f32', halo: 'f32', homes: 'f32', shown: 'f32', sited: 'f32', shade: 'f32' },
 } as const;
 
 // Shapes, in a frame where |p| <= 1 is the shape's box; `aa` is about a pixel in that frame.
@@ -61,13 +65,19 @@ float flicker(float seed) {
 // flicker. Middle zoom (vSign): the kind's sign — a fire for a band, a tent for a herding camp, a house for a village —
 // with a dim glow behind. Closer (the rest): the group's households at their real spread — hearths, tents, roofs — over
 // a faint wash of its footprint. Towns and cities: a soft glow with roofs. Picking keeps the whole sprite.
+/** The most of the ground's light a mark's patch takes away. A drawing choice, judged on the Sahara at 7000 BCE. */
+const SHADE_MOST = '0.5';
+/** How much stronger a mark is drawn where it stands on its patch, so a village's house is a clear shape and not a tint. */
+const SHADED_STRENGTH = '1.5';
+
 const shapesFs = /* glsl */ `
   if (picking.isActive < 0.5) {
     float d = length(geometry.uv);
     float aaUv = 1.2 / vOuterPx;
     float white = 0.0;
     float a = 0.0;
-    if (vKind > 1.5 && vKind < 2.5) {
+    bool isTown = vKind > 1.5 && vKind < 2.5;
+    if (isTown) {
       // Town or city: built-up area (vCorePx) packed with roofs, denser towards the middle, in a glow that runs well
       // beyond it; small towns at middle zoom show the town sign (three roofs).
       float r = d * vOuterPx / max(vCorePx, 0.5);
@@ -106,7 +116,7 @@ const shapesFs = /* glsl */ `
         // The kind's sign, drawn in the inner 70% of the sprite.
         vec2 s = geometry.uv / 0.72;
         float aaS = aaUv / 0.72;
-        float signShape = vKind < 0.5 ? max(exp(-d * d * 14.0), halo * 0.6) * fl : vKind < 1.5 ? houseMask(s, aaS) : tentMask(s, aaS);
+        float signShape = vKind < 0.5 ? max(mix(exp(-d * d * 14.0), 1.0 - smoothstep(0.2, 0.5, d), morph.shade), halo * 0.6) * mix(fl, 0.8 + 0.2 * fl, morph.shade) : vKind < 1.5 ? houseMask(s, aaS) : tentMask(s, aaS);
         float signGlow = exp(-d * d * 4.0) * 0.22;
         float signLight = vKind > 0.5 && vKind < 1.5 ? houseLight(s, aaS) : 0.0;
         a += vSign * max(signShape, signGlow);
@@ -132,7 +142,15 @@ const shapesFs = /* glsl */ `
       }
     }
     color.rgb = mix(color.rgb, vec3(1.0, 0.97, 0.9), clamp(white, 0.0, 1.0));
-    color.a *= clamp(a, 0.0, 1.0);
+    float strength = min(1.0, color.a * mix(1.0, ${SHADED_STRENGTH}, isTown ? 0.0 : morph.shade));
+    float light = strength * clamp(a, 0.0, 1.0);
+    // Close in, a mark also hides the ground: a soft dark patch under its light, and its own shape solid, so it reads on pale sand and
+    // speckled grass as on forest. Towns keep their wide glow.
+    float ground = isTown ? 0.0 : (vFire + vSign) * ${SHADE_MOST} * (1.0 - smoothstep(0.3, 0.95, d));
+    // The light laid over the dark patch, as one colour and one cover. With no patch it is the light alone.
+    float cover = max(light, morph.shade * strength * ground);
+    color.rgb *= light / max(cover, 0.001);
+    color.a = cover;
   }
 `;
 
@@ -155,12 +173,15 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
     halo: 0,
     homes: 1,
     shown: 1,
+    sited: 0,
+    shade: 0,
   } as DefaultProps<Props>;
 
   initializeState() {
     super.initializeState();
     this.getAttributeManager()!.addInstanced({
-      instanceCrowd: { size: 2, accessor: 'getCrowd', defaultValue: [0, 1] },
+      instanceCrowd: { size: 3, accessor: 'getCrowd', defaultValue: [0, 1, 0] },
+      instanceSited: { size: 2, accessor: 'getSited', defaultValue: [0, 0] },
       instanceTargetRadius: {
         size: 1,
         accessor: 'getTargetRadius',
@@ -190,9 +211,9 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
   }
 
   draw(params: Parameters<ScatterplotLayer['draw']>[0]) {
-    const { progress, brightness, settle, halo, homes, shown } = this.props;
+    const { progress, brightness, settle, halo, homes, shown, sited, shade } = this.props;
     this.state.model?.shaderInputs.setProps({
-      morph: { progress, brightness, settle, halo, homes, shown, time: animSeconds(1000) },
+      morph: { progress, brightness, settle, halo, homes, shown, sited, shade, time: animSeconds(1000) },
     });
     super.draw(params);
   }

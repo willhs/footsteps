@@ -11,8 +11,9 @@ import { once } from './loadOnce';
 import { ICE_BIOME, type WorldAt } from './worldAt';
 
 type RiversFile = { version: 1; scale: number; rivers: number[][] };
-/** One decoded river line: Natural Earth scalerank (0 largest) and lon, lat pairs, smoothed. */
-export type RiverLine = { rank: number; coords: Float64Array; west: number; east: number; south: number; north: number };
+/** One decoded river line: Natural Earth scalerank (0 largest) and lon, lat pairs, smoothed.
+ * `boxes`: west, east, south, north of each run of BOX_POINTS points (and the next run's first), so a search skips the far ones. */
+export type RiverLine = { rank: number; coords: Float64Array; west: number; east: number; south: number; north: number; boxes: Float64Array };
 export type Rivers = { lines: RiverLine[]; bins: Map<number, number[]> };
 
 /** Drawn width in metres by scalerank: the Nile and the Amazon (0-1) several hundred metres, the smallest mapped streams tens. */
@@ -26,6 +27,23 @@ export const RIVER_MIN_PX = 1.2;
 export const RIVER_RGB: [number, number, number] = [52, 86, 92];
 /** Drawn metres a river stands above the ground under it, so the relief does not cut it. */
 const LIFT_M = 2;
+
+/** Points to a box of `RiverLine.boxes`. */
+export const BOX_POINTS = 16;
+
+function boxesOf(coords: Float64Array): Float64Array {
+  const points = coords.length / 2;
+  const boxes = new Float64Array(Math.max(1, Math.ceil((points - 1) / BOX_POINTS)) * 4);
+  for (let b = 0; b * 4 < boxes.length; b++) {
+    let [west, east, south, north] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (let p = b * BOX_POINTS; p <= Math.min(points - 1, (b + 1) * BOX_POINTS); p++) {
+      west = Math.min(west, coords[p * 2]); east = Math.max(east, coords[p * 2]);
+      south = Math.min(south, coords[p * 2 + 1]); north = Math.max(north, coords[p * 2 + 1]);
+    }
+    boxes.set([west, east, south, north], b * 4);
+  }
+  return boxes;
+}
 
 /** The key in `Rivers.bins` of the 1° cell holding a point. */
 export const binKey = (lon: number, lat: number) => (Math.floor(lat) + 90) * 360 + (Math.floor(lon) + 180);
@@ -74,7 +92,7 @@ export function decodeRivers(file: RiversFile): Rivers {
       south = Math.min(south, coords[i + 1]); north = Math.max(north, coords[i + 1]);
       keys.add(binKey(coords[i], coords[i + 1]));
     }
-    const id = lines.push({ rank: row[0], coords, west, east, south, north }) - 1;
+    const id = lines.push({ rank: row[0], coords, west, east, south, north, boxes: boxesOf(coords) }) - 1;
     for (const key of keys) {
       const list = bins.get(key);
       if (list) list.push(id);

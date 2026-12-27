@@ -7,19 +7,22 @@
 // constant as you zoom (more, smaller-share marks as you go in). How many marks a
 // year gets follows its world population (fireBudget), so the deep past, with a
 // thousand times fewer people than 1900, does not look as full. Placement in a
-// cell is invented but stable per cell.
-import type { DefaultProps } from '@deck.gl/core';
+// cell is invented but stable per cell; zooming in, each fire slides onto the group it stands for (fireToGroup.ts).
+import type { Accessor, DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import type { GridData } from '../hooks/gridData';
 import { rng } from '@/lib/rng';
+import { fireBudget, firesIn } from '@/lib/fires';
 import { animSeconds } from '@/lib/still';
 import { LOOKS, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { MAX_PEOPLE } from '@/lib/peopleLevels';
+import { fireId } from './fireToGroup';
 import { GLOWING } from './stacking';
 
 export type FireMarks = {
   year: number;
   length: number;
+  ids: Uint32Array; // fireToGroup.ts `fireId`: the mark's cell and its place among the cell's marks
   positions: Float32Array; // lon, lat
   size: Float32Array; // 0..1: log density of the mark's cell
   rank: Float32Array; // 0..1: shown when below the zoom threshold
@@ -27,18 +30,6 @@ export type FireMarks = {
   color: Uint8ClampedArray; // r, g, b, a per mark: its cell's way of life
 };
 
-/** Marks across the whole world at FULL_PEOPLE (about 1900). */
-export const FIRE_BUDGET = 150_000;
-/** World total at which the full budget is used. */
-export const FULL_PEOPLE = 1.6e9;
-
-/** Marks for a world of `total` people: square-root scaled, so a thinly peopled past
- * looks thin (1 M people: ~3,800 marks of ~260 people each) while every year keeps
- * enough marks to show where people were. One fire per person at most. */
-export function fireBudget(total: number) {
-  return Math.max(1, Math.round(Math.min(total, FIRE_BUDGET * Math.sqrt(Math.min(1, total / FULL_PEOPLE)))));
-}
-const MAX_PER_CELL = 12;
 const LOG_MAX = Math.log1p(MAX_PEOPLE); // a cell's people on the images' log scale (lib/peopleLevels.ts)
 /** Fire colour per WayOfLife value. */
 const FIRE_RGBA = ([0, 1, 2, 3] as WayOfLifeValue[]).map((way) => Uint8ClampedArray.of(...LOOKS[way].rgb, 255));
@@ -71,15 +62,14 @@ export function buildFireMarks(year: number, grid: GridData, budget = fireBudget
   const counts = new Uint8Array(n);
   let total = 0;
   for (let i = 0; i < n; i++) {
-    const x = grid.people[i] / per;
-    const r = rng(grid.cellIds[i] * 2654435761 + 3)();
-    const c = Math.min(MAX_PER_CELL, Math.floor(x) + (r < x - Math.floor(x) ? 1 : 0));
+    const c = firesIn(grid.cellIds[i], grid.people[i], per);
     counts[i] = c;
     total += c;
   }
   const out: FireMarks = {
     year,
     length: total,
+    ids: new Uint32Array(total),
     positions: new Float32Array(total * 2),
     size: new Float32Array(total),
     rank: new Float32Array(total),
@@ -106,6 +96,7 @@ export function buildFireMarks(year: number, grid: GridData, budget = fireBudget
         y = cy + (r() - 0.5) * grid.cellDeg * 0.9;
       }
       if (wet && wet(x, y)) [x, y] = [cx, cy];
+      out.ids[j] = fireId(grid.cellIds[i], k);
       out.positions[j * 2] = x;
       out.positions[j * 2 + 1] = y;
       out.size[j] = size;
@@ -128,23 +119,24 @@ const fire = {
   vs: /* glsl */ `uniform fireUniforms {
   float time;
   float visible;
+  float gathered;
 } fire;
 `,
   fs: /* glsl */ `uniform fireUniforms {
   float time;
   float visible;
+  float gathered;
 } fire;
 `,
-  uniformTypes: { time: 'f32', visible: 'f32' },
+  uniformTypes: { time: 'f32', visible: 'f32', gathered: 'f32' },
 } as const;
 
-type Props = ScatterplotLayerProps<unknown> & { visibleFraction: number };
+/** `gathered`: 0..1, how far each fire has slid from its own place onto its group's (`getStep`, fireToGroup.ts `stepsToGroups`). */
+type FireProps = { visibleFraction: number; gathered: number; getStep: Accessor<unknown, [number, number]> };
+type Props = ScatterplotLayerProps<unknown> & FireProps;
 
 /** Sprite radius in pixels for a mark whose cell holds `people`: 4 px for a near-empty cell, 13 px at 5 M. */
 export const fireRadius = (people: number) => 4 + (9 * Math.log1p(people)) / LOG_MAX;
-
-/** People one fire stands for in a world of `total` (far out, before the zoom thins them). */
-export const peoplePerFire = (total: number) => Math.max(1, total / fireBudget(total));
 
 /** Instanced buffers for one year's marks (built once, reused by every frame). */
 export function fireData(marks: FireMarks) {
@@ -161,7 +153,7 @@ export function fireData(marks: FireMarks) {
   };
 }
 
-export default class FireLayer extends ScatterplotLayer<unknown, { visibleFraction: number }> {
+export default class FireLayer extends ScatterplotLayer<unknown, FireProps> {
   static layerName = 'FireLayer';
   static defaultProps: DefaultProps<Props> = {
     ...ScatterplotLayer.defaultProps,
@@ -170,6 +162,8 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
     filled: true,
     antialiasing: false,
     visibleFraction: 1,
+    gathered: 0,
+    getStep: { type: 'accessor', value: [0, 0] },
     parameters: GLOWING,
     pickable: false,
   } as DefaultProps<Props>;
@@ -178,6 +172,7 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
     super.initializeState();
     this.getAttributeManager()!.addInstanced({
       instanceRank: { size: 1, accessor: 'getRank', defaultValue: 0 },
+      instanceStep: { size: 2, accessor: 'getStep', defaultValue: [0, 0] },
     });
   }
 
@@ -188,9 +183,14 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
       modules: [...shaders.modules, fire],
       inject: {
         ...shaders.inject,
-        'vs:#decl': 'in float instanceRank;\nout float vRank;',
+        'vs:#decl': 'in float instanceRank;\nin vec2 instanceStep;\nout float vRank;',
         'vs:#main-end': `
   vRank = instanceRank;
+  if (fire.gathered > 0.0) {
+    vec3 own = instancePositions;
+    vec3 gathered = own + vec3(instanceStep * fire.gathered, 0.0);
+    gl_Position += project_position_to_clipspace(gathered, vec3(0.0), vec3(0.0)) - project_position_to_clipspace(own, vec3(0.0), vec3(0.0));
+  }
   if (instanceRank > fire.visible) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 `,
         'fs:#decl': 'in float vRank;',
@@ -213,6 +213,7 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
       fire: {
         time: animSeconds(1000),
         visible: (this.props as unknown as Props).visibleFraction,
+        gathered: (this.props as unknown as Props).gathered,
       },
     });
     super.draw(params);

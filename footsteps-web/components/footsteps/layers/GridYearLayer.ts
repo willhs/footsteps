@@ -10,7 +10,7 @@ import { gridChunks } from '../hooks/gridChunks';
 import type { PointBuffers } from '../hooks/gridData';
 import { isMorphPoints, type MorphPoints } from '../hooks/unitMorph';
 import MorphScatterplotLayer from './MorphScatterplotLayer';
-import { GLOWING, OLD_NO_DEPTH } from './stacking';
+import { GLOWING, COVERING, OLD_NO_DEPTH } from './stacking';
 
 type GridBuffer = ReturnType<Layer['context']['device']['createBuffer']>;
 type UploadedPoints = {
@@ -22,7 +22,8 @@ type UploadedPoints = {
     getFillColor: { buffer: GridBuffer; size: 4; type: 'unorm8' };
     getTargetRadius?: { buffer: GridBuffer; size: 1; type: 'float32' };
     getTargetFillColor?: { buffer: GridBuffer; size: 4; type: 'unorm8' };
-    getCrowd?: { buffer: GridBuffer; size: 2; type: 'float32' };
+    getCrowd?: { buffer: GridBuffer; size: 3; type: 'float32' };
+    getSited?: { buffer: GridBuffer; size: 2; type: 'float32' };
   };
 };
 type Props = {
@@ -33,8 +34,10 @@ type Props = {
   progress: number; // year morph, 0..1
   settle?: number; // morph only: 1 = groups breathe (fire flicker), 0 = still
   halo?: number; // morph only: smallest fire sprite (px) for bands and villages
+  shade?: number; // morph only: 0..1 how much the ground darkens under a mark
   homes?: number; // morph only: 0..1 households drawn close in (0 where 3D dwellings stand instead)
   shown?: number; // morph only: 0..1 share of groups drawn at this zoom
+  sited?: number; // morph only: 0..1 how far groups by a river have moved to its bank (getSited)
   pickable: boolean;
   onReady: () => void;
   morph: boolean;
@@ -103,6 +106,10 @@ export default class GridYearLayer extends CompositeLayer<Props> {
     if (isMorphPoints(source)) {
       data.attributes.getCrowd = {
         buffer: device.createBuffer({ byteLength: source.attributes.getCrowd.value.byteLength }),
+        size: 3, type: 'float32',
+      };
+      data.attributes.getSited = {
+        buffer: device.createBuffer({ byteLength: source.attributes.getPosition.value.byteLength }),
         size: 2, type: 'float32',
       };
       data.attributes.getTargetRadius = {
@@ -145,7 +152,11 @@ export default class GridYearLayer extends CompositeLayer<Props> {
           data.attributes.getTargetFillColor
         ) {
           data.attributes.getCrowd!.buffer.write(
-            source.attributes.getCrowd.value.subarray(pointOffset * 2, (pointOffset + chunk.length) * 2),
+            source.attributes.getCrowd.value.subarray(pointOffset * 3, (pointOffset + chunk.length) * 3),
+            pointOffset * 12,
+          );
+          data.attributes.getSited!.buffer.write(
+            (source.attributes.getSited ?? source.attributes.getPosition).value.subarray(pointOffset * 2, (pointOffset + chunk.length) * 2),
             pointOffset * 8,
           );
           data.attributes.getTargetRadius.buffer.write(
@@ -225,11 +236,13 @@ export default class GridYearLayer extends CompositeLayer<Props> {
               brightness: this.props.brightness,
               settle: this.props.settle ?? 1,
               halo: this.props.halo ?? 0,
+              shade: this.props.shade ?? 0,
               homes: this.props.homes ?? 1,
               shown: this.props.shown ?? 1,
+              sited: this.props.sited ?? 0,
             }
           : {}),
-        parameters: this.props.units ? GLOWING : OLD_NO_DEPTH,
+        parameters: this.props.morph ? COVERING : this.props.units ? GLOWING : OLD_NO_DEPTH,
       }),
     ];
   }

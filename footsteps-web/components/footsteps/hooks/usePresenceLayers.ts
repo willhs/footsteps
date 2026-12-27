@@ -9,11 +9,16 @@ import type { LayersList } from '@deck.gl/core';
 import { bracket, drawnYears } from '@/lib/time';
 import { useEasedShare } from './useCatchUp';
 import usePairProgress, { type HeldPair } from './usePairProgress';
+import type { MarkSet } from '@/lib/zoomMarks';
 import { linearOpacity } from '@/lib/linearOpacity';
 import { afterFirstView } from '@/lib/firstLoadMarks';
 
 import { PEOPLE_YEARS, TARGET_YEARS } from '@/lib/constants';
 import { loadGridData, loadGridOnly } from './gridLoader';
+import { stepsToGroups } from '../layers/fireToGroup';
+import type { MorphScene } from '../layers/groupsInView';
+import { fireGather } from './peopleView';
+import useHandover from './useHandover';
 import FireLayer, { buildFireMarks, fireData, fireVisibleFraction } from '../layers/FireLayer';
 import { loadPastWater, pastWaterWetAt, type PastWaterLayers } from '@/lib/pastWater';
 
@@ -28,7 +33,7 @@ const DIM_TAU_MS = 250;
 
 // Fire marks per data year, kept compact (positions, radius, rank) so every
 // year can stay in memory and scrubbing never waits once they are warm.
-type Built = { year: number; data: ReturnType<typeof fireData> };
+type Built = { year: number; data: ReturnType<typeof fireData>; ids: Uint32Array };
 const built = new Map<number, Built>();
 const inFlight = new Map<number, Promise<Built>>();
 const deviceMemory = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined;
@@ -54,7 +59,8 @@ function marksFor(year: number, background = false): Promise<Built> {
     : Promise.resolve(null);
   const p = Promise.all([background ? loadGridOnly(year) : loadGridData(year), water])
     .then(([grid, lakes]) => {
-      const b = { year, data: fireData(buildFireMarks(year, grid, undefined, pastWaterWetAt(lakes, year))) };
+      const marks = buildFireMarks(year, grid, undefined, pastWaterWetAt(lakes, year));
+      const b = { year, data: fireData(marks), ids: marks.ids };
       built.set(year, b);
       if (built.size > MAX_BUILT) built.delete(built.keys().next().value!);
       return b;
@@ -96,6 +102,26 @@ function warm(center: number) {
   setTimeout(step, 500);
 }
 
+/** The year's fire buffers, with each fire's way to its group when `scene` has the year's groups. */
+function withSteps({ year, data, ids }: Built, scene: MorphScene | null): FireBuffers {
+  const steps = scene && stepsToGroups({ ids, positions: data.attributes.getPosition.value }, year, scene);
+  return steps ? { ...data, attributes: { ...data.attributes, getStep: { value: steps, size: 2 } } } : data;
+}
+
+type FireBuffers = { length: number; attributes: ReturnType<typeof fireData>['attributes'] & { getStep?: { value: Float32Array; size: number } } };
+
+function fireMarkSet({ length, attributes }: FireBuffers, visibleFraction: number, gathered: number): MarkSet {
+  const at = attributes.getPosition.value;
+  const steps = attributes.getStep?.value;
+  const rank = attributes.getRank.value;
+  return {
+    count: length,
+    at,
+    place: (i) => (steps ? [at[i * 2] + steps[i * 2] * gathered, at[i * 2 + 1] + steps[i * 2 + 1] * gathered] : [at[i * 2], at[i * 2 + 1]]),
+    shown: (i) => rank[i] <= visibleFraction,
+  };
+}
+
 type View = { longitude: number; latitude: number; zoom: number };
 
 export default function usePresenceLayers({
@@ -104,12 +130,20 @@ export default function usePresenceLayers({
   view,
   /** 0..1: how much the far-out look (glow) is showing; fires fade with it. */
   far,
+  scene,
 }: {
   enabled: boolean;
   time: number;
   view: View;
   far: number;
-}): { layers: LayersList; waiting: [number, number] | null } {
+  /** The groups built round the view, which the fires slide onto (useGridLayer.ts); null far out. */
+  scene: MorphScene | null;
+}): {
+  layers: LayersList;
+  /** The fires as drawn, to zoom in on (lib/zoomMarks.ts). */
+  marks: MarkSet[];
+  waiting: [number, number] | null;
+} {
   const { y0, y1, f } = bracket(time);
   const drawn = drawnYears({ y0, y1, f });
   const needA = drawn.includes(y0);
@@ -144,13 +178,16 @@ export default function usePresenceLayers({
     () =>
       pair
         ? [pair.a, pair.b].map(
-            (b) => b && new FireLayer({ id: `fire-${b.year}`, data: b.data as never, visibleFraction: 1 }),
+            (b) => b && new FireLayer({ id: `fire-${b.year}`, data: withSteps(b, scene) as never, visibleFraction: 1 }),
           )
         : [],
-    [pair],
+    [pair, scene],
   );
+  // Zooming in, each fire slides onto its group before the group takes over; groups that land late are eased to, not jumped to.
+  const gathered = fireGather(view.zoom) * useHandover(!!scene);
 
   const layers: LayersList = [];
+  const marks: MarkSet[] = [];
   if (enabled && far > 0)
     fireLayers.forEach((l, i) => {
       if (!l) return;
@@ -158,8 +195,9 @@ export default function usePresenceLayers({
       // (only the year share is linearised; the zoom hand-over and the wait dim keep the look they were tuned with).
       const opacity = far * dim * linearOpacity(i === 0 ? 1 - fade : fade);
       // At a data year one of the pair has opacity 0: not drawn at all (it was ~32,000 fire sprites shaded for nothing).
-      layers.push(l.clone({ visibleFraction, opacity, visible: opacity > 0.001 }));
+      layers.push(l.clone({ visibleFraction, gathered, opacity, visible: opacity > 0.001 }));
+      if (opacity > 0.001) marks.push(fireMarkSet(l.props.data as unknown as ReturnType<typeof withSteps>, visibleFraction, gathered));
     });
   const waiting: [number, number] | null = wanted && !fresh ? [y0, y1] : null;
-  return { layers, waiting };
+  return { layers, marks, waiting };
 }

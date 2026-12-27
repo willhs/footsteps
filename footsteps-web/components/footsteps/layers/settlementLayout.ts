@@ -1,4 +1,4 @@
-// How a farming cell's groups sit relative to each other (`?settlements=1` only). The catalog says, per region, how much of its
+// How a farming cell's groups sit relative to each other. The catalog says, per region, how much of its
 // farming is dispersed homesteads, hamlets or villages (D-PLACE EA030, lib/settlements.ts `Layout`); each group takes the
 // layout of the analog society it was drawn from. The "where" is still the cell's ranked spots (siteRanking.ts: flat, near fresh
 // water, near the coast, never in the sea); the layout only decides which spot, or how close to the last one.

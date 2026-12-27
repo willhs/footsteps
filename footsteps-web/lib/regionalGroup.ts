@@ -1,4 +1,4 @@
-// The level above a camp: a regional group (`?settlements=1` only). Research 0012 "2. Nested levels":
+// The level above a camp: a regional group. Research 0012 "2. Nested levels":
 // Hamilton et al. 2007 (Proc R Soc B 274:2195, Table 1) put Binford's hunter-gatherer regional populations at
 // 839 people (95% CI 736-954), "a few hundred to about 850", each level three to four times the one below.
 //

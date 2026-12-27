@@ -37,7 +37,7 @@ export type Person = {
   radius: number; // footprint half-length, pixels
   footwear: number; // index into FOOTWEAR (imagined, lib/footwear.ts)
   gait: number; // hash in [0, 1) of their spot: sets how they walk (lib/gait.ts), shared with the shader
-  /** Index of their household within the group; set only with `households` (`?settlements=1`). Imagined layout. */
+  /** Index of their household within the group; set only with `households`. Imagined layout. */
   household?: number;
   /** That household's size (households.ts), imagined. */
   householdSize?: number;
@@ -53,8 +53,8 @@ export type Person = {
   kindOfHuman?: OtherHuman['id'];
 };
 
-/** How people stand in camp. `hearths` is the default: a few random clusters. `households` (`?settlements=1`):
- * packed into households of about 4-5 round the group's spot (households.ts). */
+/** How people stand in camp. `households`, what the map draws for our own people: packed into households of about 4-5 round
+ * the group's spot (households.ts). `hearths`, for other kinds of human: a few random clusters. */
 export type CampLayout = 'hearths' | 'households';
 
 export type GroupInView = {
@@ -360,7 +360,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
     const roleRoll = r();
     const child = isChild(age);
     const elder = isElder(age);
-    // Households and doorsteps are dry already; this catches the loose hearth clusters (`?settlements=0`, other humans).
+    // Households and doorsteps are dry already; this catches the loose hearth clusters (other humans).
     const position = banks.ashore(g.lon + x / mPerDegLon, g.lat + y / mPerDegLat);
     yield {
       id: firstId + i,

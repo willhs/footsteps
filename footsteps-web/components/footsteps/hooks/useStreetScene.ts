@@ -35,7 +35,6 @@ export default function useStreetScene({
   size,
   peopleShare,
   villagesShown,
-  households,
   dwellings,
   fields,
   smoke,
@@ -51,7 +50,6 @@ export default function useStreetScene({
   peopleShare: number;
   /** Village names are wanted and the groups are on screen. */
   villagesShown: boolean;
-  households: boolean;
   dwellings: DwellingTable | null;
   fields: boolean;
   smoke: boolean;
@@ -92,8 +90,8 @@ export default function useStreetScene({
       peopleCache.groups.clear();
       return null;
     }
-    return peopleForMorph(morphGroupsInView(scene, bounds, sited), scene.y1, households ? 'households' : 'hearths', banks, peopleCache);
-  }, [peopleOn, scene, bounds, households, sited, banks, peopleCache]);
+    return peopleForMorph(morphGroupsInView(scene, bounds, sited), scene.y1, 'households', banks, peopleCache);
+  }, [peopleOn, scene, bounds, sited, banks, peopleCache]);
   // On the close-up ground, only those who stand: judged apart from their placing, so a tile landing does not place them again.
   const people = useMemo(() => (placed && wet ? standingPeople(placed, wet) : placed), [placed, wet]);
   const nearerPart = progress < 0.5 ? 'leaving' : 'entering';

@@ -4,7 +4,7 @@ import { loadSettlementCatalog, type SettlementCatalog } from '@/lib/settlements
 import { afterFirstView } from '@/lib/firstLoadMarks';
 import { largestSettlementAt, type LargestSettlement } from '@/lib/rankSize';
 
-/** The biggest settlement in the ~590 km block around the cursor (lib/rankSize.ts), `?settlements=1` only. It depends on the 5' cell,
+/** The biggest settlement in the ~590 km block around the cursor (lib/rankSize.ts). It depends on the 5' cell,
  * not the exact point, so moving the cursor inside a cell keeps the same object. The catalog is the one the worker reads
  * (about 4 MB, cached by the browser), fetched here only once the flag is on and the first view is drawn. */
 export default function useLargestSettlement(

@@ -147,7 +147,7 @@ describe('footprints', () => {
   });
 });
 
-describe('households (?settlements=1)', () => {
+describe('households', () => {
   const metres = (a: [number, number], b: [number, number], lat: number) =>
     Math.hypot((a[0] - b[0]) * 111_320 * Math.cos((lat * Math.PI) / 180), (a[1] - b[1]) * 111_320);
   const band: GroupInView = { lon: 35.5, lat: 32.1, kind: UnitKind.Band, people: 60 };

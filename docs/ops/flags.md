@@ -3,19 +3,31 @@ id: ops-flags
 datasets: [hyde, paleomist, natural-earth, quaternius]
 type: ops
 purpose: "Inventory of every URL flag the app reads (default, what it does, its ops doc, reviewed or not) and the flag sweep that loads them on and off across six scenes"
-updated: 2026-12-20
+updated: 2026-12-28
 ---
 
 # URL flags
 
 Every query parameter the app reads is defined in the browser-safe `footsteps-web/lib/flagRegistry.js` `FLAGS` registry (also re-exported by `scripts/flags-lib.mjs`), and `lib/flags.test.ts` fails if the code reads a parameter that is not in the registry or
-not in this page (or the reverse). **Adding a flag: add it to `FLAGS`, add a row here, then run the sweep.** A proof-shot script that shoots a look on and off asks `scripts/flag-query.mjs` `flagQuery(name, on)` for the parameter
+not in this page (or the reverse). **Adding a flag: add it to `FLAGS` with a `decideBy` date, add a row here, then run the sweep.** A proof-shot script that shoots a look on and off asks `scripts/flag-query.mjs` `flagQuery(name, on)` for the parameter
 (an off switch needs `=0` to turn off; leaving it out means on). No flag changes a default
 by being listed; "Reviewed" is whether Will has looked at the look on prod.
+
+**Decide-by date** (since 2026-12-28): a new flag carries `decideBy: 'YYYY-MM-DD'`, the day it will be made the default and
+deleted, or deleted with its code. `lib/guards/flagDecideBy.test.ts` fails once that day is 60 days past, so it then stops
+CI and so deploys, on whatever change comes next. Moving the date is a decision too: say why in the commit. View parameters
+(where the camera starts) need none. Flags older than the rule are listed in the test and in the
+[flag audit](../tasks/0034-footsteps-list-every-flag-delete-the/audit.md), which also says which wait for Will.
+
+**Removing a flag:** delete its `FLAGS` entry, its row here and the old path. Nothing else is needed for old links: an
+unknown parameter is ignored (`lib/initialView.test.ts` checks a link with a removed one opens the same place and year).
 
 **Reviewed 2026-11-28:** Will kept 15 features and they are now on by default (the off switches below, from `sky` to `langs`, plus `humans`);
 the other seven (`tilt`, `plants`, `figures`, `seasons`, `evidence`, `tour`, `chart`) were removed and their parameters are no longer read.
 The close-up no longer tilts by itself as you zoom (with or without the sky); a right-drag still tilts it by hand.
+
+**Removed 2026-12-28:** `settlements` and `sites`. The settlement model and its ranked spots have been the default since
+2026-11-20; the old even groups at random spots are gone from the code.
 
 **What to draw** (map controls, top right; `components/ui/WhatToDraw.tsx`): seven switches, each turning one or a few features on or off
 together (`lib/flagChoices.ts` `QUICK_SWITCHES`), then "All options", every feature of `MENU_FLAGS` one by one. Choices are remembered in this browser (localStorage `footsteps.flags.v1`). Remembered choices are written into
@@ -57,8 +69,6 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | `?spread=0` | on | HYDE people moved by climate-then-vs-now within continent regions, 10,000-4,000 BCE ("Adjusted spread (modelled on HYDE)") | [hyde-climate-spread.md](hyde-climate-spread.md) | yes (2026-11-28, kept on) |
 | `?langs=0` | on | "Languages spreading here" hover line from cited expansion boxes (never before 3050 BCE) | [languages.md](languages.md) | yes (2026-11-28, kept on) |
 | `?sky=0` | on | Close-up light from the local sun clock, distance haze into a sky at the horizon, animated water with glint, shallows and shore foam | [close-up-scene.md](close-up-scene.md) | yes (2026-11-28, kept on) |
-| `?settlements=0` | on | The settlement model (group sizes and layouts from ethnographic analogs); `=0` gives even groups at random spots | [settlements.md](settlements.md) | n/a (default) |
-| `?sites=0` | on | Spot ranking inside each cell (flat, near fresh water, off the sea); `=0` keeps the old random positions | [site-terrain.md](site-terrain.md) | n/a (default) |
 | `?humans=0` | on | Other kinds of human (Neanderthals, Denisovans, floresiensis, luzonensis) | [other-humans.md](other-humans.md) | n/a (default) |
 | `?rivers=0` | on | Today's rivers (Natural Earth 10m, `public/water/rivers.json`) draped on the close-up ground as paths, and nothing stands in them; courses that moved are drawn where they run now; none under the sea, ice or past water | [close-up-scene.md](close-up-scene.md) | no |
 | `?close3d=0` | on | The 3D landscape from zoom 8, seen from straight above; `=0` keeps the map flat | [close-up-scene.md](close-up-scene.md) | n/a (default) |

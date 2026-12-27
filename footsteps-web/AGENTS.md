@@ -31,9 +31,8 @@ holds only page defaults and shared colours and sizes (`--ov-*`): use those rath
   (`GridData.ways`); `FireLayer.ts` colours the far-out fires the same way, from `LOOKS`.
   `unitMorphVertex.ts` reads a mark's kind from its colour, so `waysOfLife.test.ts` pins the palette.
   Copy `../data/tiles/grid/landuse_*.png` into `public/grid/` for local dev.
-- The settlement model is the default Units view (`flags().enabled('settlements')` in `lib/flags.ts`, read by the page and the grid worker;
-  `?settlements=0` gives the old even groups at random spots). It also ranks spots inside each cell (`layers/siteRanking.ts`, by the ordered rules of `layers/siteRules.ts`; one ranker per worker, cached by cell id; reads `/sites/site_terrain.webp` and
-  `/water/water_distance.webp` through `readChannels` in `hooks/gridData.ts`): group *k* sits at spot *k*, off the sea and lakes at the year's sea level. `?sites=0` turns it off to compare.
+- The settlement model places every group in Units (the grid worker builds it; `cellsOnly` reads the cells without it). It ranks spots inside each cell (`layers/siteRanking.ts`, by the ordered rules of `layers/siteRules.ts`; one ranker per worker, cached by cell id; reads `/sites/site_terrain.webp` and
+  `/water/water_distance.webp` through `readChannels` in `hooks/gridData.ts`): group *k* sits at spot *k*, off the sea and lakes at the year's sea level. If those images fail to load, groups take invented places.
   `components/footsteps/layers/settlementSites.real.test.ts` is the gated real-data count (docs/ops/site-terrain.md "Measure").
   Also in the model: `layers/households.ts` packs a group's people into households of about 4-5 at street zoom (`peopleForMorph(..., 'households')`), and `lib/regionalGroup.ts`
   gives the hovered place a regional-group hover-card line (the soft tint was removed 2026-11-28) (docs/ops/settlements.md "Households and a regional group").

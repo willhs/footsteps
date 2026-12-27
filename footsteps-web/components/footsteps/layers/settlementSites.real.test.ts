@@ -1,7 +1,7 @@
 /** @jest-environment node */
 // Real-data measurement of group placement (docs/ops/site-terrain.md "Measure"). Skipped unless FOOTSTEPS_SITES_REAL=1:
 //   FOOTSTEPS_SITES_REAL=1 FOOTSTEPS_DATA=/path/to/data/tiles FOOTSTEPS_SITES_OUT=/abs/out/dir pnpm test -- settlementSites.real
-// It builds the real ?settlements=1 Units for several years from the shipped images, with the old random positions ("before")
+// It builds the settlement model's Units for several years from the shipped images, with the old random positions ("before")
 // and with ranked spots ("after"), counts groups in the sea or on a lake, and writes the counts (and, for 1900 CE, the group
 // positions for footstep-generator/site_check.py, which tests them against Natural Earth's polygons).
 import fs from 'node:fs';

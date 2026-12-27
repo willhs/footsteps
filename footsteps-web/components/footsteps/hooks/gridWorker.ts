@@ -100,11 +100,7 @@ function buffers(arrays: ArrayBufferView[]) {
   );
 }
 function morphOf(from: Endpoint, to: Endpoint, pair: Pair) {
-  return buildUnitMorph(
-    sliceUnits(from.units, from.width, pair.region),
-    sliceUnits(to.units, to.width, pair.region),
-    options.settlements === true,
-  );
+  return buildUnitMorph(sliceUnits(from.units, from.width, pair.region), sliceUnits(to.units, to.width, pair.region));
 }
 const morphBuffers = (morph: MorphPoints) =>
   buffers([
@@ -127,7 +123,7 @@ self.onmessage = ({ data }: MessageEvent<GridRequest | Options>) => {
     // A read already under way for the year is joined; otherwise the cells alone are read, so the one worker never
     // builds the year's settlement model (about a second a year) for a caller that wants only the grid.
     const { id, year } = data;
-    const cells = readings.get(year)?.data ?? readYearGrid(year, { ...options, settlements: false }).data;
+    const cells = readings.get(year)?.data ?? readYearGrid(year, { ...options, cellsOnly: true }).data;
     cells.then(
       (grid) => self.postMessage({ id, grid } satisfies GridReply),
       (error: unknown) => self.postMessage({ id, error: message(error) } satisfies GridReply),

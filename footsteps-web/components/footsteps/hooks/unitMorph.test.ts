@@ -1,16 +1,14 @@
-import { buildUnits } from '../layers/units';
-import { LOOKS, WayOfLife, classifyCell, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { LOOKS, WayOfLife, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { UnitKind } from '../layers/units';
+import { unitsOf } from './unitFixtures';
 import { buildUnitMorph, cityRadiusM } from './unitMorph';
 import { BAND_GREEN_CUT, VILLAGE_GREEN_CUT } from '../layers/unitMorphVertex';
 
+/** One cell's groups as it grows: bands of 30, then villages, then a city's glow. */
 const units = (people: number) =>
-  buildUnits(
-    new Uint32Array([42]),
-    new Float32Array([10, 20]),
-    new Float32Array([people]),
-    0.1,
-    new Uint8Array([classifyCell(people, 0, 0)]), // no land use: dense cells are settled
-  );
+  unitsOf([people >= 40_000 ? { cell: 42, kind: UnitKind.Glow, count: 1, people }
+    : people >= 900 ? { cell: 42, kind: UnitKind.Village, count: people / 300 }
+    : { cell: 42, kind: UnitKind.Band, count: people / 30 }]);
 const alpha = (colors: Uint8ClampedArray) =>
   Array.from(colors).filter((_, index) => index % 4 === 3);
 
@@ -77,13 +75,7 @@ test('the shader can tell every kind of group from its colour', () => {
 });
 
 test("each mark knows its rank in its cell and how many marks the cell holds (the shader thins crowded cells far out)", () => {
-  const two = buildUnits(
-    new Uint32Array([42, 43]),
-    new Float32Array([10, 20, 10.1, 20]),
-    new Float32Array([120, 60]),
-    0.1,
-    new Uint8Array([classifyCell(120, 0, 0), classifyCell(60, 0, 0)]),
-  );
+  const two = unitsOf([{ cell: 42, kind: UnitKind.Band, count: 4 }, { cell: 43, kind: UnitKind.Band, count: 2 }]);
   const morph = buildUnitMorph(units(60), two);
   const crowd = Array.from(morph.attributes.getCrowd.value);
   const ranks = crowd.filter((_, i) => i % 2 === 0);

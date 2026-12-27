@@ -170,7 +170,7 @@ describe('animals row', () => {
   });
 });
 
-describe('regional group row (?settlements=1)', () => {
+describe('regional group row', () => {
   const base = { time: 1500, habitat: null, today: null, people: null, landUse: null };
   it('says it is part of a regional group, modelled, only when one is given', () => {
     expect(hoverCardRows(base).some((r) => r.id === 'region')).toBe(false);
@@ -182,7 +182,7 @@ describe('regional group row (?settlements=1)', () => {
   });
 });
 
-describe('largest settlement row (?settlements=1)', () => {
+describe('largest settlement row', () => {
   const base = { time: 1000, habitat: null, today: null, people: null, landUse: null };
   it('only appears when given, in two figures, with the assumed exponent called imagined', () => {
     expect(hoverCardRows(base).some((r) => r.id === 'largest')).toBe(false);

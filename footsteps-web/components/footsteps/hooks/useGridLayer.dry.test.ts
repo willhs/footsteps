@@ -49,7 +49,7 @@ const ctx: ViewContext = {
 
 it('draws nobody in the lake, and nobody of a household whose home is in it', async () => {
   const setFeatureCount = () => {};
-  const { result } = renderHook(() => useGridLayer({ year: -7000, time: -7000, ctx, households: true, smoke: true, setFeatureCount }));
+  const { result } = renderHook(() => useGridLayer({ year: -7000, time: -7000, ctx, smoke: true, setFeatureCount }));
   await waitFor(() => expect(result.current.people.length).toBeGreaterThan(0));
   const { people, hearths } = result.current;
   expect(people.filter((p) => p.position[0] < SHORE)).toEqual([]);

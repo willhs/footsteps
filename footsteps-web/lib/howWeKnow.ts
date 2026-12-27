@@ -6,7 +6,7 @@ import { provenance, TIERS, TIER_LABEL, type Source, type Tier } from './provena
 
 /** What is on screen, beyond the year: each adds its own words and is left out when it is not drawn. */
 export type OnScreen = {
-  /** The settlement model places the groups (`?settlements=0` turns it off). */
+  /** The settlement model's groups are what is drawn (not under `?mode=grid`, one dot per cell). */
   settlements: boolean;
   shelters: boolean;
   smoke: boolean;

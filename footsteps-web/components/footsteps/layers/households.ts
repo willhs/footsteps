@@ -1,4 +1,4 @@
-// Households: the level below a camp or village (`?settlements=1` only). Research 0012 "2. Nested levels":
+// Households: the level below a camp or village. Research 0012 "2. Nested levels":
 // Hamilton et al. 2007 (Proc R Soc B 274:2195, Table 1) read Binford's 339 hunter-gatherer societies and
 // find a family of 4.48 people (95% CI 4.31-4.67). The sizes below are drawn around that mean. How many
 // households a camp has is NOT in the data (research 0012: "would be invented"), so the number is just

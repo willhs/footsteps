@@ -61,7 +61,7 @@ export const wildFade = (zoom: number): number => smoothstep(WILD_ZOOM.from, WIL
 
 /** What the close-up knows of the view. `mode`: the people look (`?mode=grid` draws no people, so nothing that stands round them).
  * `year`: the data year the land round the groups is read at. */
-export type CloseUpView = { zoom: number; globe: boolean; settlements: boolean; mode: PeopleMode; year: number };
+export type CloseUpView = { zoom: number; globe: boolean; mode: PeopleMode; year: number };
 
 export type CloseUpRules = Readonly<{
   /** The map may show the 3D ground at some zoom: the flag is on and the map is flat (not the globe). */
@@ -92,14 +92,12 @@ export type CloseUpRules = Readonly<{
   hearths: boolean;
 }>;
 
-/** What is on screen (the close-up's label is built from this, lib/close3dNote.ts) and what must be built for it. `settlements`: the
- * settlement model is on; homes, fields and hearths are all part of it. */
+/** What is on screen (the close-up's label is built from this, lib/close3dNote.ts) and what must be built for it. */
 export function closeUpRules(flags: CloseUpFlags, view: CloseUpView): CloseUpRules {
   const onMap = flags.close3d && !view.globe;
   const on = onMap && view.zoom >= CLOSE_UP_FROM_ZOOM;
-  const homes = flags.shelters && view.settlements;
   /** The groups' people are drawn, and with them what stands or lies round each group. */
-  const groups = on && view.settlements && viewBlend(view.zoom, view.mode).people > 0;
+  const groups = on && viewBlend(view.zoom, view.mode).people > 0;
   return {
     onMap,
     on,
@@ -108,12 +106,12 @@ export function closeUpRules(flags: CloseUpFlags, view: CloseUpView): CloseUpRul
     weather: on && flags.weather,
     rivers: on && flags.rivers,
     trees: on && flags.trees && view.zoom >= TREES_FROM_ZOOM,
-    dwellings: on && (homes || flags.trees),
-    homes3d: on && homes,
+    dwellings: on && (flags.shelters || flags.trees),
+    homes3d: on && flags.shelters,
     fields: groups && flags.fields && hasLandUse(view.year),
     herds: groups && flags.herds && view.zoom > HERD_ZOOM.from,
     wild: groups && flags.wild && view.zoom > WILD_ZOOM.from,
-    hearths: flags.smoke && view.settlements,
+    hearths: flags.smoke,
   };
 }
 
@@ -125,8 +123,7 @@ const CLEARING_ROOF_WIDTHS = 2;
 const NO_SHELTERS: readonly Shelter[] = [];
 const NO_CLEARINGS: readonly TreeClearing[] = [];
 
-/** What stands on the close-up ground: the dwellings drawn (`?shelters=`) and the clearings the trees leave round them (`?trees=`).
- * With `?settlements=0` and trees on, the dwellings are still drawn (they are what the trees were cleared for). */
+/** What stands on the close-up ground: the dwellings drawn (`?shelters=`) and the clearings the trees leave round them (`?trees=`). */
 export function standingOnGround(flags: CloseUpFlags, inView: readonly Shelter[]): { shelters: readonly Shelter[]; clearings: readonly TreeClearing[] } {
   return {
     shelters: flags.shelters ? inView : NO_SHELTERS,

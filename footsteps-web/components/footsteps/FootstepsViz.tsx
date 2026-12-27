@@ -73,7 +73,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // Everything the browser alone knows (query string, cookie) is applied after mount (hooks/usePageFlags.ts): the static HTML and the
   // first client render both use the defaults, or React throws hydration error #418. Which flags are on by default: lib/flagRegistry.js.
   const { page, setGlobe, setLive, setRenderMode } = usePageFlags();
-  const { renderMode, settlements, globe: is3DMode, hover: hoverCard } = page;
+  const { renderMode, globe: is3DMode, hover: hoverCard } = page;
   // The zoom-chosen view (or `?mode=units`) draws groups and people; `?mode=grid` one dot per cell.
   const peopleView = showsGroups(renderMode);
 
@@ -94,7 +94,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
   // Zoomed in, the close-up: the 3D landscape and what stands on it (hooks/useCloseUp.ts, rules in lib/closeUp.ts). Its camera (the
   // lift, the far plane and zooming onto the ground) is views/MapCamera.tsx.
   const closeUp = useCloseUp({
-    flags: page.closeUp, dwellingLook: page.dwellingLook, zoom: viewState.zoom, globe: is3DMode, settlements, mode: renderMode, year,
+    flags: page.closeUp, dwellingLook: page.dwellingLook, zoom: viewState.zoom, globe: is3DMode, mode: renderMode, year,
   });
   const close3d = closeUp.rules.on;
   const size = screenSize();
@@ -144,7 +144,6 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
     time,
     mode: renderMode,
     ctx,
-    households: settlements,
     ...closeUp.people,
     nameVillages,
     setFeatureCount,
@@ -336,7 +335,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
         nowMs={now.getTime()}
         modelled={modelled}
         // Close in, where groups can be picked one by one, a place names its regional group.
-        model={{ region: settlements && blend.pickable && peopleView, largest: settlements && peopleView }}
+        model={{ region: blend.pickable && peopleView, largest: peopleView }}
         dwellings={closeUp.dwellings}
         names={names}
         knew={knew}
@@ -381,7 +380,7 @@ function FootstepsViz({ time, onLoadingChange }: FootstepsVizProps) {
                 : lastPointRef.current ?? { lon: viewState.longitude, lat: viewState.latitude }
             }
             on={{
-              settlements: settlements && renderMode !== 'grid',
+              settlements: renderMode !== 'grid',
               shelters: closeUp.flags.shelters,
               smoke: closeUp.flags.smoke,
               names: !!names && ((villageNameOpacity > 0 && villages.length > 0) || (personTagOpacity > 0 && taggedPeople.length > 0)),

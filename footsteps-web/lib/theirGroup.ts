@@ -165,7 +165,7 @@ export type TheirGroupParts = { group: boolean; lived: boolean };
 const GROUP_ONLY: TheirGroupParts = { group: true, lived: false };
 
 /** Undefined when there is nothing honest to say: another kind of human (no recorded society is like them), or a person
- * whose group the model drew from no society (`?settlements=0`), or only lived rows were asked for and none is recorded. */
+ * whose group the model drew from no society, or only lived rows were asked for and none is recorded. */
 export function theirGroup(p: Person, table: GroupTable, parts: TheirGroupParts = GROUP_ONLY): TheirGroup | undefined {
   const s = p.society === undefined ? undefined : table.societies[p.society];
   if (!s || p.kindOfHuman || p.householdSize === undefined) return undefined;

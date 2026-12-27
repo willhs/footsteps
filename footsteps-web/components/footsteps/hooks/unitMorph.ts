@@ -36,12 +36,10 @@ export const TYPICAL_PEOPLE = { band: 30, village: 300, camp: 60 } as const;
 export const CITY_PEOPLE_PER_M2 = 0.015;
 export const cityRadiusM = (people: number) => Math.sqrt(Math.max(0, people) / (Math.PI * CITY_PEOPLE_PER_M2));
 
-function radius(kind: number, people: number, settlements: boolean) {
+function radius(kind: number, people: number) {
   if (kind === UnitKind.Glow) return cityRadiusM(people);
   const key = kind === UnitKind.Band ? 'band' : kind === UnitKind.Camp ? 'camp' : 'village';
-  const base = FOOTPRINT_M[key];
-  if (!settlements) return base;
-  return base * Math.max(0.05, Math.min(4, Math.sqrt(people / TYPICAL_PEOPLE[key])));
+  return FOOTPRINT_M[key] * Math.max(0.05, Math.min(4, Math.sqrt(people / TYPICAL_PEOPLE[key])));
 }
 
 /** A mark's colour is its way of life's (lib/waysOfLife.ts); alpha sets its weight. */
@@ -70,7 +68,7 @@ function color(
 /** Merge sorted stable unit IDs. Persistent marks occupy one vertex instance;
  * missing endpoints use alpha zero, with radii and colours interpolated on GPU.
  */
-export function buildUnitMorph(from: Units, to: Units, settlements = false): MorphPoints {
+export function buildUnitMorph(from: Units, to: Units): MorphPoints {
   let a = 0;
   let b = 0;
   let length = 0;
@@ -107,8 +105,8 @@ export function buildUnitMorph(from: Units, to: Units, settlements = false): Mor
     const newPeople = hasNew ? to.people[b] : from.people[a];
     positions[i * 2] = source.positions[index * 2];
     positions[i * 2 + 1] = source.positions[index * 2 + 1];
-    radii[i] = radius(kind, oldPeople, settlements);
-    targetRadii[i] = radius(kind, newPeople, settlements);
+    radii[i] = radius(kind, oldPeople);
+    targetRadii[i] = radius(kind, newPeople);
     color(colors, i, kind, oldPeople, hasOld);
     color(targetColors, i, kind, newPeople, hasNew);
     kinds[i] = hasNew ? to.kind[b] : kind;

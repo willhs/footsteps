@@ -55,6 +55,9 @@ const bitmapClose = jest.fn();
 jest.mock('./gridWorkerClient', () => ({
   createGridWorker: () => {
     const { decodeYearGrid } = jest.requireActual('./gridData.testkit');
+    const { prepareYearGrid } = jest.requireActual('./gridData');
+    // The page's worker reads the settlement model's files too; stand in a catalog with nothing recorded.
+    const settlement = { catalog: jest.requireActual('./unitFixtures').emptyCatalog(), habitat: null };
     const { buildUnitMorph } = jest.requireActual('./unitMorph');
     const { sliceUnits } = jest.requireActual('./unitRegion');
     const years = new Map<number, Units>();
@@ -85,7 +88,8 @@ jest.mock('./gridWorkerClient', () => ({
           return;
         }
         const { year } = request;
-        void decodeYearGrid(year)
+        void decodeYearGrid(year, { cellsOnly: true })
+          .then((cells: { data: unknown }) => prepareYearGrid(year, cells.data, settlement))
           .then((snapshot: { units: Units }) => {
             years.set(year, snapshot.units);
             worker.onmessage?.({ data: { year, snapshot } });

@@ -14,7 +14,6 @@ export type PageFlags = Readonly<{
   renderMode: PeopleMode;
   /** `?mode=` is in the URL at all: show the debug mode button. */
   debugModes: boolean;
-  settlements: boolean;
   hover: boolean;
   routine: boolean;
   pastwater: boolean;
@@ -47,7 +46,6 @@ export type PageFlags = Readonly<{
 export const FIRST_RENDER_FLAGS: PageFlags = Object.freeze({
   renderMode: DEFAULT_RENDER_MODE,
   debugModes: false,
-  settlements: true,
   hover: true,
   routine: false,
   pastwater: false,
@@ -78,7 +76,6 @@ export function readPageFlags(page: FlagSnapshot): PageFlags {
   return {
     renderMode: renderModeOf(page.value('mode')),
     debugModes: page.value('mode') !== null,
-    settlements: page.enabled('settlements'),
     hover: page.enabled('hover'),
     routine: page.enabled('routine'),
     pastwater: page.enabled('pastwater'),

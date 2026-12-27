@@ -2,6 +2,7 @@
 // Views (the cells in view, built in a worker of their own) and whole years: each year is read once per worker while held.
 import type { GridData, YearInputs } from './gridData';
 import type { GridReply } from './gridWorker';
+import { emptyCatalog } from './unitFixtures';
 import { WayOfLife } from '@/lib/waysOfLife';
 
 const mockRead = jest.fn();
@@ -20,6 +21,7 @@ const cells = (): GridData => ({
   cellDeg: 360 / 4320,
   total: 300,
 });
+const settlement: YearInputs['settlement'] = { catalog: emptyCatalog(), habitat: null };
 const arrive = new Map<number, () => void>();
 const send = (data: unknown) => scope.onmessage!({ data });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -35,11 +37,11 @@ beforeEach(() => {
   mockRead.mockReset().mockImplementation((year: number) => {
     const data = cells();
     const inputs = new Promise<YearInputs>((resolve, reject) => {
-      arrive.set(year, () => (year === 9999 ? reject(new Error('HTTP 404')) : resolve({ year, data })));
+      arrive.set(year, () => (year === 9999 ? reject(new Error('HTTP 404')) : resolve({ year, data, settlement })));
     });
     return { data: Promise.resolve(data), ready: inputs, inputs: () => inputs };
   });
-  send({ options: { settlements: false, sites: true, pastWater: false, spread: false } }); // forgets every year
+  send({ options: { pastWater: false, spread: false } }); // forgets every year
 });
 
 test('views read each year once and build only the cells in view', async () => {
@@ -96,7 +98,7 @@ test('a grid-only request reads the cells without the settlement files and build
   send({ id: 'grid-1', year: 500, gridOnly: true });
   await settle();
   expect(mockRead).toHaveBeenCalledTimes(1);
-  expect(mockRead.mock.calls[0][1]).toMatchObject({ settlements: false }); // no catalog, habitat or site images
+  expect(mockRead.mock.calls[0][1]).toMatchObject({ cellsOnly: true }); // no catalog, habitat or site images
   expect(replies).toEqual([{ id: 'grid-1', grid: expect.objectContaining({ length: 1 }) }]);
 });
 

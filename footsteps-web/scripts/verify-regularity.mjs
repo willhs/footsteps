@@ -1,4 +1,4 @@
-// Real browser proof that groups no longer line up in rows under ?settlements=1 (docs/ops/site-terrain.md "Regularity").
+// Real browser proof that groups no longer line up in rows (docs/ops/site-terrain.md "Regularity").
 // node scripts/verify-regularity.mjs http://localhost:4466 /absolute/evidence/path      (ONLY=name filters scenes, SUFFIX=-before names the files)
 // Each scene is flat (close3d=0, zoom 7: about one group a cell) or in the tilted 3D landscape (zoom 9.5), in Italy 1000 BCE or on the Nile 1500 CE.
 // Needs the local data linked into public/ (grid, habitat, terrain, fauna: see footsteps-web/AGENTS.md). Headless by default (measured 2026-11-21: headless Chrome gets 60 rAF/s and the Metal GPU); HEADED=1 shows the window.

@@ -1,11 +1,23 @@
 import parseInitialViewState from './parseInitialViewState';
-import { resetFlags } from './flags';
+import { flags, resetFlags } from './flags';
 import { OPENING, PEOPLE_YEARS } from './constants';
 import { ZOOM } from '@/components/footsteps/hooks/peopleView';
 
 afterEach(() => {
   resetFlags();
   window.history.replaceState(null, '', '/');
+});
+
+it('opens a shared link that still has a removed flag at the same place and year', () => {
+  const place = 'year=-6000&lat=41.9&lon=12.5&zoom=7';
+  const removed = ['settlements', 'sites', 'explain', 'tilt', 'plants', 'figures', 'seasons', 'evidence', 'tour', 'chart'];
+  for (const name of removed) {
+    for (const value of ['0', '1']) {
+      const old = `?${name}=${value}&${place}`;
+      expect(parseInitialViewState(old)).toEqual(parseInitialViewState(`?${place}`));
+      expect(flags(old).value('year')).toBe('-6000'); // as app/page.tsx reads it
+    }
+  }
 });
 
 it('preserves missing, empty, invalid and repeated camera values', () => {

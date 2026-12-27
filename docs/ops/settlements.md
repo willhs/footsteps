@@ -2,22 +2,18 @@
 id: settlements
 datasets: [reba, ghs-ucdb, dplace, hyde, terrain-tiles, natural-earth]
 type: reference
-purpose: "The settlement model (the default Units view since 2026-11-20; ?settlements=0 turns it off): real cities, regional settlement mixes, deep-time forager types, households, a hover-only regional group, farm settlement layouts, a largest-settlement hover line and close-up shelters (?shelters=1) — how to turn it on, regenerate it, and what it does not claim"
-updated: 2026-11-20
+purpose: "The settlement model (the Units view since 2026-11-20): real cities, regional settlement mixes, deep-time forager types, households, a hover-only regional group, farm settlement layouts, a largest-settlement hover line and close-up shelters (?shelters=0 turns them off) — how to regenerate it and what it does not claim"
+updated: 2026-12-28
 ---
 
-# Settlement model (default; `?settlements=0` turns it off)
+# Settlement model
 
-The default Units view (since 2026-11-20; it was the opt-in `?settlements=1` experiment). It makes settlement lumpy instead of even. Everything it draws is
+The Units view (since 2026-11-20; it was the opt-in `?settlements=1` experiment). It makes settlement lumpy instead of even. Everything it draws is
 **modelled**; the population budget is unchanged. Method, sources and limits:
 [research 0011](../research/0011-settlement-patterns/research.md).
 
-## Turn it off
-
-It is on by default. Add `settlements=0` to the URL to get the old Units view (even groups of 30 / 60 / 300 at random spots in the cell),
-e.g. `/?mode=units&lat=41.9&lon=12.5&zoom=7&settlements=0`; `settlements=1` still works and changes nothing.
-The flag is read once per page load (the grid worker caches by year only), so reload to switch.
-Grid ignores it. With `settlements=0` the Units path is byte-for-byte the old one.
+There is no switch: `?settlements=0` and the old even groups of 30 / 60 / 300 it drew were removed on 2026-12-28, and the
+parameter is no longer read. Grid mode draws people per cell and does not use the model.
 
 ### Seasonal scenarios (removed 2026-11-28)
 
@@ -40,10 +36,10 @@ conservation and fixed groups.
 
 ## Where groups sit in a cell (2026-11-19)
 
-With the flag on, group *k* of a cell sits at the cell's *k*-th ranked spot: flat ground, near fresh water, near the year's coast, never in
+Group *k* of a cell sits at the cell's *k*-th ranked spot: flat ground, near fresh water, near the year's coast, never in
 the sea or a lake at that year's sea level (`siteRanking.ts`, [site terrain](site-terrain.md)). Scrubbing time does not move a group unless
 its cell's coast changes; cell totals, group ids, counts and sizes are unchanged. The rule is modelled, the exact spot imagined, and "How
-we know this" says so. `?sites=0` (with the flag) keeps the old random positions, for comparison. Groups in the sea fell from 1.8 % to 0.4 %
+we know this" says so. If the terrain images fail to load, groups take random positions in the cell instead. Groups in the sea fell from 1.8 % to 0.4 %
 (1900 CE, against Natural Earth); not zero, see the doc for what is left. First load of a year costs more in the worker (once per page).
 
 ## The steps in code
@@ -113,7 +109,7 @@ same as nucleated). The cell's ranked spots ([site terrain](site-terrain.md)) ar
 | hamlet | the first hamlet takes the best free spot; the next ones stand 0.05-0.07 of a cell (about 450-650 m) from it, off water: a tight cluster |
 
 A group's place depends only on the cell and the groups before it, so adding groups leaves earlier ones where they were. Only positions change: cell totals, group counts, ids, sizes and kinds are untouched (tested).
-Bands, camps and glows are unchanged; `?sites=0` keeps the old random positions. **What the catalog actually says** (check against `public/settlements.json`, farming profiles): NW Europe, Rome and the Nile are
+Bands, camps and glows are unchanged. **What the catalog actually says** (check against `public/settlements.json`, farming profiles): NW Europe, Rome and the Nile are
 all villages/complex (EA030 7-8), so they look the same as before; the farming analogs are 64 % nucleated, 16 % hamlets and 8 % dispersed worldwide, 11 % mobile/impermanent. Hamlet country is the Sahel and Hausaland, parts of
 SE Asia (Luzon) and Pacific islands; dispersed share peaks at about a third in tropical Asia, Melanesia and the Amazon (pure only for a few thinly peopled boxes). The task's expectation that NW Europe is dispersed
 was a guess; the catalog does not say so.
@@ -160,7 +156,7 @@ camps drew white yurts before). A camp with no house record outside those belts 
 
 ## Shelters in the close-up (2026-11-21)
 
-Part of the close-up scene goal ("structures where groups live"). **On by default** since 2026-11-28 (`?shelters=0` off); it draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe, with `?close3d=0` or `?settlements=0`).
+Part of the close-up scene goal ("structures where groups live"). **On by default** since 2026-11-28 (`?shelters=0` off); it draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe or with `?close3d=0`).
 Three layers, kept apart in "How we know this" and the hover line:
 
 | What | Status | How |
@@ -287,8 +283,8 @@ pnpm --dir footsteps-web dev
 node footsteps-web/scripts/verify-settlements.mjs http://localhost:4444 /abs/evidence/dir
 ```
 
-Captures Rome (flag on/off), Ohalo II at 21,000 BCE, and Grid/Dots with the flag, and, close in (zoom 9, flat map), the Nile near Luxor,
-the Bay of Naples and Ohalo II with ranked spots (`*-ranked.png`) against the old positions (`sites=0`, `*-old.png`). It checks the placement line of "How we know this" too. It exits 0
+Captures Rome, Ohalo II at 21,000 BCE and Grid, and, close in (zoom 9, flat map), the Nile near Luxor,
+the Bay of Naples and Ohalo II with ranked spots (`*-ranked.png`). It checks the placement line of "How we know this" too. It exits 0
 against both `next dev` and a production build. (Until 15 Nov 2026 every `?mode=` deep link threw a
 React hydration error, because `FootstepsViz` read the query string in its first render; it now
 applies URL and cookie state after mount.) Any hydration error now fails the script.

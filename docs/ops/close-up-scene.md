@@ -24,7 +24,7 @@ draw order in `layers/close3d/features.ts`. A new feature is added there, with n
 layer (`hooks/useSmokeLayer.ts`).
 
 What "How we know this" lists as imagined "close in" is built from the same `closeUpRules` answer that decides what is drawn
-(`lib/close3dNote.ts`), so it names a layer only where the zoom, the year, `?mode=` and `?settlements=` let it be drawn. It does not
+(`lib/close3dNote.ts`), so it names a layer only where the zoom, the year and `?mode=` let it be drawn. It does not
 know about the place: herds are still named where no herd animal had arrived, and fields where there is no cropland.
 
 With the sky's light the camera is lifted (deck.gl `position[2]`) so it stands above the ground. A view the map has moved keeps the lift it was
@@ -391,7 +391,7 @@ half its drawn width of its line. Rivers are not made `world.wet`, because `rive
 | A town or named city whose market would be wet | the whole town moves until even the biggest market is dry (`siteClose`, `MARKET_REACH_M`) |
 | A town roof | left out |
 | A town doorstep | drawn again on one of the town's lanes (`doorstepOf`) |
-| Loose hearth-cluster people (`?settlements=0`, other kinds of human) | moved to the bank |
+| Loose hearth-cluster people (other kinds of human) | moved to the bank |
 | Lanes and tracks, and people walking them | cross (no ford or bridge is drawn) |
 
 `?rivers=0` leaves placement as it was. `WorldAt.banks` carries the check to trees and fields; the people and dwellings take it from

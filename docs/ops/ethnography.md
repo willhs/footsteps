@@ -136,7 +136,7 @@ The second number is among the 425 societies the settlement model draws groups f
   size when most gathered, else Atlas community size), moves a year (Binford), where couples lived (EA012), authority above the
   community (EA033). A missing value says "not recorded" (moves are left out instead).
 - Labelled "Modelled · the ethnographic present is not the past"; the full caveat and the method are behind the card's ⓘ.
-- No block for other kinds of human, or with `?settlements=0` (no analog). No map geometry or borders. No work by sex.
+- No block for other kinds of human (no analog). No map geometry or borders. No work by sex.
 
 The analog travels `Units.society` → `buildUnitMorph` → `MorphGroupInView.society` → `Person.society`, an index into `dwellings.json`'s
 order; `lib/theirGroup.ts` looks the society up by id in `public/groups.json` (29 KB, fetched when a person is first opened).

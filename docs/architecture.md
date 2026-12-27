@@ -18,7 +18,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   fields and herds all ask it; `docs/ops/grid-images.md`); it sets the kind of group and the colour. Crowded places where crops had arrived read as farming even where HYDE records
   little or no cropland, and islands whose first settlers were farmers (`settled_by_farmers` in `lib/firstSettlement.json`) are never foragers: one
   rule for the map (`classifyCell`) and the person cards' atlas. Units use the settlement model by default (group sizes and layouts from
-  ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`; `?settlements=0` gives even groups at random spots). `?mode=units|grid`
+  ethnographic analogs, ranked spots, households: `docs/ops/settlements.md`). `?mode=units|grid`
   is a debug override. Grid uses the same per-year population images.
 - **Flags:** kept features are on by default and read as off switches (`?name=0`). Opt-in: `theirgroup`, `knew`, `lived`,
   `herds`, `wild`, `follow`, `sound`, `coast`. `docs/ops/flags.md` lists every flag.
@@ -94,12 +94,12 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
 - `footstep-generator/water_distance.py`: Natural Earth 10m rivers, lake centerlines and (non-saline) lakes v5.1.2 (pinned sha256, public domain) → one year-independent
   lossless WebP of great-circle distance to the nearest fresh water per HYDE 5′ cell (8-bit, metres = 2,000 km × (code/255)², code 0 = water in the cell),
   committed at `footsteps-web/public/water/water_distance.webp` (872 KB) with a `water_distance.json` sidecar. A static model input for placing groups
-  (research 0012, part 2); read by `siteRanking.ts` (settlement model, on by default). Present-day courses; the Green Sahara is not modelled (`--extra-water` is the hook). See `docs/ops/water-distance.md`.
+  (research 0012, part 2); read by `siteRanking.ts` (settlement model). Present-day courses; the Green Sahara is not modelled (`--extra-water` is the hook). See `docs/ops/water-distance.md`.
 - `footstep-generator/site_terrain.py`: AWS Terrarium zoom-6 tiles + Natural Earth 10m land and lakes v5.1.2 (pinned) → one year-independent lossless WebP on a 2.5′ grid
   (`footsteps-web/public/sites/site_terrain.webp`, 2.4 MB, with a `site_terrain.json` sidecar): depth of each pixel's sea below today's, its sea share, a lake flag and a regional slope class.
   It and the water-distance image are also cut into 30° tiles (`image_tiles.py`), which `lib/tiledRaster.ts` reads for a close view's groups.
-  In the settlement model (the default Units view; `?settlements=0` turns it off), `components/footsteps/layers/siteRanking.ts` ranks 16 candidate spots per 5′ cell, by the ordered rules in `siteRules.ts` (dry land first: flat × near fresh water × near the year's coast × a stable per-spot factor of 1 ± 0.35 that stops the ties lining up in rows, never sea or lake at
-  `seaLevelAt(year)`) and `settlementUnits.ts` puts group *k* at spot *k*; cell totals and ids unchanged, `?sites=0` keeps the old positions. Modelled rule, imagined spot.
+  In the settlement model (the Units view), `components/footsteps/layers/siteRanking.ts` ranks 16 candidate spots per 5′ cell, by the ordered rules in `siteRules.ts` (dry land first: flat × near fresh water × near the year's coast × a stable per-spot factor of 1 ± 0.35 that stops the ties lining up in rows, never sea or lake at
+  `seaLevelAt(year)`) and `settlementUnits.ts` puts group *k* at spot *k*; cell totals and ids unchanged. Modelled rule, imagined spot.
   `site_check.py` counts groups in the sea against Natural Earth's polygons. See `docs/ops/site-terrain.md`.
 - Past lakes and coasts: one data entry per place in `footstep-generator/past_water_places.py` (dates, levels, sources, uncertainty, shape) and one pipeline, `past_water_build.py` → mask, freshwater-distance patch and manifest in
   `footsteps-web/public/pastwater/`. Shapes: a flood from a seed (`past_water.py`; Mega-Chad's 329 m highstand, the Basin of Mexico lakes, plus `past_water_shore.py` for its finer close-up shore), published polygons (`past_water_lgm.py`, Europe at the LGM)

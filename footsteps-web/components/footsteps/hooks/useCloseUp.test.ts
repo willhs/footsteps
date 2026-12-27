@@ -21,7 +21,7 @@ type At = { zoom: number; globe?: boolean; year?: number };
 function visit() {
   const { result, rerender } = renderHook(
     ({ zoom, globe = false, year = 1000 }: At) =>
-      useCloseUp({ flags: { ...NO_CLOSE_UP_FLAGS, close3d: true }, dwellingLook: PLAIN_LOOK, zoom, globe, settlements: true, mode: 'auto', year }),
+      useCloseUp({ flags: { ...NO_CLOSE_UP_FLAGS, close3d: true }, dwellingLook: PLAIN_LOOK, zoom, globe, mode: 'auto', year }),
     { initialProps: { zoom: OUT } as At },
   );
   return {

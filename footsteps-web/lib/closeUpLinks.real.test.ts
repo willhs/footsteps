@@ -119,7 +119,7 @@ run('close-up links', () => {
     const { y0, y1, f } = bracket(link.year);
     const from = await yearIn(y0, region, places, catalog);
     const to = await yearIn(y1, region, places, catalog);
-    const scene: MorphScene = { y0, y1, region, data: buildUnitMorph(from.units, to.units, true), citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] };
+    const scene: MorphScene = { y0, y1, region, data: buildUnitMorph(from.units, to.units), citiesFrom: from.cities ?? [], citiesTo: to.cities ?? [] };
     const { groups } = groupsInView(scene, region, f, y1, sited);
 
     const species = ((await (await fetched(speciesUrl())).json()) as [string, number, Species['role'], number][])

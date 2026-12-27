@@ -1,4 +1,4 @@
-// Real browser proof for farm settlement layouts + the largest-settlement hover line (?settlements=1). Production data is proxied.
+// Real browser proof for farm settlement layouts + the largest-settlement hover line (the settlement model). Production data is proxied.
 // node scripts/verify-layouts.mjs http://localhost:4444 /absolute/evidence/path      (ONLY=name filters scenes)
 // SUFFIX=-before names the files layout-<scene>-before.png (for a run with layouts switched off). Each scene is flat (close3d=0), zoom 9, centred on a farming place, with the cursor over the centre so the hover card shows the line.
 import { chromium } from '@playwright/test';

@@ -19,7 +19,7 @@ function noteAt(query: string, at: { zoom: number; year: number } = { zoom: 16, 
   window.history.replaceState(null, '', `/?${query}`);
   // As the page does it (FootstepsViz): the address's flags, the rules for the view, and the panel's words built from them.
   const page = readPageFlags(flags());
-  const rules = closeUpRules(page.closeUp, { zoom: at.zoom, globe: false, settlements: page.settlements, mode: page.renderMode, year: at.year });
+  const rules = closeUpRules(page.closeUp, { zoom: at.zoom, globe: false, mode: page.renderMode, year: at.year });
   const closeUp = rules.on ? close3dNote(rules) : null;
   const on = { settlements: true, shelters: false, smoke: false, names: false, otherHumans: false, closeUp, terrainTiles: false, dated: [] };
   const imagined = howWeKnow({ year: at.year, adjusted: false, on }).find((claim) => claim.tier === 'imagined')!;
@@ -66,12 +66,11 @@ it('names every imagined layer where all of them are drawn', () => {
   for (const [name, said] of Object.entries(LAYERS)) expect([name, said.test(label)]).toEqual([name, true]);
 });
 
-// Bug C (architecture review 2026-12): the label was built from the flags alone, so it ignored zoom, year and ?settlements=.
+// Bug C (architecture review 2026-12): the label was built from the flags alone, so it ignored zoom, year and the people's look.
 test.each([
   ['zoomed out to 9', '', { ...EVERYTHING, zoom: 9 }, 'light, surface and weather'],
   ['at 11.2, before the people and their land', '', { ...EVERYTHING, zoom: 11.2 }, 'trees, light, surface and weather'],
   ['at street zoom', '', EVERYTHING, 'trees, light, surface, weather, fields and paths, herds and wild herds'],
-  ['with ?settlements=0', 'settlements=0', EVERYTHING, 'trees, light, surface and weather'],
   ['with ?mode=grid, which draws no people', 'mode=grid', EVERYTHING, 'trees, light, surface and weather'],
   ['before HYDE, when there is no land use', '', { ...EVERYTHING, year: -20000 }, 'trees, light, surface, weather, herds and wild herds'],
 ])('%s, the label names what is drawn', (_, query, view, named) => {

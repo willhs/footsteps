@@ -1,4 +1,4 @@
-import { buildUnits, type Units } from '../layers/units';
+import type { Units } from '../layers/units';
 import { cellsInRegion, type Region } from './unitRegion';
 import { dataUrl } from '@/lib/dataFiles';
 import { fetchDataBitmap } from '@/lib/dataImage';
@@ -121,8 +121,10 @@ function points(
 
 /** What the settlement model needs beside the year's cells. */
 export type SettlementInputs = { catalog: SettlementCatalog; habitat: Uint8ClampedArray | null; sites?: SiteRanker | null; dwellings?: DwellingTable | null; epochs?: Epochs };
-/** Everything read for one year, before any group is built. No `settlement`: even groups at invented spots. */
+/** Everything read for one year, before any group is built. No `settlement`: the cells alone were read, and no group is built. */
 export type YearInputs = { year: number; data: GridData; settlement?: SettlementInputs };
+
+const noGroups = (): Units => ({ length: 0, positions: new Float32Array(0), people: new Float32Array(0), kind: new Uint8Array(0), ids: new Uint32Array(0), counts: [0, 0, 0, 0] });
 
 /** The year's groups: of every cell, or with `region` only of the cells in it. A region's groups are the same ones the whole
  * map gives those cells (`cellsInRegion`); cities still draw their people from the whole map first. */
@@ -132,7 +134,7 @@ export function yearUnits({ year, data, settlement }: YearInputs, region?: Regio
   const cells = region ? cellsInRegion(all, region) : all;
   const units = settlement
     ? buildSettlementUnits(cells, settlement.catalog, year, settlement.habitat, settlement.sites, settlement.dwellings, settlement.epochs ?? NO_EPOCHS)
-    : buildUnits(cells.cellIds, cells.positions, cells.people, cells.cellDeg, cells.ways);
+    : noGroups();
   return { units, ...(allocation ? { cities: allocation.cities } : {}) };
 }
 
@@ -175,7 +177,7 @@ async function readChannels(url: string, label: string, channels: number[]): Pro
   }
 }
 
-/** The baked site terrain (docs/ops/site-terrain.md): it places groups under `?settlements=1` and, for every modelled year, says
+/** The baked site terrain (docs/ops/site-terrain.md): it places the groups and, for every modelled year, says
  * which sub-cells of a 0.5° block are land. A view reads only the tiles under it (lib/tiledRaster.ts); a whole-year build reads
  * the whole image. */
 const siteTerrain = tiledRaster({
@@ -263,10 +265,8 @@ function adjustedGridData(year: number, read: Pixels | Error, landUse: Pixels | 
 
 /** What a page asks of each year's grid, fixed per page (the flags of the same names, lib/flags.ts). */
 export type GridOptions = {
-  /** The settlement model's groups (`?settlements=0` gives even groups at random spots). */
-  settlements?: boolean;
-  /** Ranked spots inside cells (`?sites=0` keeps the old invented positions). */
-  sites?: boolean;
+  /** Read the cells alone, none of the settlement model's files: for a caller that wants the grid and no groups. */
+  cellsOnly?: boolean;
   /** The past-water scenarios keep groups out of their water (lib/pastWater.ts). */
   pastWater?: boolean;
   /** The climate-adjusted HYDE images for the years they cover (lib/adjustedSpread.ts). */
@@ -286,14 +286,14 @@ export type YearReading = {
 };
 
 /** Start reading a year. `first` is the region about to be built (none: the whole world), so its images start at once. */
-export function readYearGrid(year: number, { settlements = false, sites = true, pastWater = false, spread = false, ice = false }: GridOptions = {}, first?: Region): YearReading {
+export function readYearGrid(year: number, { cellsOnly = false, pastWater = false, spread = false, ice = false }: GridOptions = {}, first?: Region): YearReading {
   // Every input that does not depend on another starts at once: the one-time images (site terrain, water distance, past water,
   // ice) were read one after another, about 3 s before a fresh page's first year could even start placing its groups.
-  const modelled = settlements && sites;
+  const groups = !cellsOnly;
   // `?ice=1`: the year's epoch's ice patches (lib/iceSheets.ts); if they fail, groups are placed as without the flag.
-  const iceRead = ice && modelled ? loadIceAt(year).then(() => true, (error) => { console.warn('[grid] no ice; groups are not kept off it', error); return false; }) : Promise.resolve(false);
+  const iceRead = ice && groups ? loadIceAt(year).then(() => true, (error) => { console.warn('[grid] no ice; groups are not kept off it', error); return false; }) : Promise.resolve(false);
   // `?pastwater=1`: every scenario's patches load once; if they fail, groups are placed as without the flag (the screen's note then says nothing is applied).
-  const lakeRead = pastWater && modelled ? loadPastWater().catch((error) => { console.warn('[grid] no past water; the scenarios are not applied', error); return null; }) : Promise.resolve(null);
+  const lakeRead = pastWater && groups ? loadPastWater().catch((error) => { console.warn('[grid] no past water; the scenarios are not applied', error); return null; }) : Promise.resolve(null);
   // `?spread=1`: HYDE's image is fetched only if the adjusted one fails, so the flag costs no extra download.
   const readHydePixels = () => readPixels(gridUrl(year), `Grid ${year}`);
   const adjustedRead = spread && adjustedSpreadYear(year)
@@ -301,13 +301,13 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
     : null;
   const hydeRead = adjustedRead ? null : readHydePixels();
   const landUse = readLandUse(year); // never rejects: a missing file classes by head count
-  const catalogRead = settlements ? loadSettlementCatalog() : null;
+  const catalogRead = groups ? loadSettlementCatalog() : null;
   // Deep time needs the year's habitat; in HYDE years far-from-analog foragers read it (lib/settlements.ts FAR_FORAGER_KM).
-  const habitatRead = settlements ? readPixels(habitatUrl(habitatStep(year)), 'Settlement climate') : null;
+  const habitatRead = groups ? readPixels(habitatUrl(habitatStep(year)), 'Settlement climate') : null;
   // Records which analog each group was drawn from (the close-up shelters and the person card's "their group" read it);
   // the model runs without it if the small file is missing.
-  const dwellingsRead = settlements ? loadDwellings().catch(() => null) : null;
-  if (modelled) void warmSiteImages(year, first);
+  const dwellingsRead = groups ? loadDwellings().catch(() => null) : null;
+  if (groups) void warmSiteImages(year, first);
   // Unread promises must not report as unhandled while the grid decodes; each is awaited (and its error thrown) below.
   for (const p of [catalogRead, habitatRead]) p?.catch(() => {});
   const hyde = (pixels: Promise<Pixels>) =>
@@ -317,7 +317,7 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
     || await hyde(hydeRead ?? readHydePixels()))();
   // Everything but the site ranker, whose images depend on what is being built.
   const model = data.then(async (cells) => {
-    if (!settlements) return { cells, settlement: null };
+    if (!groups) return { cells, settlement: null };
     const [iceOn, lake] = await Promise.all([iceRead, lakeRead]);
     return {
       cells,
@@ -334,7 +334,7 @@ export function readYearGrid(year: number, { settlements = false, sites = true, 
     const [{ cells, settlement }, ranker] = await Promise.all([
       model,
       // Asked before `model` is in, so the images download beside everything else.
-      modelled ? Promise.all([iceRead, lakeRead]).then(([iceOn, lake]) => loadSiteRanker(lake, iceOn ? iceLayers : null, region)) : null,
+      groups ? Promise.all([iceRead, lakeRead]).then(([iceOn, lake]) => loadSiteRanker(lake, iceOn ? iceLayers : null, region)) : null,
     ]);
     return { year, data: cells, ...(settlement ? { settlement: { ...settlement, sites: ranker } } : {}) };
   };

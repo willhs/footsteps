@@ -21,16 +21,11 @@ const results = [];
 try {
   for (const scene of [
     { name: 'rome-modelled', flag: '', mode: 'units', year: '100 CE', lat: 41.9, lon: 12.5 },
-    { name: 'rome-off', flag: '&settlements=0', off: true, mode: 'units', year: '100 CE', lat: 41.9, lon: 12.5 },
     { name: 'foragers-modelled', flag: '', mode: 'units', year: '21000 BCE', lat: 32.86, lon: 35.55 },
-    // Ranked spots (the default) against the old invented positions (`sites=0`): the Nile near Luxor, the Bay of Naples,
-    // and Ohalo II again close in. Same year, same view, so the two screenshots differ only in where groups sit.
+    // Ranked spots: the Nile near Luxor, the Bay of Naples, and Ohalo II again close in.
     { name: 'nile-ranked', flag: '&close3d=0', mode: 'units', year: '0 CE', lat: 25.7, lon: 32.65, zoom: 9 },
-    { name: 'nile-old', flag: '&sites=0&close3d=0', mode: 'units', year: '0 CE', lat: 25.7, lon: 32.65, zoom: 9 },
     { name: 'naples-ranked', flag: '&close3d=0', mode: 'units', year: '1000 CE', lat: 40.8, lon: 14.3, zoom: 9 },
-    { name: 'naples-old', flag: '&sites=0&close3d=0', mode: 'units', year: '1000 CE', lat: 40.8, lon: 14.3, zoom: 9 },
     { name: 'ohalo-ranked', flag: '&close3d=0', mode: 'units', year: '21000 BCE', lat: 32.86, lon: 35.55, zoom: 9 },
-    { name: 'ohalo-old', flag: '&sites=0&close3d=0', mode: 'units', year: '21000 BCE', lat: 32.86, lon: 35.55, zoom: 9 },
     { name: 'grid-unchanged', flag: '', mode: 'grid', year: '100 CE', lat: 41.9, lon: 12.5 },
   ]) {
     const startErrors = errors.length;
@@ -40,14 +35,14 @@ try {
     await page.getByTestId('year-input').press('Enter');
     await page.waitForFunction(() => !document.querySelector('[role="status"]')?.textContent?.includes('loading'), { timeout: 90000 });
     await page.waitForTimeout(6000);
-    const expectedLabel = !scene.off && scene.mode === 'units';
+    const expectedLabel = scene.mode === 'units';
     // "How we know this" explains the settlement model only while it is drawn.
     await page.getByTestId('controls-how').click();
     const text = await page.getByTestId('how-we-know').textContent();
     await page.getByTestId('controls-how').click();
     const canvas = await page.locator('canvas').count();
     if (!canvas) throw new Error(`${scene.name}: no canvas`);
-    if (text.includes('Sizes of bands, camps and villages') !== expectedLabel) throw new Error(`${scene.name}: incorrect flag label`);
+    if (text.includes('Sizes of bands, camps and villages') !== expectedLabel) throw new Error(`${scene.name}: incorrect settlement-model line`);
     if (!text.includes('The rule is modelled, the spot imagined')) throw new Error(`${scene.name}: missing the placement line (modelled rule, imagined spot)`);
     const screenshot = path.join(out, `${scene.name}.png`);
     await page.screenshot({ path: screenshot });

@@ -25,8 +25,8 @@ rsyncs `data/tiles/prehistory/`; `scripts/smoke.sh` checks all 90), and `gridDat
 under half of its 2 × 2 terrain pixels are sea (a pixel's sea counts only while `depth > drop`, as in `siteRanking.ts`). The block's people are then split equally
 over those sub-cells, as exact floats (the old equal share re-rounded each part to an encoding level, so block totals drifted by a few percent). If no sub-cell is
 mostly land, the ones with any land take them; a block that is **all sea** at that level keeps its people on every sub-cell, where the model put them
-(`GridData.seaBlocks` counts them: 1 block at 21,000 BCE, 4 at 40,000, 8 at 12,000). The terrain image (2.4 MB) is now fetched for every modelled year, not only
-under `?settlements=1`, and shared with the group ranker; if it fails to load people are shared equally as before. The encoding constants are untouched, so no image
+(`GridData.seaBlocks` counts them: 1 block at 21,000 BCE, 4 at 40,000, 8 at 12,000). The terrain image (2.4 MB) is fetched for every modelled year
+and shared with the group ranker; if it fails to load people are shared equally as before. The encoding constants are untouched, so no image
 was regenerated or republished. The mask is app-side: `prehistory_population.py` and its totals are unchanged.
 Measured on the shipped images (`landSubcells.real.test.ts`; people on sub-cells that are wholly sea at that year's level):
 

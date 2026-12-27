@@ -1,4 +1,4 @@
-// The biggest settlement "around here" (`?settlements=1`, hover card only; never map geometry). Research 0012
+// The biggest settlement "around here" (hover card only; never map geometry). Research 0012
 // "3. Farmer settlement hierarchy", option B: a rank-size tail with one stated exponent per region.
 //
 // The shape is supported (Johnson 1980: pre-industrial rank-size curves are usually convex, flatter at the top than Zipf's

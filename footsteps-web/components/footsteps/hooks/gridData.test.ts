@@ -6,9 +6,11 @@ jest.mock('../../../lib/domesticatesGate.json', () => {
   const everywhere = Array.from({ length: 180 }, () => '360A');
   return { ...jest.requireActual('../../../lib/domesticatesGate.json'), crop: everywhere, herd: everywhere };
 });
-import { UnitKind } from '../layers/units';
 import { WayOfLife } from '@/lib/waysOfLife';
 import { dataTemplate, dataUrl } from '@/lib/dataFiles';
+
+/** These tests read the cells; the settlement model's groups are tested on their own (layers/settlementUnits.test.ts). */
+const decodeCells = (year: number, options: Parameters<typeof decodeYearGrid>[1] = {}) => decodeYearGrid(year, { ...options, cellsOnly: true });
 
 const hydePeople = (year: number) => dataUrl('hydeGrids', 'people', { year });
 const hydeLandUse = (year: number) => dataUrl('hydeGrids', 'landUse', { year });
@@ -38,7 +40,7 @@ test('decodes population levels exactly as grid_image.py defines them', async ()
     }
   } as unknown as typeof OffscreenCanvas;
 
-  const grid = await decodeYearGrid(-1000);
+  const grid = await decodeCells(-1000);
   expect(fetchMock).toHaveBeenCalledWith(hydePeople(-1000));
   expect(grid.data.length).toBe(3); // the level-0 cell has no people
   expect(Array.from(grid.data.cellIds)).toEqual([1, 2, 3]);
@@ -77,7 +79,7 @@ test('upsamples a modelled 0.5° cell to 36 cells of the HYDE grid, keeping its 
     }
   } as unknown as typeof OffscreenCanvas;
 
-  const grid = await decodeYearGrid(-50000);
+  const grid = await decodeCells(-50000);
   expect(grid.data.cellDeg).toBeCloseTo(360 / 4320);
   expect(grid.data.length).toBe(36);
   expect(Array.from(grid.data.cellIds)).toEqual(
@@ -131,16 +133,15 @@ describe('way of life from HYDE land use', () => {
       4,
       1,
     );
-    const grid = await decodeYearGrid(-1000);
+    const grid = await decodeCells(-1000);
     expect(global.fetch).toHaveBeenCalledWith(hydeLandUse(-1000));
     expect(Array.from(grid.data.ways)).toEqual([WayOfLife.Forager, WayOfLife.Farmer, WayOfLife.Herder, WayOfLife.Farmer]);
-    expect(Array.from(grid.units.kind)).toContain(UnitKind.Camp);
   });
 
   test('a missing land-use image still shows the people, classed by head count alone', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     mockImages({ '/grid/humans_-1000.webp': new Uint8ClampedArray(people), '/grid/landuse_-1000.png': 'missing' }, 4, 1);
-    const grid = await decodeYearGrid(-1000);
+    const grid = await decodeCells(-1000);
     expect(grid.data.length).toBe(4);
     expect(Array.from(grid.data.ways)).toEqual([WayOfLife.Forager, WayOfLife.Forager, WayOfLife.Forager, WayOfLife.Farmer]);
     warn.mockRestore();
@@ -152,7 +153,7 @@ describe('way of life from HYDE land use', () => {
     const pixels = new Uint8ClampedArray(w * h * 4);
     pixels.set(level(450), (100 * w + 400) * 4); // ~1,000 people in a 0.5° block
     mockImages({ [modelledPeople(-50000)]: pixels }, w, h);
-    const grid = await decodeYearGrid(-50000);
+    const grid = await decodeCells(-50000);
     expect(global.fetch).not.toHaveBeenCalledWith(expect.stringContaining('landuse'));
     expect(new Set(grid.data.ways)).toEqual(new Set([WayOfLife.Forager]));
   });
@@ -267,7 +268,7 @@ describe('modelled people stay out of the sea', () => {
       }
     } as unknown as typeof OffscreenCanvas;
 
-    const grid = await decodeYearGrid(-21000);
+    const grid = await decodeCells(-21000);
     expect(grid.data.length).toBe(18);
     expect(Array.from(grid.data.cellIds).every((id) => (id % 4320) - 2400 >= 3)).toBe(true);
   });
@@ -284,7 +285,7 @@ describe('climate-adjusted spread', () => {
 
   test('reads the adjusted image instead of HYDE\'s, with the same total, and marks the grid adjusted', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': moved, '/grid/humans_-8000.webp': hyde, '/grid/landuse_-8000.png': 'missing' }, 3, 1);
-    const grid = await decodeYearGrid(-8000, { spread: true });
+    const grid = await decodeCells(-8000, { spread: true });
     expect(global.fetch).toHaveBeenCalledWith('/grid/adjusted/humans_-8000.webp?v=3');
     expect(global.fetch).not.toHaveBeenCalledWith('/grid/humans_-8000.webp'); // no extra download
     expect(grid.data.adjusted).toBe(true);
@@ -294,24 +295,24 @@ describe('climate-adjusted spread', () => {
 
   test('without the flag, or for a year it does not cover, nothing changes', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': moved, '/grid/humans_-8000.webp': hyde, '/grid/humans_-3000.webp': hyde, '/grid/landuse_-8000.png': 'missing', '/grid/landuse_-3000.png': 'missing' }, 3, 1);
-    const off = await decodeYearGrid(-8000);
+    const off = await decodeCells(-8000);
     expect(off.data.adjusted).toBeUndefined();
     expect(off.data.length).toBe(2);
-    const later = await decodeYearGrid(-3000, { spread: true });
+    const later = await decodeCells(-3000, { spread: true });
     expect(later.data.adjusted).toBeUndefined();
     expect(global.fetch).not.toHaveBeenCalledWith(expect.stringContaining('/grid/adjusted/'));
   });
 
   test('an unpublished adjusted image falls back to HYDE\'s, not marked adjusted', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': 'missing', '/grid/humans_-8000.webp': hyde, '/grid/landuse_-8000.png': 'missing' }, 3, 1);
-    const grid = await decodeYearGrid(-8000, { spread: true });
+    const grid = await decodeCells(-8000, { spread: true });
     expect(grid.data.adjusted).toBeUndefined();
     expect(grid.data.length).toBe(2);
   });
 
   test('an adjusted image that does not keep HYDE\'s world total is refused', async () => {
     mockImages({ '/grid/adjusted/humans_-8000.webp?v=3': px(5_000_000, 0, 0), '/grid/humans_-8000.webp': hyde, '/grid/landuse_-8000.png': 'missing' }, 3, 1);
-    const grid = await decodeYearGrid(-8000, { spread: true });
+    const grid = await decodeCells(-8000, { spread: true });
     expect(grid.data.adjusted).toBeUndefined();
     expect(grid.data.total / 7.46e6).toBeCloseTo(1, 2);
   });

@@ -32,21 +32,20 @@ const CLOSE3D_MODULE = lazy(() => import('../layers/Close3DLayer'));
 const NIGHT = new NightExtension();
 
 /** `flags` and `dwellingLook` are the page's (usePageFlags.ts, read after mount so the first client render matches the static HTML). */
-export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, mode, year }: {
+export function useCloseUp({ flags: on, dwellingLook, zoom, globe, mode, year }: {
   flags: CloseUpFlags;
   dwellingLook: DwellingLook;
   zoom: number;
   globe: boolean;
-  settlements: boolean;
   mode: PeopleMode;
   year: number;
 }) {
   // One object while nothing in it changes, so what reads it (the stats panel's note) is not redrawn on every pointer move.
-  const rules = useMemo(() => closeUpRules(on, { zoom, globe, settlements, mode, year }), [on, zoom, globe, settlements, mode, year]);
+  const rules = useMemo(() => closeUpRules(on, { zoom, globe, mode, year }), [on, zoom, globe, mode, year]);
   /** The same rules at another zoom (the camera asks whether a view it is moved to will be lit). */
   const rulesAt = useCallback(
-    (at: number) => closeUpRules(on, { zoom: at, globe, settlements, mode, year }),
-    [on, globe, settlements, mode, year],
+    (at: number) => closeUpRules(on, { zoom: at, globe, mode, year }),
+    [on, globe, mode, year],
   );
   // The close-up's code is not in the first load; fetch it once the first view is drawn, so zooming in does not wait.
   useEffect(() => (on.close3d ? prefetchAfterFirstView(CLOSE3D_MODULE) : undefined), [on.close3d]);

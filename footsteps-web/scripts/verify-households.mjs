@@ -1,8 +1,7 @@
-// Real browser proof for households + the hover-only regional tint (?settlements=1). Production data is proxied.
+// Real browser proof for households + the hover-only regional tint (the settlement model). Production data is proxied.
 // node scripts/verify-households.mjs http://localhost:4444 /absolute/evidence/path
 // Headless by default (measured 2026-11-21: headless Chrome gets 60 rAF/s and the Metal GPU); HEADED=1 shows the window.
 import { chromium } from '@playwright/test';
-import { flagQuery } from './flag-query.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -51,34 +50,31 @@ const scenes = [
 ].filter((scene) => !process.env.ONLY || scene.name.includes(process.env.ONLY));
 try {
   for (const scene of scenes) {
-    for (const on of [true, false]) {
-      if (!on && (scene.hover || !scene.name.includes('close'))) continue;
-      const label = `${scene.name}${on ? '' : '-off'}`;
-      const start = errors.length;
-      await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}${scene.q}&${new URLSearchParams(flagQuery('settlements', on))}`);
-      await page.getByTestId('year-label').click();
-      await page.getByTestId('year-input').fill(scene.year);
-      await page.getByTestId('year-input').press('Enter');
-      // The year's groups are in once the map's count is above zero; "no loading status" was true before they were.
-      await page.waitForFunction(() => Number(document.querySelector('[data-marks]')?.dataset.marks) > 0, undefined, { timeout: 300000 });
-      await page.waitForTimeout(8000);
-      // "How we know this" says how households are set, only while they are drawn.
-      await page.getByTestId('controls-how').click();
-      const saysHouseholds = (await page.getByTestId('claim-imagined').textContent()).includes('Households: about 4');
-      await page.getByTestId('controls-how').click();
-      if (scene.hover) {
-        await page.mouse.move(720, 450);
-        await page.mouse.move(724, 452);
-        await page.getByRole('tooltip').getByText(/Regional group/).waitFor();
-      }
-      const card = await page.locator('[role="tooltip"]').allInnerTexts();
-      const regionLine = card.find((t) => /Regional group/.test(t))?.match(/.*Regional group.*/)[0] ?? null;
-      const shot = path.join(out, `${label}.png`);
-      await page.screenshot({ path: shot });
-      const rate = scene.hover ? null : await fps();
-      assert.equal(saysHouseholds, on, `${label}: households are explained only when drawn`);
-      results.push({ scene: label, regionLine, saysHouseholds, fps: rate, errors: errors.slice(start), shot });
+    const label = scene.name;
+    const start = errors.length;
+    await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}${scene.q}`);
+    await page.getByTestId('year-label').click();
+    await page.getByTestId('year-input').fill(scene.year);
+    await page.getByTestId('year-input').press('Enter');
+    // The year's groups are in once the map's count is above zero; "no loading status" was true before they were.
+    await page.waitForFunction(() => Number(document.querySelector('[data-marks]')?.dataset.marks) > 0, undefined, { timeout: 300000 });
+    await page.waitForTimeout(8000);
+    // "How we know this" says how households are set, only while they are drawn.
+    await page.getByTestId('controls-how').click();
+    const saysHouseholds = (await page.getByTestId('claim-imagined').textContent()).includes('Households: about 4');
+    await page.getByTestId('controls-how').click();
+    if (scene.hover) {
+      await page.mouse.move(720, 450);
+      await page.mouse.move(724, 452);
+      await page.getByRole('tooltip').getByText(/Regional group/).waitFor();
     }
+    const card = await page.locator('[role="tooltip"]').allInnerTexts();
+    const regionLine = card.find((t) => /Regional group/.test(t))?.match(/.*Regional group.*/)[0] ?? null;
+    const shot = path.join(out, `${label}.png`);
+    await page.screenshot({ path: shot });
+    const rate = scene.hover ? null : await fps();
+    assert.equal(saysHouseholds, true, `${label}: households are explained only when drawn`);
+    results.push({ scene: label, regionLine, saysHouseholds, fps: rate, errors: errors.slice(start), shot });
   }
 } finally {
   fs.writeFileSync(path.join(out, 'households.json'), JSON.stringify({ results, errors }, null, 2));

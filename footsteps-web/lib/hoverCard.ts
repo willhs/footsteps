@@ -47,13 +47,13 @@ export type HoverCardInput = {
   people: { count: number; source: Source; cellDeg: number; way: WayOfLifeValue | null } | null;
   /** HYDE land use for the same cell, only for HYDE years. */
   landUse: LandUse | null;
-  /** `?settlements=1` only: the modelled regional group this cell belongs to (lib/regionalGroup.ts), people in it. */
+  /** The modelled regional group this cell belongs to (lib/regionalGroup.ts), people in it. */
   region?: { people: number } | null;
   /** `?ice=1` only: the dated ice sheet under the point (lib/iceSheets.ts `iceHoverRow`), or null off the ice. */
   ice?: { text: string; detail: string } | null;
   /** A known bias of the climate or biome model at this point and year (lib/biomeNotes.ts): the Green Sahara, the prairie, the mammoth steppe. */
   climateNote?: BiomeNote | null;
-  /** `?settlements=1` only: the biggest settlement in the ~590 km block (lib/rankSize.ts), or null where the model says nothing. */
+  /** The biggest settlement in the ~590 km block (lib/rankSize.ts), or null where the model says nothing. */
   largest?: LargestSettlement | null;
 };
 

@@ -45,7 +45,7 @@ test.each(groups)('kind $kind: roofs, hearths, smoke and people keep out of the 
   expect([dry.roofs.length, dry.people.length, dry.smoke.length]).toEqual([wet.roofs.length, wet.people.length, wet.smoke.length]);
 });
 
-test('loose hearth clusters (`?settlements=0`, other kinds of human) keep out too', () => {
+test('loose hearth clusters (other kinds of human) keep out too', () => {
   const people = peopleForGroups(groups, 1000, 'hearths', banks);
   expect(wading(peopleForGroups(groups, 1000, 'hearths').map((p) => p.position))).toBeGreaterThan(0);
   expect(wading(people.map((p) => p.position))).toBe(0);

@@ -2,17 +2,19 @@
 id: site-terrain
 datasets: [terrain-tiles, natural-earth, hyde]
 type: reference
-purpose: "Where a group sits inside its cell under ?settlements=1: the baked terrain image, the ranking rule, how to regenerate and measure it, and what it cannot do"
-updated: 2026-12-26
+purpose: "Where a group sits inside its cell: the baked terrain image, the ranking rule, how to regenerate and measure it, and what it cannot do"
+updated: 2026-12-28
 ---
 
-# Site terrain and ranked spots (`?settlements=1`)
+# Site terrain and ranked spots
 
 Part 2 of research 0012 "Recommended first build" ([research](../research/0012-group-structure/research.md)). Part of the settlement model,
-the default Units view since 2026-11-20: with `?settlements=0` the Units path is byte-for-byte the old one. The rule is **modelled**; the exact spot a
+the Units view since 2026-11-20. The rule is **modelled**; the exact spot a
 group takes is **imagined** ("How we know this" says so).
 
-Before this, the two Units builders put groups at seeded random points in the cell and never asked whether the point was land.
+Before this, groups sat at seeded random points in the cell and nothing asked whether the point was land.
+The `?settlements=0` and `?sites=0` switches that showed the old way were removed on 2026-12-28; the measurements
+below that name them are from before then.
 
 ## The rule
 
@@ -62,12 +64,11 @@ The slope scale (3°) is from the Yangshao/Longshan site studies in research 001
   the coast). Today's coast, 1900 CE and 0 CE (sea level 0 m)
   share one list; so do 5000 BCE (−6 m) and 1000 CE for a cell whose shelf is deeper than 6 m.
 - **Cities**: a city's glow (an urban cell) stays on the cell centre unless the centre is under water, then it takes the first spot.
-- Cell totals, group ids (`cell × 32 + slot + ordinal`), group counts and sizes are unchanged: only the position moves. `?sites=0` keeps the
-  old invented positions with the flag on, to compare.
-- If the baked images fail to load the groups fall back to the old positions (a failed fetch never loses people).
+- Cell totals, group ids (`cell × 32 + slot + ordinal`), group counts and sizes are unchanged: only the position moves.
+- If the baked images fail to load the groups fall back to random positions in the cell (a failed fetch never loses people).
 
 Code: `footsteps-web/components/footsteps/layers/siteRules.ts` (the choice), `siteRanking.ts` (measures the ground, caches), `settlementUnits.ts` (uses it), `hooks/gridData.ts`
-(`loadSiteRanker`, one per worker so the cache outlives each year), `hooks/gridWorker.ts` (`sites` flag).
+(`loadSiteRanker`, one per worker so the cache outlives each year).
 
 ## Why a baked image and not Terrarium tiles
 
@@ -93,7 +94,7 @@ beside it. 2.5′ grid (8640 × 4320), row 0 = north, column 0 = 180° W; each H
 A pixel's sea is dry when `depth ≤ drop`; the wet share of a point is the bilinear mix of `sea share` over the four pixels around it, counting
 only those whose sea is still under water. Sixteen unfiltered slope classes took the file to 4.6 MB (nearly all speckle); eight classes and a
 median filter give 2.4 MB, a little over the water layer's 872 KB and below `settlements.json` (4 MB). In the worker it is read in 256-row
-bands into two byte planes (75 MB for terrain, 9 MB for water) plus the cache (about 25 bytes a cell, 33 MB for 1.3 million cells, and a 37 MB slot table indexed by cell id): about 155 MB in all, only with the flag on.
+bands into two byte planes (75 MB for terrain, 9 MB for water) plus the cache (about 25 bytes a cell, 33 MB for 1.3 million cells, and a 37 MB slot table indexed by cell id): about 155 MB in all.
 
 ## Tiles
 
@@ -136,7 +137,7 @@ FOOTSTEPS_SITES_REAL=1 FOOTSTEPS_DATA=/path/to/data/tiles FOOTSTEPS_SITES_OUT=/a
 NATURAL_EARTH_DIR=/some/dir poetry run python footstep-generator/site_check.py /abs/out
 ```
 
-It builds the `?settlements=1` Units for 1900, 1000, 0 CE, 5000, 10,000 and 21,000 BCE with the old positions ("before") and the ranked spots
+It builds the Units for 1900, 1000, 0 CE, 5000, 10,000 and 21,000 BCE with random positions ("before") and the ranked spots
 ("after") and counts groups whose position is in the sea at that year's sea level or on a lake, by the nearest 2.5′ terrain pixel
 (a stricter and coarser test than the ranker's own, which interpolates). For 1900 CE it also writes the positions, and `site_check.py` tests
 them against Natural Earth's exact land and lake polygons, which the baked image only approximates.

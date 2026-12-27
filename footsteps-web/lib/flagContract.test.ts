@@ -31,8 +31,6 @@ const LEGACY: Record<string, [Legacy, string]> = {
   ice: ['not-0', 'lib/iceSheets.ts:22'],
   langs: ['not-0', 'lib/languageExpansions.ts:32'],
   sky: ['not-0', 'lib/sky.ts:29'],
-  settlements: ['not-0', 'lib/settlements.ts:8'],
-  sites: ['not-0', 'components/footsteps/hooks/gridWorkerClient.ts:10'],
   humans: ['not-0', 'components/footsteps/FootstepsViz.tsx:337'],
   rivers: ['not-0', 'lib/rivers.ts:13'],
   close3d: ['not-0', 'lib/close3d.ts:79'],

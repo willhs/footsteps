@@ -45,7 +45,6 @@ export default function useGridLayer({
   time,
   mode = 'auto',
   ctx = DEFAULT_VIEW_CONTEXT,
-  households = false,
   dwellings = null,
   homes3d = false,
   fields = false,
@@ -61,8 +60,6 @@ export default function useGridLayer({
   /** The view, screen, globe, routine hour and whether the close-up ground is drawn (viewContext.ts). With the close-up ground,
    * people stand on its drawn height (lib/demTiles.ts drawnGroundZ), where the dwellings and fields are. */
   ctx?: ViewContext;
-  /** The settlement model: people stand in households of about 4-5 round their group's spot (layers/households.ts). */
-  households?: boolean;
   /** The dwelling table (close-up shelters or trees); the dwellings in view are returned as `shelters` (layers/shelters.ts). Null: none. */
   dwellings?: DwellingTable | null;
   /** The close-up draws 3D dwellings: the households' flat house icons are left out, so the two are not drawn on top
@@ -178,7 +175,6 @@ export default function useGridLayer({
     size,
     peopleShare: blend.people,
     villagesShown: nameVillages && units > 0,
-    households,
     dwellings,
     fields,
     smoke,

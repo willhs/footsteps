@@ -4,7 +4,7 @@ import type { GridOptions } from './gridData';
 /** The page's grid options, from its flags. */
 export function gridOptions(): GridOptions {
   const f = flags();
-  return { settlements: f.enabled('settlements'), sites: f.enabled('sites'), pastWater: f.enabled('pastwater'), spread: f.enabled('spread'), ice: f.enabled('ice') };
+  return { pastWater: f.enabled('pastwater'), spread: f.enabled('spread'), ice: f.enabled('ice') };
 }
 
 export function createGridWorker() {

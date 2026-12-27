@@ -154,6 +154,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md`](tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md) — the map's limits and the WASD pan as plain functions with tests, behaviour unchanged
 - [`tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md`](tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md) — `buildSettlementUnits` split into named steps, each with its own test, and the map unchanged to the last number
 - [`tasks/0040-footsteps-the-time-bar-and-time/plan.md`](tasks/0040-footsteps-the-time-bar-and-time/plan.md) ([spec](tasks/0040-footsteps-the-time-bar-and-time/task.md)) — one idea of time for the two time bars: where they disagreed and what was chosen
+- [`tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md`](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md) ([spec](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/task.md), [plan](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/plan.md)) — the people grid's path from a change of year to a change of picture, who decides each step, and the bugs that came back
 
 ## Design
 

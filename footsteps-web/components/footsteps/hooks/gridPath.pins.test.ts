@@ -1,5 +1,5 @@
 // Every data array the grid hook gives the map, for 24 times by 4 looks, through the real loader, workers and decoder: recorded
-// before the path was given one owner per rule (task 0031), so the picture is the same to the last bit. A change that means to move
+// before the path was given one owner per rule (task 0031), so the picture stays the same. A change that means to move
 // people (a correction, the settlement model) re-records it: `pnpm test gridPath.pins -u`.
 import { createHash } from 'node:crypto';
 import { act, renderHook } from '@testing-library/react';
@@ -42,7 +42,11 @@ const LOOKS = [
 ];
 const PLACES: [number, number][] = [[12, 42], [78, 25], [-90, 17], [178, -10]];
 
-/** The numbers, names and switches of a value, functions left out; arrays of numbers by their bytes. */
+/** Enough to see any change that means something. The last bits of `**` (a city's growth between two figures) differ from
+ * one JavaScript runtime to another, so a pin recorded on one machine failed on the next. */
+const SIGNIFICANT_DIGITS = 12;
+
+/** The numbers, names and switches of a value, functions left out; typed arrays by their bytes, other numbers rounded. */
 function digest(value: unknown): string {
   const hash = createHash('sha1');
   const walk = (v: unknown) => {
@@ -53,6 +57,7 @@ function digest(value: unknown): string {
         walk((v as Record<string, unknown>)[key]);
       }
     }
+    else if (typeof v === 'number') hash.update(`${v.toPrecision(SIGNIFICANT_DIGITS)};`);
     else if (typeof v !== 'function') hash.update(`${String(v)};`);
   };
   walk(value);

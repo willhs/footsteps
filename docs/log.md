@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-27] update | The map grid: one clear path from request to picture
+
+Each rule between "the year changed" and "the picture changed" has one owner: `hooks/gridLane.ts` asks a worker, `hooks/gridLoader.ts` says what
+is kept, who is asked and what waits, `hooks/useYearGrid.ts` holds the year on the page, and `useGridLayer.ts` only puts layers together. Every
+array is the same at 24 times by 4 looks, and it is no slower. New check `lib/guards/buildsBlockNobody.test.ts`: nothing drawn first may wait behind
+a whole year being built, the bug that came back most. The path, the history and the figures: [findings](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md).
+
 ## [2026-12-27] fix | The two time bars share one idea of time
 
 `lib/timeScale.ts` is now the one home for position and year, snapping, keys and what a screen reader hears, used by the

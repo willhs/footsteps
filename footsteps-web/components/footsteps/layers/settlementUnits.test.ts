@@ -3,6 +3,7 @@
 // settlementUnits.pin.test.ts; these say what they must mean.
 import { seaLevelAt } from '@/lib/climate';
 import { NO_SOCIETY } from '@/lib/dwellings';
+import { rng } from '@/lib/rng';
 import type { SettlementComponent } from '@/lib/settlements';
 import { WayOfLife } from '@/lib/waysOfLife';
 import { sitesAt } from './siteRanking';
@@ -133,6 +134,15 @@ describe('step 3: each group\'s analog, size and way of moving', () => {
     expect([layouts, Array.from(societies), Array.from(mobility)]).toEqual([['nucleated', 'nucleated'], [NO_SOCIETY, NO_SOCIETY], [0, 0]]);
   });
 
+  it('takes two numbers a group from the cell\'s analog stream: which analog, then how large', () => {
+    const { sizes, layouts } = drawGroups(8, 3, mixOf(analog({ pattern: 5 }), analog({ pattern: 6 })), null, drawnFor(3));
+    const next = rng(8 * 2654435761);
+    for (let c = 0; c < 3; c++) {
+      expect(layouts[c]).toBe(next() * 2 <= 1 ? 'dispersed' : 'hamlet');
+      expect(sizes[c]).toBe(30 * Math.min(8, (1 - next()) ** -0.8));
+    }
+  });
+
   it('draws group by group, so more groups leave the earlier ones as they were, also in reused arrays', () => {
     const mix = mixOf(analog({ size: 20 }), analog({ size: 90, pattern: 6 }));
     const used = drawGroups(3, 20, mix, null, drawnFor(20));
@@ -189,13 +199,23 @@ describe('step 5: where each group goes', () => {
 
   it('without ranked sites, groups gather by turns in two clusters inside the cell, and more of them move none', () => {
     const near = (a: number[], b: number[]) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+    let apart = 0;
     for (let cellId = 0; cellId < 200; cellId++) {
       const all = place({ ...at(UnitKind.Band, Array(6).fill('nucleated')), cellId }, null);
       const p = Array.from({ length: 6 }, (_, c) => all.slice(c * 2, c * 2 + 2));
       for (const [x, y] of p) expect(Math.max(Math.abs(x - 10), Math.abs(y - 20))).toBeLessThan(1);
       for (const c of [2, 3, 4, 5]) expect(near(p[c], p[c % 2])).toBeLessThanOrEqual(0.3 * 0.9 * 2 + 1e-3);
+      apart += near(p[0], p[1]);
       expect(place({ ...at(UnitKind.Band, Array(3).fill('nucleated')), cellId }, null)).toEqual(all.slice(0, 6));
     }
+    expect(apart / 200).toBeGreaterThan(0.4); // degrees, in cells of 2: two groups of one cluster are about 0.25 apart
+  });
+
+  it('takes the cell\'s two clusters from its place stream first (x, y, x, y), then x and y group by group', () => {
+    const next = rng(77 * 2246822519 + 7);
+    const clusters = [next(), next(), next(), next()].map((v) => (v - 0.5) * 0.65);
+    const expected = [0, 1, 2, 3, 4, 5].map((v) => (v % 2 ? 20 : 10) + (clusters[v % 4] + (next() - 0.5) * 0.3) * 2 * 0.9);
+    place(at(UnitKind.Camp, ['nucleated', 'nucleated', 'nucleated']), null).forEach((v, k) => expect(v).toBeCloseTo(expected[k], 3));
   });
 });
 
@@ -225,6 +245,12 @@ describe('a whole year', () => {
     expect(new Set(units.ids).size).toBe(units.length);
     expect(units.ids).toEqual(units.ids.slice().sort());
     expect(sum(units.counts)).toBe(units.length);
+    // Each kind has its own ids in a cell, so a cell that changes its way of life never passes one kind's id to another.
+    const slots = [[0, 19], [20, 23], [24, 24], [25, 28]]; // band, village, glow, camp
+    units.ids.forEach((id, u) => {
+      const [from, to] = slots[units.kind[u]];
+      expect((id & 31) >= from && (id & 31) <= to).toBe(true);
+    });
   });
 
   it.each(YEARS)('%s: no group is in the sea, a lake or the ice when its cell has a dry spot', (_name, year, build, epochs) => {

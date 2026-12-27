@@ -46,6 +46,14 @@ its cell's coast changes; cell totals, group ids, counts and sizes are unchanged
 we know this" says so. `?sites=0` (with the flag) keeps the old random positions, for comparison. Groups in the sea fell from 1.8 % to 0.4 %
 (1900 CE, against Natural Earth); not zero, see the doc for what is left. First load of a year costs more in the worker (once per page).
 
+## The steps in code
+
+`footsteps-web/components/footsteps/layers/settlementUnits.ts` answers one question per step: `countGroups` (how many groups a cell holds),
+`leaveOut` (cells ice or past water leaves no ground in), `drawGroups` (each group's analog, relative size and way of moving), `sharePeople` (the
+cell's people over its groups) and `placeGroups` (where each goes). Each cell has three random streams, seeded by its id; the order of the
+draws in each is part of the map. `settlementUnits.test.ts` tests each step, and `settlementUnits.pin.test.ts` holds every output array over
+a made-up world (`settlementUnits.testkit.ts`): update its snapshot only when the map is meant to change.
+
 ## How many groups a cell holds (2026-12-25)
 
 A cell with at least one group's people keeps its exact total, split into groups. A thinner cell holds **one whole group with probability people ÷

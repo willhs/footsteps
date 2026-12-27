@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-12-27T10:18:28Z	premise	118 edits confirmed; one more (0602340) landed since	git log over 60 days, run on origin/main	edits.tsv	premise holds; nothing on main delivers the spec
+2026-12-27T10:18:28Z	plan	typed parts of one MapState plus lists, not context or one plug-in object	drawing order, screen order and working-out order differ, so one list cannot hold all three; context adds renders	plan.md Rejected	chosen
+2026-12-27T10:18:28Z	plan	compare pictures in a made-up world	no data/ here; footsteps.willhs.me answers 403 from the sandbox proxy	curl to /grid/humans_0.webp; task 0039 did the same	real data left for another machine

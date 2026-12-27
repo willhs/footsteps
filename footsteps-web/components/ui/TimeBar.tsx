@@ -2,18 +2,23 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MOMENTS, momentAt, type Moment } from '@/lib/moments';
-import { agoLabel, calendarLabel } from '@/lib/estimate';
-import { TIME_MAX, TIME_MIN, clampTime } from '@/lib/time';
+import { calendarLabel } from '@/lib/estimate';
+import { clampTime } from '@/lib/time';
 import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import {
   BAR_LABELS,
+  BAR_SCALE,
   WHEEL_GAIN,
   dragMove,
   dragStart,
+  isShortcut,
+  keyTime,
+  momentNear,
   parseYear,
   posAt,
+  pressAt,
   scrubLevel,
-  stepTime,
+  sliderAria,
   timeAt,
   yearsPerPos,
   type Drag,
@@ -68,7 +73,6 @@ const COLORS = {
   loading: '#5fd4e8',
   moment: '#f2b56b',
 };
-const NEEDLE_GRAB_PX = 16; // pressing this close to the needle grabs it without jumping
 
 function useWidth(ref: React.RefObject<HTMLElement | null>) {
   const [w, setW] = useState(800);
@@ -160,7 +164,7 @@ function draw(
     ctx.fillStyle = COLORS.hover;
     ctx.fillRect(Math.round(hoverX) - 0.5, TOP, 1, BAR);
     const at = timeAt(hoverX / w);
-    const text = `${calendarLabel(at)}${tierAt(at) === 'modelled' ? ' · modelled' : ''}`;
+    const text = `${calendarLabel(at)}${tierAt(Math.round(at)) === 'modelled' ? ' · modelled' : ''}`;
     const tw = ctx.measureText(text).width;
     const left = Math.min(w - tw, Math.max(0, hoverX - tw / 2));
     ctx.fillStyle = COLORS.hoverText;
@@ -282,43 +286,29 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     const offBar = Math.max(0, TOP - y, y - (TOP + BAR));
     return { px: e.clientX - r.left, width: r.width, offBar };
   };
-  const momentNear = (px: number, width: number, slop: number): Moment | null => {
-    let best: Moment | null = null;
-    let bestD = slop;
-    for (const m of MOMENTS) {
-      const d = Math.abs(posAt(m.year) * width - px);
-      if (d < bestD) {
-        best = m;
-        bestD = d;
-      }
-    }
-    return best;
-  };
 
-  const drag = useRef<Drag | null>(null);
+  // One pointer drags at a time: a second finger is ignored until the first lifts.
+  const drag = useRef<(Drag & { id: number }) | null>(null);
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || drag.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     sliderRef.current?.focus({ preventScroll: true });
     const { px, width } = local(e);
-    const onNeedle = Math.abs(posAt(time) * width - px) <= NEEDLE_GRAB_PX;
-    const m = onNeedle ? null : momentNear(px, width, e.pointerType === 'mouse' ? 7 : 11);
-    let start = time;
-    if (m) start = clampTime(m.year);
-    else if (!onNeedle) start = timeAt(px / width);
+    const { time: start, hold } = pressAt(BAR_SCALE, px, width, e.pointerType, time);
     setHover(null);
     if (start !== time) glideTo(start);
-    drag.current = dragStart(start, e.clientX);
+    drag.current = { ...dragStart(start, e.clientX, hold), id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const { px, width, offBar } = local(e);
     const d = drag.current;
     if (!d) {
-      if (e.pointerType === 'mouse') setHover({ x: px, moment: momentNear(px, width, 7) });
+      if (e.pointerType === 'mouse') setHover({ x: px, moment: momentNear(BAR_SCALE, px, width, 'mouse') });
       return;
     }
+    if (e.pointerId !== d.id) return;
     const next = dragMove(d, e.clientX, offBar, width, px / width);
-    drag.current = next;
+    drag.current = { ...next, id: d.id };
     const label = scrubLevel(offBar).label;
     if (label !== scrub?.label) setScrub({ label });
     if (next.pos !== d.pos) {
@@ -326,43 +316,53 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       onChange(timeAt(next.pos));
     }
   };
-  const endDrag = () => {
+  const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerId !== drag.current?.id) return;
     drag.current = null;
     setScrub(null);
   };
 
-  const commitEdit = (text: string, keepOpen: boolean) => {
+  // The year field. Closing it moves the focus, which blurs it: a closed field takes nothing more, so Escape cancels.
+  const editorOpen = useRef(false);
+  const openEditor = () => {
+    editorOpen.current = true;
+    setEditing('');
+  };
+  const closeEditor = (refocus: boolean) => {
+    editorOpen.current = false;
+    setEditing(null);
+    if (refocus) sliderRef.current?.focus({ preventScroll: true });
+  };
+  /** Enter keeps an unreadable year open to be fixed; leaving the field drops it, and keeps the focus where it went. */
+  const commitEdit = (text: string, onBlur: boolean) => {
+    if (!editorOpen.current) return;
     const y = parseYear(text);
     if (y !== null) {
       glideTo(y);
-      setEditing(null);
-      sliderRef.current?.focus({ preventScroll: true });
-    } else if (!keepOpen) setEditing(null);
+      closeEditor(!onBlur);
+    } else if (onBlur) closeEditor(false);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    const big = e.shiftKey;
+    if (e.key === 'Enter' && !isShortcut(e)) {
+      e.preventDefault();
+      openEditor();
+      return;
+    }
     // Held keys step on from where the slide is heading, not from where it has got to.
-    const time = glide.current ? glideTarget.current : timeRef.current;
-    let next: number | null = null;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = stepTime(time, -1, big);
-    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = stepTime(time, 1, big);
-    else if (e.key === 'PageDown') next = stepTime(time, -1, true);
-    else if (e.key === 'PageUp') next = stepTime(time, 1, true);
-    else if (e.key === 'Home') next = TIME_MIN;
-    else if (e.key === 'End') next = TIME_MAX;
-    else if (e.key === 'Enter') setEditing('');
-    else return;
+    const next = keyTime(e, glide.current ? glideTarget.current : timeRef.current);
+    if (next === null) return;
     e.preventDefault();
-    if (next !== null) glideTo(next);
+    glideTo(next);
   };
 
+  const aria = sliderAria(time);
   const invalid = editing !== null && editing.trim() !== '' && parseYear(editing) === null;
   const calendar =
     editing === null ? (
       <button
         type="button"
-        onClick={() => setEditing('')}
+        onClick={openEditor}
         className="ov-tap rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline max-sm:text-[17px] max-sm:font-semibold max-sm:text-[var(--ov-text)] max-sm:no-underline pointer-coarse:-my-3 decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
         title="Type a year, e.g. 1347, 500 BCE or 12k BCE"
         data-testid="year-label"
@@ -380,13 +380,10 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
         onChange={(e) => setEditing(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (e.key === 'Enter') commitEdit(editing, true);
-          else if (e.key === 'Escape') {
-            setEditing(null);
-            sliderRef.current?.focus({ preventScroll: true });
-          }
+          if (e.key === 'Enter') commitEdit(editing, false);
+          else if (e.key === 'Escape') closeEditor(true);
         }}
-        onBlur={() => commitEdit(editing, false)}
+        onBlur={() => commitEdit(editing, true)}
         className={`w-[11ch] rounded-sm border-b bg-transparent text-[13px] text-[var(--ov-text)] tabular-nums outline-none placeholder:text-[var(--ov-text-4)] ${
           invalid ? 'border-[var(--ov-text-4)] border-dashed' : 'border-[var(--ov-data)]'
         }`}
@@ -404,11 +401,8 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
         ref={sliderRef}
         tabIndex={0}
         role="slider"
-        aria-label="Time"
-        aria-valuemin={TIME_MIN}
-        aria-valuemax={TIME_MAX}
-        aria-valuenow={Math.round(time)}
-        aria-valuetext={`${agoLabel(time)}, ${calendarLabel(time)}${tierAt(Math.round(time)) === 'modelled' ? ', modelled' : ''}`}
+        {...aria}
+        aria-valuenow={aria['aria-valuenow']} // named again for the lint rule, which cannot see into a spread
         aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight PageUp PageDown Home End Enter"
         onKeyDown={onKeyDown}
         className="relative rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ov-data)]"
@@ -432,6 +426,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
           onPointerLeave={() => setHover(null)}
         />
       </div>

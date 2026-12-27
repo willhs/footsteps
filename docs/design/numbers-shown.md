@@ -112,7 +112,7 @@ needed some words; change them if they are wrong.
 8. **Australia note.** "moved toward ~935,000" is the middle of 0.77–1.1 million; say the range.
 9. **Moment dates.** "52,000 years ago" for a contested date → "about".
 10. **Dated sites.** Calibrated years to the year ("12,347–11,802 BCE") → to the nearest 50.
-11. **Year 0.** The bar says "0 CE" for HYDE's 0 AD; no calendar has a year 0.
+11. **Year 0.** The bar said "0 CE" for HYDE's 0 AD; no calendar has a year 0. Fixed 27 Dec 2026: every date reads it as "1 CE" (`lib/estimate.ts`).
 12. **Two year styles.** "2100 BCE" on the bar, "2,100 BCE" on dated sites; "1190-1290" with a hyphen, other ranges with a dash.
 13. **New words, seen only on bad data.** "no estimate", "no date", "an unknown number of people are"; and "No one",
     "Under 1 person" where a clicked group holds none or less than one.

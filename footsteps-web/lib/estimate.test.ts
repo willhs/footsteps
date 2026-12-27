@@ -88,8 +88,8 @@ describe('ranges', () => {
   it('names both eras of a span that crosses into the common era, and one of a span that does not', () => {
     expect(datedRange(-10350, -9850)).toBe('10,350–9,850 BCE');
     expect(datedRange(-40, 100)).toBe('40 BCE – 100 CE');
-    expect(datedRange(-50, 0)).toBe('50 BCE – 0 CE'); // year 0 is CE, as on the time bar
-    expect(datedRange(-0.3, 0.3)).toBe('0 CE');
+    expect(datedRange(-50, 0)).toBe('50 BCE – 1 CE'); // the calendar has no year 0, as on the time bar
+    expect(datedRange(-0.3, 0.3)).toBe('1 CE');
     expect(yearsAgoRange(67_000, 50_000)).toBe('~67,000–50,000 years ago');
     expect(yearsAgoRange(50_000, 50_000)).toBe('~50,000 years ago');
   });
@@ -111,7 +111,7 @@ describe('very old dates show no finer than the model', () => {
   });
 
   it('has no minus zero', () => {
-    expect([calendarLabel(-0.3), calendarLabel(0), calendarLabel(1800)]).toEqual(['0 CE', '0 CE', '1800 CE']);
+    expect([calendarLabel(-0.3), calendarLabel(0), calendarLabel(1800)]).toEqual(['1 CE', '1 CE', '1800 CE']);
   });
 });
 

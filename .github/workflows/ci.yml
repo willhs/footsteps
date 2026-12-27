@@ -59,6 +59,12 @@ jobs:
           CI: true
         run: pnpm test --ci --passWithNoTests
 
+      # Reads the year images from the live site (they are not in git), so a change to who is drawn cannot leave
+      # docs/ops/close-up-alive.md's links opening on empty ground.
+      - name: Close-up links open on people
+        working-directory: ./footsteps-web
+        run: pnpm check:links
+
       - name: Build application
         working-directory: ./footsteps-web
         run: pnpm build

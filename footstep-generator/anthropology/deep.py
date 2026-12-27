@@ -162,7 +162,7 @@ def era_blocks(era: int, area: np.ndarray, people_of: PeopleOf = local_people) -
 def climate_and_people(people_of: PeopleOf = local_people) -> tuple[dict[str, dict], list[int]]:
     area = pixel_area_km2()
     eras = anth.DEEP_ERAS
-    stack = {name: [] for name in ("temp", "rain", "biome", "ice", "land_km2", "people")}
+    stack: dict[str, list[np.ndarray]] = {name: [] for name in ("temp", "rain", "biome", "ice", "land_km2", "people")}
     for era in eras:
         for name, arr in era_blocks(era, area, people_of).items():
             stack[name].append(arr)

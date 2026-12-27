@@ -46,11 +46,11 @@ Per scene it prints one line (`PASS 0 px differ (0.000%, limit 1024)`), then the
   on its fixed day (`lib/timeOfDay.ts`), or with `?utc=` that hour UTC on one fixed day. So the night shading and the
   "10:30 am local sun time" line do not change with the day it is shot. Nothing else differs from what a visitor sees.
 - **Settled** means all of: no request in flight and none ended for 1 s; the page's loading flag off (`main[data-loading="false"]`,
-  the time bar's flag); the people counted on screen ("Groups, whole map" above 0, every scene) and the scene's own
+  the time bar's flag); the year's groups in (`data-marks` on the map above 0, every scene) and the scene's own
   condition met (the empty-view note, the hover card, the person card); and three screenshots 0.7 s apart pixel-identical. The last one is what catches work the others cannot see (workers building
   marks, textures uploading). A scene that never holds still in 90 s is captured anyway and flagged `WARN`.
 - **The count is not the marks.** It appears before the marks for the view are built, and an unfinished frame can hold still. So the
-  close scenes of the default look also wait for the legend to name the marks ("Foragers · band"; `closeLegend` in the table), and the
+  close scenes of the default look also wait for the groups, not the glow, to be drawn (`data-look="groups"`; `closeIn` in the table), and the
   Units-mode scenes (Units, hover, phone) wait until the mark at the centre can be picked.
 - **Hover, click, tap** are repeated every 5 s until the card's panel opens (up to a minute): one sent while the page is still busy
   drawing is dropped.
@@ -72,7 +72,7 @@ Viewport 1280 × 800, device scale 1 (a scene with `device: 'phone'`: 390 × 844
 
 | id | what it pins |
 |---|---|
-| `globe-1900` | the default zoomed-out look: glow, legend, time bar |
+| `globe-1900` | the default zoomed-out look: glow, controls, time bar |
 | `rome-1000bce-units` / `-grid` | the same place in each people look (`?mode=`) |
 | `nile-3000bce-3d` | close-up 3D at zoom 9, measured ground |
 | `doggerland-10000bce-3d` | close-up 3D with the sea at its 10,000 BCE level |
@@ -112,7 +112,7 @@ machine where the work is done (agents before committing). If CI ever has the da
 
 - Baselines belong to one machine class (Apple-silicon, Metal). A different GPU, macOS or Chromium build can move pixels; if every scene
   fails the same way after an OS or Playwright update, re-baseline all and say so in the commit.
-- It sees what is on screen at ten places and years. It does not test scrubbing, panning or transitions (see `scripts/verify-year-crossfade.mjs`).
+- It sees what is on screen at ten places and years. It does not test zooming, scrubbing or transitions: `pnpm smooth` does ([smoothness.md](smoothness.md)).
 - A heavily loaded machine (load average ~100 on 18 cores) makes scenes fail with `could not capture: ... Timeout`: that is not a
   picture change. Re-run those scenes (`--scenes`) when it is quieter.
 - `globe-1900` has night on the Americas and Australia: it is 10:30 local sun time at the view's centre (0° longitude), not a data change.

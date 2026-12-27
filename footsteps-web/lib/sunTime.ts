@@ -12,7 +12,13 @@ export function sunHours(lon: number, now: Date): number {
   return (((utc + lon / 15) % 24) + 24) % 24;
 }
 
-export type SunPosition = { longitude: number; declination: number };
+/** Local sun hour (0 to 24) at a longitude at a sun-clock instant (ms since the epoch): the clock people's days run on.
+ * `sunHours` reads the same clock from a Date, to the whole second. */
+export function localHourAt(ms: number, lon: number): number {
+  return ((((ms / 3_600_000) % 24) + lon / 15) % 24 + 24) % 24;
+}
+
+export type SunPosition ={ longitude: number; declination: number };
 
 /** Mean solar position: deliberately omits equation of time, like sunHours.
  * Declination uses NOAA's annual Fourier approximation (radians, day of year):

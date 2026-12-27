@@ -155,14 +155,17 @@ export function wornProps({ ornaments, accent, hairExtra, hairColour, cap, capCo
     else if (o === 'earrings') for (const s of [-1, 1]) out.push({ object: mesh(new TorusGeometry(0.012, 0.003, 4, 8), m, [0.078 * s, 1.655, -0.01], [0, Math.PI / 2, 0]), bone: 'Head' });
     else if (o === 'headband') out.push({ object: mesh(new TorusGeometry(0.093, 0.009, 5, 18), m, [0, 1.75, -0.012], [Math.PI / 2 + 0.12, 0, 0]), bone: 'Head' });
   }
-  const hm = mat(hairColour, 0.9);
-  if (hairExtra === 'topknot') out.push({ object: mesh(new SphereGeometry(0.045, 8, 6), hm, [0, 1.83, -0.04]), bone: 'Head' });
-  if (hairExtra === 'braids')
-    for (const s of [-1, 1]) {
-      const g = new Group();
-      for (let i = 0; i < 6; i++) g.add(mesh(new SphereGeometry(0.019 - i * 0.0012, 6, 4), hm, [0.075 * s, 1.66 - i * 0.04, -0.035 - i * 0.004]));
-      out.push({ object: g, bone: 'Head' });
-    }
+  if (hairExtra) {
+    // Made only when worn: a material on no mesh is one nothing gives back.
+    const hm = mat(hairColour, 0.9);
+    if (hairExtra === 'topknot') out.push({ object: mesh(new SphereGeometry(0.045, 8, 6), hm, [0, 1.83, -0.04]), bone: 'Head' });
+    else
+      for (const s of [-1, 1]) {
+        const g = new Group();
+        for (let i = 0; i < 6; i++) g.add(mesh(new SphereGeometry(0.019 - i * 0.0012, 6, 4), hm, [0.075 * s, 1.66 - i * 0.04, -0.035 - i * 0.004]));
+        out.push({ object: g, bone: 'Head' });
+      }
+  }
   if (cap) out.push({ object: mesh(new ConeGeometry(0.1, 0.16, 12), mat(capColour, 0.95), [0, 1.82, -0.025], [-0.15, 0, 0]), bone: 'Head' });
   return out;
 }

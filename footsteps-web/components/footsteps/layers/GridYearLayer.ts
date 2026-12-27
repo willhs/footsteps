@@ -10,6 +10,7 @@ import { gridChunks } from '../hooks/gridChunks';
 import type { PointBuffers } from '../hooks/gridData';
 import { isMorphPoints, type MorphPoints } from '../hooks/unitMorph';
 import MorphScatterplotLayer from './MorphScatterplotLayer';
+import { GLOWING, OLD_NO_DEPTH } from './stacking';
 
 type GridBuffer = ReturnType<Layer['context']['device']['createBuffer']>;
 type UploadedPoints = {
@@ -228,16 +229,7 @@ export default class GridYearLayer extends CompositeLayer<Props> {
               shown: this.props.shown ?? 1,
             }
           : {}),
-        parameters: this.props.units
-          ? {
-              depthTest: false,
-              blend: true,
-              blendColorSrcFactor: 'src-alpha',
-              blendColorDstFactor: 'one',
-              blendAlphaSrcFactor: 'one',
-              blendAlphaDstFactor: 'one',
-            }
-          : { depthTest: false },
+        parameters: this.props.units ? GLOWING : OLD_NO_DEPTH,
       }),
     ];
   }

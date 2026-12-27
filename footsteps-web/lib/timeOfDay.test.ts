@@ -1,6 +1,5 @@
 import { sceneLight } from './sky';
-import { localHourAt } from './routine';
-import { solarAltitude, sunPosition } from './sunTime';
+import { localHourAt, solarAltitude, sunPosition } from './sunTime';
 import { DEFAULT_DIAL_HOUR, dialInstant, formatHour, hourParam, skyPhase, snapHour } from './timeOfDay';
 
 /** Places the reviews look at: the Alps, Beringia, Lake Mega-Chad, south-east Australia. */

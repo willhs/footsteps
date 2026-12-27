@@ -74,7 +74,7 @@ poetry run python footstep-generator/terrain_image.py -6000    # one year
    (10.5–19.5N, 12.5–20.5E) between 150 m and 329 m (Drake & Bristow 2006 highstand
    shoreline), with the same weight. Guide: Li, Dallmeyer et al. 2025 megabiomes.
    **That lake is a box-and-elevation approximation and fades with `sahara_weight`; with `?pastwater=1` it is replaced by the shared, basin-connected
-   highstand of `past_water.py` (`terrain_image.py --pastwater` writes `data/tiles/terrain/pastwater/`, 7 frames, -9000…-3000): [past water](past-water.md).**
+   highstand built by `past_water_build.py` (`terrain_image.py --pastwater` writes `data/tiles/terrain/pastwater/`, 7 frames, -9000…-3000): [past water](past-water.md).**
 7. **Farmland.** Calibrated to reality: Blue Marble (July 2004) is a photo of farmed
    Earth, so step 2's removed "farm look" (photo minus natural colour) is put back in
    proportion to how farmed a cell was then versus 1900 (`farm_weight`), with
@@ -82,7 +82,7 @@ poetry run python footstep-generator/terrain_image.py -6000    # one year
    real photo colour; nothing is tinted beyond what the photo shows. An earlier
    invented field tan overstated farming (greener July crops read as tan sheets).
 
-The client dims the images (`tintColor` 230, `desaturate` 0.1) and puts the source note in the legend.
+The client dims the images (`tintColor` 230, `desaturate` 0.1) and puts the source note in "How we know this".
 The faint modern coastline (`world-simple.geojson`, Natural Earth 110m land, stroked) is off since
 2026-11-20 (coarse straight segments close in; inland in the Ice Age); `?coast=1` draws it.
 
@@ -121,7 +121,7 @@ isostasy, sediment or erosion, so it is the global sea level on today's terrain.
 Fine, world-anchored grain fades in over zoom 6–8, with derivative filtering to
 avoid subpixel shimmer. Sand/grass/forest-like classes are inferred from era
 colour, **not** a high-resolution biome map; this grain is illustrative and does
-not locate real plants, fields or settlements. Snow suppresses it. The legend
+not locate real plants, fields or settlements. Snow suppresses it. "How we know this"
 states this distinction. A new per-era image pyramid was rejected because it
 would increase generation work and scrub bandwidth; a separate elevation cutoff
 was rejected because it would disagree with Krapp's land/ice overrides.
@@ -169,7 +169,7 @@ following the era image's 20 km pixel grid.
 **What is sharp and what is not.** Only the photo is finer than the era image. The era's colour change comes from
 Krapp biomes (0.5°, ~55 km), HYDE land use (5′, ~9 km) and the era coast (ETOPO 4′ / Krapp, ~7 km); inside
 `era ÷ ref` they stay at their own resolution. So the fine texture on a past era (valleys, river plains, field
-patchwork, towns in July 2004) is **today's ground, imagined for then**; the legend says so. Biome and ice edges are
+patchwork, towns in July 2004) is **today's ground, imagined for then**; "How we know this" says so. Biome and ice edges are
 no sharper than before; the past coast below today's is still the relief layer's DEM coast from zoom 5.
 **On by default** since 2026-11-28 (`?terrain_tiles=0` off). The first benchmark (`terrain-bench.md`, 2026-11-21)
 showed zoom-4 time to detail +0.4–0.7 s and tilted pan fps down by up to ~15. Task 0009 (`terrain-bench.md` "Close-up time

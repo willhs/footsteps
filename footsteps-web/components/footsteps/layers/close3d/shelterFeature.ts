@@ -11,8 +11,9 @@ import type { WorldAt } from '@/lib/worldAt';
 import { FORM_OF, GroundShadowLayer, ShelterLook, SURFACE_OF, hearthMeshes } from '../campLook';
 import { stands, type Wet } from '../households';
 import { shelterMeshes, type Shelter } from '../shelters';
-import { FLAT_MATERIAL, SHADOW_DEPTH, SHADOW_ZOOM, standingLight } from './look';
+import { FLAT_MATERIAL, SHADOW_ZOOM, standingLight } from './look';
 import type { TileFeature } from './tileFeature';
+import { SHADOW, SOLID } from '../stacking';
 
 const SHELTER_MESHES = shelterMeshes();
 const SHELTER_LOOK = new ShelterLook();
@@ -73,7 +74,7 @@ export function shelterFeature(shelters: readonly Shelter[], look: DwellingLook 
           opacity,
           pickable: false,
           ...standingLight(ctx, inherited),
-          parameters: SHADOW_DEPTH,
+          parameters: SHADOW,
         } as never));
       if (zoom >= SHADOW_ZOOM)
         out.push(new GroundShadowLayer<Standing>({
@@ -85,7 +86,7 @@ export function shelterFeature(shelters: readonly Shelter[], look: DwellingLook 
           getCast: (s: unknown) => (s as Standing).shelter.size[2] * grow,
           opacity,
           extensions: inherited,
-          parameters: SHADOW_DEPTH,
+          parameters: SHADOW,
         }));
       const kinds = new Map<string, Standing[]>();
       for (const s of standing) {
@@ -112,7 +113,7 @@ export function shelterFeature(shelters: readonly Shelter[], look: DwellingLook 
           shelterForm: FORM_OF[shape],
           ...standingLight(ctx, [SHELTER_LOOK, ...inherited]),
           pickable: true,
-          parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
+          parameters: SOLID,
         } as never));
       }
       if (zoom >= HEARTH_ZOOM - 0.5) {
@@ -137,7 +138,7 @@ export function shelterFeature(shelters: readonly Shelter[], look: DwellingLook 
             material,
             extensions,
             pickable: false,
-            parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
+            parameters: SOLID,
           });
         if (hearths.length) {
           out.push(part('hearths', HEARTH_MESHES.hearth, inherited, { ambient: 0.75, diffuse: 0.35, shininess: 1, specularColor: [0, 0, 0] }));

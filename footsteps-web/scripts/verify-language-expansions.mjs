@@ -48,16 +48,17 @@ try {
       await page.mouse.move(720, 550);
       const card = page.getByRole('tooltip');
       await card.waitFor();
-      await card.getByText(/°N|°S/).waitFor();
+      await card.locator('[data-row]').first().waitFor();
       // The people line needs the year's whole grid snapshot, groups included: minutes on a busy machine.
       await card.getByText(/people|person|No one/).first().waitFor({ timeout: 300000 });
       if (flag && scene.expected) {
-        await card.getByText(/^Spreading: /).waitFor({ timeout: 15000 });
-        assert.match(await card.innerText(), scene.expected);
-        assert.match(await card.innerText(), /rough areas/);
+        const spread = card.locator('[data-row="spread"]');
+        await spread.waitFor({ timeout: 15000 });
+        assert.match(await spread.innerText(), scene.expected);
+        assert.match(await spread.getAttribute('title'), /rough areas/);
       } else {
         await page.waitForTimeout(1500); // long enough for the table to have arrived
-        assert.equal(await card.getByText(/^Spreading: /).count(), 0, `${name}: no spreading line`);
+        assert.equal(await card.locator('[data-row="spread"]').count(), 0, `${name}: no spreading line`);
       }
       if (!flag) assert.equal(tableFetches.length, 0, `${name}: the table is not fetched without the flag`);
       await page.screenshot({ path: path.join(out, `${name}.png`) });

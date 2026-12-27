@@ -48,6 +48,12 @@ sent to the footprint shader as two vec4 attributes (`planAttributes`): `[wake, 
 leaves camp smoothly in real time. `lib/gait.ts` (`routineGaitAt`) is the TS port the name tags and tests use.
 **Change the GLSL and the port together** (`lib/gait.test.ts` pins values).
 
+**Who owns each rule.** When a trip's legs turn is `legTimes`, what someone is doing now is `stateOf`, and when people wake is
+`WAKE_BEFORE_SUNRISE_H` (the hearths rekindle by it), all in `lib/routine.ts`; the ages that count as infant, child and
+elder are `lib/ageBands.ts`. `lib/guards/routineRules.test.ts` fails on a second copy, and `lib/routine.pin.test.ts` holds
+the day itself still. Where the card, the 3D figure, the fires and the sounds disagree is listed, undecided, in
+[task 0029's findings](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
+
 Towns and cities (since 2026-12-17) have their own way: trips run along the person's lane to the market, the fields, water or neighbours ([settlements](settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17)); all imagined.
 
 ## Sources and how sure they are
@@ -75,7 +81,7 @@ mothers staying with infants.
 
 - `?routine=0` turns it off (the shader's `routine` uniform is 0).
 - `?utc=6.5` starts the sun clock at 06:30 UTC today; `?warp=60` runs it 60 times faster (a day in 24 minutes).
-  Both also drive the stats panel's sun time and the night shading (`lib/solarClock.ts`, `useSolarClock`). Local sun hour =
+  Both also drive the night shading (`lib/solarClock.ts`, `useSolarClock`). Local sun hour =
   UTC + longitude / 15 (Kalahari ~21°E is UTC + 1.4 h; the Nile delta ~31°E is UTC + 2.1 h).
 - Example: a farming village, Nile 1500 CE, at midday:
   `/?year=1500&lat=30.8885&lng=31.131&zoom=17.4&routine=1&utc=10`; at night: `utc=1`.

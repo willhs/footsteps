@@ -2,6 +2,8 @@
 // docs/ops/languages.md) from footstep-generator/anthropology/languages_expansions.yaml, compiled to
 // public/languages/expansions.json. Pure: the hook fetches the table, this picks the rows for a place and year and words them.
 
+import { calendarLabel, ceSpan, roughYearsAgo } from './estimate';
+
 /** 5,000 years before 1950. Nothing is said earlier, whatever a row says (the research's rule). */
 export const EXPANSIONS_FLOOR_YEAR = -3050;
 const BP_ZERO = 1950;
@@ -39,16 +41,12 @@ export function expansionsHere(data: ExpansionData, lon: number, lat: number, ye
     .sort((a, b) => a.from_year - b.from_year);
 }
 
-const hundreds = (n: number) => (Math.round(n / 100) * 100).toLocaleString('en-US');
-
 /** "from 1519 CE", "from about 1190-1290 CE", "from about 4,000-5,000 years ago", "from about 5,200 years ago". */
 export function startWords(r: Pick<ExpansionRow, 'start_year' | 'range_bp'>): string {
-  if (r.start_year !== undefined) return r.start_year < 0 ? `from ${-r.start_year} BCE` : `from ${r.start_year} CE`;
+  if (r.start_year !== undefined) return `from ${calendarLabel(r.start_year)}`;
   const [lo, hi] = r.range_bp ?? [0, 0];
   const [early, late] = [BP_ZERO - hi, BP_ZERO - lo];
-  if (early >= 1) return early === late ? `from about ${early} CE` : `from about ${early}-${late} CE`;
-  const [a, b] = [hundreds(lo), hundreds(hi)];
-  return a === b ? `from about ${b} years ago` : `from about ${a}-${b} years ago`;
+  return `from about ${early >= 1 ? ceSpan(early, late) : roughYearsAgo(lo, hi)}`;
 }
 
 export function expansionLine(rows: ExpansionRow[]): { text: string; detail: string } {

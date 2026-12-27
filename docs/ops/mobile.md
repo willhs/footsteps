@@ -2,7 +2,7 @@
 id: mobile
 datasets: []
 type: reference
-purpose: "The site on a phone: what was checked (headless emulation, not a real phone), what was fixed, the sheet layout behind ?sheet=1, what still breaks, touch gestures, time to first people and frame rate, and how to re-run the check"
+purpose: "The site on a phone: what was checked (headless emulation, not a real phone), what was fixed, the sheet layout, what still breaks, touch gestures, time to first people and frame rate, and how to re-run the check"
 updated: 2026-11-29
 ---
 
@@ -39,38 +39,33 @@ touch gestures do, and each scene's frame rate with the main thread's busy milli
 
 Desktop is unchanged: eight of the visual scenes gave identical pixels before and after (the other two now wait for groups).
 
-## The sheet layout (`?sheet=1`, off until Will has judged it)
+## The sheet layout (on by default since 2026-12-25, `?sheet=0` off)
 
-Try it on a phone: <https://footsteps.willhs.me/?sheet=1&year=-1000&lat=41.9&lon=12.5&zoom=9> (or tick **Phone sheet layout**
-in the Features menu).
-
-| | As it is | With the sheet |
+| | `?sheet=0` | With the sheet |
 |---|---|---|
-| Upright (390 x 844) | cards stacked over the time bar | one sheet over the time bar: **peek** (124 px), **half** (45% of the screen), **full** (to the top, over the year panel and controls). Tap or drag the handle. A card that opens raises it to half; closing it drops it to peek. An open card has 334 px to scroll in at half and 645 px at full, against 441 px as it is |
-| On its side (844 x 390) | a card gets about 50 px; the legend tucks under the year panel | a side panel on the right, full height (a card gets about 356 px); the time bar and controls move beside it; nothing overlaps |
+| Upright (390 x 844) | cards stacked over the time bar | one sheet over the time bar: **peek** (176 px), **half** (45% of the screen), **full** (to the top, over the year panel and controls). Tap or drag the handle. A place opens at the peek, its title and first facts showing and its picture last; a person raises it to half; closing drops it to peek |
+| On its side (844 x 390) | a card gets about 50 px | a side panel on the right, full height (a card gets about 356 px); the time bar and controls move beside it; nothing overlaps |
 
 It applies on touch screens only, upright under 640 px wide or on its side under 500 px tall. Heights are CSS
 (`app/globals.css`, "The phone sheet"), the steps between them `lib/phoneSheet.ts`, the wrapper `components/ui/PhoneSheet.tsx`.
 
-**To judge:** the three heights (is peek too small to read the legend? is half too short, being less than a card gets today?); whether full should stop below the year; whether the side
-panel should be on the right and whether it should fold away (it cannot yet). If kept, make it the default (`docs/ops/flags.md`).
+The controls are one **Map options** button; its panel (view, time of day, what to draw, how we know this) opens over the sheet.
 
 ## Without a mouse (on by default, touch screens only)
 
 - **Explanations that were hover-only:** tap anything with a `title=` and it shows (`components/ui/TouchTitles.tsx`, one listener
-  for the page): "modelled", "estimated", the sea level, the source notes, the fact-icon rows, the time-of-day dial. The notes
+  for the page): "modelled", the moment's name, the fact-icon rows, the time-of-day dial. The notes
   with a dotted underline (`.ov-tip`) are the ones worth tapping. Buttons do their job instead. The dial explains itself when
   touched, and a touch also turns it, as before.
-- **Features menu:** **What are these?** writes each feature's description under it.
+- **What to draw, All options:** **What are these?** writes each feature's description under it.
 - **Camera:** the controls gain **N ↑** while the map is turned, **Tilt** over the close-up (55°) and **Flat** while tilted
   (`lib/touchCamera.ts`). Without the sheet they are put away while a card is open, which starts below the controls and needs
   the height.
 
 ## What overlaps
 
-- Upright (390 and 320 px wide): nothing, in the five scenes. The Features menu, when open, lies over the year panel and cards.
-- On its side (844 x 390): without `?sheet=1`, the legend and settlement note still tuck under the year panel and a card has about
-  50 px. With it, nothing.
+- Upright (390 and 320 px wide): nothing, in the five scenes. Map options, when open, lies over the cards.
+- On its side (844 x 390): with `?sheet=0` a card has about 50 px. With the sheet, nothing.
 
 ## Still needs hover
 

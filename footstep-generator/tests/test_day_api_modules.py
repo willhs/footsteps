@@ -16,9 +16,11 @@ import atlas_record  # noqa: E402
 import budget  # noqa: E402
 import gapfill  # noqa: E402
 import library  # noqa: E402
+import limits  # noqa: E402
 import openrouter  # noqa: E402
 import page_requests  # noqa: E402
 import store  # noqa: E402
+from tests import whole_answers  # noqa: E402
 
 LIBRARY = library.load()
 # The same limit footsteps-web/lib/guards/fileSize.test.ts sets for app source (that check does not read Python).
@@ -37,8 +39,8 @@ def model(tmp_path, monkeypatch):
     def fake(_system, _user, _schema, name):
         calls.append(name)
         if name == gapfill.SCHEMA_NAME:
-            return {"climate": "model weather", "diet": ["tubers"]}, "test/model"
-        return {"summary": f"day {len(calls)}"}, "test/model"
+            return whole_answers.fill(climate="model weather", diet=["tubers"]), "test/model"
+        return whole_answers.day(f"day {len(calls)}"), "test/model"
 
     monkeypatch.setattr(openrouter, "call_model", fake)
     return calls
@@ -67,7 +69,7 @@ def broken_model(*_):
 def test_a_day_is_generated_once_then_served_from_the_cache(model):
     first = answers.day(LIBRARY, store.db(), asked(), IP)
     again = answers.day(LIBRARY, store.db(), asked(), IP)
-    assert first == {"summary": "day 1", "model": "test/model", "cached": False}
+    assert first == {**whole_answers.day("day 1"), "model": "test/model", "cached": False}
     assert again == {**first, "cached": True} and len(model) == 1
 
 
@@ -86,7 +88,7 @@ def test_without_a_key_a_day_is_a_placeholder_and_costs_nothing(model, monkeypat
 
 
 def test_a_day_past_the_cap_is_refused_but_a_cached_one_is_still_served(model, monkeypatch):
-    monkeypatch.setattr(budget, "DAILY_CAP", 1)
+    monkeypatch.setattr(limits, "DAILY_CAP", 1)
     answers.day(LIBRARY, store.db(), asked(), IP)
     with pytest.raises(answers.Capped, match="Today's budget"):
         answers.day(LIBRARY, store.db(), asked(cellPeople=12000), IP)
@@ -117,7 +119,7 @@ def test_open_ocean_has_no_record(model):
     ("skipped", lambda patch: None),
     ("none-needed", lambda patch: patch.setattr(gapfill, "needed", lambda record: False)),
     ("off", lambda patch: patch.delenv(openrouter.KEY_ENV)),
-    ("capped", lambda patch: patch.setattr(budget, "GAPFILL_DAILY_CAP", 0)),
+    ("capped", lambda patch: patch.setattr(limits, "GAPFILL_DAILY_CAP", 0)),
     ("failed", lambda patch: patch.setattr(openrouter, "call_model", broken_model)),
 ])
 def test_a_record_that_cannot_be_filled_is_served_as_it_is(model, monkeypatch, outcome, arrange):
@@ -143,7 +145,7 @@ def test_a_place_query_outside_the_atlas_is_refused(query):
 
 
 def test_each_visitor_has_an_hourly_limit_per_kind(model, monkeypatch):
-    monkeypatch.setattr(budget, "PER_IP_PER_HOUR", 1)
+    monkeypatch.setattr(limits, "PER_IP_PER_HOUR", 1)
     con = store.db()
     assert budget.reserve_generation(con, IP, "day") is None
     assert "this hour" in budget.reserve_generation(con, IP, "day")
@@ -183,7 +185,7 @@ def test_a_declined_request_is_an_error(monkeypatch, reason):
 # What request handling may use: it parses, asks answers.py and sends. Prompts, gap-fills, grounding and atlas
 # rules are reached only through answers.py.
 REQUEST_HANDLING = "day_api"
-HANDLING_MAY_USE = {"answers", "atlas_record", "budget", "library", "openrouter", "page_requests", "store"}
+HANDLING_MAY_USE = {"answers", "atlas_record", "library", "limits", "openrouter", "page_requests", "store"}
 
 
 def imports(module: Path) -> set[str]:

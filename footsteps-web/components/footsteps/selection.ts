@@ -7,8 +7,11 @@ import { groundingFacts } from './layers/grounding';
 import type { Person } from './layers/peopleGen';
 import type { ShelterHover } from './layers/shelters';
 
+/** A dwelling, or a site or band of other humans, under the mouse or tapped. */
+export type PointedMark = { kind: 'shelter'; hover: ShelterHover } | { kind: 'other'; hover: OtherHumansHover };
+
 /** What was standing there in `year`; at another year it may not be, so its card shows only in that one. */
-export type Mark = { year: number } & ({ kind: 'shelter'; hover: ShelterHover } | { kind: 'other'; hover: OtherHumansHover });
+export type Mark = { year: number } & PointedMark;
 
 export interface Selection {
   place: [number, number];

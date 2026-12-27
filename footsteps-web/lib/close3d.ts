@@ -1,9 +1,9 @@
-// Close-up 3D (on by default, ?close3d=0 turns it off): zoomed in, the map tilts and the ground becomes a
-// landscape. Relief is measured (AWS Terrarium elevation tiles), the coast is the year's sea
+// Close-up 3D (on by default, ?close3d=0 turns it off): zoomed in, the ground becomes a landscape. Relief is measured (AWS Terrarium elevation tiles), the coast is the year's sea
 // level (lib/climate.ts), colour is the year's Earth image (terrain_image.py) and the
 // vegetation type follows the year's Krapp biome per 0.5° cell (habitat lookups). Where each
 // tree stands, and how big it is drawn, is invented: one mark stands for many trees.
-// Pure helpers here; drawing lives in components/footsteps/layers/Close3DLayer.ts.
+// Pure helpers here, with no state: drawing lives in components/footsteps/layers/Close3DLayer.ts, and the steps from the flat map
+// to the close-up and back in lib/closeUpSteps.ts.
 
 /** Zoom at which the landscape replaces the flat map. */
 export const CLOSE3D_ZOOM = 8;
@@ -29,7 +29,7 @@ type Veg = { kind: TreeKind | 'mixed'; density: number };
 
 /** Plant cover per Krapp biome code (lib/habitat.ts BIOMES): what kind of plant, and how many of the
  * candidate spots get one (0..1). A drawing table, not data. */
-export const VEGETATION: Record<number, Veg> = {
+const VEGETATION: Record<number, Veg> = {
   1: { kind: 'broadleaf', density: 0.95 }, // tropical evergreen forest
   2: { kind: 'broadleaf', density: 0.85 },
   3: { kind: 'broadleaf', density: 0.55 },
@@ -97,6 +97,7 @@ const SAND: Rgb = [196, 182, 140];
 const ROCK: Rgb = [120, 112, 102];
 const SNOW: Rgb = [236, 238, 242];
 const SHALLOW: Rgb = [70, 132, 146];
+/** Open sea 80 m deep and more. */
 const DEEP: Rgb = [28, 62, 104];
 
 const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -251,7 +252,7 @@ export function fitSlope(c: number, n: number, reach: number, at: (k: number) =>
  * (`?ground=`, `?weather=`). `paints` (default: with `cover`): the shader paints the ground finer, so the coarse per-vertex mottling is left out
  * (with `?weather=1` alone the shader only needs the Cover, so the mottling stays and the ground looks as it did). `lit` (`?sky=`): no baked
  * hillshade, the shader lights it, and the open-water marker is carried even without `cover`. */
-export type MeshOptions = { step?: number; cover?: boolean; lit?: boolean; paints?: boolean };
+type MeshOptions = { step?: number; cover?: boolean; lit?: boolean; paints?: boolean };
 
 /** Ground mesh for one 256 × 256 Terrarium tile. The world (lib/worldAt.ts `tile`) says what each vertex is: open sea flat at the year's sea
  * level; past water flat at its own level, with low ground by it shore relative to that level, not the sea's; ice (white, never sea or lake,
@@ -383,7 +384,7 @@ export function buildTerrainMesh(
 /** Terrarium pixels between the vertices plantsForTile reads water and ice on. */
 const PLANT_STEP = 4;
 
-export type Plant = { position: [number, number, number]; kind: TreeKind; scale: number };
+type Plant = { position: [number, number, number]; kind: TreeKind; scale: number };
 
 /** Plants for one tile: `candidates` jittered spots, kept by their biome's density, never where the mesh draws water or ice (the world's
  * tile surface at the nearest vertex), on ice or on very steep or snowy ground. Stable per tile index. `ground` as `world.dress` gives it. */

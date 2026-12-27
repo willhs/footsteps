@@ -20,7 +20,6 @@ export type PageFlags = Readonly<{
   pastwater: boolean;
   ice: boolean;
   spread: boolean;
-  explain: boolean;
   fps: boolean;
   /** `?dpr=`: the canvas pixel ratio (lib/frameRate.ts). */
   pixelRatio: PixelRatio;
@@ -54,7 +53,6 @@ export const FIRST_RENDER_FLAGS: PageFlags = Object.freeze({
   pastwater: false,
   ice: false,
   spread: false,
-  explain: false,
   fps: false,
   pixelRatio: true,
   avatar: false,
@@ -86,7 +84,6 @@ export function readPageFlags(page: FlagSnapshot): PageFlags {
     pastwater: page.enabled('pastwater'),
     ice: page.enabled('ice'),
     spread: page.enabled('spread'),
-    explain: page.enabled('explain'),
     fps: page.enabled('fps'),
     pixelRatio: pixelRatioFrom(page.value('dpr')),
     avatar: page.enabled('avatar'),

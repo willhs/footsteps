@@ -151,8 +151,9 @@ class Taxon:
         if a is None:
             return None
         best = [c for c in self.claims if c.ka == a and c.holds(lon, lat)]
-        order = {"high": 2, "medium": 1, "low": 0}
-        return max((c.confidence for c in best), key=order.__getitem__)
+        order: dict[Confidence, int] = {"high": 2, "medium": 1, "low": 0}
+        surest: Confidence = max((c.confidence for c in best), key=order.__getitem__)
+        return surest
 
 
 def era_bp(year: int) -> int:

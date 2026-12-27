@@ -22,10 +22,12 @@ import budget  # noqa: E402
 import day_prompt  # noqa: E402
 import grounding  # noqa: E402
 import library  # noqa: E402
+import limits  # noqa: E402
 import openrouter  # noqa: E402
 import page_requests  # noqa: E402
 import store  # noqa: E402
 import time_use as time_use_build  # noqa: E402
+from tests import whole_answers  # noqa: E402
 
 LIBRARY = library.load()
 SEX_WORDS = re.compile(r"\b(men|women|man|woman|male|female|sex|sexes|girls|boys)\b", re.I)
@@ -187,7 +189,7 @@ def test_the_model_is_sent_the_grounding_system_and_facts(monkeypatch, tmp_path)
     monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "days.db"))
     monkeypatch.setattr(budget, "_ip_hits", {})
     monkeypatch.setattr(openrouter, "call_model", lambda system, user, schema, name: sent.update(
-        system=system, user=user) or ({}, "m"))
+        system=system, user=user) or (whole_answers.day(), "m"))
     answers.day(LIBRARY, store.db(), page_requests.parse_day(request(-17.5, 22.5, 1900)), "1.2.3.4")
     assert day_prompt.GROUNDING_SYSTEM in sent["system"]
     assert "nearest_recorded_societies" in sent["user"]
@@ -216,14 +218,14 @@ def test_every_sampled_prompt_fits_the_token_budget():
         text = prompt_for(f)
         facts = json.loads(text.split("\n\n", 1)[1])
         kept = len(facts.get("nearest_recorded_societies", {}).get("societies", []))
-        assert len(text) <= day_prompt.PROMPT_TOKEN_BUDGET * day_prompt.CHARS_PER_TOKEN or kept == 1, (f, len(text))
+        assert len(text) <= limits.PROMPT_TOKEN_BUDGET * limits.CHARS_PER_TOKEN or kept == 1, (f, len(text))
 
 
 def test_over_budget_prompts_drop_the_lowest_ranked_societies_but_keep_one(monkeypatch):
     f = request(-17.5, 22.5, 1900)
     full = facts_of(f)["nearest_recorded_societies"]["societies"]
     assert len(full) == 3
-    monkeypatch.setattr(day_prompt, "PROMPT_TOKEN_BUDGET", 1)
+    monkeypatch.setattr(limits, "PROMPT_TOKEN_BUDGET", 1)
     kept = facts_of(f)["nearest_recorded_societies"]["societies"]
     assert kept == full[:1]
 

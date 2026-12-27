@@ -1,5 +1,6 @@
 // Which painted scene fits a spot at a year, for the hover card's ground view (docs/ops/ground-view.md).
 // The pictures are imagined; this only chooses one and says which facts it was chosen from.
+import { celsius } from './estimate';
 import scenes from './groundScenes.json';
 import type { HabitatCell } from './habitat';
 import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
@@ -82,7 +83,7 @@ export function groundView(i: {
   const { habitat: h } = i;
   const basis = [
     h.surface === 'ice' ? 'Land ice' : (h.biome ?? 'Land'),
-    h.tempC !== null ? `${h.tempC.toFixed(1).replace('-', '−')} °C` : null,
+    h.tempC !== null ? celsius(h.tempC) : null,
     i.way === null ? null : DOING[i.way],
   ].filter((b): b is string => b !== null);
   const wanted = eraFor(i.time, i.way);

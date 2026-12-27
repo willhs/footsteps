@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Layer, PickingInfo } from '@deck.gl/core';
 import { lazy, prefetchAfterFirstView, useLazy } from '@/lib/lazyModule';
 import { closeUpRules, standingOnGround, type CloseUpFlags } from '@/lib/closeUp';
+import { CLOSE_UP_STEPS, moved, stepAt, type CloseUpStep } from '@/lib/closeUpSteps';
 import { loadDwellings, type DwellingTable } from '@/lib/dwellings';
 import type { DwellingLook } from '@/lib/dwellingLook';
 import { NO_RIVERS, riverBanks, type RiverBanks } from '@/lib/riverBanks';
@@ -49,6 +50,12 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, 
   );
   // The close-up's code is not in the first load; fetch it once the first view is drawn, so zooming in does not wait.
   useEffect(() => (on.close3d ? prefetchAfterFirstView(CLOSE3D_MODULE) : undefined), [on.close3d]);
+  // Where the view is between the flat map and the 3D ground (lib/closeUpSteps.ts): what is on screen follows from the step alone.
+  const code = useLazy(CLOSE3D_MODULE, rules.on);
+  const [lastStep, setStep] = useState<CloseUpStep>('flat');
+  const step = stepAt(lastStep, { wanted: rules.on, code: code !== null });
+  if (step !== lastStep) setStep(step);
+  const onCover = useCallback((covered: boolean) => setStep((s) => moved(s, covered ? 'cover' : 'gap')), []);
   const [dwellings, setDwellings] = useState<DwellingTable | null>(null);
   useEffect(() => {
     if (on.shelters || on.trees) loadDwellings().then(setDwellings).catch((error) => console.warn('[shelters] failed to load', error));
@@ -64,6 +71,11 @@ export function useCloseUp({ flags: on, dwellingLook, zoom, globe, settlements, 
     flags: on,
     rules,
     rulesAt,
+    step,
+    /** The 3D ground's code while its layer is mounted, else null. */
+    scene: CLOSE_UP_STEPS[step].scene ? code : null,
+    /** The 3D ground's report on the view's tiles (Close3DLayer `onCover`). */
+    onCover,
     /** `?dwellings=` preview options (lib/dwellingLook.ts). */
     dwellingLook,
     /** The dwelling table (for the hover card's words), once loaded. */
@@ -103,16 +115,15 @@ export function useCloseUpScene({
   inView: GroupsInView | null;
   grid: GridData | null;
 }) {
-  const { flags: on, rules } = closeUp;
-  const code = useLazy(CLOSE3D_MODULE, rules.on);
+  const { flags: on, rules, scene } = closeUp;
   const land = useLand({ enabled: rules.fields, inView, grid });
   const herds = useHerds({ enabled: rules.herds, inView, banks: closeUp.banks, land });
   const light = useMemo(() => (rules.lit ? sceneLight(longitude, latitude, now.getTime()) : null), [rules.lit, longitude, latitude, now]);
   const { shelters, clearings } = useMemo(() => standingOnGround(on, inViewShelters), [on, inViewShelters]);
   // What stands on the 3D ground, in draw order (layers/close3d/features.ts): kept while nothing in it changes, so a render costs nothing.
   const features = useMemo(
-    () => code?.closeUpFeatures({ rivers: rules.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook, herds }) ?? null,
-    [code, rules.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook, herds],
+    () => scene?.closeUpFeatures({ rivers: rules.rivers, trees: on.trees, clearings, land, shelters, dwellingLook: closeUp.dwellingLook, herds }) ?? null,
+    [scene, rules.rivers, on.trees, clearings, land, shelters, closeUp.dwellingLook, herds],
   );
   // The dwelling under the cursor is gone when the set changes (a pan, zoom out or scrub): drop its card rather than leave it stale.
   const [shelterHover, setShelterHover] = useState<ShelterHover | null>(null);
@@ -122,14 +133,14 @@ export function useCloseUpScene({
   const night = { nightSun: sunPosition(now) };
   // Under the close-up the flat Earth shows beyond the 3D tiles: it hazes into the sky like the ground (without `skyLight` the
   // extension does nothing).
-  const haze = rules.on && code ? [code.SKY_TINT] : [];
+  const haze = scene ? [scene.SKY_BACKDROP] : [];
   const layers: Layer[] = backdrop.map((layer) =>
     layer.clone({ ...night, extensions: [NIGHT, ...haze], ...(light && haze.length ? { skyLight: light } : {}) }),
   );
   // Until its code is in (a deep link straight to the close-up), the flat era images stand in, as while the ground decodes.
   // Mounted before the ground is ready, so the elevation tiles stream while the era pixels and habitat lookup decode.
-  if (rules.on && era && code && features) {
-    const Close3DLayer = code.default;
+  if (scene && era && features) {
+    const Close3DLayer = scene.default;
     layers.push(
       new Close3DLayer({
         id: 'close3d',
@@ -142,6 +153,8 @@ export function useCloseUpScene({
         light,
         groundTop: lift,
         features,
+        covered: closeUp.step === 'covered',
+        onCover: closeUp.onCover,
         onHover: (info: PickingInfo) => setShelterHover(shelterHoverOf(info)),
       }),
     );

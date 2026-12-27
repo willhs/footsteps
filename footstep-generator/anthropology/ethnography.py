@@ -33,15 +33,15 @@ from typing import Iterable, Literal
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "deploy" / "budgie" / "api"))
-import build  # noqa: E402  shares the zip reader, the Ethnographic Atlas way-of-life rule and fetch()
+from atlas_build import fill, read  # noqa: E402  the atlas build's zip reader, fetch() and Ethnographic Atlas way-of-life rule
 # The ranking (nearest_analogs, describe, CAVEAT...) lives in the API directory so the day API can ship it.
 from analogs import (  # noqa: E402,F401  re-exported: tests and docs use them as `ethnography.X`
     CAVEAT, ETHNOGRAPHIC_PRESENT, HISTORICAL_BEFORE, SUBSISTENCE_KEYS, WAYS, WAY_ALIASES, WAY_SHARE, describe,
     haversine_km, load, nearest_analogs)
 from analogs import OUT  # noqa: E402  deploy/budgie/api/ethnography.json.gz, committed
 
-ROOT = build.ROOT
-DPLACE = build.RAW / "dplace"
+ROOT = read.ROOT
+DPLACE = read.RAW / "dplace"
 VERSION = 1
 
 # --- datasets -------------------------------------------------------------------------------
@@ -169,7 +169,7 @@ BINFORD_WAY = {1: "foraging", 2: "foraging", 3: "fishing"}  # B004: hunting, gat
 # --- build: read D-PLACE ---------------------------------------------------------------------
 
 def _csv(dataset: str, suffix: str) -> list[dict]:
-    return build.read_csv(ZIPS[dataset], suffix)
+    return read.read_csv(ZIPS[dataset], suffix)
 
 
 def _code_number(code_id: str) -> int | None:
@@ -194,7 +194,7 @@ def _number(value: str) -> float | None:
 
 def read_bib(dataset: str) -> dict[str, str]:
     """bib key -> 'Author (year). Title' from a dataset's sources.bib (enough for D-PLACE's flat entries)."""
-    with zipfile.ZipFile(ZIPS[dataset]) as z, z.open(build.zip_member(z, "cldf/sources.bib")) as f:
+    with zipfile.ZipFile(ZIPS[dataset]) as z, z.open(read.zip_member(z, "cldf/sources.bib")) as f:
         text = f.read().decode("utf-8")
     out = {}
     for entry in re.split(r"\n@", "\n" + text)[1:]:
@@ -254,12 +254,12 @@ def variable_value(var: Variable, row: dict | None, labels: dict[str, str]) -> f
 
 
 def classify_way(values: dict, ea_codes: dict | None, binford_dominant: int | None) -> str | None:
-    """Way of life: EA's rule (build.way_class) where EA covers the society, else Binford's most
+    """Way of life: EA's rule (fill.way_class) where EA covers the society, else Binford's most
     important activity. A society with an indigenous town (EA031 >= 7) is 'urban'."""
     if values.get("community_size") in URBAN_COMMUNITY_CODES:
         return "urban"
     if ea_codes:
-        return build.way_class(ea_codes)
+        return fill.way_class(ea_codes)
     return BINFORD_WAY.get(binford_dominant) if binford_dominant is not None else None
 
 
@@ -410,7 +410,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args()
     if args.command == "fetch":
-        return build.fetch(DOWNLOADS)
+        return read.fetch(DOWNLOADS)
     if args.command == "refresh":
         if not args.dataset:
             parser.error("refresh needs a dataset, e.g. `refresh EA`")

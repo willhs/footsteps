@@ -1,6 +1,6 @@
 'use client';
 
-// The phone layout of the card column (`?sheet=1`, off until reviewed; docs/ops/mobile.md): upright, a bottom sheet with a
+// The phone layout of an open card (`?sheet=0` turns it off; docs/ops/mobile.md): upright, a short bottom sheet over the time bar with a
 // handle to tap or drag between peek, half and full; on its side, a side panel. app/globals.css decides which by the screen,
 // and draws neither on a larger one (the wrappers are `display: contents` there).
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
@@ -9,12 +9,15 @@ import { snapAfterDrag, snapAfterTap, snapForCard, DRAG_TO_SNAP_PX, type SheetSn
 export default function PhoneSheet({
   on,
   card,
+  tall = false,
   children,
 }: {
   /** Off: the children as they are. */
   on: boolean;
   /** Which card is open (any string that changes with it), or null. */
   card: string | null;
+  /** The card needs more than its first lines: open it at half height. */
+  tall?: boolean;
   children: ReactNode;
 }) {
   const [snap, setSnap] = useState<SheetSnap>('peek');
@@ -24,9 +27,9 @@ export default function PhoneSheet({
   const dragged = useRef(false);
 
   useEffect(() => {
-    setSnap((s) => snapForCard(s, card !== null));
+    setSnap((s) => snapForCard(s, card === null ? 'none' : tall ? 'tall' : 'short'));
     if (body.current) body.current.scrollTop = 0;
-  }, [card]);
+  }, [card, tall]);
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);

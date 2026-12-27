@@ -7,6 +7,8 @@
 // The anthropology atlas behind the person cards applies the same table (footstep-generator/world_corrections.py); after a change,
 // see lib/worldCorrections.test.ts.
 
+import { exactCount } from './estimate';
+
 type Box = readonly [west: number, south: number, east: number, north: number]; // degrees
 
 export type RegionTotal = {
@@ -21,7 +23,7 @@ export type RegionTotal = {
   targets: readonly (readonly [number, number])[];
   /** [calendar year, weight], ascending: 0 is HYDE's total as it is, 1 is the year's target; linear between, 0 outside. */
   weights: readonly (readonly [number, number])[];
-  /** One short line for the place notes (lib/estimate.ts), saying which way the region is moved and why. */
+  /** One short line for the place notes (lib/estimatePanel.ts), saying which way the region is moved and why. */
   note: string;
   source: string;
 };
@@ -121,7 +123,7 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
       [FIRST_FLEET, 1],
       [AFTER_CONTACT, 0],
     ],
-    note: `Raised: HYDE has Australia flat; moved toward ~${Math.round(AUSTRALIA_CONTACT / 1000).toLocaleString('en-US')},000 by contact.`,
+    note: `Raised: HYDE has Australia flat; moved toward ~${exactCount(AUSTRALIA_CONTACT)} by contact.`,
     source:
       'Williams 2013, Proc R Soc B 280:20130486: ~770,000-1.1 million at European contact, after growth pulses of which the last (1.6-0.4 ka) is the largest. HYDE has ~0.4 million, flat.',
   },
@@ -155,7 +157,7 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
       [SAMOA_GROWTH_START, 1],
       [SAMOA_HYDE_AGAIN, 0],
     ],
-    note: `Raised: HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~${SAMOA_EARLY_NE_MAX.toLocaleString('en-US')}.`,
+    note: `Raised: HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~${exactCount(SAMOA_EARLY_NE_MAX)}.`,
     source:
       'Harris et al. 2020, PNAS 117:9458: Samoan genomes give an effective population of 700-3,440 from ~3,000 to ~1,000 years ago, then growth. A census is usually larger, so this is a floor. Settled across the islands by ~2300-2000 cal BP (Rieth et al. 2008).',
   },
@@ -205,7 +207,7 @@ export const REGION_TOTALS: readonly RegionTotal[] = [
       [NORSE_PEAK_TO, 1],
       [NORSE_DECLINING, 0],
     ],
-    note: `Raised: the Norse settlements peaked at ~${NORSE_PEAK.toLocaleString('en-US')} people around 1200-1300, by their churchyards; HYDE has ~1,200.`,
+    note: `Raised: the Norse settlements peaked at ~${exactCount(NORSE_PEAK)} people around 1200-1300, by their churchyards; HYDE has ~1,200.`,
     source:
       'Lynnerup 1998, Meddelelser om Grønland, Man & Society 24 (doi:10.7146/mog-ms.v24.146787), pp. 110-111 and 117: ~26,000 burials, an average of ~1,400 Norse over 500 years and a peak of about 2,000 lasting ~100 years. Farm-count estimates of 3,000-6,000 are maxima.',
   },

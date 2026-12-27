@@ -1,0 +1,662 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`covered skin is left out only where a fitted piece is worn 1`] = `
+{
+  "bare": 12566,
+  "dressed": 11142,
+}
+`;
+
+exports[`sets the stage: camera, lights, shadow and renderer 1`] = `
+{
+  "camera": {
+    "aspect": 0.714,
+    "at": [
+      1.684,
+      1.116,
+      4.614,
+    ],
+    "far": 20,
+    "fov": 24,
+    "near": 0.05,
+    "turned": [
+      -0.022,
+      0.174,
+      0.004,
+      0.984,
+    ],
+  },
+  "lights": [
+    {
+      "at": [
+        0,
+        1,
+        0,
+      ],
+      "colour": "fff1dc",
+      "ground": "4a3a28",
+      "intensity": 1.6,
+      "type": "HemisphereLight",
+    },
+    {
+      "at": [
+        -0.27,
+        2.2,
+        2.76,
+      ],
+      "colour": "fff4e6",
+      "ground": undefined,
+      "intensity": 2,
+      "type": "DirectionalLight",
+    },
+    {
+      "at": [
+        0.749,
+        1.8,
+        -2.615,
+      ],
+      "colour": "ffa860",
+      "ground": undefined,
+      "intensity": 3.2,
+      "type": "DirectionalLight",
+    },
+  ],
+  "renderer": {
+    "colourSpace": "srgb",
+    "exposure": 1.05,
+    "options": {
+      "alpha": true,
+      "antialias": true,
+      "canvas": undefined,
+      "powerPreference": "low-power",
+    },
+    "pixelRatio": 2,
+    "size": [
+      120,
+      168,
+    ],
+    "toneMapping": 4,
+  },
+  "shadow": {
+    "at": [
+      0,
+      0.002,
+      0,
+    ],
+    "scale": [
+      0.648,
+      0.432,
+      1,
+    ],
+    "tilt": -1.571,
+  },
+}
+`;
+
+exports[`the child holds one pose when still 1`] = `
+{
+  "Head": "-0.001 0.096 -0.003 0.995",
+  "hand_r": "0.117 0.003 0.045 0.992",
+  "lowerarm_l": "0.28 0.043 -0.005 0.959",
+  "lowerarm_r": "0.367 -0.154 0.062 0.915",
+  "neck_01": "0.018 0 0 1",
+  "pelvis": "0.756 -0.088 -0.075 0.644",
+  "spine_01": "-0.065 0 0 0.998",
+  "spine_02": "0.015 0 0 1",
+  "spine_03": "0.092 0 0 0.996",
+  "thigh_l": "0.964 0.11 -0.014 0.242",
+  "upperarm_l": "-0.286 0.674 -0.496 0.467",
+  "upperarm_r": "-0.294 -0.681 0.469 0.479",
+}
+`;
+
+exports[`the child is built of these meshes, hidden skin dropped, in these colours 1`] = `
+[
+  "brows | loose | 646v 984t ff25f11d | paint 7e6268d3 | rough 0.9 metal 0",
+  "eyes | loose | 420v 768t efadd95d | paint 47bd882d | rough 0.3 metal 0",
+  "body | loose | 6951v 11432t dad9bb45 | paint cfe841ff | rough 0.72 metal 0",
+  "CylinderGeometry | on Head | 22v 20t 46f03055 | colour b3925e | rough 1 metal 0",
+  "TorusGeometry | on Head | 66v 100t ef4b2eb5 | colour 7a5c3e | rough 1 metal 0",
+  "TorusGeometry | on Head | 114v 180t 77c300f5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "SphereGeometry | on Head | 35v 36t 9e15c9a5 | colour 2a1a10 | rough 0.9 metal 0",
+  "ConeGeometry | on Head | 51v 24t b6fdf705 | colour eee6d6 | rough 0.95 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 42v 48t 80eb1c05 | colour a8442a | rough 0.35 metal 0.6",
+  "hair | loose | 466v 830t ba4294ed | paint 17a1db98 | rough 0.85 metal 0",
+  "garment | loose | 968v 1618t 2df7b8d5 | paint e738fc1c | rough 0.95 metal 0 both sides",
+  "garment | loose | 518v 936t 2b3263c5 | paint 259ce0bc | rough 0.95 metal 0 both sides",
+  "garment | loose | 448v 810t cf07533d | paint eb4b969 | rough 0.95 metal 0 both sides",
+]
+`;
+
+exports[`the child loads these files 1`] = `
+[
+  "/avatar/body_male.glb",
+  "/avatar/hair_buzzed_female.glb",
+  "/avatar/anims.glb",
+  "/avatar/piece_vest_male.glb",
+  "/avatar/piece_strings_male.glb",
+  "/avatar/piece_cape_male.glb",
+]
+`;
+
+exports[`the child takes these poses at set times 1`] = `
+{
+  "0 s": {
+    "Head": "-0.034 0.096 0 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.249 -0.002 0.008 0.968",
+    "lowerarm_r": "0.368 -0.135 0.054 0.918",
+    "neck_01": "0.018 0 0 1",
+    "pelvis": "0.764 -0.089 -0.074 0.635",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.016 0 0 1",
+    "spine_03": "0.093 0 0 0.996",
+    "thigh_l": "0.953 0.119 -0.015 0.279",
+    "upperarm_l": "-0.245 0.669 -0.526 0.465",
+    "upperarm_r": "-0.284 -0.675 0.493 0.47",
+  },
+  "13 s": {
+    "Head": "0.002 0.096 -0.003 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.285 0.039 -0.004 0.958",
+    "lowerarm_r": "0.367 -0.152 0.061 0.916",
+    "neck_01": "0.017 0 0 1",
+    "pelvis": "0.758 -0.089 -0.075 0.642",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.017 0 0 1",
+    "spine_03": "0.094 0 0 0.996",
+    "thigh_l": "0.962 0.111 -0.014 0.247",
+    "upperarm_l": "-0.283 0.673 -0.498 0.467",
+    "upperarm_r": "-0.293 -0.68 0.472 0.478",
+  },
+  "17.75 s": {
+    "Head": "0.018 -0.113 0.042 0.993",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.268 0.036 -0.003 0.963",
+    "lowerarm_r": "0.367 -0.157 0.063 0.915",
+    "neck_01": "0.024 0 0 1",
+    "pelvis": "0.755 -0.088 -0.075 0.646",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.009 0 0 1",
+    "spine_03": "0.086 0 0 0.996",
+    "thigh_l": "0.963 0.111 -0.014 0.243",
+    "upperarm_l": "-0.281 0.673 -0.5 0.467",
+    "upperarm_r": "-0.296 -0.682 0.465 0.481",
+  },
+  "2 s": {
+    "Head": "-0.021 0.096 0.001 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.253 0.02 0.002 0.967",
+    "lowerarm_r": "0.367 -0.151 0.061 0.916",
+    "neck_01": "0.027 0 0 1",
+    "pelvis": "0.757 -0.088 -0.075 0.643",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.007 0 0 1",
+    "spine_03": "0.084 0 0 0.996",
+    "thigh_l": "0.96 0.114 -0.014 0.256",
+    "upperarm_l": "-0.265 0.671 -0.512 0.466",
+    "upperarm_r": "-0.293 -0.68 0.472 0.478",
+  },
+  "5.5 s": {
+    "Head": "-0.029 0.096 0.001 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.248 0.011 0.005 0.969",
+    "lowerarm_r": "0.368 -0.145 0.058 0.917",
+    "neck_01": "0.025 0 0 1",
+    "pelvis": "0.759 -0.089 -0.075 0.641",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.009 0 0 1",
+    "spine_03": "0.086 0 0 0.996",
+    "thigh_l": "0.958 0.118 -0.015 0.262",
+    "upperarm_l": "-0.257 0.67 -0.518 0.466",
+    "upperarm_r": "-0.29 -0.678 0.481 0.475",
+  },
+  "7.5 s": {
+    "Head": "0.035 0.086 -0.005 0.996",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.272 0.039 -0.004 0.961",
+    "lowerarm_r": "0.367 -0.157 0.063 0.915",
+    "neck_01": "0.024 0 0 1",
+    "pelvis": "0.755 -0.088 -0.075 0.646",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.01 0 0 1",
+    "spine_03": "0.087 0 0 0.996",
+    "thigh_l": "0.965 0.114 -0.014 0.237",
+    "upperarm_l": "-0.283 0.673 -0.498 0.467",
+    "upperarm_r": "-0.296 -0.682 0.465 0.481",
+  },
+}
+`;
+
+exports[`the elder holds one pose when still 1`] = `
+{
+  "Head": "-0.243 0.055 -0.026 0.968",
+  "hand_r": "0.099 0.01 0.047 0.994",
+  "lowerarm_l": "0.676 -0.331 0.263 0.604",
+  "lowerarm_r": "0.805 0.376 -0.338 0.312",
+  "neck_01": "0.044 -0.028 0.025 0.998",
+  "pelvis": "0.874 0.027 -0.113 0.472",
+  "spine_01": "-0.065 0 0 0.998",
+  "spine_02": "0.379 0.043 0.086 0.92",
+  "spine_03": "0.331 0.034 -0.064 0.941",
+  "thigh_l": "0.371 0.188 -0.023 0.909",
+  "upperarm_l": "0.094 0.429 -0.657 0.612",
+  "upperarm_r": "0.066 -0.391 0.688 0.608",
+}
+`;
+
+exports[`the elder is built of these meshes, hidden skin dropped, in these colours 1`] = `
+[
+  "brows | loose | 646v 984t ff25f11d | paint 75f461f7 | rough 0.9 metal 0",
+  "eyes | loose | 420v 768t efadd95d | paint 47bd882d | rough 0.3 metal 0",
+  "body | loose | 6951v 12566t c827a2ed | paint cfe841ff | rough 0.72 metal 0",
+  "SphereGeometry | on hand_l | 30v 30t d3eff8e5 | colour 5d5a55 | rough 0.55 metal 0",
+  "SphereGeometry | on hand_r | 48v 56t 61232de5 | colour 8d877c | rough 0.95 metal 0",
+  "hair | loose | 3501v 3284t d24942f5 | paint dc73cc7d | rough 0.85 metal 0",
+  "garment | loose | 222v 360t da648245 | paint b7d8ae4 | rough 0.9 metal 0 both sides",
+]
+`;
+
+exports[`the elder loads these files 1`] = `
+[
+  "/avatar/body_male.glb",
+  "/avatar/hair_buns.glb",
+  "/avatar/anims.glb",
+  "/avatar/piece_loin_male.glb",
+]
+`;
+
+exports[`the elder takes these poses at set times 1`] = `
+{
+  "0 s": {
+    "Head": "-0.214 0.063 -0.035 0.974",
+    "hand_r": "0.075 0.008 0.057 0.996",
+    "lowerarm_l": "0.676 -0.319 0.286 0.599",
+    "lowerarm_r": "0.799 0.337 -0.335 0.368",
+    "neck_01": "0.03 -0.025 0.029 0.999",
+    "pelvis": "0.871 0.023 -0.111 0.478",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.392 0.042 0.075 0.916",
+    "spine_03": "0.342 0.032 -0.068 0.936",
+    "thigh_l": "0.383 0.197 -0.024 0.902",
+    "upperarm_l": "0.112 0.435 -0.657 0.606",
+    "upperarm_r": "0.059 -0.434 0.683 0.585",
+  },
+  "13 s": {
+    "Head": "-0.232 0.06 -0.032 0.97",
+    "hand_r": "0.104 0.011 0.045 0.994",
+    "lowerarm_l": "0.68 -0.327 0.246 0.608",
+    "lowerarm_r": "0.825 0.42 -0.358 0.126",
+    "neck_01": "0.041 -0.027 0.026 0.998",
+    "pelvis": "0.872 0.025 -0.112 0.475",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.382 0.042 0.082 0.92",
+    "spine_03": "0.332 0.034 -0.065 0.94",
+    "thigh_l": "0.378 0.194 -0.024 0.905",
+    "upperarm_l": "0.087 0.426 -0.661 0.611",
+    "upperarm_r": "0.091 -0.239 0.717 0.648",
+  },
+  "17.75 s": {
+    "Head": "-0.281 0.052 -0.02 0.958",
+    "hand_r": "0.076 0.008 0.056 0.995",
+    "lowerarm_l": "0.619 -0.319 0.256 0.671",
+    "lowerarm_r": "0.787 0.331 -0.33 0.403",
+    "neck_01": "0.042 -0.028 0.025 0.998",
+    "pelvis": "0.875 0.028 -0.115 0.469",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.355 0.043 0.093 0.929",
+    "spine_03": "0.332 0.033 -0.065 0.941",
+    "thigh_l": "0.367 0.183 -0.023 0.912",
+    "upperarm_l": "0.083 0.482 -0.65 0.582",
+    "upperarm_r": "0.066 -0.435 0.672 0.595",
+  },
+  "2 s": {
+    "Head": "-0.232 0.06 -0.032 0.97",
+    "hand_r": "0.104 0.011 0.045 0.994",
+    "lowerarm_l": "0.68 -0.327 0.246 0.608",
+    "lowerarm_r": "0.825 0.424 -0.363 0.084",
+    "neck_01": "0.041 -0.027 0.026 0.998",
+    "pelvis": "0.872 0.025 -0.112 0.475",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.382 0.042 0.082 0.92",
+    "spine_03": "0.332 0.034 -0.065 0.94",
+    "thigh_l": "0.378 0.194 -0.024 0.905",
+    "upperarm_l": "0.087 0.426 -0.661 0.611",
+    "upperarm_r": "0.098 -0.206 0.719 0.657",
+  },
+  "5.5 s": {
+    "Head": "-0.392 0.061 -0.037 0.917",
+    "hand_r": "0.106 0.011 0.044 0.993",
+    "lowerarm_l": "0.401 -0.229 0.05 0.885",
+    "lowerarm_r": "0.582 0.222 -0.169 0.764",
+    "neck_01": "0.04 -0.027 0.027 0.998",
+    "pelvis": "0.871 0.023 -0.111 0.478",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.266 0.039 0.098 0.958",
+    "spine_03": "0.334 0.034 -0.065 0.94",
+    "thigh_l": "0.383 0.198 -0.024 0.902",
+    "upperarm_l": "-0.012 0.631 -0.621 0.464",
+    "upperarm_r": "-0.012 -0.632 0.619 0.465",
+  },
+  "7.5 s": {
+    "Head": "-0.345 0.06 -0.029 0.936",
+    "hand_r": "0.078 0.008 0.056 0.995",
+    "lowerarm_l": "0.387 -0.253 0.103 0.881",
+    "lowerarm_r": "0.582 0.222 -0.169 0.764",
+    "neck_01": "0.029 -0.025 0.03 0.999",
+    "pelvis": "0.87 0.021 -0.109 0.481",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.277 0.038 0.091 0.956",
+    "spine_03": "0.343 0.032 -0.068 0.936",
+    "thigh_l": "0.388 0.201 -0.025 0.899",
+    "upperarm_l": "-0.013 0.631 -0.622 0.464",
+    "upperarm_r": "-0.013 -0.631 0.622 0.464",
+  },
+}
+`;
+
+exports[`the farmer holds one pose when still 1`] = `
+{
+  "Head": "-0.001 0.096 -0.003 0.995",
+  "hand_r": "0.117 0.003 0.045 0.992",
+  "lowerarm_l": "0.622 -0.089 0.144 0.765",
+  "lowerarm_r": "0.766 0.027 0.161 0.621",
+  "neck_01": "0.018 0 0 1",
+  "pelvis": "0.756 -0.088 -0.075 0.644",
+  "spine_01": "-0.065 0 0 0.998",
+  "spine_02": "0.139 -0.001 -0.029 0.99",
+  "spine_03": "0.092 0 0 0.996",
+  "thigh_l": "0.964 0.11 -0.014 0.242",
+  "upperarm_l": "-0.142 0.444 -0.603 0.648",
+  "upperarm_r": "-0.275 -0.424 0.694 0.513",
+}
+`;
+
+exports[`the farmer is built of these meshes, hidden skin dropped, in these colours 1`] = `
+[
+  "brows | loose | 910v 1480t 4acd9195 | paint e09ce459 | rough 0.9 metal 0",
+  "eyes | loose | 420v 768t efadd95d | paint 8c6f853 | rough 0.3 metal 0",
+  "body | loose | 7020v 11142t 135cec85 | paint 6c713407 | rough 0.72 metal 0",
+  "TorusGeometry | on Head | 45v 64t bf561ec5 | colour a8442a | rough 0.35 metal 0.6",
+  "TorusGeometry | on Head | 45v 64t bf561ec5 | colour a8442a | rough 0.35 metal 0.6",
+  "CylinderGeometry | on hand_r | 40v 24t 72ae3b95 | colour 7a5a3a | rough 0.85 metal 0",
+  "ConeGeometry | on hand_r | 23v 10t 92817305 | colour 7a5a3a | rough 0.85 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "SphereGeometry | on spine_03 | 30v 30t d3eff8e5 | colour a8442a | rough 0.7 metal 0",
+  "hair | loose | 3076v 2906t e56b33c5 | paint 6a05ba43 | rough 0.85 metal 0",
+  "garment | loose | 1270v 2286t 701417b5 | paint b460f006 | rough 0.85 metal 0 both sides",
+  "garment | loose | 1036v 1944t 3f12471d | paint 6cafa31f | rough 0.85 metal 0 both sides",
+]
+`;
+
+exports[`the farmer loads these files 1`] = `
+[
+  "/avatar/body_female.glb",
+  "/avatar/hair_long.glb",
+  "/avatar/anims.glb",
+  "/avatar/piece_shortsleeve_female.glb",
+  "/avatar/piece_skirt_long_female.glb",
+]
+`;
+
+exports[`the farmer takes these poses at set times 1`] = `
+{
+  "0 s": {
+    "Head": "-0.034 0.096 0 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.601 -0.115 0.166 0.774",
+    "lowerarm_r": "0.776 0.024 0.151 0.612",
+    "neck_01": "0.018 0 0 1",
+    "pelvis": "0.764 -0.089 -0.074 0.635",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.137 -0.002 -0.028 0.99",
+    "spine_03": "0.093 0 0 0.996",
+    "thigh_l": "0.953 0.119 -0.015 0.279",
+    "upperarm_l": "-0.081 0.437 -0.625 0.642",
+    "upperarm_r": "-0.25 -0.414 0.72 0.498",
+  },
+  "13 s": {
+    "Head": "-0.001 0.096 -0.004 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.629 -0.094 0.149 0.757",
+    "lowerarm_r": "0.772 0.028 0.158 0.615",
+    "neck_01": "0.014 0 0 1",
+    "pelvis": "0.758 -0.089 -0.075 0.641",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.141 -0.002 -0.028 0.99",
+    "spine_03": "0.097 0 0 0.995",
+    "thigh_l": "0.962 0.115 -0.014 0.246",
+    "upperarm_l": "-0.134 0.439 -0.606 0.65",
+    "upperarm_r": "-0.267 -0.418 0.704 0.509",
+  },
+  "17.75 s": {
+    "Head": "-0.02 0.096 -0.003 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.487 -0.06 0.099 0.866",
+    "lowerarm_r": "0.646 -0.035 0.117 0.754",
+    "neck_01": "0.01 0 0 1",
+    "pelvis": "0.763 -0.089 -0.074 0.636",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.152 -0.002 -0.03 0.988",
+    "spine_03": "0.101 0 0 0.995",
+    "thigh_l": "0.956 0.118 -0.015 0.269",
+    "upperarm_l": "-0.17 0.542 -0.584 0.58",
+    "upperarm_r": "-0.267 -0.529 0.636 0.494",
+  },
+  "2 s": {
+    "Head": "-0.006 0.096 -0.001 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.499 -0.043 0.093 0.861",
+    "lowerarm_r": "0.665 -0.03 0.138 0.733",
+    "neck_01": "0.024 0 0 1",
+    "pelvis": "0.755 -0.088 -0.075 0.646",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.196 -0.002 -0.044 0.98",
+    "spine_03": "0.087 0 0 0.996",
+    "thigh_l": "0.964 0.111 -0.014 0.242",
+    "upperarm_l": "-0.193 0.538 -0.573 0.587",
+    "upperarm_r": "-0.289 -0.53 0.614 0.509",
+  },
+  "5.5 s": {
+    "Head": "-0.001 0.096 -0.004 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.285 0.037 -0.003 0.958",
+    "lowerarm_r": "0.368 -0.148 0.059 0.916",
+    "neck_01": "0.014 0 0 1",
+    "pelvis": "0.758 -0.089 -0.075 0.641",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.02 0 0 1",
+    "spine_03": "0.097 0 0 0.995",
+    "thigh_l": "0.962 0.115 -0.014 0.246",
+    "upperarm_l": "-0.281 0.673 -0.5 0.467",
+    "upperarm_r": "-0.291 -0.679 0.477 0.477",
+  },
+  "7.5 s": {
+    "Head": "0.005 0.086 -0.003 0.996",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.249 -0.002 0.008 0.968",
+    "lowerarm_r": "0.368 -0.135 0.054 0.918",
+    "neck_01": "0.018 0 0 1",
+    "pelvis": "0.764 -0.089 -0.074 0.635",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.016 0 0 1",
+    "spine_03": "0.093 0 0 0.996",
+    "thigh_l": "0.953 0.119 -0.015 0.279",
+    "upperarm_l": "-0.245 0.669 -0.526 0.465",
+    "upperarm_r": "-0.284 -0.675 0.493 0.47",
+  },
+}
+`;
+
+exports[`the hunter holds one pose when still 1`] = `
+{
+  "Head": "-0.001 0.096 -0.003 0.995",
+  "hand_r": "0.117 0.003 0.045 0.992",
+  "lowerarm_l": "0.28 0.043 -0.005 0.959",
+  "lowerarm_r": "0.809 0.055 0.172 0.559",
+  "neck_01": "0.018 0 0 1",
+  "pelvis": "0.756 -0.088 -0.075 0.644",
+  "spine_01": "-0.065 0 0 0.998",
+  "spine_02": "0.015 0 0 1",
+  "spine_03": "0.092 0 0 0.996",
+  "thigh_l": "0.964 0.11 -0.014 0.242",
+  "upperarm_l": "-0.286 0.674 -0.496 0.467",
+  "upperarm_r": "-0.293 -0.631 0.524 0.492",
+}
+`;
+
+exports[`the hunter is built of these meshes, hidden skin dropped, in these colours 1`] = `
+[
+  "brows | loose | 646v 984t ff25f11d | paint 7e6268d3 | rough 0.9 metal 0",
+  "eyes | loose | 420v 768t efadd95d | paint 47bd882d | rough 0.3 metal 0",
+  "body | loose | 6951v 7808t bad7b28d | paint cfe841ff | rough 0.72 metal 0",
+  "TorusGeometry | on neck_01 | 119v 192t eb5a69c5 | colour a8442a | rough 0.35 metal 0.6",
+  "CylinderGeometry | on hand_r | 40v 24t 72ae3b95 | colour 7a5a3a | rough 0.85 metal 0",
+  "ConeGeometry | on hand_r | 23v 10t 92817305 | colour 5d5a55 | rough 0.6 metal 0",
+  "hair | loose | 466v 830t ba4294ed | paint 17a1db98 | rough 0.85 metal 0",
+  "hair | loose | 596v 1034t a58454bd | paint 41091ea | rough 0.85 metal 0",
+  "garment | loose | 1643v 2930t fd71232d | paint 69f6f808 | rough 1 metal 0 both sides",
+  "garment | loose | 1073v 2012t 20bf71ad | paint 70b59823 | rough 1 metal 0 both sides",
+  "garment | loose | 822v 1386t bf959d0d | paint 85e6dbf7 | rough 1 metal 0 both sides",
+  "garment | loose | 407v 720t 926a601d | paint 7e385bea | rough 1 metal 0 both sides",
+]
+`;
+
+exports[`the hunter loads these files 1`] = `
+[
+  "/avatar/body_male.glb",
+  "/avatar/hair_buzzed.glb",
+  "/avatar/anims.glb",
+  "/avatar/hair_beard.glb",
+  "/avatar/piece_longsleeve_male.glb",
+  "/avatar/piece_trousers_male.glb",
+  "/avatar/piece_hood_male.glb",
+  "/avatar/piece_skirt_short_male.glb",
+]
+`;
+
+exports[`the hunter takes these poses at set times 1`] = `
+{
+  "0 s": {
+    "Head": "-0.034 0.096 0 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.249 -0.002 0.008 0.968",
+    "lowerarm_r": "0.816 0.046 0.162 0.553",
+    "neck_01": "0.018 0 0 1",
+    "pelvis": "0.764 -0.089 -0.074 0.635",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.016 0 0 1",
+    "spine_03": "0.093 0 0 0.996",
+    "thigh_l": "0.953 0.119 -0.015 0.279",
+    "upperarm_l": "-0.245 0.669 -0.526 0.465",
+    "upperarm_r": "-0.28 -0.625 0.547 0.481",
+  },
+  "13 s": {
+    "Head": "-0.001 0.096 -0.004 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.285 0.037 -0.003 0.958",
+    "lowerarm_r": "0.812 0.053 0.168 0.557",
+    "neck_01": "0.014 0 0 1",
+    "pelvis": "0.758 -0.089 -0.075 0.641",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.02 0 0 1",
+    "spine_03": "0.097 0 0 0.995",
+    "thigh_l": "0.962 0.115 -0.014 0.246",
+    "upperarm_l": "-0.281 0.673 -0.5 0.467",
+    "upperarm_r": "-0.289 -0.629 0.531 0.489",
+  },
+  "17.75 s": {
+    "Head": "0.006 -0.111 0.049 0.993",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.27 0.013 0.004 0.963",
+    "lowerarm_r": "0.816 0.049 0.159 0.553",
+    "neck_01": "0.01 0 0 1",
+    "pelvis": "0.763 -0.089 -0.074 0.636",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.024 0 0 1",
+    "spine_03": "0.101 0 0 0.995",
+    "thigh_l": "0.956 0.118 -0.015 0.269",
+    "upperarm_l": "-0.259 0.67 -0.517 0.466",
+    "upperarm_r": "-0.279 -0.625 0.549 0.481",
+  },
+  "2 s": {
+    "Head": "-0.006 0.096 -0.001 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.271 0.038 -0.003 0.962",
+    "lowerarm_r": "0.808 0.054 0.176 0.559",
+    "neck_01": "0.024 0 0 1",
+    "pelvis": "0.755 -0.088 -0.075 0.646",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.01 0 0 1",
+    "spine_03": "0.087 0 0 0.996",
+    "thigh_l": "0.964 0.111 -0.014 0.242",
+    "upperarm_l": "-0.282 0.673 -0.499 0.467",
+    "upperarm_r": "-0.295 -0.632 0.52 0.493",
+  },
+  "5.5 s": {
+    "Head": "-0.001 0.096 -0.004 0.995",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.285 0.037 -0.003 0.958",
+    "lowerarm_r": "0.812 0.053 0.168 0.557",
+    "neck_01": "0.014 0 0 1",
+    "pelvis": "0.758 -0.089 -0.075 0.641",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.02 0 0 1",
+    "spine_03": "0.097 0 0 0.995",
+    "thigh_l": "0.962 0.115 -0.014 0.246",
+    "upperarm_l": "-0.281 0.673 -0.5 0.467",
+    "upperarm_r": "-0.289 -0.629 0.531 0.489",
+  },
+  "7.5 s": {
+    "Head": "0.005 0.086 -0.003 0.996",
+    "hand_r": "0.117 0.003 0.045 0.992",
+    "lowerarm_l": "0.249 -0.002 0.008 0.968",
+    "lowerarm_r": "0.816 0.046 0.162 0.553",
+    "neck_01": "0.018 0 0 1",
+    "pelvis": "0.764 -0.089 -0.074 0.635",
+    "spine_01": "-0.065 0 0 0.998",
+    "spine_02": "0.016 0 0 1",
+    "spine_03": "0.093 0 0 0.996",
+    "thigh_l": "0.953 0.119 -0.015 0.279",
+    "upperarm_l": "-0.245 0.669 -0.526 0.465",
+    "upperarm_r": "-0.28 -0.625 0.547 0.481",
+  },
+}
+`;

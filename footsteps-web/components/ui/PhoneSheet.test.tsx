@@ -15,10 +15,12 @@ const drag = (from: number, to: number) => {
 };
 
 describe('phone sheet', () => {
-  it('starts at a peek and rises to show a card that opens, dropping again when it closes', () => {
+  it("shows a place's first lines and half of a person, dropping again when they close", () => {
     const { rerender } = render(<PhoneSheet on card={null}>legend</PhoneSheet>);
     expect(snap()).toBe('peek');
     rerender(<PhoneSheet on card="rome">card</PhoneSheet>);
+    expect(snap()).toBe('peek');
+    rerender(<PhoneSheet on tall card="anna">card</PhoneSheet>);
     expect(snap()).toBe('half');
     rerender(<PhoneSheet on card={null}>legend</PhoneSheet>);
     expect(snap()).toBe('peek');

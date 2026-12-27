@@ -22,12 +22,15 @@ import atlas_measured  # noqa: E402
 import atlas_record  # noqa: E402
 import budget  # noqa: E402
 import build  # noqa: E402
+from atlas_build import fill  # noqa: E402
 import day_api  # noqa: E402
 import day_prompt  # noqa: E402
 import gapfill  # noqa: E402
 import grid_image  # noqa: E402
+import limits  # noqa: E402
 import openrouter  # noqa: E402
 import page_requests  # noqa: E402
+from tests import whole_answers  # noqa: E402
 import store  # noqa: E402
 import world_corrections  # noqa: E402
 
@@ -199,7 +202,7 @@ def test_aggregate_cells_sums_people_and_weights_shares_by_land():
     landuse[0, 0, 0] = 1.0  # one fully cropped pixel
     land = np.array([[True, True, False, False], [True, True, False, False]])
     settled = np.where(people >= 30, people, 0)
-    out = build.aggregate_cells(people, landuse, land, np.full((2, 1), 2.0), cell_px=2, settled=settled)
+    out = fill.aggregate_cells(people, landuse, land, np.full((2, 1), 2.0), cell_px=2, settled=settled)
     assert out.shape == (1, 2, 7)
     assert out[0, 0, 6] == pytest.approx(30 / 40) and out[0, 1, 6] == 0  # share of the people, 0 where nobody is
     assert out[0, 0, 0] == 40 and out[0, 0, 1] == 8  # 4 land pixels of 2 km2
@@ -237,7 +240,7 @@ def tahiti_and_paris_keys():
 def test_islands_the_map_fills_get_an_atlas_cell_though_hyde_leaves_them_empty(monkeypatch):
     monkeypatch.setattr(atlas_record, "ERAS", [1500, 1700])
     tahiti, island_keys, paris_key = tahiti_and_paris_keys()
-    cells = build.hyde_cells(WorldWithOnlyParis())
+    cells = fill.hyde_cells(WorldWithOnlyParis())
     assert paris_key in cells and island_keys <= set(cells)
     people_1700 = sum(cells[key][1][0] for key in island_keys)
     # The map stores the island's count as the image stores people (one level a cell): within half a level, then rounded.
@@ -254,7 +257,7 @@ def stub_cell_entries(cells):
 def test_refresh_people_adds_the_new_cells_and_updates_the_old_ones(monkeypatch):
     import languages  # noqa: PLC0415
     monkeypatch.setattr(atlas_record, "ERAS", [1500, 1700])
-    monkeypatch.setattr(build, "cell_entries", stub_cell_entries)
+    monkeypatch.setattr(fill, "cell_entries", stub_cell_entries)
     monkeypatch.setattr(languages, "add_to", lambda atlas_, raw: atlas_)
     _, island_keys, paris_key = tahiti_and_paris_keys()
     stale = {"hyde": [[1, 1, 0, 0, 0, 0, 0]] * 2,"analogues": {"foraging": ["kept", 1]}}
@@ -300,10 +303,10 @@ def test_crowded_islands_without_land_use_read_farming_as_the_map_draws_them(nam
 
 
 def test_ethnographic_codes_decode_to_phrases():
-    assert build.dwelling({"EA079": 2, "EA081": 5, "EA083": 5}) == {
+    assert fill.dwelling({"EA079": 2, "EA081": 5, "EA083": 5}) == {
         "phrase": "circular house, walls of hides or skins, roof of hides or skins", "material": "hides or skins"}
-    assert build.diet({"EA029": 6, "EA040": 7, "EA041": 2}) == ["cereal grains", "meat from cattle, yaks or water buffalo", "milk"]
-    assert build.way_class({"EA001": 8, "EA002": 2, "EA003": 0, "EA004": 0, "EA005": 0}) == "foraging"
+    assert fill.diet({"EA029": 6, "EA040": 7, "EA041": 2}) == ["cereal grains", "meat from cattle, yaks or water buffalo", "milk"]
+    assert fill.way_class({"EA001": 8, "EA002": 2, "EA003": 0, "EA004": 0, "EA005": 0}) == "foraging"
 
 
 # --- HTTP endpoint --------------------------------------------------------------------------
@@ -318,7 +321,7 @@ def server(tmp_path, monkeypatch):
         calls.append({"system": system, "user": user, "name": name})
         if name == "anthropology_gapfill":
             return FILL, "test/haiku"
-        return {"summary": "s", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/haiku"
+        return whole_answers.day(), "test/haiku"
 
     monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), day_api.Handler)
@@ -369,7 +372,7 @@ def test_endpoint_fill_0_never_calls_the_model_but_still_serves_the_languages(se
 def test_endpoint_respects_the_gapfill_daily_cap(server, monkeypatch):
     base, calls = server
     monkeypatch.setenv(openrouter.KEY_ENV, "test")
-    monkeypatch.setattr(budget, "GAPFILL_DAILY_CAP", 0)
+    monkeypatch.setattr(limits, "GAPFILL_DAILY_CAP", 0)
     status, body = get(f"{base}/api/anthropology?lat=-20&lon=21&year=1900")
     assert status == 200 and body["gapfill"] == "capped" and not calls
     assert body["fields"]["subsistence"]["source"] == atlas_record.HYDE

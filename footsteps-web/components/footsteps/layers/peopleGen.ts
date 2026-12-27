@@ -6,6 +6,7 @@
 // people appear every time you look at the same place.
 // Their card's words are in personCard.ts and their drawing in PeopleLayer.ts.
 import { BAND_SIZE, CAMP_SIZE, MIN_GROUP_PEOPLE, UnitKind, VILLAGE_SIZE } from './units';
+import { isChild, isElder, isInfant } from '@/lib/ageBands';
 import { ageDraws, ageStructureFor, sampleLivingAge, type AgeStructureId } from '@/lib/demography';
 import { footwearFor } from '@/lib/footwear';
 import { gaitSeed } from '@/lib/gait';
@@ -113,9 +114,9 @@ const TOWN_ROLES = [
 
 /** `roll` is a uniform draw, always taken so the stream does not depend on age. */
 function role(age: number, kind: number, roll: number) {
-  if (age < 5) return 'young child';
-  if (age < 13) return 'child';
-  if (age >= 55) return 'elder';
+  if (isInfant(age)) return 'young child';
+  if (isChild(age)) return 'child';
+  if (isElder(age)) return 'elder';
   const roles =
     kind === UnitKind.Band ? BAND_ROLES : kind === UnitKind.Camp ? CAMP_ROLES : kind === UnitKind.Glow ? TOWN_ROLES : VILLAGE_ROLES;
   return roles[Math.floor(roll * roles.length)];
@@ -357,8 +358,8 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
     const age = i === 0 && sampledAge < 18 ? 18 + Math.floor(uAnchor * 37) : sampledAge;
     const female = r() < 0.5;
     const roleRoll = r();
-    const child = age < 13;
-    const elder = age >= 55;
+    const child = isChild(age);
+    const elder = isElder(age);
     // Households and doorsteps are dry already; this catches the loose hearth clusters (`?settlements=0`, other humans).
     const position = banks.ashore(g.lon + x / mPerDegLon, g.lat + y / mPerDegLat);
     yield {

@@ -14,7 +14,7 @@ import { worldFrom } from './worldAt';
 import type { Ground } from './close3d';
 import { groupsInView } from '@/components/footsteps/layers/groupsInView';
 import { drapeLand } from '@/components/footsteps/layers/fieldsDrape';
-import type { LandPatch } from '@/components/footsteps/layers/fields';
+import type { LandPatch } from '@/components/footsteps/layers/fieldShapes';
 import { peopleForGroups } from '@/components/footsteps/layers/peopleGen';
 import { sheltersForGroups, sheltersForTown } from '@/components/footsteps/layers/shelters';
 import { UnitKind } from '@/components/footsteps/layers/units';

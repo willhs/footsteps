@@ -28,13 +28,15 @@ try {
     const card = page.getByRole('tooltip');
     await card.waitFor();
     if (scene.expected) {
-      await card.getByText(/^Food here:/).waitFor({ timeout: 30000 });
-      assert.match(await card.innerText(), scene.expected);
-      assert.match(await card.innerText(), /not a measured diet/);
-      assert.match(await card.innerText(), /modelled/);
+      const food = card.locator('[data-row="food"]');
+      await food.waitFor({ timeout: 30000 });
+      assert.match(await food.innerText(), scene.expected);
+      const how = await food.getAttribute('title');
+      assert.match(how, /not a measured diet/);
+      assert.match(how, /modelled/);
     } else {
-      await card.getByText(/°N/).waitFor();
-      assert.equal(await card.getByText(/^Food here:/).count(), 0);
+      await card.locator('[data-row]').first().waitFor();
+      assert.equal(await card.locator('[data-row="food"]').count(), 0);
       assert.equal(requests.length, 0);
     }
     // The people line needs the year's whole grid snapshot, groups included: minutes on a busy machine.

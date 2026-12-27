@@ -10,6 +10,8 @@
 // Late Homo erectus (Ngandong, Java, 117-108 ka: Rizal et al. 2020 Nature 577:381,
 // doi:10.1038/s41586-019-1863-2) ends before the slider starts, so it is not drawn.
 
+import { exactCount, yearsAgo, yearsAgoRange } from './estimate';
+
 export type Lonlat = [number, number];
 
 /** Checked against the source, or not: a source we could not verify says why. */
@@ -145,13 +147,13 @@ export function otherHumansAt(year: number): { human: OtherHuman; presence: numb
 
 /** "Last seen about 40,000 years ago" (rounded to the thousand). */
 export function lastSeenLabel(h: OtherHuman): string {
-  return `last seen about ${(h.lastKa.central * 1000).toLocaleString('en-US')} years ago`;
+  return `last seen about ${yearsAgo(h.lastKa.central * 1000)}`;
 }
 
 /** "~67,000–50,000 years ago" or "at least 146,000 years ago". */
 export function siteAgeLabel(s: Site): string {
-  const k = (ka: number) => (ka * 1000).toLocaleString('en-US');
-  if (s.minimum && s.ka[0] === s.ka[1]) return `at least ${k(s.ka[0])} years ago`;
-  if (s.minimum) return `at least ${k(s.ka[1])} years ago (some finds ${k(s.ka[0])})`;
-  return `~${k(s.ka[0])}–${k(s.ka[1])} years ago`;
+  const [older, younger] = [s.ka[0] * 1000, s.ka[1] * 1000];
+  if (s.minimum && older === younger) return `at least ${yearsAgo(older)}`;
+  if (s.minimum) return `at least ${yearsAgo(younger)} (some finds ${exactCount(older)})`;
+  return yearsAgoRange(older, younger);
 }

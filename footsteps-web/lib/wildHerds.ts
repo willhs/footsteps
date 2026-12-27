@@ -83,6 +83,9 @@ export function herdName(common: string, look: WildLook): string {
 
 export type WildAnimal = { look: WildLook; name: string };
 
+/** A group's own seed, from where it is drawn (about 10 m): which animal passes it (`hash2(seed, 7000)`) and how. */
+export const herdSeed = ({ lon, lat }: { lon: number; lat: number }) => Math.floor(hash2(Math.round(lon * 1e4), Math.round(lat * 1e4)) * 2 ** 31);
+
 /** The animal that passes a place, of the herd animals present there, picked by `u` in [0, 1) by weight; null when none has a look. */
 export function passingAnimal(species: readonly Species[], ids: readonly number[], u: number): WildAnimal | null {
   const here = new Map<WildLook, string>();

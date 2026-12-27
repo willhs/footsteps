@@ -26,7 +26,19 @@ export const ICON_GLYPHS = {
   dusk: '🌇',
   'sun-clock': '☀',
 
-  // How we estimate this (lib/estimate.ts)
+  // The place card's lines (lib/hoverCard.ts); drawn as line icons (components/ui/icons.tsx)
+  'fact-people': '👥',
+  'fact-land': '🌲',
+  'fact-ice': '🧊',
+  'fact-climate': '🌡️',
+  'fact-region': '⭕',
+  'fact-settlement': '🏠',
+  'fact-animals': '🐾',
+  'fact-food': '🍲',
+  'fact-language': '💬',
+  'fact-site': '⛏️',
+
+  // How we estimate this (lib/estimatePanel.ts)
   people: '👥',
   continents: '🌍',
   spread: '🗺️',

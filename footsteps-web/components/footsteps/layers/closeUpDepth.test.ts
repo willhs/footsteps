@@ -11,7 +11,7 @@ import { shelterFeature } from './close3d/shelterFeature';
 import { treeFeature } from './close3d/treeFeature';
 import type { TileFeature } from './close3d/tileFeature';
 import * as treeModule from './TreeLayer';
-import type { AreaPatch } from './fields';
+import type { AreaPatch } from './fieldShapes';
 import type { Shelter } from './shelters';
 
 // ES-only, pulled in by deck.gl's text layer; no text is drawn here.

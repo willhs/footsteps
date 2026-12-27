@@ -77,9 +77,9 @@ function installRecorder() {
       for (const e of list.getEntries()) rec.long.push({ start: e.startTime, duration: e.duration });
     }).observe({ type: 'longtask', buffered: true });
   } catch {}
-  // When the stats panel first counts the whole map's groups (or cells): the whole year is built. To the nearest 100 ms.
+  // When the page first counts the whole map's groups (or cells): the whole year is built. To the nearest 100 ms.
   const counting = setInterval(() => {
-    if (!/whole map\s*[1-9]/.test(document.querySelector('main')?.textContent ?? '')) return;
+    if (!(Number(document.querySelector('[data-marks]')?.dataset.marks) > 0)) return;
     rec.wholeMap = performance.now();
     clearInterval(counting);
   }, 100);

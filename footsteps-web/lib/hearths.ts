@@ -15,6 +15,7 @@ import { snowHousesAt } from './dwellings';
 import { smoothstep } from './math';
 import { NO_RIVERS, type RiverBanks } from './riverBanks';
 import { hash2, hash32 } from './rng';
+import { WAKE_BEFORE_SUNRISE_H } from './routine';
 import { KEPT_DAY_HOURS, keptSunrise } from './sunTime';
 import { sheltersForGroups, sheltersForTown, type ShelterGroup, type TownInView } from '@/components/footsteps/layers/shelters';
 
@@ -129,10 +130,19 @@ export const CAMP_FIRELIGHT_M = 3.5;
  * evening; after the evening's talk "as the fire faded to coals, people returned to their respective hearths to settle in for the night",
  * and around 2 am some adults get up to stoke it a little against predators (Wiessner 2014, Embers of society, PNAS 111:14027,
  * doi:10.1073/pnas.1404212111, read 2026-12-09). So: full fires in the evening, coals from about bedtime, flames again when people wake
- * (about half an hour before sunrise, lib/routine.ts, so the hour moves with latitude and season: full by the mean wake, rekindling over
+ * (`WAKE_BEFORE_SUNRISE_H`, lib/routine.ts, so the hour moves with latitude and season: full by the mean wake, rekindling over
  * the half hour before). Before 2026-12-09 every family's fire blazed all night, which at dawn read as far more fire than people.
- * Hours are imagined; the pattern is recorded for one people. */
-export const FIRE_HOURS = { embersFrom: 22, coalsBy: 23.5, rekindleBeforeSunrise: 1, fullBeforeSunrise: 0.5 } as const;
+ * Hours are imagined; the pattern is recorded for one people.
+ *
+ * The evening's two hours are fixed all year, while the routine's bedtime moves with the season: they disagree, left for Will
+ * (docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md). */
+const REKINDLING_H = 0.5;
+export const FIRE_HOURS = {
+  embersFrom: 22,
+  coalsBy: 23.5,
+  rekindleBeforeSunrise: WAKE_BEFORE_SUNRISE_H + REKINDLING_H,
+  fullBeforeSunrise: WAKE_BEFORE_SUNRISE_H,
+} as const;
 /** How bright a bed of coals is, and how far its glow reaches, against a fire in flame. Imagined. */
 export const EMBER_LIGHT_SHARE = 0.35;
 export const EMBER_REACH_SHARE = 0.5;

@@ -79,6 +79,9 @@ const VS_DECL = `out vec4 vGround;`;
 // precision), the mesh normal's up part (steepness) and the drawn height (strata).
 const VS_MAIN_END = `vGround = vec4((instancePositions.xy - weather.origin) + positions.xy, normals.z, positions.z);`;
 
+/** How strong a cloud's shadow is on open water, against 1 on land (a drawing choice). */
+const WATER_CLOUD_SHADOW = 0.12;
+
 const NOISE_GLSL = `
 float gHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -118,13 +121,13 @@ float gFade(float lam, float mpp) {
 // The weather's cloud shadow on colour c at m metres (mpp metres per pixel): soft patches a kilometre or two across, more of them the
 // cloudier the place. The cutoff 0.71 - 0.58 cover puts about that share of the noise above it, and the shadow is a little cool as well
 // as dark. One function for the ground and the fields, so a shadow crosses a field's edge unbroken.
-vec3 gCloudShadow(vec3 c, vec2 m, float mpp) {
+vec3 gCloudShadow(vec3 c, vec2 m, float mpp, float strength) {
   float thr = 0.71 - 0.58 * weather.cover;
   // Softer edges further out: from high up the shadows' hard edges read as camouflage blotches (on white ice above all).
   float cloud = smoothstep(thr, thr + 0.16 + clamp(mpp / 600.0, 0.0, 0.25), gFbm(m - weather.cloud + 8000.0, 1100.0, mpp));
   // ...and fade out in overview views (mpp 20 to 60: zoom ~10.5 to ~9): there a cloud is a 5-20 pixel blotch, which reads as
   // camouflage on white ice and as blocky mottle on water, not as weather.
-  cloud *= 1.0 - smoothstep(20.0, 60.0, mpp);
+  cloud *= strength * (1.0 - smoothstep(20.0, 60.0, mpp));
   return mix(c, c * vec3(0.9, 0.95, 1.04), 0.6 * cloud) * (1.0 - 0.3 * cloud);
 }
 `;
@@ -249,8 +252,8 @@ const FS_WEATHER = `
         w *= 1.0 + sway * 0.5 * (gust - 0.5);
       }
     }
-    // Cloud shadows over land and water alike.
-    w = gCloudShadow(w, gm, gmpp);
+    // Cloud shadows over land, and faint ones over water: on the even sea they were kilometre-wide grey blots.
+    w = gCloudShadow(w, gm, gmpp, coverIsLand(gLayer) ? 1.0 : ${WATER_CLOUD_SHADOW});
     color.rgb = clamp(w, 0.0, 1.0);
   }
 `;
@@ -354,7 +357,7 @@ const FIELD_FS_FILTER_COLOR = `
         float gust = gFbm(fm - weather.gust, 90.0, fmpp);
         c *= 1.0 + (kind < 0.5 ? 0.8 : 0.6) * 0.5 * (gust - 0.5);
       }
-      c = gCloudShadow(c, fm, fmpp);
+      c = gCloudShadow(c, fm, fmpp, 1.0);
     }
     color.rgb = clamp(c, 0.0, 1.0);
   }

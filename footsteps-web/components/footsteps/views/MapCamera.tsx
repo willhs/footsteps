@@ -80,7 +80,7 @@ export function useMapCamera({
     },
     [onViewStateChange, rulesAt],
   );
-  return { viewState: drawnView(view, { onMap, lit, lift }), onViewStateChange: change, lift, farZMultiplier: farPlane(lit, pitch) };
+  return { viewState: drawnView(view, { onMap, lit, lift }), onViewStateChange: change, lift, farZMultiplier: farPlane(lit, view, heightPx ?? NO_WINDOW_HEIGHT_PX) };
 }
 
 interface MapCanvasProps {

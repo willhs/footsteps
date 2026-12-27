@@ -4,27 +4,16 @@ import { MESH_STEP } from '@/lib/close3d';
 import { worldFrom } from '@/lib/worldAt';
 import { cropsAround, type FoodData } from '@/lib/food';
 import { herdsAround } from '@/lib/waysOfLife';
-import {
-  CROP_LOOK,
-  FARM_RADIUS_M,
-  farmedArea,
-  SUBSISTENCE_M2_PER_PERSON,
-  isSwidden,
-  landPatches,
-  patchArea,
-  waterHere,
-  type AreaPatch,
-  type LandContext,
-  type LandGroup,
-  type LandPatch,
-} from './fields';
+import { FARM_RADIUS_M, farmedArea, SUBSISTENCE_M2_PER_PERSON, landPatches, type LandContext, type LandGroup } from './fields';
+import { CROP_LOOK, isSwidden } from './fieldCrops';
+import { patchArea, type AreaPatch, type LandPatch } from './fieldShapes';
 import { drapeLand, tileLandKey, NOT_FARMED_FROM_DEG, TERRACE_FROM_DEG } from './fieldsDrape';
 import { UnitKind } from './units';
 import { inTheWay, LANE_HALF_WIDTH_M, townPlan } from '@/lib/townPlan';
 
 const ctx: LandContext = { crops: () => ['wheat', 'barley'] };
 const village = (lon: number, lat: number, crop: number, extra: Partial<LandGroup> = {}): LandGroup => ({
-  lon, lat, kind: UnitKind.Village, people: 300, crop, grazing: 0.1, cellShare: 1, water: null, ...extra,
+  lon, lat, kind: UnitKind.Village, people: 300, crop, grazing: 0.1, cellShare: 1, ...extra,
 });
 const isArea = (p: LandPatch): p is AreaPatch => p.kind !== 'path';
 const FARM = new Set(['field', 'fallow', 'pasture']);
@@ -34,7 +23,7 @@ const metres = (a: [number, number], b: [number, number]) =>
   Math.hypot((a[0] - b[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 111_320);
 
 test('the same groups always give the same land', () => {
-  const groups = [village(31.2, 30.0, 0.3, { water: { metres: 800, dir: [1, 0] } }), village(31.23, 30.01, 0.2)];
+  const groups = [village(31.2, 30.0, 0.3), village(31.23, 30.01, 0.2)];
   expect(landPatches(groups, [], ctx)).toEqual(landPatches(groups, [], ctx));
   expect(landPatches(groups, [], ctx).length).toBeGreaterThan(50);
 });
@@ -90,15 +79,15 @@ test("neighbouring villages split the land: no field lies nearer the other villa
 });
 
 test('herders get a corral and grazed grass, foragers only a clearing, and nobody plants without cropland', () => {
-  const camp = landPatches([{ lon: 105, lat: 47, kind: UnitKind.Camp, people: 60, crop: 0, grazing: 0.5, cellShare: 1, water: null }], [], ctx);
+  const camp = landPatches([{ lon: 105, lat: 47, kind: UnitKind.Camp, people: 60, crop: 0, grazing: 0.5, cellShare: 1 }], [], ctx);
   expect(new Set(camp.map((p) => p.kind))).toEqual(new Set(['grazed', 'corral']));
   expect(camp.filter((p) => p.kind === 'grazed').every((p) => p.wash)).toBe(true);
-  const band = landPatches([{ lon: 20, lat: -20, kind: UnitKind.Band, people: 30, crop: 0.2, grazing: 0, cellShare: 1, water: null }], [], ctx);
+  const band = landPatches([{ lon: 20, lat: -20, kind: UnitKind.Band, people: 30, crop: 0.2, grazing: 0, cellShare: 1 }], [], ctx);
   expect(new Set(band.map((p) => p.kind))).toEqual(new Set(['clearing']));
 });
 
 test('a town has gardens among its roofs and a ring of fields beyond them', () => {
-  const town = { lon: 12.5, lat: 41.9, people: 20000, crop: 0.3, cellShare: 1, water: null };
+  const town = { lon: 12.5, lat: 41.9, people: 20000, crop: 0.3, cellShare: 1 };
   const land = landPatches([], [town], ctx).filter(isArea);
   const gardens = land.filter((p) => p.kind === 'garden');
   const fields = land.filter((p) => FARM.has(p.kind));
@@ -110,7 +99,7 @@ test('a town has gardens among its roofs and a ring of fields beyond them', () =
 });
 
 describe("a town's market square and lanes", () => {
-  const town = { lon: 12.5, lat: 41.9, people: 20000, crop: 0.3, cellShare: 1, water: null };
+  const town = { lon: 12.5, lat: 41.9, people: 20000, crop: 0.3, cellShare: 1 };
   const plan = townPlan(town.lon, town.lat, town.people);
   const land = landPatches([], [town], ctx);
   const local = ([lon, lat]: [number, number]): [number, number] => [
@@ -172,9 +161,8 @@ describe("a town's market square and lanes", () => {
   });
 });
 
-test('no invented track to water, and none between camps', () => {
-  const g = village(30, 10, 0, { water: { metres: 50_000, dir: [0, 1] } });
-  expect(landPatches([g], [], ctx).some((p) => p.kind === 'path')).toBe(false);
+test('a village alone has no track, and there is none between camps', () => {
+  expect(landPatches([village(30, 10, 0)], [], ctx).some((p) => p.kind === 'path')).toBe(false);
   const bands = [village(30, 10, 0, { kind: UnitKind.Band, people: 25 }), village(30.02, 10, 0, { kind: UnitKind.Band, people: 25 })];
   expect(landPatches(bands, [], ctx).some((p) => p.kind === 'path')).toBe(false);
 });
@@ -309,23 +297,6 @@ test('steep farmland is terraced along the contour; very steep is not farmed', (
   const spanLon = (Math.max(...lons) - Math.min(...lons)) * Math.cos((30.05 * Math.PI) / 180);
   const spanLat = Math.max(...lats) - Math.min(...lats);
   expect(spanLat).toBeGreaterThan(spanLon * 0.9);
-});
-
-test('waterHere: distance between cell centres and the way towards the water', () => {
-  // A river along column 2165 (≈ 0.4°E): distance grows by one cell per column away from it.
-  const width = 10;
-  const col0 = 2160;
-  const code = new Uint8Array(width * 6);
-  const cellM = (1 / 12) * 111_320;
-  for (let r = 0; r < 6; r++)
-    for (let c = 0; c < width; c++) code[r * width + c] = Math.round(255 * Math.sqrt((Math.abs(col0 + c - 2165) * cellM) / 2_000_000));
-  const w = { col0, row0: 540, width, height: 6, code };
-  const west = waterHere(w, 0.15, 44.8)!; // west of the river
-  expect(west.metres).toBeGreaterThan(10_000);
-  expect(west.dir![0]).toBeGreaterThan(0.9); // head east
-  const east = waterHere(w, 0.7, 44.8)!;
-  expect(east.dir![0]).toBeLessThan(-0.9);
-  expect(waterHere(w, 30, 44.8)).toBeNull();
 });
 
 test('a lane drapes as wide as its plan, over the fields it crosses', () => {

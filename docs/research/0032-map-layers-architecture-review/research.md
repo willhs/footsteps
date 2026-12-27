@@ -27,8 +27,8 @@ Paths are under `footsteps-web/components/footsteps/`. Commit counts and sizes a
 | # | Change | Strength | Status |
 | --- | --- | --- | --- |
 | 1 | The grid hook: one owner per job | Strong | **Built**, 25 December |
-| 2 | The left column: one place decides which card shows | Worth exploring | Not built |
-| 3 | `fields.ts`: planning the land, apart from reading water and choosing colours | Worth exploring | Not built |
+| 2 | The left column: one place decides which card shows | Worth exploring | **Built**, 26 December ([note](../cloud-architecture-1.md)) |
+| 3 | `fields.ts`: planning the land, apart from reading water and choosing colours | Worth exploring | **Built**, 26 December ([task 0027](../../tasks/0027-footsteps-fields-ts-31-kb-split/note.md); the water reading was unused and is deleted) |
 
 ## 1. The grid hook does five jobs (Strong, built)
 

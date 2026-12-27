@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { KINDS, KINDS_NOTE } from './aboutText';
 import { GHS_POP_FROM } from './constants';
+import { calendarLabel } from './estimate';
 import { HYDE_MIN, TIERS } from './provenance';
-import { calendarLabel } from './time';
 import { DATASETS } from './datasets';
 
 const DOCS = path.resolve(__dirname, '../../docs');

@@ -11,7 +11,7 @@ import ViewBitmapLayer from '../layers/ViewBitmapLayer';
 import IceLayer from '../layers/IceLayer';
 import { TERRAIN_YEARS } from '@/lib/constants';
 import { dataUrl } from '@/lib/dataFiles';
-import { clampTime, drawnYears, terrainBracket } from '@/lib/time';
+import { clampTime, drawnYears, shareBetween, terrainBracket } from '@/lib/time';
 import { afterFirstView } from '@/lib/firstLoadMarks';
 import { seaLevelAt } from '@/lib/climate';
 import TerrainReliefLayer, { TERRAIN_DESATURATE, TERRAIN_TINT } from '../layers/TerrainReliefLayer';
@@ -26,6 +26,8 @@ import {
   type DetailManifest,
 } from '@/lib/terrainDetail';
 import { loads, once } from '@/lib/loadOnce';
+import type { FlatMapLook } from '@/lib/closeUpSteps';
+import { LAID_FLAT, OVER_ALL, OVER_ALL_SOLID, SOLID } from '../layers/stacking';
 
 // The colour pyramid's layer loads on first use (lib/lazyModule.ts, docs/ops/first-load.md).
 const DETAIL_MODULE = lazy(() => import('../layers/TerrainDetailLayer'));
@@ -54,17 +56,17 @@ function loadIceEpoch(epoch: IceEpoch): Promise<LoadedIce> {
 }
 // The past-water Earth images may not be published on this server. The first one asked for answers for all of them, and the
 // rest wait on it: one 404 a session at most, not one a year (several years load at once). A missing one falls back to the
-// ordinary image, so the terrain never goes blank for the flag.
+// ordinary image, so the terrain never goes blank for the flag. No answer at all (the line dropped) is asked again next time.
 const plainUrl = (year: number) => dataUrl('terrain', 'earth', { year });
-let pastWaterPublished: Promise<boolean> | null = null;
+const pastWaterPublished = loads<'any year', boolean>();
 function fetchTerrain(year: number): Promise<Response> {
   if (!pastWaterOn() || !pastWaterTerrainYear(year)) return fetch(plainUrl(year));
   const url = dataUrl('terrain', 'pastWater', { year });
   const orPlain = (r: Response) => (r.ok ? r : fetch(plainUrl(year)));
-  if (pastWaterPublished) return pastWaterPublished.then((ok) => (ok ? fetch(url).then(orPlain) : fetch(plainUrl(year))));
-  const first = fetch(url);
-  pastWaterPublished = first.then((r) => r.ok, () => false);
-  return first.then(orPlain);
+  let first: Promise<Response> | undefined;
+  const published = pastWaterPublished.get('any year', () => (first = fetch(url)).then((r) => r.ok));
+  if (first) return first.then(orPlain);
+  return published.catch(() => false).then((ok) => (ok ? fetch(url).then(orPlain) : fetch(plainUrl(year))));
 }
 
 // Dimmed day colours, so people (night lights) stay the brightest thing.
@@ -148,8 +150,9 @@ export type TerrainEra = {
 };
 
 /** The flat Earth at continuous `time`, and the era it shows (null, with no layers, until its images are decoded).
- * `close3d`: the 3D ground is on screen (useCloseUp.ts), so this is only the backdrop under it: no relief, ice or coastline. */
-export default function useTerrainLayers(time: number, close3d = false, zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
+ * `look`: how much of it the close-up's step leaves (lib/closeUpSteps.ts). As the `backdrop` it has no colour tiles, relief, ice or coastline:
+ * dropped before the 3D ground covers the view, they left a dark blur on screen until it was in. */
+export default function useTerrainLayers(time: number, look: FlatMapLook = 'whole', zoom = 0): { layers: Layer[]; era: TerrainEra | null } {
   const pair = terrainBracket(time);
   const { y0, y1 } = pair;
   // The image(s) that show: at a data year one, which stands for both ends of the pair until time leaves that year.
@@ -187,7 +190,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
   // Not before the view wants it: the layer draws nothing below DETAIL_MIN_ZOOM - 0.5 (the default view is zoom 1.5), so the manifest,
   // the reference photo (~285 KiB) and the layer's chunk wait until the first zoom in (or the close-up, which reads the photo). Once asked, kept.
   const [detailWanted, setDetailWanted] = useState(false);
-  if (!detailWanted && (close3d || zoom >= DETAIL_MIN_ZOOM - 0.5)) setDetailWanted(true);
+  if (!detailWanted && (look !== 'whole' || zoom >= DETAIL_MIN_ZOOM - 0.5)) setDetailWanted(true);
   useEffect(() => {
     if (!detailWanted || !flags().enabled('terrain_tiles')) return;
     let live = true;
@@ -222,13 +225,12 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
     if (flags().enabled('coast')) fetchCoastline().then(setCoast, () => {});
   }, []);
 
-  const detailModule = useLazy(DETAIL_MODULE, !!detail && !close3d);
+  const detailModule = useLazy(DETAIL_MODULE, !!detail && look !== 'backdrop');
   const lower = shown && bitmaps.get(shown.y0);
   const upper = shown && bitmaps.get(shown.y1);
   if (!shown || !lower || !upper) return { layers: [], era: null };
   const era: TerrainEra = { shown, lower, upper, refPixels: detail?.refPixels ?? null, ice: iceShown };
-  const span = shown.y1 - shown.y0;
-  const f = span > 0 ? Math.min(1, Math.max(0, (clampTime(time) - shown.y0) / span)) : 0;
+  const f = shareBetween(shown.y0, shown.y1, clampTime(time));
 
   const common = {
     bounds: [-180, -90, 180, 90] as [number, number, number, number],
@@ -244,7 +246,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
       id: `terrain-${shown.y0}`,
       image: lower,
       // Under the 3D ground the flat map is only a backdrop: it must not hide water below z = 0.
-      parameters: { depthWriteEnabled: !close3d, depthCompare: 'less-equal' },
+      parameters: look === 'whole' ? SOLID : LAID_FLAT,
     }),
   ];
   if (f > 0.002 && upper !== lower) {
@@ -254,12 +256,12 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
         id: `terrain-${shown.y1}`,
         image: upper,
         opacity: linearOpacity(f), // an even dissolve across the step, not most of it in the first tenth
-        parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
+        parameters: LAID_FLAT,
       }),
     );
   }
-  // Under the close-up nothing else flat: its ground takes the pyramid's colour and the ice itself, and flat tiles would only be hidden.
-  if (close3d) return { layers, era };
+  // Once the close-up covers the view nothing else flat: its ground takes the pyramid's colour and the ice itself, and flat tiles would only be hidden.
+  if (look === 'backdrop') return { layers, era };
   if (detail && detailModule) {
     const TerrainDetailLayer = detailModule.default;
     layers.push(
@@ -271,7 +273,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
         manifest: detail.manifest,
         progress: f,
         seaLevel: seaLevelAt(clampTime(time)),
-        parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
+        parameters: LAID_FLAT,
       }),
     );
   }
@@ -288,7 +290,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
         opacity: linearOpacity(opacity),
         _imageCoordinateSystem: COORDINATE_SYSTEM.LNGLAT,
         pickable: false,
-        parameters: { depthWriteEnabled: false, depthCompare: 'always' },
+        parameters: OVER_ALL,
       }));
     });
   if (coast.length) {
@@ -303,7 +305,7 @@ export default function useTerrainLayers(time: number, close3d = false, zoom = 0
         pickable: false,
         coordinateSystem: COORDINATE_SYSTEM.LNGLAT,
         // Over the terrain (same depth) and never hidden by it.
-        parameters: { depthCompare: 'always' },
+        parameters: OVER_ALL_SOLID,
       }),
     );
   }

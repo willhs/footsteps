@@ -10,6 +10,7 @@ import type { Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { useAnthropology } from '../hooks/useAnthropology';
 import { portraitLooks } from '@/lib/avatar';
+import { aboutAge } from '@/lib/estimate';
 
 // The palette logic lives in lib/avatar.ts (shared with the 3D figure); these stay importable from here.
 export { hairStylesFrom, saysNone } from '@/lib/avatar';
@@ -68,7 +69,7 @@ export default function Portrait({ person, year, lat }: { person: Person; year: 
 
   return (
     <figure className="m-0 shrink-0">
-      <svg viewBox="0 0 120 150" width="96" height="120" role="img" aria-label={`Illustration of a ${person.role}, about ${person.age}`} className="rounded-[var(--ov-radius-sm)] bg-[#2a241d]">
+      <svg viewBox="0 0 120 150" width="96" height="120" role="img" aria-label={`Illustration of a ${person.role}, ${aboutAge(person.age)}`} className="rounded-[var(--ov-radius-sm)] bg-[#2a241d]">
         {/* setting hint */}
         <circle cx="60" cy="70" r="58" fill={person.groupKind === UnitKind.Band ? '#3b3a2a' : '#4a3f2a'} />
         <rect x="0" y="128" width="120" height="22" fill={person.groupKind === UnitKind.Band ? '#4b4630' : '#6a5a38'} />

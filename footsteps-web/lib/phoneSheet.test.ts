@@ -19,9 +19,10 @@ describe('phone sheet heights', () => {
     expect(snapAfterTap('full')).toBe('peek');
   });
 
-  it('opening a card brings the sheet up without shrinking it; closing gives the map back', () => {
-    expect(snapForCard('peek', true)).toBe('half');
-    expect(snapForCard('full', true)).toBe('full');
-    expect(snapForCard('full', false)).toBe('peek');
+  it('a place opens at its first lines, a person at half; neither shrinks the sheet; closing gives the map back', () => {
+    expect(snapForCard('peek', 'short')).toBe('peek');
+    expect(snapForCard('peek', 'tall')).toBe('half');
+    expect(snapForCard('full', 'short')).toBe('full');
+    expect(snapForCard('full', 'none')).toBe('peek');
   });
 });

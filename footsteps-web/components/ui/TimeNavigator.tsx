@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PEOPLE_YEARS } from '@/lib/constants';
+import { NOW, PEOPLE_YEARS } from '@/lib/constants';
+import { agoLabel, calendarLabel, scaleYear } from '@/lib/estimate';
 import { MOMENTS, type Moment } from '@/lib/moments';
-import { NOW, TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, populationAt } from '@/lib/time';
+import { TIME_MAX, TIME_MIN, clampTime, populationAt } from '@/lib/time';
 import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import TimeReadout from './TimeReadout';
 
@@ -84,12 +85,8 @@ function niceStep(yearsPerPx: number, px: number) {
   return 10 * p;
 }
 
-function shortYear(y: number) {
-  const n = Math.abs(Math.round(y));
-  const text = n >= 10000 ? n.toLocaleString('en-US') : String(n);
-  if (y < 0) return `${text} BCE`;
-  return y === 0 ? '1 CE' : `${text} CE`;
-}
+/** A tick's year: this bar starts the common era's ticks at 1. */
+const shortYear = (y: number) => scaleYear(y === 0 ? 1 : y);
 
 function shortAgo(ago: number) {
   return ago >= 1000 ? `${ago / 1000}k` : String(ago);

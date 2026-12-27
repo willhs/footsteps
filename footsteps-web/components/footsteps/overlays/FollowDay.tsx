@@ -39,7 +39,7 @@ export default function FollowDay({ ctx, camera, turnDial, target, names, year, 
   return (
     <div
       // Clear of the card column on the left: centred on a wide screen, to the right on a middling one. On a phone the button waits under the
-      // stats, and the caption takes the column's place (FootstepsViz hides it while a day plays).
+      // stats, and the caption takes the column's place (CardColumn hides it while a day plays).
       className={`pointer-events-none absolute z-20 flex justify-center ${shown ? 'max-md:inset-x-0 max-md:bottom-[calc(var(--ov-timeline-h)+8px)]' : 'max-md:left-[var(--ov-left)] max-md:top-[200px]'} md:bottom-[calc(var(--ov-timeline-h)+8px)] md:max-xl:right-[var(--ov-right)] xl:left-1/2 xl:-translate-x-1/2`}
       data-testid="follow-day"
     >

@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { FLAGS } from './flagRegistry';
 import { parseFlags, resetFlags } from './flags';
 import { FIRST_RENDER_FLAGS, readPageFlags } from './pageFlags';
-import usePageFlags from '@/components/footsteps/hooks/usePageFlags';
+import usePageFlags, { liveFlag } from '@/components/footsteps/hooks/usePageFlags';
 
 afterEach(() => {
   resetFlags();
@@ -14,7 +14,7 @@ const registryDefault = (name: string) => FLAGS.find((f) => f.name === name)?.de
 
 it('reads every boolean flag at its registry default from a bare address', () => {
   const page = readPageFlags(parseFlags(''));
-  for (const name of ['settlements', 'hover', 'routine', 'pastwater', 'ice', 'spread', 'explain', 'fps', 'avatar', 'sheet', 'humans', 'tags', 'names', 'theirgroup', 'lived', 'knew', 'follow', 'sound'] as const)
+  for (const name of ['settlements', 'hover', 'routine', 'pastwater', 'ice', 'spread', 'fps', 'avatar', 'sheet', 'humans', 'tags', 'names', 'theirgroup', 'lived', 'knew', 'follow', 'sound'] as const)
     expect([name, page[name]]).toEqual([name, registryDefault(name)]);
   for (const [name, on] of Object.entries(page.closeUp)) expect([name, on]).toEqual([name, registryDefault(name)]);
   expect(page.renderMode).toBe('auto');
@@ -24,9 +24,9 @@ it('reads every boolean flag at its registry default from a bare address', () =>
 });
 
 it('turns off-switches off, opt-ins on, and reads the value flags', () => {
-  const page = readPageFlags(parseFlags('?pastwater=0&ice=0&spread=0&sky=0&names=0&knew=1&explain=1&mode=grid&dpr=1.5&dwellings=big,yard'));
+  const page = readPageFlags(parseFlags('?pastwater=0&ice=0&spread=0&sky=0&names=0&knew=1&sheet=0&mode=grid&dpr=1.5&dwellings=big,yard'));
   expect([page.pastwater, page.ice, page.spread, page.closeUp.sky, page.names]).toEqual([false, false, false, false, false]);
-  expect([page.knew, page.explain]).toEqual([true, true]);
+  expect([page.knew, page.sheet]).toEqual([true, false]);
   expect(page.renderMode).toBe('grid');
   expect(page.debugModes).toBe(true);
   expect(page.pixelRatio).toBe(1.5);
@@ -63,8 +63,8 @@ it('renders first with the first-render flags, then the address and the saved gl
 it('changes the live choices without touching the rest', () => {
   const { result } = renderHook(() => usePageFlags());
   const closeUp = result.current.page.closeUp;
-  act(() => result.current.setHumans(false));
-  expect(result.current.page.humans).toBe(false);
+  act(() => result.current.setLive('humans', false));
+  expect(liveFlag(result.current.page, 'humans')).toBe(false);
   act(() => result.current.setRenderMode((m) => (m === 'auto' ? 'units' : 'auto')));
   expect(result.current.page.renderMode).toBe('units');
   act(() => result.current.setGlobe(true));
@@ -72,4 +72,6 @@ it('changes the live choices without touching the rest', () => {
   expect(document.cookie).toContain('globe-view-mode=true');
   // The close-up flags keep their object, so the hooks memoised on it do not rebuild.
   expect(result.current.page.closeUp).toBe(closeUp);
+  act(() => result.current.setLive('trees', false));
+  expect(result.current.page.closeUp).toEqual({ ...closeUp, trees: false });
 });

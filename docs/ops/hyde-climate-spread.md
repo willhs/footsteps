@@ -121,7 +121,7 @@ empty-view note. Every other year, and every year with `?spread=0`, shows HYDE's
   browser's decoder: after the island exclusions, world totals agree to 1e-4 every year (tolerance 9e-4).
 - **Labels follow what is drawn, not the flag.** `GridData.adjusted` is set only when the adjusted image was read and passed the total
   check. The counter's note says "Adjusted spread (modelled on HYDE)"; outside 10,000–4,000 BCE "10,000–4,000 BCE only; unchanged
-  here"; with a missing file "unavailable: showing HYDE's". The legend's notes toggle and data note say it in Units; the hover card's
+  here"; with a missing file "unavailable: showing HYDE's". "How we know this" says it in Units; the hover card's
   people row reads "modelled · adjusted spread (modelled on HYDE)" (the way-of-life row still reads HYDE land use, so moved people on
   cells with no farmland are foragers); the grounding panel's confidence line and the empty-view note name it.
 - **The -4,000 → -3,000 step is smoother with the flag, not jumpier.** HYDE's own Sahara box goes 242,000 → 627,000 people across

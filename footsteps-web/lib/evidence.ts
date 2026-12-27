@@ -45,6 +45,9 @@ export const DEFAULT_HALF_WINDOW_YEARS = 500;
 
 const KM_PER_DEG = 111.195;
 
+/** p3k14c holds one name in the wrong encoding, "Osteria dell‰ÛªOsa Necropolis": its curly apostrophe. */
+const readableName = (name: string) => name.replace(/‰Ûª/g, '’');
+
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
   const dLat = (lat2 - lat1) * rad;
@@ -81,7 +84,7 @@ export function nearbySites(
     if (d > radiusKm) continue;
     found.push({
       id: s.id,
-      name: s.n || 'Unnamed site',
+      name: readableName(s.n) || 'Unnamed site',
       distanceKm: d,
       fromYear: 1950 - old,
       toYear: 1950 - young,
@@ -93,15 +96,6 @@ export function nearbySites(
   }
   found.sort((a, b) => a.distanceKm - b.distanceKm);
   return found.slice(0, limit);
-}
-
-/** "12,300–11,800 BCE" or "2,100 BCE – 40 CE"; the unit is dropped from the first year when shared. */
-export function formatYearRange(from: number, to: number): string {
-  const one = (y: number) => `${Math.abs(Math.round(y)).toLocaleString('en-US')} ${y < 1 ? 'BCE' : 'CE'}`;
-  if (Math.round(from) === Math.round(to)) return one(from);
-  const sameEra = from < 1 === to < 1;
-  const a = one(from);
-  return sameEra ? `${a.replace(/ (BCE|CE)$/, '')}–${one(to)}` : `${a} – ${one(to)}`;
 }
 
 /** A DOI link when the citation carries one; otherwise null (show the citation as text). */

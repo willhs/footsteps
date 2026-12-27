@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 
+import shape
 from atlas_record import MODEL, NONE, field, is_modelled, known_facts
 
 # Fields the model may fill when no dataset does. Subsistence and settlement always come
@@ -74,6 +75,11 @@ def cache_key(record: dict) -> str:
 
 def needed(record: dict) -> bool:
     return any(record["fields"][n]["source"] == NONE for n in MODEL_FIELDS)
+
+
+def usable(answer: object) -> bool:
+    """A whole fill: the shape asked for, and not every field of it blank."""
+    return shape.fits(answer, SCHEMA) and shape.says_something(answer)
 
 
 def _clean(name: str, value):

@@ -1,4 +1,5 @@
 import { MATERIALS, NO_SOCIETY, SHAPE_NAME, describeShelter, type DwellingTable } from '@/lib/dwellings';
+import { headCount } from '@/lib/estimate';
 import type { ShelterHover } from '../layers/shelters';
 import { UnitKind } from '../layers/units';
 
@@ -8,7 +9,7 @@ export default function ShelterTooltip({ hover, table }: { hover: ShelterHover |
   const { shelter } = hover;
   const society = shelter.society === NO_SOCIETY ? null : (table?.societies[shelter.society] ?? null);
   const words = describeShelter(shelter.spec, society, table, shelter.homes);
-  const who = shelter.group.kind === UnitKind.Glow ? `a town of about ${Math.round(shelter.group.people).toLocaleString()} people` : `a group of about ${Math.round(shelter.group.people)} people`;
+  const who = `${shelter.group.kind === UnitKind.Glow ? 'a town' : 'a group'} of about ${headCount(shelter.group.people)} people`;
   return (
     <div className="ov-panel pointer-events-none shrink-0 px-3.5 py-3" data-testid="shelter-info">
       <p className="ov-eyebrow">Dwelling · {SHAPE_NAME[shelter.shape]}, {MATERIALS[shelter.spec.material].name}</p>

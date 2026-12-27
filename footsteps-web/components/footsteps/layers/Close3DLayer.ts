@@ -13,7 +13,7 @@ import { loadDetailManifest, loadDetailPixels } from '@/lib/terrainDetail';
 import { coarsenFar, type TileIndex } from '@/lib/demLod';
 import { cellHeightsFor } from '@/lib/snowLine';
 import { CLOSE_UP_FROM_ZOOM } from '@/lib/closeUp';
-import { DEM_MAX_REQUESTS, DEM_TILE_URLS, demTile, fetchDemHeights, rememberGround } from '@/lib/demTiles';
+import { DEM_MAX_REQUESTS, DEM_TILE_URLS, demTile, fetchGroundHeights, rememberGround } from '@/lib/demTiles';
 import { EXAGGERATION, MESH_STEP, buildTerrainMesh, metersPerPixel, type Bbox, type Ground } from '@/lib/close3d';
 import type { WorldAt } from '@/lib/worldAt';
 import { FLAT_MATERIAL, groundShading, peopleFade } from './close3d/look';
@@ -29,10 +29,11 @@ import {
   type TileData,
   type TileFeature,
 } from './close3d/tileFeature';
+import { THE_GROUND } from './stacking';
 
 // The lazy module's other exports (hooks/useCloseUp.ts loads this file on first use): the feature list and the sky's tint for the backdrop.
 export { closeUpFeatures } from './close3d/features';
-export { SKY_TINT } from './close3d/look';
+export { SKY_BACKDROP } from './close3d/look';
 
 type Props = {
   /** The year's ground; null until the era images and habitat lookup are in. Elevation tiles stream meanwhile, so the
@@ -58,13 +59,16 @@ type Props = {
   groundTop?: number;
   /** What stands or lies on each tile, in draw order (layers/close3d/features.ts `closeUpFeatures`). */
   features?: readonly TileFeature[];
+  /** What the page takes the tiles in view for: covering it, or not (lib/closeUpSteps.ts). */
+  covered?: boolean;
+  /** Called when that is wrong: true once every tile in view is loaded and meshed, so nothing of the flat map under them shows any more;
+   * false once they have all been answered and one failed, so the flat map shows through the hole. */
+  onCover?: (covered: boolean) => void;
 };
 
-/** The ground takes no depth offset, so what lies on it stays in front of it however many layers are in view. deck.gl's default pulls
- * each layer further forward the later it is in the list ([0, -layerIndex * 100]), and a layer's own `parameters.depthBias` replaces that
- * (luma.gl): a later tile's ground then covered the fields and shadows (at the Nile, once the trees' layers pushed the grounds down the list). */
-const GROUND_OFFSET = (): [number, number] => [0, 0];
 const built = new WeakMap<TileData, GroundMesh>();
+/** A sea lower than this (m, against today's) moves the drawn ground enough to need other tiles at the screen's edge. */
+const LOW_SEA_M = -5;
 const NO_FEATURES: readonly TileFeature[] = [];
 
 /** Latitude of the north edge of tile row `y` of `n`. */
@@ -95,10 +99,26 @@ class DemTileset extends Tileset2D {
 export default class Close3DLayer extends CompositeLayer<Props> {
   static layerName = 'Close3DLayer';
 
-  declare state: { buildTick: number; rebuildQueued: boolean; weatherRef: WeatherRef };
+  /** `ctx`: the last render's, for tiles meshed as they load (meshedFirst). `inView`: the tiles of the last view all of whose tiles were
+   * answered. `gone`: the layer was taken off the map; deck.gl keeps this one state object for all the layer's instances, and tells in no
+   * other way (it never clears `internalState`). Whatever comes back later (a frame, a load) asks it first. */
+  declare state: {
+    buildTick: number;
+    rebuildQueued: boolean;
+    coverQueued: boolean;
+    weatherRef: WeatherRef;
+    ctx: CloseUpContext | null;
+    inView: readonly { content: TileData | null }[] | null;
+    gone: boolean;
+  };
 
   initializeState() {
-    this.state = { buildTick: 0, rebuildQueued: false, weatherRef: { current: null } };
+    this.state = { buildTick: 0, rebuildQueued: false, coverQueued: false, weatherRef: { current: null }, ctx: null, inView: null, gone: false };
+  }
+
+  finalizeState(context: Parameters<CompositeLayer<Props>['finalizeState']>[0]) {
+    Object.assign(this.state, { gone: true, inView: null, ctx: null });
+    super.finalizeState(context);
   }
 
   shouldUpdateState({ changeFlags }: UpdateParameters<this>) {
@@ -108,10 +128,10 @@ export default class Close3DLayer extends CompositeLayer<Props> {
   /** Some tile or feature went unbuilt this frame (over the build budget), or a feature's lazy load landed: render the tiles again next
    * frame. */
   queueRebuild() {
-    if (this.state.rebuildQueued) return;
+    if (this.state.rebuildQueued || this.state.gone) return;
     this.state.rebuildQueued = true;
     requestAnimationFrame(() => {
-      if (!this.internalState) return; // finalized meanwhile
+      if (this.state.gone) return;
       this.setState({ buildTick: this.state.buildTick + 1, rebuildQueued: false });
     });
   }
@@ -132,17 +152,47 @@ export default class Close3DLayer extends CompositeLayer<Props> {
     return best;
   }
 
+  /** Looks, next frame, at whether the tiles in view cover it, and tells the page if it has that wrong. Asked at each render and each time a
+   * view's tiles are all answered, never in a loop: a tile still to be meshed brings another render (queueRebuild). */
+  queueCoverCheck() {
+    const { state } = this;
+    if (state.coverQueued || state.gone || !state.inView) return;
+    state.coverQueued = true;
+    requestAnimationFrame(() => {
+      state.coverQueued = false;
+      if (state.gone || !state.inView) return;
+      const failed = state.inView.some(({ content }) => !content);
+      if (!failed && !state.inView.every(({ content }) => built.has(content!))) return; // some still wait for their mesh
+      // The newest instance's props: what the page thinks may have changed since this was asked for.
+      const { covered = false, onCover } = this.getCurrentLayer()!.props as Props;
+      if (covered === failed) onCover?.(!failed);
+    });
+  }
+
   /** The tile's ground mesh for the context's key, built under the frame budget. Over the budget the tile keeps its last mesh until its turn
    * comes: scrubbing recolours the ground about 20 times per terrain step, and tiles waiting for the budget used to drop out, so the map was
    * seen redrawing tile by tile from left to right (Will, 2026-12-12). A tile with no mesh yet (first load) still waits (null). */
   groundMesh(data: TileData, bbox: Bbox, ctx: CloseUpContext): GroundMesh | null {
+    const mesh = this.buildGround(data, bbox, ctx);
+    if (mesh) return mesh;
+    this.queueRebuild();
+    return built.get(data) ?? null;
+  }
+
+  /** A loading tile is handed over with its mesh made, so the coarser tile stays on screen until then. Handed over with only its heights it hid
+   * that tile and, waiting for the budget, left a frame or two of flat map: a dark flicker at each change of tile zoom (2026-12-25). */
+  async meshedFirst(data: TileData, bbox: Bbox, signal?: AbortSignal): Promise<void> {
+    const { state } = this;
+    // No context: the year's ground is not in, and there is nothing on screen to keep.
+    while (!signal?.aborted && state.ctx && !this.buildGround(data, bbox, state.ctx)) await new Promise((next) => requestAnimationFrame(next));
+  }
+
+  /** The tile's mesh for the context's key, or null when the frame's build budget is spent. */
+  buildGround(data: TileData, bbox: Bbox, ctx: CloseUpContext): GroundMesh | null {
     const b = built.get(data);
     if (b && b.key === ctx.groundKey) return b;
     const t0 = performance.now();
-    if (!ctx.budget.left(t0)) {
-      this.queueRebuild();
-      return b ?? null;
-    }
+    if (!ctx.budget.left(t0)) return null;
     const { ground, detail, weather, light } = ctx;
     // The colour pyramid's tile over this ground tile, when tiles are on (lib/terrainDetail.ts).
     const detailed = data.detail && ground.withDetail ? ground.withDetail(data.detail) : ground;
@@ -174,8 +224,11 @@ export default class Close3DLayer extends CompositeLayer<Props> {
     if (zoom < CLOSE_UP_FROM_ZOOM) return null;
     const { ground: bare, groundKey, world, detail = false, weather = false, colourTiles = false, light = null, groundTop = 0, features = NO_FEATURES } = this.props;
     const lit = light !== null;
+    /** The drawn height of a sea well below today's, else 0. */
+    const seaSurface = world.seaLevel < LOW_SEA_M ? world.seaLevel * EXAGGERATION : 0;
     const redraw = () => this.queueRebuild();
     prepareFeatures(features, redraw);
+    this.queueCoverCheck();
     // The one place the ice sheet reaches the biome (colour, shader cover, plants); the meshes and what stands on them ask `world` directly.
     const ground = bare && world.dress(bare);
     // The weather is the place at the screen centre's, set on every view change: the ground tiles read it each frame without being rebuilt.
@@ -198,6 +251,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
       budget: BUDGET,
       redraw,
     };
+    this.state.ctx = ctx;
     return new TileLayer<TileData>(this.getSubLayerProps({ id: 'dem' }), {
       data: DEM_TILE_URLS,
       TilesetClass: DemTileset,
@@ -210,14 +264,23 @@ export default class Close3DLayer extends CompositeLayer<Props> {
       maxRequests: DEM_MAX_REQUESTS,
       debounceTime: 100,
       refinementStrategy: 'best-available',
-      // Lit (`?sky=1`): the ground may stand far above sea level under a lifted camera; select tiles for that height range.
-      ...(lit && groundTop > 0 ? { zRange: [0, groundTop * 1.2] as [number, number] } : {}),
+      // Lit (`?sky=1`): the ground may stand far above sea level under a lifted camera, or an Ice Age sea far below it; select tiles for that
+      // height range (without the low end a strip along the screen's edge had no tile).
+      ...(lit && (groundTop > 0 || seaSurface < 0) ? { zRange: [seaSurface, groundTop * 1.2] as [number, number] } : {}),
       getTileData: async ({ url, signal, index: { x, y, z }, bbox }) => {
         const colour = colourTiles ? loadDetailManifest().then((m) => loadDetailPixels(m, z, x, y)).catch(() => null) : null;
         const cells = 'west' in bbox ? cellHeightsFor(bbox as Bbox, demTile).catch(() => undefined) : undefined;
-        const [heights, tile, cellsOf] = await Promise.all([fetchDemHeights(url!, signal), colour, cells]);
-        if ('west' in bbox) rememberGround(`${z}/${x}/${y}`, bbox as Bbox, heights);
-        return { heights, detail: tile, cells: cellsOf };
+        const [heights, tile, cellsOf] = await Promise.all([fetchGroundHeights(url!, { z, x, y }, signal), colour, cells]);
+        const data: TileData = { heights, detail: tile, cells: cellsOf };
+        if ('west' in bbox) {
+          await this.meshedFirst(data, bbox as Bbox, signal);
+          rememberGround(`${z}/${x}/${y}`, bbox as Bbox, heights);
+        }
+        return data;
+      },
+      onViewportLoad: (tiles) => {
+        this.state.inView = tiles;
+        this.queueCoverCheck();
       },
       // The ground's key, the zoom (fades), the build tick, the light, and every feature's own triggers.
       updateTriggers: {
@@ -251,8 +314,7 @@ export default class Close3DLayer extends CompositeLayer<Props> {
             // Colours carry a baked hillshade (lib/close3d.ts), or none when SkyLight lights them: light them flat.
             material: FLAT_MATERIAL,
             pickable: false,
-            getPolygonOffset: GROUND_OFFSET,
-            parameters: { depthWriteEnabled: true, depthCompare: 'less-equal' },
+            ...THE_GROUND,
           }),
           ...featureLayers(features, tile, ctx),
         ];

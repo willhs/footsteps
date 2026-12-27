@@ -4,6 +4,344 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-27] update | One rule for every number on screen (task 0041)
+
+`lib/estimate.ts` is now the only place that rounds a figure, writes a range or hedges it; the sources panel it used to hold is
+`lib/estimatePanel.ts`. `lib/guards/rawNumbers.test.ts` fails when another file words a number itself. Every number and date on
+screen, its source and its certainty are listed in [design/numbers-shown.md](design/numbers-shown.md), with 13 wording changes
+left for Will.
+
+What reads differently: modelled group and town sizes show two figures ("about 4,300", not 4,321); a modelled year shows to
+the nearest 100 wherever it appears, not only on the readout; year 0 is "CE" on dated sites as on the time bar; a tiny, huge or
+missing value no longer reads "0 thousand", "1000 million", "≈ 1 person" or "NaN".
+
+## [2026-12-27] refactor | Placing groups on the map runs in named steps
+
+`buildSettlementUnits` was one function of about 140 lines. It now runs five steps in the same file: how many groups each cell holds, which cells
+ice or past water leaves out, each group's size and way of moving, the cell's people over its groups, and where each group goes
+([the steps](ops/settlements.md#the-steps-in-code)). A cell's three streams of random numbers are named in one place, with why their order must
+not change. The map is the same: every output array over a made-up world of 384 cells was pinned before the split and passes unchanged, and
+200,000 made-up cells give the same bytes, in about a fifth less time.
+
+## [2026-12-27] refactor | The map's limits and the WASD pan are plain functions with tests
+
+`useGlobeViewState` held the limits, the zooming and panning flags and the keyboard pan in one file, and nothing tested the limits or the keys.
+The limits and what counts as a zoom or a pan are now `footsteps-web/lib/viewLimits.ts`; one frame of the WASD pan is
+`footsteps-web/lib/keyboardPan.ts`; the hook keeps the view, the listeners and the frame loop. The hook's tests were written against the old
+file first, and a random run of keys, zooms and pans gave the same views and flags from both, frame by frame. The old longitude limit had a
+floor of 10 degrees that no allowed zoom could reach; it is gone. The pan goes about 1% further in its first second at 30 frames a second than at 60.
+
+## [2026-12-27] refactor | Sign tables and atlas build in steps; a check that every hand-written claim has a source
+
+`script_glyphs.py` and `anthropology/build.py` are now short entry points over `glyphs/` and `anthropology/atlas_build/`
+(read, check, fill, write). Both write byte for byte what they wrote before, compared on made-up inputs because this
+machine has no `data/`; the atlas was not rebuilt. A mistyped or repeated sound in a sign spec used to be dropped without
+a word and now fails, naming the script. New: `footstep-generator/claims_check.py` reads the seven hand-written fact files
+and found 7 problems among 216 claims, none of them changed
+([the list](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)). The test fails only when a rule finds
+more than `claims_baseline.json` records.
+
+## [2026-12-27] refactor | The 3D person is worked out in named steps
+
+`avatarSpec()` was one function of about 100 lines whose random draws all come from one generator, so adding or moving one changed every
+later part of every figure, unseen. It is now named steps (body and height, beard, colours, hair, ornaments and paint, work) in the same file, and
+`DRAW_ORDER` lists every draw in order, held by a test ([from a person to a figure](ops/avatar.md#from-a-person-to-a-figure)). Each step's rules
+have their own tests. No figure changed: the whole spec of 98 made-up people was pinned before the split and passes unchanged.
+
+## [2026-12-27] refactor | One table of steps into the 3D close-up and back
+
+The steps from the flat map to the close-up (`flat`, `fetching`, `building`, `covered`), what each shows and what moves it on are now one
+table, `lib/closeUpSteps.ts`; the page, the flat map and the 3D ground follow from it
+([going in and coming back out](ops/close-up-scene.md#going-in-and-coming-back-out-2026-12-27-task-0039)). `lib/close3d.ts`, which the task named, holds
+no steps: it is mesh maths, sound and only long, and stays. Two faults in the interrupted and failed moves are fixed: leaving
+half way left a frame loop running for the life of the page (ten such visits: 11 loops, now 1), and a view whose tiles failed counted as
+covered, so the flat map lost its relief and ice with nothing over it. Graphics memory was and is steady over ten visits, and the picture at rest is
+the same. `scripts/verify-close-up-visits.mjs` checks all of it on made-up data ([plan and results](tasks/0039-footsteps-close3d-ts-one-clear-set/plan.md)).
+
+## [2026-12-27] refactor | Past water: one entry per place, one pipeline
+
+Each past lake or coast had its own script. A place is now a data entry (`footstep-generator/past_water_places.py`: dates, water
+levels, sources, how sure we are, shape) and `past_water_build.py` writes every one the same way. Only the modelling that differs
+keeps its own module: published polygons, the traced figure, the Basin of Mexico's close-up shore. `past_water_texcoco.py` is gone.
+Nothing a visitor sees changed: `tests/test_past_water_pins.py` rebuilds every committed file byte for byte from inputs reconstructed
+out of them, and pins the steps whose real data is not in the repo on made-up inputs. One gap for Will: the Basin of Mexico entry
+names no publication for its dates ([past water](ops/past-water.md), "Sources still missing").
+
+## [2026-12-27] review | Where a group sits: faster in Chromium, slower in WebKit, so the refactor does not land
+
+An independent review timed the first cold pass of `eb989793` against main (`4949d14e`) as users run it: `next build` static exports,
+ranking in a web worker, a fresh browser each run, 16 spots a cell, past water and ice on, on a Mac with load average 13–33. These
+replace the Node figures above as the measure. "all" is 3.59 million land and shelf cells; "pop" is 2.69 million, without Antarctica.
+Milliseconds, main → branch, median (minimum):
+
+| Engine and build | Cells | Runs | 1900 | 21,000 BCE |
+|---|---|---|---|---|
+| Chromium, minified | all | 9 | 3266 → 2796, −14 % (3098 → 2639) | 3303 → 2936, −11 % (3170 → 2749) |
+| Chromium, minified, rebuilt | all | 9 | 3134 → 2673, −15 % (3029 → 2628) | 3601 → 3059, −15 % (3377 → 2902) |
+| Chromium, minified | pop | 9 | 2413 → 2064, −14 % (2295 → 2041) | 2631 → 2250, −15 % (2497 → 2153) |
+| WebKit, minified | all | 5 | 2518 → 2929, +16 % (2450 → 2888) | 2730 → 3084, +13 % (2643 → 3003) |
+| WebKit, minified | all | 10 | 2918 → 3003, +3 % (2420 → 2973) | 2760 → 3069, +11 % (2621 → 3006) |
+| WebKit, minified | pop | 10 | 2038 → 2252, +11 % (1834 → 2187) | 2075 → 2358, +14 % (2035 → 2300) |
+| Chromium, not minified | all | 7 | 2744 → 2916, +6 % (2614 → 2849) | 3083 → 2968, −4 % (2990 → 2891) |
+| Node 22, transpiled, separate modules | pop | 9 | 2370 → 2887, +22 % (2167 → 2576) | 2922 → 2882, −1 % (2772 → 2710) |
+
+- The 10-run rows, the pop rows and Node alternated which version went first; the other rows ran main first in each pair.
+- Not measured in Firefox (it did not start headless) or on a phone; WebKit here is Playwright's, not Safari.
+- **Same spots:** no difference over all 9,331,200 cells for 125 distinct sea-level and exclusion sets and 48 more from every whole year,
+  more than the 16 sets checked above.
+- **Also found:** repeat passes over cached cells are 3–33 % slower in Chromium (about equal in WebKit; cause not tested). The new tests
+  miss some breaks, among them `readWindow` returning the wrong sea state when the sea rises again, `grow()` losing the cache, and
+  `unresolved` always false. The branch guard passes a special case written as arithmetic, and does not count `default`.
+
+## [2026-12-27] fix | Where a group sits: faster than main in WebKit and Chromium, with the same spots
+
+Will sent the branch back again for speed. A first attempt timed only 16 spots a cell and was failed by review: at the 1, 2 and 8 spots
+the app mostly asks for, WebKit was 2–4 % slower on the first pass and about 30 % slower on a repeat pass. Three causes, all in how
+Safari's engine (JavaScriptCore) compiles the code; the rules and their order are unchanged:
+
+- The sort ran inside the loop that measures each spot. It is now its own loop, `sortByKey`, and needs only the key, since each
+  rule's keys lie above the earlier rules' (a test pins this).
+- The walk called each rule through the `SPOT_RULES` objects, which cannot be inlined. It now calls the same functions through
+  constants taken from the list.
+- A shortcut that reused the offsets just after ranking was never skipped on a first pass, so the first later pass recompiled.
+  Removed.
+
+`next build` of both versions, ranking in a web worker, a fresh browser each run, order alternated, 3,594,091 land and shelf cells,
+past water and ice on, 10 runs each, load average 5–15. Median ms, main → branch. No first pass was slower than main in any pair.
+
+| Engine, year | Spots | First pass | Repeat pass (cached) |
+|---|---|---|---|
+| WebKit 1900 | 1 | 2279 → 2127, −7 % | 159 → 155, −3 % |
+| WebKit 1900 | 8 | 2302 → 2159, −6 % | 201 → 197, −2 % |
+| WebKit 1900 | 16 | 2360 → 2216, −6 % | 246 → 241, −2 % |
+| WebKit 21,000 BCE | 1 | 2438 → 2343, −4 % | 169 → 158, −7 % |
+| WebKit 21,000 BCE | 8 | 2491 → 2385, −4 % | 214 → 201, −6 % |
+| WebKit 21,000 BCE | 16 | 2522 → 2422, −4 % | 258 → 245, −5 % |
+| Chromium 1900 | 1 | 2897 → 2062, −29 % | 211 → 199, −6 % |
+| Chromium 1900 | 8 | 2932 → 2093, −29 % | 251 → 240, −5 % |
+| Chromium 1900 | 16 | 2983 → 2142, −28 % | 297 → 287, −3 % |
+| Chromium 21,000 BCE | 1 | 3038 → 2198, −28 % | 229 → 219, −5 % |
+| Chromium 21,000 BCE | 8 | 3080 → 2241, −27 % | 272 → 258, −5 % |
+| Chromium 21,000 BCE | 16 | 3138 → 2284, −27 % | 319 → 305, −4 % |
+
+- **Same spots:** no difference from main in the order, offsets, dry count, cause or `isWet` over 475 million comparisons, which
+  cover every cell and every year step.
+- Added tests for two breaks the review found uncaught: the cache growing, and `isWet` straight after a dry cell. The branch
+  guard's counts went down to 13 (`siteRules.ts`) and 60 (`siteRanking.ts`).
+- Not measured in Firefox, real Safari or on a phone.
+- **Slower than main, found by the second review (`fcabe51d`):** point lookups. Without the last-cell memo listed as deleted above,
+  `isWet` straight after `spotsFor` on the same cell works the exclusions out again. With 4 lookups on every fourth cell, a repeat
+  pass was 10–30 % slower (about 100–190 ms); with every cell asking, 25–80 %, and the first pass in WebKit at 21,000 BCE 8 % slower.
+  The first ranking pass alone is not affected. Restoring the memo changes no choice and closed the gap in the review's trial.
+  A third cached pass in WebKit 1900 was also 2–7 % slower; cause not tested.
+- **Code is longer still than main:** 547 lines in the two files against 465 (406 against 375 without blank and comment lines).
+
+## [2026-12-27] fix | Where a group sits: the last-cell memo is back, and every first pass is faster than main
+
+The memo in `setLive` listed as deleted above is restored: it changes no choice, and without it the `isWet` lookups that follow a
+cell's spots were slower than main. `ordered rules` and tests are unchanged; the branch guard's count for `siteRanking.ts` is 63.
+
+`next build` of main (`ec50faad`) and this version, ranking in a web worker, a fresh browser each run, order alternated, 8 runs each,
+3.59 million land and shelf cells, past water and ice on, load average 3–19. Median ms of the first cold pass, main → branch.
+Spots 1, 8, 16: that many per cell. "Mixed": 1, 2 or 8 by cell. "Lookups": 8 spots and 4 `isWet` per cell.
+
+| Engine, year | 1 spot | 8 spots | 16 spots | Mixed | Lookups |
+|---|---|---|---|---|---|
+| WebKit 1900 | 2338 → 2186, −7 % | 2401 → 2194, −9 % | 2376 → 2234, −6 % | 3011 → 2805, −7 % | 3193 → 2500, −22 % |
+| WebKit 21,000 BCE | 2463 → 2379, −3 % | 2529 → 2408, −5 % | 2572 → 2462, −4 % | 3160 → 3016, −5 % | 2872 → 2713, −6 % |
+| Chromium 1900 | 2989 → 2130, −29 % | 3060 → 2156, −30 % | 3120 → 2239, −28 % | 3221 → 2378, −26 % | 3367 → 2485, −26 % |
+| Chromium 21,000 BCE | 3125 → 2261, −28 % | 3156 → 2277, −28 % | 3180 → 2357, −26 % | 3345 → 2500, −25 % | 3475 → 2635, −24 % |
+
+- The branch was slower in 1 of the 160 first-pass pairs (WebKit, 21,000 BCE, 1 spot).
+- Repeat (cached) passes, not part of the condition: Chromium 0–14 % faster. WebKit between 8 % faster and 2 % slower on the second
+  pass; on the third, up to 8 % slower in 1900 with 1, 8 or 16 spots (about 12 ms).
+- **Same spots:** no difference from main in spots, dry count, cause, unresolved or sampled `isWet` over every cell, for 362 distinct
+  sea-level and exclusion sets from every whole year (483 passes, 4.5 billion cell-years).
+- Not measured in Firefox, real Safari or on a phone.
+
+## [2026-12-27] review | Where a group sits: passes; two new tests are weaker than noted above
+
+An independent review of `de7d05ea` repeated the timing (9 runs each, load 2.5–8): the first pass was faster than main in all 180
+pairs, by 3–6 % in WebKit (21 % with 8 spots and 4 lookups in 1900) and 25–28 % in Chromium, with the same spots.
+
+- **Correction:** the tests added "for two breaks the review found uncaught" do not catch them. All tests still pass with either
+  copy removed from `grow()`, or with `calm = false` removed from `isWet`. A better cache test needs a cell with sea nearby but none
+  under water and one with an exclusion in force; a better `isWet` test needs a sea or modelled-lake point after ranking inland.
+- **Lines, main → now:** 465 → 556 in the two files (375 → 413 without blank and comment lines). The task's "clearly fewer lines"
+  is not met; Will put speed first.
+
+## [2026-12-27] refactor | The population before 10,000 BCE: named steps, and a source or an admitted guess for every number
+
+`prehistory_population.py` now runs nine named steps from past climate to people on the map, each saying what goes in, what comes out and
+whose work it rests on ([method](ops/prehistory-population.md#method)). Every number in it and in `arrivals.yaml` names a source or is marked
+our guess, and `test_prehistory_sources.py` fails when one has neither. All 90 images and the totals are byte for byte the same, so nothing
+needs publishing. `compare_published_totals.py` sets the model against the estimates we cite. Europe's ice age dip turns out about twice
+as deep as intended, and Sahul is far above the low estimates: [findings for Will](tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md).
+
+## [2026-12-26] refactor | Where a group sits: what was deleted, and what the refactor did not achieve
+
+Follows the four-ordered-rules entry of the same day. Deleted from `layers/siteRanking.ts`, none of which changes a choice (the pinned
+snapshots also pass on the old ranker; old and new agreed on a second sample of 8,541,000 cell-years with past water and ice):
+
+- The last-cell memo in `setLive` (`lastRow`, `lastCol`, `lastEpochs`): the exclusions in force are now worked out on each call.
+- The early return in `setLive` for an empty epochs list: filtering by an empty list already leaves none.
+- `MARGIN = 0.5`: multiplying the offsets by `2 * MARGIN` was multiplying by 1.
+- The 36-bit record of which pixels were under water: the count of them says the same, as the sets at two sea levels are nested.
+- The `YearSites` type and its `anyExclusions` field, which nothing read.
+
+## [2026-12-26] fix | Where a group sits: most of the lost speed won back, still behind main
+
+Will sent the refactor back to rank at least as fast as main. **It does not yet.** One cold pass (fresh Node 22 process, first call to
+`spotsFor`) over 1,186,044 land and shelf cells, both versions bundled by Next's webpack with modules merged (not minified), runs
+alternated, on a Mac with load average 13–20. Median CPU ms, with the minimum in brackets:
+
+| Year | main | refactor as first built | now |
+|---|---|---|---|
+| 1900 (11 runs each) | 1171 (1130) | 1565 (1549), +34 % | 1278 (1217), +9 % |
+| 21,000 BCE (7 runs each) | 1203 (1161) | 1502 (1420), +25 % | 1262 (1193), +5 % |
+
+Wall-clock medians: 1900 1162 / 1562 / 1267 ms; 21,000 BCE 1160 / 1467 / 1219 ms. Not timed in a browser.
+
+- **What won it back:** the four corner reads of `sample` and `waterAt` written out instead of looped; no second read of the window when
+  it has no sea; water terms skipped where nothing can be wet; offsets not recomputed straight after ranking.
+- **Same spots:** main and this version agree on every one of the 9,331,200 cells for each of the 16 distinct sea-level and exclusion
+  sets (167,961,600 cell-years, two sets repeated), and on the repeat calls and `isWet` points checked: no difference.
+- **What did not close the gap**, each tried alone or together on the built code: a direct-index window read and water read (2–3 %,
+  inside the noise, not kept), a class for the facts, typed-array facts, the rules' walk moved into the ranker, the rules written out
+  by hand, and one large `rank` function as main has. The last three were slower. With V8's inlining off, both versions do about the same
+  work, so the rest seems to be which functions V8 compiles together. This does not prove that main's speed is out of reach.
+- The branch guard's count for `siteRanking.ts` went from 45 to 61 for these speed paths; `siteRules.ts` is unchanged.
+- **Longer again:** `siteRanking.ts` 441 lines plus `siteRules.ts` 99, 540 in all, against 465 on main (404 against 375 without blank and
+  comment lines).
+
+## [2026-12-26] refactor | Where a group sits: four ordered rules, and `ranker.why`
+
+The choice of spot inside a cell is now one ordered list (`layers/siteRules.ts`: dry land, doubtful shore, sea or lake, modelled lake or
+ice), explained by `ranker.why(cell, spot, seaLevel)`; see [site terrain](ops/site-terrain.md). Nothing moves on the map: the old and new
+rankers agree on 1,345,944 cell-years of the shipped images. `siteRanking.ts` went from 465 lines to 416, plus 99 in `siteRules.ts`, so the
+two together are 50 lines more. A new guard (`footsteps-web/lib/guards/spotRules.test.ts`) fails on a branch added outside the list.
+
+Two things look wrong and were kept, because removing them changes results:
+
+- A cell that is all sea anyway is counted as under ice or water when the modelled layer covers all 16 spots.
+- Flooded spots are ordered by `1 + wet`, not `wet`: the addition rounds shares of 0.9999999999999999 and 1 into a tie.
+
+## [2026-12-26] fix | The person's-day API survives a failing model or store
+
+A bad model answer (wrong shape, empty, broken off) is no longer stored as a real day, two people asking for the same
+day pay for one call, a trickling call ends at its time limit, and a full or corrupt store gets a plain reply instead of
+a dropped connection. Every limit is now set in `deploy/budgie/api/limits.py`; spend values and prompts are unchanged.
+Cases, results and what is unproven: [the note](tasks/0028-footsteps-the-person-s-day-api/note.md).
+
+## [2026-12-26] refactor | The 3D person is built, moved and drawn by separate files
+
+`avatarScene.ts` (24 KB) is now a 2 KB join of building (`avatarBuild.ts`, `avatarPaint.ts`), moving (`avatarMove.ts`) and
+drawing (`avatarStage.ts`), with one release list ([the viewer](ops/avatar.md#the-viewer)). The viewer is now tested without
+a graphics card on the real assets, and six still figures rendered byte for byte the same before and after. The new release
+check found that closing a card never gave back the figure's skeletons, or a hair material made and never worn; both are
+fixed. The GPU context was already released, so no lasting graphics memory is known to have been lost.
+
+## [2026-12-26] refactor | fields.ts split so each field rule has one owner
+
+`layers/fields.ts` now says where land goes, `fieldShapes.ts` its shape, `fieldCrops.ts` what grows and every colour; the unused
+fresh-water reading is deleted. Patches are exactly as before. The first-load check covers `layers/field*` by prefix. Not looked at on
+screen: the work machine has no data. [Note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md).
+
+## [2026-12-26] refactor | One owner per rule of a person's day
+
+The ages that count as infant, child and elder, when a trip's legs turn, what someone is doing now, the wake time and the local
+sun hour were each written more than once; each now has one owner, and `lib/guards/routineRules.test.ts` fails on a second
+copy. Nothing a visitor sees changes (`lib/routine.pin.test.ts`, recorded on the old code). Five disagreements between parts
+of the app are kept and listed for Will, among them the 3D figure knapping while its card says "Asleep in the town", in
+[the findings](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
+
+## [2026-12-26] test | The shared distances and grid cells have their own tests
+
+`footsteps-web/lib/geo.test.ts` covers `distanceKm`, `fiveDegreeKey`, `gridCellOf` and `lowerBound`, which many modules use and
+no test imported directly ([spec](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md)): the poles, 180 degrees, cell edges, repeated
+values and a length shorter than the array. Each function was broken on purpose and a test failed. No bug found.
+
+## [2026-12-26] refactor | The card column is decided in one place
+
+`cardColumn.ts` decides which card the bottom left column shows and `overlays/CardColumn.tsx` draws it
+([note](research/cloud-architecture-1.md)). Written by a cloud session without data; checked here on real data, old build against
+new, on desktop and phone sizes. `verify-phone-layout.mjs` is out of date on main: it expects a phone sheet with no card open.
+
+## [2026-12-26] chore | The food and anthropology Python is type-checked in pytest
+
+`footstep-generator/tests/test_types.py` runs mypy over `footstep-generator/food` and `anthropology` (settings in
+`pyproject.toml`), so a type error there fails the normal test run. The existing errors are fixed with annotations and
+narrow asserts, with no ignores; `types-pyyaml` is a new dev dependency. See
+[common mistakes](guides/common-mistakes.md).
+
+## [2026-12-26] fix | The seven close-up links open on people again
+
+All seven links in [close-up-alive](ops/close-up-alive.md) opened on empty ground. They were aimed at groups that existed only because
+every populated 5′ cell held one; since 415b7f7c (25 December) a thin cell holds one by chance. That change is intended, so the links
+moved. `pnpm check:links` (now in CI) rebuilds each link's view with the map's own code and fails when a link has no group, or no herd of
+the animal it names. Also fixed: the "no group in this view" note stayed silent when the only groups in view belonged to the other data
+year of the pair, and so were not drawn.
+
+## [2026-12-26] research | Where is the step change?
+
+One page on what would make Footsteps a different project to walk through ([research 0035](research/0035-step-change/research.md)). Recommended as a cheap bet, not
+proven: deal the visitor a random life instead of asking them to find someone. Runners-up: stand in one spot while time runs, and live one day with choices. Two small
+scripts measure how varied each would be. Found on the way: all seven links for judging Follow, wild herds and sound open on empty ground. No app changes.
+
+## [2026-12-26] refactor | The map layers: one owner per repeated rule, and a check for each repeated mistake
+
+A month of fixes to `useGridLayer`, `Close3DLayer`, `useTerrainLayers` and `FootstepsViz`, grouped by cause
+([common mistakes](guides/common-mistakes.md), "The map layers"; [task 0025](tasks/0025-stop-repeat-map-layer-bugs/plan.md)).
+New owners: `layers/stacking.ts` (how a layer sits against the ground), `hooks/usePairProgress.ts` (time between two data years) and
+`lib/datedNotes.ts` (when a note about the year shows). ESLint refuses depth settings, plain `BitmapLayer` and a second glide elsewhere;
+three new test files and ten proof cases cover the rest. `scripts/map-layers.mjs` compares two builds: 20 views, 539 layers, every
+input and pixel the same before and after. One change in behaviour, on failure only: a dropped connection no longer turns the
+past-water pictures off for the session.
+
+## [2026-12-25] fix | The sea no longer flashes or goes dark as you zoom in
+
+- **Sea colour.** At zoom 7.5 the 3D ground replaced the flat map in one step, and the sea went from near-black to pale blue. It now keeps
+  the flat map's dark navy at every zoom (Will's choice); haze over land comes in from zoom 7.5 to 11.5 ([close-up scene](ops/close-up-scene.md)).
+- **Blue to teal.** From tile zoom 11 the elevation tiles have no sea floor, so at zoom 10.5 the open sea turned to shallow teal, and an Ice Age sea to
+  land. The depths now come from the zoom 10 tile.
+- **Ground below today's sea.** From zoom 11 the camera's far plane cut off ground lower than about 1% of its height, so Ice Age seas and bared
+  shelves were a dark blur. It now reaches the lowest ground on Earth.
+- **Dark blur.** The flat map keeps its detail until the 3D ground covers the view, instead of leaving a dark grey blur while that loads.
+- **Flicker.** A new ground tile now waits for its mesh before it replaces the coarser one, so no frame is left with a hole.
+- **Black coasts.** Capes and small islands took the sea's colour from the ~20 km Earth images; they now take the land's beside them.
+- **Sea up close.** No cloud shadows or paler shallows on the water, only faint ripples, glint and foam, and centimetre ripples in the elevation
+  tiles' sea fill count as sea.
+
+## [2026-12-25] add | Smoothness tests for zooming and the time bar
+
+`pnpm smooth` makes seven fixed journeys (four zooms, three drags of the time bar) and measures sudden colour changes, ground that goes
+dark and comes back, and hitches, following the ground as the camera moves. Optional: it needs a real GPU for the moving part, so it is
+not in CI. On the code of that day all four zooms failed and the three drags had no colour faults. `docs/ops/smoothness.md`.
+
+## [2026-12-25] feat | Ice age Europe's people gather where camps are found
+
+- 85% of western and central Europe's people move into the core areas archaeologists mapped, which change from period to period. Totals
+  are unchanged, and the gathering fades out by 10,000 BCE ([core areas](ops/core-areas.md), [research 0034](research/0034-ice-age-clustering/research.md)).
+- The person cards use the same step.
+
+## [2026-12-25] fix | Ice age people no longer stop on straight lines or fill the map at one zoom step
+
+- **Groups.** A 5′ cell with fewer people than one group now holds a whole group by chance (people ÷ group size, fixed per cell) instead of always one:
+  110,276 groups at 19,835 BCE, not 1,259,694. Rows and the even carpet are gone ([settlements](ops/settlements.md)).
+- **Zoom.** Groups fill in gradually from zoom 5.6 to 8 instead of all at 5.6 to 6.4.
+- **Straight edges.** The two ice-age abandonment boxes fade over 300 km, in the app and the person cards alike.
+- **Ice.** The margin is a smooth line with a thin rim at every zoom ([ice sheets](ops/ice-sheets.md)).
+- **Year.** Modelled years read to the nearest century (19,800 BCE, not 19,835).
+
+## [2026-12-25] update | A quieter on-screen display
+
+Will picked one candidate for each of six problems found by using the live site. The year and people are said once, on the time bar, and
+the legend is gone. The hover card is short enough to fit, and a click keeps that same card open instead of swapping it. The settlements
+note, "About the data", close-up note and `?explain=1` panel became one "How we know this" panel under the **?**. The controls are a strip
+of four icons, with seven switches and "All options" behind one. A marked moment is named beside the year and no longer moves the panels.
+On phones the bottom sheet (`?sheet`) is on by default and a place opens it only as far as its first facts. Rules:
+[design/hud.md](design/hud.md). A garbled site name ("Osteria dell’Osa") reads correctly.
+
 ## [2026-12-25] update | A zoomed-in link's first groups come 3 s sooner
 
 On a phone profile a link that opens close in (Rome, the Ganges, Mongolia) now draws its first groups at about 7 s, not 10-11 s.

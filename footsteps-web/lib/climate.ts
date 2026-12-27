@@ -1,4 +1,5 @@
 import series from '../public/climate_series.json';
+import { seaLevelWords } from './estimate';
 
 const years: number[] = series.years;
 // Already relative to today: the generator caps the stack at 0 m (docs/ops/climate-series.md).
@@ -13,8 +14,4 @@ export function seaLevelAt(time: number): number {
   return levels[j] + (levels[i] - levels[j]) * f;
 }
 
-export function seaLevelLabel(time: number): string {
-  const m = Math.round(seaLevelAt(time));
-  if (m === 0) return 'sea ≈ today';
-  return `sea ${m < 0 ? '−' : '+'}${Math.abs(m)} m`;
-}
+export const seaLevelLabel = (time: number) => seaLevelWords(seaLevelAt(time));

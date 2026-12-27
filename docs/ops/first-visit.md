@@ -39,7 +39,7 @@ stays gone in that browser (localStorage `footsteps.hints.v1`; clear it to see t
 
 ## About page
 
-`app/about/page.tsx`, a static page at `/about`, opened in a new tab by the "?" in the map controls. The five lines and the
+`app/about/page.tsx`, a static page at `/about`, opened in a new tab by "All sources" under the "?" in the map controls. The five lines and the
 measured / modelled / imagined table are in `lib/aboutText.ts`; the table is `docs/philosophy/vision.md`'s and
 `lib/datasets.test.ts` fails if they differ.
 
@@ -70,7 +70,7 @@ resolves only after the file is on `main`.
 ## Counts past 1900
 
 `lib/provenance.ts` says whose a data year's head counts are (`yearSource`: pre-HYDE model, HYDE, the adjusted spread, the rough
-1950–1970 blend, GHS-POP from 1980) and holds the words for each (`provenance`). The cell and person cards, the legend note, the empty-view note, the `?explain=1` panel and
+1950–1970 blend, GHS-POP from 1980) and holds the words for each (`provenance`). The place and person cards, the empty-view note, the "How we know this" panel and
 the day API's confidence note (`deploy/budgie/api/page_requests.py`) follow it.
 
 ## Check
@@ -80,5 +80,5 @@ cd footsteps-web && pnpm build && node scripts/verify-first-visit.mjs <out-dir>
 node scripts/first-load.mjs     # the opening view is what it measures
 ```
 
-`verify-first-visit.mjs` drives the opening view, the hints, the "?" and `/about`, the card tags, the 2000 CE wording, the status
-notes and a phone; it writes screenshots and `report.json`.
+`verify-first-visit.mjs` drives the opening view, the hints, the "?" and `/about`, the card tags, the 2000 CE wording, what "How we know
+this" says and a phone; it writes screenshots and `report.json`.

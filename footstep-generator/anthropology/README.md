@@ -13,6 +13,16 @@ The rules that turn data into fields live in `deploy/budgie/api/atlas_measured.p
 shape and source names in `atlas_record.py`, which this build imports too); this directory builds the data they read
 (`deploy/budgie/api/anthropology.json.gz`, committed, ~0.3 MB).
 
+`build.py` says which steps each command runs; the steps are in `atlas_build/`: `read.py` (images, zips, workbook),
+`check.py` (what an input must be, and the message when it is not), `fill.py` (HYDE per cell, then what HYDE lacks from
+D-PLACE and Seshat) and `write.py` (sources, version, the file).
+
+Editing a fact file (the YAML here, `prehistory/arrivals.yaml`, `other_humans/bands.yaml`)? Run
+`poetry run python footstep-generator/claims_check.py`: every claim needs a source, dates that make sense, a place with
+land in it and no other entry contradicting it. `claims_baseline.json` holds what was already wrong on 27/12/2026
+([the list](../../docs/tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)); fix a new finding in the
+fact file, and delete a line from the baseline when you fix an old one.
+
 ## Cells and eras
 
 - Cells: 5° squares keyed by their south-west corner (`"-20,20"`).

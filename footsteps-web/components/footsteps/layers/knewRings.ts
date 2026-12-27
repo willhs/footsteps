@@ -3,6 +3,7 @@
 // no fill, no label on the map; the card names each ring.
 import { ScatterplotLayer } from '@deck.gl/layers';
 import { ringsToDraw, type WhoTheyKnew } from '@/lib/whoTheyKnew';
+import { OVER_ALL } from './stacking';
 
 /** Neutral, not warm: people are the only warm colour (vision.md). Alpha out of 255. */
 const RING_RGB = [226, 232, 240] as const;
@@ -26,6 +27,6 @@ export function knewRingsLayer(knew: WhoTheyKnew | null) {
     getLineWidth: RING_LINE_PX,
     pickable: false,
     // Over the close-up ground, like the people (layers/PeopleLayer.ts).
-    parameters: { depthCompare: 'always', depthWriteEnabled: false },
+    parameters: OVER_ALL,
   });
 }

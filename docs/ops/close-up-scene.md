@@ -23,7 +23,7 @@ triggers, per-tile build cached under its own key, and sublayers) over one share
 draw order in `layers/close3d/features.ts`. A new feature is added there, with no new prop or key on the layer. The camera (lift, far plane, pitch cap) is `views/MapCamera.tsx` (`useMapCamera`, pure rules in `lib/mapCamera.ts`); smoke is its own top-level
 layer (`hooks/useSmokeLayer.ts`).
 
-The stats panel's label ("3D: ground measured, ... imagined") is built from the same `closeUpRules` answer that decides what is drawn
+What "How we know this" lists as imagined "close in" is built from the same `closeUpRules` answer that decides what is drawn
 (`lib/close3dNote.ts`), so it names a layer only where the zoom, the year, `?mode=` and `?settlements=` let it be drawn. It does not
 know about the place: herds are still named where no herd animal had arrived, and fields where there is no cropland.
 
@@ -48,6 +48,28 @@ MapController grabs at sea level, so over hills at zoom 20 (camera ~100 m above 
 | Surface detail (`?ground=0` off) | procedural pattern in the fragment shader, below | imagined |
 | Weather (`?weather=0` off) | cloud shadows and gusts in the same shader; cover from the place's modelled rainfall, [Weather](#weather) | rainfall modelled, the weather imagined |
 | Fields, gardens, corrals, grazed grass, paths (`?fields=0` off) | farmed area from HYDE cropland, layout invented, below | imagined (extent modelled) |
+
+## Going in and coming back out (2026-12-27, task 0039)
+
+Every step between the flat map and the close-up is one row of `CLOSE_UP_STEPS` in `footsteps-web/lib/closeUpSteps.ts`: what is on screen and
+which moves lead where. `useCloseUp` keeps the step; the flat map (`useTerrainLayers`) and the 3D ground (`Close3DLayer`) follow from it.
+
+| Step | On screen | Moves on when | Moves back when |
+|---|---|---|---|
+| `flat` | the whole flat map | the view wants the 3D ground (zoom 7.5, flat map, flag on) | |
+| `fetching` | the whole flat map | the layer's code is in | the view leaves |
+| `building` | the whole flat map, 3D tiles arriving over it | every ground tile in view is drawn | the view leaves |
+| `covered` | the 3D ground, the Earth's plain colours past it | | a tile in view failed (to `building`), or the view leaves |
+
+- **Zooming back half way**: `flat` at once from any step. The layer goes, its tile requests are dropped, and nothing of it asks for another frame.
+- **Something fails to load** (code, a tile, the year's data): the flat map stays whole. Zooming out and in again asks again.
+- **Another year**: no move; each tile keeps its last mesh until the new one is built. **Another place**: no move until every tile there has been
+  answered, so a pan off the loaded ground shows the plain backdrop for a moment.
+
+deck.gl does not tell a layer's late callbacks that it is gone (`internalState` is never cleared), so `Close3DLayer` keeps `state.gone` itself:
+ask that in anything that comes back after a frame or a load. Until 2026-12-27 it asked `internalState`, and each visit left half way kept a
+frame loop running for the life of the page. `node scripts/verify-close-up-visits.mjs` goes in and out ten times, settled, half way and fast,
+and with every tile failing, and checks loops and graphics memory. It makes up its own data, so it runs anywhere.
 
 ## How the ground streams in (2026-11-21, task 0009)
 
@@ -125,12 +147,15 @@ the sun stands where the local sun clock puts it; the light's colour, haze, sky 
 | Haze | `1 − exp(−d / 60 km)` in the horizon colour, ramped to full between 55% and 97% of deck.gl's far clipping plane depth (read from the projection matrix), so the ground meets the sky with no edge | `layers/skyLight.ts` |
 | Draw distance | the far plane at 5 camera distances (`SKY_FAR_DISTANCES`; deck.gl's own is 10 once the horizon is in frame), set per tilt as the MapView's `farZMultiplier`; the haze ramp follows it. It also culls tiles: Rome 1000 BCE at zoom 12, 1728 × 1080 @2x, 112 elevation tiles instead of 138, 59 fps panning instead of 53 (2026-11-24, one run each) | `lib/sky.ts` `farMultiplier`, `lib/mapCamera.ts` `farPlane` |
 | Haze | `1 − exp(−d · density / 45 km)`, density the air's mean along the line of sight (thinning over 8 km of height), so zooming out does not fog the view: before 2026-11-24 it counted distance only (`1 − exp(−d / 60 km)`) and whited the view out from zoom ~11.5 down (the camera is ~150 km from the ground at zoom 9, nearly all through thin air). The fade into the sky at the far plane applies only where the far plane cuts the ground short of the screen's top (`farFade`) | `layers/skyLight.ts` |
+| Low ground | looking down, the far plane reaches 430 m below today's sea (the Dead Sea; the Ice Age sea stood ~130 m down). deck.gl's own stops 1% past sea level, which cut that ground off from zoom ~11 (until 2026-12-25) | `lib/mapCamera.ts` `farPlane` |
 | Sky | a CSS gradient behind the deck canvas (zenith → horizon colour at the horizon row): it shows wherever nothing is drawn, above the horizon and past the far plane | `lib/sky.ts` `skyBackdrop`, `views/MapCamera.tsx` `MapCanvas` |
 | Tilt | by hand only (right-drag). 55° is 16.6° short of the horizon (deck.gl's 36.9° field of view), so with the sky the cap is raised to 80° (`SKY_MAX_PITCH`); at 74° (`SKY_PITCH`) the horizon sits ~7% below the top | `lib/sky.ts` |
 | Camera lift | deck.gl measures the camera from sea level; at 74° and zoom 13 it is ~2.2 km up, inside the Alps' drawn (×1.6) summits. The flag lifts the whole camera (`viewState.position[2]`) to the drawn ground height at the view centre, or more if the ground under the camera needs it, from one zoom-10 Terrarium tile; the elevation `TileLayer` gets the same height as `zRange` so it picks the foreground tiles | `hooks/useGroundLift.ts`, `lib/sky.ts` `cameraLift`, `Close3DLayer` `groundTop` |
 | Things on the ground | rivers, fields, trees and shelters take the same light and haze (`SkyTint`): their daylight colours times the light on flat ground now over noon's (`lib/sky.ts` `overlayTint`, 1 by day, moonlit blue at night), then the ground's distance haze. Before 2026-11-28 they stayed noon-bright over a night-dark ground and stood out unhazed at the horizon; the painted ground under grazed land (`land-paint`) takes the ground's own extensions | `layers/skyLight.ts` `SkyTint`, `Close3DLayer.ts` |
-| Water | wherever the mesh's cover layer says open water (sea, `?pastwater=1` lakes; `?ice=1` has no meltwater of its own, so water by the ice is sea or a past-water lake): two drifting noise layers as ripple normals (lattice ≥ 4 px so they do not shimmer), sky reflection by Fresnel, a specular glint toward the sun or moon, a lighter greener band in the shallows next to the shore, and a broken foam line where the layer crosses the shoreline (−0.75), pulsing with the shader clock | `layers/skyLight.ts` |
-| Sea with no bathymetry | Terrarium is exactly 0 m over some coastal seas (the Bay of Naples at zoom 12: SRTM's fill), which would draw as land. An exact 0 m patch that reaches the tile edge (or is large) counts as sea while the sea level is within 2 m of today's, lit or not (so with `?sky=0` too), and for where plants and trees may stand | `lib/worldAt.ts` `tileWater` |
+| Arrival | the 3D ground replaces the flat map in one step at zoom 7.5. The sea keeps the flat map's dark navy at every zoom (`lib/eraGround.ts` `FLAT_SEA`; Will's choice, 2026-12-26). The haze over land, and the ripples, glint and foam, come in by zoom 11.5 (`closeUpLook`). The flat map keeps its colour tiles and relief under it until every ground tile in view is meshed (the `covered` step, [above](#going-in-and-coming-back-out-2026-12-27-task-0039)), and its sea is hazed as the water is (`SkyBackdrop`), so a tile still loading is not a patch in the sea. Before 2026-12-25 the sea flashed from near-black through a dark grey blur to pale blue in that one step | `lib/sky.ts` `closeUpLook`, `layers/skyLight.ts`, `hooks/useCloseUp.ts`, `hooks/useTerrainLayers.ts` |
+| Land by the sea | the Earth images are ~20 km a pixel, so capes and small islands are sea pixels in them and were drawn near-black. The sea of the images is filled with the land colours beside it (lakes are kept) before the ground reads them | `lib/landColours.ts` |
+| Water | wherever the mesh's cover layer says open water (sea, `?pastwater=1` lakes; `?ice=1` has no meltwater of its own, so water by the ice is sea or a past-water lake): the flat map's dark navy, dimmed at night, whatever the depth. On it two drifting noise layers as ripples (lattice ≥ 4 px so they do not shimmer) that lighten and darken it equally, the sky's reflection at grazing angles only, a faint glint toward the sun or moon, and a broken foam line where the layer crosses the shoreline (−0.75), pulsing with the shader clock. The haze leaves out the air straight below the camera over water, so only the far sea of a tilted view pales | `layers/skyLight.ts` |
+| Sea with no bathymetry | from tile zoom 11 Terrarium is 0 m over most seas (the Atlantic, the Aegean, Java; not the English Channel). The depths of the zoom 10 tile are put back as each tile loads (2026-12-25): before, the sea turned from blue to shallow teal at view zoom ~10.5, and an Ice Age sea turned to land. Where that tile fails, a patch within 0.1 m of 0 that reaches the tile edge (or is large) counts as sea while the sea level is within 2 m of today's, lit or not (so with `?sky=0` too), and for where plants and trees may stand | `lib/demTiles.ts` `fetchGroundHeights`, `lib/worldAt.ts` `tileWater` |
 
 The light changes with the sun clock (every 20 s, or every second with `?utc=`/`?warp=`); the water moves with the shader clock, which
 `?still=1` stops. Flag off: the mesh, tilt, camera and backdrop are exactly as before (`pnpm visual` passes, 2026-11-24).
@@ -250,8 +275,10 @@ other. Nothing is draped where the ground is sea, past water (`?pastwater=1`) or
 
 **How it is built.** `components/footsteps/layers/fields.ts` turns the groups in view (`useGridLayer`'s `inView`, the list the shelters use,
 built once per snapped view box) into a flat list of ground quads (`LandPatch`), seeded per group like households; each site's patches are
-cached by its inputs and its neighbours, so a pan rebuilds only the sites whose neighbourhood changed. `hooks/useLand.ts` reads the inputs
-(a window of the 5′ land-use and water-distance images, the people per cell from the year's grid, the food table). `layers/fieldsDrape.ts`
+cached by its inputs and its neighbours, so a pan rebuilds only the sites whose neighbourhood changed. Each rule has one owner: `fields.ts`
+where land goes and how much, `fieldShapes.ts` the shape of blocks, clearings, rings, tracks and lanes, `fieldCrops.ts` what grows and every
+colour. `hooks/useLand.ts` reads the inputs (a window of the 5′ land-use image, the people per cell from the year's grid, the food table).
+`layers/fieldsDrape.ts`
 drapes them per elevation tile, once per tile and patch set under the close-up's frame budget: each patch is cut into pieces a ground cell
 across, whose corners sit on the highest corner of the cell under them (so no piece dips under the ground) a few metres up; washes (grazed
 grass) are painted into the ground mesh's own vertex colours and drawn as a second copy of the ground, so they follow every fold.
@@ -414,7 +441,7 @@ Known limits: tree spacing is capped at 18,000 candidates per DEM tile (roughly 
 On by default since 2026-11-28 (`?smoke=0` off). Every household of a group in view has a hearth: a thin plume of smoke, and at night
 (by the local sun clock, `lib/sunTime.ts` through `lib/solarClock.ts`, so `?utc=` and `?warp=` bend it) a warm, flickering pool of light on the ground,
 about a household's spacing wide, so a camp at night reads as a ring of fires. Everything about it is imagined: where a hearth is, how it burns, which way
-the wind blows. The settlement note says so.
+the wind blows. "How we know this" says so.
 
 - **Data** (`lib/hearths.ts`, pure and tested): `hearthsForView` takes the groups and towns in view that `useStreetScene` already reads for dwellings and returns one `Hearth`
   per household, at the place `sheltersForGroups` / `sheltersForTown` stand a dwelling (so the smoke is over its roof when `?shelters=1` is also on; it needs no dwelling table).

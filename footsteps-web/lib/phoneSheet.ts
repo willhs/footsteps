@@ -1,4 +1,4 @@
-// The phone sheet (`?sheet=1`, docs/ops/mobile.md): upright, the card column sits in a bottom sheet with three heights.
+// The phone sheet (docs/ops/mobile.md): upright, an open card sits in a bottom sheet with three heights.
 // The heights themselves are CSS (app/globals.css `.ov-sheet[data-snap=…]`); on its side the sheet is a full-height side
 // panel and the snap does not apply. Pure rules only: which height comes next.
 
@@ -22,8 +22,9 @@ export function snapAfterTap(snap: SheetSnap): SheetSnap {
   return SNAPS[(SNAPS.indexOf(snap) + 1) % SNAPS.length];
 }
 
-/** When the open card changes: a card that opens is shown (never shrinking a sheet already up); closing it gives the map back. */
-export function snapForCard(snap: SheetSnap, open: boolean): SheetSnap {
-  if (!open) return 'peek';
-  return snap === 'peek' ? 'half' : snap;
+/** When the open card changes: a tall one (a person) opens at half, a place shows its first lines (never shrinking a sheet already up);
+ * closing gives the map back. */
+export function snapForCard(snap: SheetSnap, card: 'none' | 'short' | 'tall'): SheetSnap {
+  if (card === 'none') return 'peek';
+  return card === 'tall' && snap === 'peek' ? 'half' : snap;
 }

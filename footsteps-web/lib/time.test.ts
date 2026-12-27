@@ -9,9 +9,6 @@ import {
   nearestDataYear,
   populationAt,
   populationRangeAt,
-  populationRangeLabel,
-  agoLabel,
-  readoutYear,
   terrainBracket,
 } from './time';
 
@@ -70,25 +67,10 @@ describe('continuous time', () => {
     );
   });
 
-  it('words a range for the counter, and a single figure for measured years', () => {
-    expect(populationRangeLabel({ low: 2.1e6, central: 3.7e6, high: 8.3e6 })).toBe('2.1–8.3 million');
-    expect(populationRangeLabel({ low: 1.02e6, central: 2e6, high: 2.96e6 })).toBe('1–3 million');
-    expect(populationRangeLabel({ low: 1.0e5, central: 2.0e5, high: 4.0e5 })).toBe('100–400 thousand');
-    expect(populationRangeLabel(populationRangeAt(1500))).toBe('516 million');
-    expect(populationRangeLabel(populationRangeAt(HYDE_MIN))).toBe('4.6 million');
-  });
-
   it('brackets terrain images: 1,000-year steps BCE, 100-year steps CE', () => {
     for (const y of TARGET_YEARS) expect(TERRAIN_YEARS).toContain(y);
     expect(terrainBracket(-5500)).toEqual({ y0: -6000, y1: -5000, f: 0.5 });
     expect(terrainBracket(1850)).toEqual({ y0: 1800, y1: 1900, f: 0.5 });
     expect(terrainBracket(1900)).toMatchObject({ y0: 1800, y1: 1900, f: 1 });
   });
-});
-
-it('reads out whole years, but only hundreds where the people are modelled', () => {
-  expect(readoutYear(-19835)).toBe(-19800);
-  expect(agoLabel(-19835)).toBe('21,900 years ago');
-  expect(readoutYear(-3214.4)).toBe(-3214);
-  expect(agoLabel(-3214)).toBe('5,239 years ago');
 });

@@ -28,7 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from food.animals import ANIMALS  # noqa: E402
 from food.crops import CROPS  # noqa: E402
-from food.model import ERAS, Taxon  # noqa: E402
+from food.model import ERAS, Box, Taxon  # noqa: E402
 from food.model import first_era as era_of_arrival  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,25 +41,43 @@ LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"
 NONE = "."
 
 
+DatedBox = tuple[float, Box]  # (arrival in ka, the claim box it holds in)
+
+
+def oldest_first(taxa: list[Taxon]) -> list[DatedBox]:
+    """Every claim box of `taxa` with its arrival date, oldest first, so the first box holding a point dates it."""
+    return sorted(((c.ka, box) for t in taxa for c in t.claims for box in c.boxes), key=lambda b: b[0], reverse=True)
+
+
+def in_row(boxes: list[DatedBox], lat0: int) -> list[DatedBox]:
+    """The boxes that can hold a point of the 1° row at `lat0`; the order is kept."""
+    return [(ka, box) for ka, box in boxes if box[2] <= lat0 + 1 and box[3] >= lat0]
+
+
+def cell_era(boxes: list[DatedBox], lon0: float, lat0: float) -> int | None:
+    """`first_era` for taxa already listed by `oldest_first`."""
+    points = [(lon0 + 0.5, lat0 + 0.5), (lon0 + 0.25, lat0 + 0.25), (lon0 + 0.75, lat0 + 0.25), (lon0 + 0.25, lat0 + 0.75), (lon0 + 0.75, lat0 + 0.75)]
+    for ka, (x0, x1, y0, y1) in boxes:
+        for lon, lat in points:
+            if x0 <= lon <= x1 and y0 <= lat <= y1:
+                return era_of_arrival(ka)
+    return None
+
+
 def first_era(taxa: list[Taxon], lon0: float, lat0: float) -> int | None:
     """Index of the first era at which any of `taxa` is present somewhere in the 1° cell at (lon0, lat0) south-west corner."""
-    points = [(lon0 + 0.5, lat0 + 0.5), (lon0 + 0.25, lat0 + 0.25), (lon0 + 0.75, lat0 + 0.25), (lon0 + 0.25, lat0 + 0.75), (lon0 + 0.75, lat0 + 0.75)]
-    oldest = None
-    for t in taxa:
-        for lon, lat in points:
-            a = t.arrival_ka(lon, lat)
-            if a is not None and (oldest is None or a > oldest):
-                oldest = a
-    return era_of_arrival(oldest)
+    return cell_era(oldest_first(taxa), lon0, lat0)
 
 
 def grid(taxa: list[Taxon]) -> list[str]:
+    boxes = oldest_first(taxa)
     rows = []
     for r in range(180):
         lat0 = 89 - r
+        near = in_row(boxes, lat0)
         row = []
         for c in range(360):
-            i = first_era(taxa, -180 + c, lat0)
+            i = cell_era(near, -180 + c, lat0)
             row.append(NONE if i is None else LETTERS[i])
         rows.append(rle("".join(row)))
     return rows

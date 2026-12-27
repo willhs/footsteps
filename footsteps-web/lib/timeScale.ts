@@ -1,7 +1,8 @@
 // The time bar's fixed scale and the small rules for moving along it.
 // One track, log of years ago: the deep past is compressed, recent history roomy.
 // The scale never changes at runtime; precision comes from scrubbing off the bar, keys or typing.
-import { NOW, TIME_MAX, TIME_MIN, clampTime } from './time';
+import { NOW } from './constants';
+import { TIME_MAX, TIME_MIN, clampTime } from './time';
 
 /** Years-ago offset: larger keeps recent centuries from taking most of the bar. */
 const K = 400;
@@ -122,5 +123,5 @@ export const BAR_LABELS: { time: number; text: string }[] = [
   { time: -10000, text: '10k' },
   { time: 0, text: '0' },
   { time: 1000, text: '1000' },
-  { time: 1900, text: '1900' },
+  { time: TIME_MAX, text: 'Today' },
 ].filter((l) => l.time >= TIME_MIN && l.time <= TIME_MAX);

@@ -4,19 +4,18 @@
 import type { LayerExtension } from '@deck.gl/core';
 import { ZOOM } from '../../hooks/peopleView';
 import GroundDetail, { FieldDetail } from '../groundDetail';
-import SkyLight, { SkyTint } from '../skyLight';
+import SkyLight, { SkyBackdrop, SkyTint } from '../skyLight';
 import type { CloseUpContext } from './tileFeature';
 
 export const GROUND_DETAIL = new GroundDetail();
 export const SKY_LIGHT = new SkyLight();
-/** Also given to the flat era backdrop under the close-up (hooks/useCloseUp.ts), so the plain beyond the 3D tiles hazes too. */
 export const SKY_TINT = new SkyTint();
+/** For the flat era backdrop under the close-up (hooks/useCloseUp.ts), so the plain beyond the 3D tiles hazes too. */
+export const SKY_BACKDROP = new SkyBackdrop();
 export const FIELD_DETAIL = new FieldDetail();
 
 /** Colours that carry their own light (a baked hillshade, or SkyLight's): lit flat by deck.gl. */
 export const FLAT_MATERIAL = { ambient: 1, diffuse: 0, shininess: 1, specularColor: [0, 0, 0] as [number, number, number] };
-/** Shadows lie on the ground: tested against it, written to no depth, pulled a little towards the camera so the ground does not hide them. */
-export const SHADOW_DEPTH = { depthWriteEnabled: false, depthCompare: 'less-equal', depthBias: -4, depthBiasSlopeScale: -4 } as const;
 /** Shadows of trees, dwellings and hearths (lib/sunShadow.ts) are drawn from this zoom, where a crown is a few pixels across. */
 export const SHADOW_ZOOM = 13;
 

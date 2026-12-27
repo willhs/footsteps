@@ -7,7 +7,8 @@ import { flags } from '@/lib/flags';
 import { useEffect, useMemo, useState } from 'react';
 import type { LayersList } from '@deck.gl/core';
 import { bracket, drawnYears } from '@/lib/time';
-import useCatchUp from './useCatchUp';
+import { useEasedShare } from './useCatchUp';
+import usePairProgress, { type HeldPair } from './usePairProgress';
 import { linearOpacity } from '@/lib/linearOpacity';
 import { afterFirstView } from '@/lib/firstLoadMarks';
 
@@ -18,7 +19,7 @@ import { loadPastWater, pastWaterWetAt, type PastWaterLayers } from '@/lib/pastW
 
 /** The data years on screen and their marks. A side may be missing only while its year has no share of the picture (at a data
  * year the other one does not show, and is not waited for). */
-type Pair = { y0: number; y1: number; a: Built | null; b: Built | null };
+type Pair = HeldPair & { a: Built | null; b: Built | null };
 
 /** How bright the fires stay while the year pair on screen is held from another time (the pair for `time` still building). */
 const WAITING_DIM = 0.4;
@@ -123,7 +124,7 @@ export default function usePresenceLayers({
     Promise.all([side(y0, needA), side(y1, needB)])
       .then(([a, b]) => {
         if (!live) return;
-        setPair({ y0, y1, a, b });
+        setPair({ y0, y1, a, b, ends: [a ? y0 : y1, b ? y1 : y0] });
         void afterFirstView().then(() => live && warm(y0));
       })
       .catch((e) => console.warn('[presence] marks failed', y0, y1, e));
@@ -132,17 +133,11 @@ export default function usePresenceLayers({
     };
   }, [wanted, y0, y1, needA, needB]);
 
-  // While the next pair builds, hold the old one at its nearer end rather than
-  // dropping to nothing.
-  const fresh = !!pair && pair.y0 === y0 && pair.y1 === y1 && (!needA || !!pair.a) && (!needB || !!pair.b);
-  // The drawn time glides from the held end to `time` once the pair lands (useCatchUp), so the fires never jump across the wait.
-  const firesTarget = pair && !fresh ? Math.min(pair.b ? pair.y1 : pair.y0, Math.max(pair.a ? pair.y0 : pair.y1, time)) : time;
-  // No pair yet, nothing to glide: the time passes straight through.
-  const firesTime = useCatchUp(firesTarget, pair ? pair.y1 - pair.y0 : Infinity);
-  const fade = pair && pair.y1 > pair.y0 ? Math.min(1, Math.max(0, (firesTime - pair.y0) / (pair.y1 - pair.y0))) : fresh ? f : 0;
+  // While the next pair builds the old one stays, at its nearer end, rather than dropping to nothing.
+  const { progress: fade, fresh } = usePairProgress(pair, time);
   // Held from another time while this one builds: dimmed, so it reads as waiting rather than as the answer. The dim eases
   // in and out (a short wait barely shows), where it used to switch at once and blink on every crossing of a data year.
-  const dim = useCatchUp(fresh ? 1 : WAITING_DIM, 1, DIM_TAU_MS);
+  const dim = useEasedShare(fresh ? 1 : WAITING_DIM, DIM_TAU_MS);
   const visibleFraction = fireVisibleFraction(view.zoom);
 
   const fireLayers = useMemo(

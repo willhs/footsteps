@@ -12,8 +12,6 @@ export const MAX_SOURCE_BYTES = 25 * KIB;
 
 /** Already over when the check arrived, each with its own ceiling. Split one and delete its line; never raise or add one. */
 const KNOWN_OVER: Record<string, number> = {
-  'components/footsteps/layers/fields.ts': 35 * KIB,
-  'components/footsteps/FootstepsViz.tsx': 30 * KIB,
 };
 
 const sizes = new Map(

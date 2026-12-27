@@ -9,6 +9,7 @@ import { ROAM_M, type Animal, type HerdSet } from '../herds';
 import { offsetByMetres } from '../households';
 import { standingLight } from './look';
 import type { TileFeature } from './tileFeature';
+import { OVER_ALL } from '../stacking';
 
 /** Metres lifted above the ground, as the dwellings' floors are. */
 const HERD_LIFT_M = 1;
@@ -52,7 +53,7 @@ export function herdFeature(herds: HerdSet): TileFeature<StandingAnimal[]> {
           ...standingLight(ctx, ctx.inherited),
           // Drawn over the ground without a depth test, as people are (PeopleLayer.ts): a flat quad would be cut by the ground's bumps
           // and hidden under the draped fields, which lie higher.
-          parameters: { depthCompare: 'always', depthWriteEnabled: false },
+          parameters: OVER_ALL,
         }),
       ];
     },

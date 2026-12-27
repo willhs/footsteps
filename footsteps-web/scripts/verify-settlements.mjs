@@ -41,14 +41,14 @@ try {
     await page.waitForFunction(() => !document.querySelector('[role="status"]')?.textContent?.includes('loading'), { timeout: 90000 });
     await page.waitForTimeout(6000);
     const expectedLabel = !scene.off && scene.mode === 'units';
-    // The note starts as one line (SettlementNote.tsx); open it to read the placement line.
-    const toggle = page.getByTestId('settlement-note-toggle');
-    if (expectedLabel && await toggle.count()) await toggle.click();
-    const text = await page.locator('body').innerText();
+    // "How we know this" explains the settlement model only while it is drawn.
+    await page.getByTestId('controls-how').click();
+    const text = await page.getByTestId('how-we-know').textContent();
+    await page.getByTestId('controls-how').click();
     const canvas = await page.locator('canvas').count();
     if (!canvas) throw new Error(`${scene.name}: no canvas`);
-    if (text.includes('Settlements · modelled') !== expectedLabel) throw new Error(`${scene.name}: incorrect flag label`);
-    if (text.includes('modelled rule, imagined spot') !== expectedLabel) throw new Error(`${scene.name}: missing the placement label (modelled rule, imagined spot)`);
+    if (text.includes('Sizes of bands, camps and villages') !== expectedLabel) throw new Error(`${scene.name}: incorrect flag label`);
+    if (!text.includes('The rule is modelled, the spot imagined')) throw new Error(`${scene.name}: missing the placement line (modelled rule, imagined spot)`);
     const screenshot = path.join(out, `${scene.name}.png`);
     await page.screenshot({ path: screenshot });
     results.push({ scene: scene.name, text, canvas, screenshot, errors: errors.slice(startErrors) });

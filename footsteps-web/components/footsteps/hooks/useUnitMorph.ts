@@ -7,7 +7,7 @@ import { afterFirstView } from '@/lib/firstLoadMarks';
 import type { MorphScene } from '../layers/groupsInView';
 import { loadGrid, loadUnitMorph, loadViewMorph, prefetchUnitMorph, prefetchViewMorph } from './gridLoader';
 import type { Region } from './unitRegion';
-import useCatchUp from './useCatchUp';
+import usePairProgress from './usePairProgress';
 
 /** The data-year pair next to (y0, y1) on the `heading` side, or null at either end of PEOPLE_YEARS. */
 export function neighbourPair(y0: number, y1: number, heading: 1 | -1): [number, number] | null {
@@ -72,12 +72,7 @@ export default function useUnitMorph({ wanted, time, region }: { wanted: boolean
       live = false;
     };
   }, [wanted, y0, y1, region]);
-  // While the next pair builds, hold the old morph at its nearer end. The drawn time then glides from that end to `time`
-  // once the pair lands (useCatchUp), instead of snapping across the gap the wait left.
-  const fresh = !!scene && scene.y0 === y0 && scene.y1 === y1;
-  const target = scene && !fresh ? Math.min(scene.y1, Math.max(scene.y0, time)) : time;
-  // With no morph on screen nothing draws the glide, so the time passes straight through (no re-render every frame).
-  const drawn = useCatchUp(target, scene ? scene.y1 - scene.y0 : Infinity);
-  const progress = scene && scene.y1 > scene.y0 ? Math.min(1, Math.max(0, (drawn - scene.y0) / (scene.y1 - scene.y0))) : 0;
-  return { scene, progress, years: [y0, y1], built: fresh && scene.region === region };
+  // While the next pair builds the old one stays, at its nearer end.
+  const { progress, fresh } = usePairProgress(scene, time);
+  return { scene, progress, years: [y0, y1], built: fresh && scene?.region === region };
 }

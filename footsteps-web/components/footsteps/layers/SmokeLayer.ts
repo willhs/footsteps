@@ -11,6 +11,7 @@ import {
   EMBER_LIGHT_SHARE, EMBER_REACH_SHARE, FIRE_GLSL, PLUME_DRIFT_M, PLUME_RISE_M, PUFF_LIFE_S, WIND_SWING_RAD, poolOf, puffsOf,
   type Pool, type Puff, type StandingHearth,
 } from '@/lib/hearths';
+import { ADDS_LIGHT, OVER_ALL } from './stacking';
 
 /** Where the sun is, as the shaders read it: longitude and declination in radians. Recomputed every few seconds (the sun moves 0.004°/s). */
 let sunCache: { slot: number; value: [number, number] } | null = null;
@@ -168,7 +169,7 @@ export function smokeProps(hearths: readonly StandingHearth[], opacity: number) 
     stroked: false,
     antialiasing: false,
     pickable: false,
-    parameters: { depthCompare: 'always', depthWriteEnabled: false } as const,
+    parameters: OVER_ALL,
   };
 }
 
@@ -183,14 +184,6 @@ export function firelightProps(hearths: readonly StandingHearth[], opacity: numb
     stroked: false,
     antialiasing: false,
     pickable: false,
-    parameters: {
-      depthCompare: 'always',
-      depthWriteEnabled: false,
-      blend: true,
-      blendColorSrcFactor: 'src-alpha',
-      blendColorDstFactor: 'one',
-      blendAlphaSrcFactor: 'one',
-      blendAlphaDstFactor: 'one',
-    } as const,
+    parameters: { ...OVER_ALL, ...ADDS_LIGHT },
   };
 }

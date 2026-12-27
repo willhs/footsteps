@@ -43,18 +43,16 @@ describe('scene table', () => {
 
   it('shoots no scene before the people are drawn, and none with a look whose data is not built', () => {
     for (const s of SCENES) {
-      expect('Groups, whole map 0').not.toMatch(new RegExp(s.waitText));
-      expect('Groups, whole map 1,781,752 Foragers · band').toMatch(new RegExp(s.waitText));
+      expect(s.drawn).toContain('[data-marks]:not([data-marks="0"])');
       const url = new URL(sceneUrl('http://x/', s));
       expect(url.searchParams.get('terrain_tiles')).toBe('0');
       expect(url.searchParams.get('spread')).toBe('0');
     }
   });
 
-  it('waits for the legend to name the marks in the close scenes of the default look', () => {
+  it('waits for the groups, not the glow, in the close scenes of the default look', () => {
     const doggerland = SCENES.find((s) => s.id === 'doggerland-10000bce-3d')!;
-    expect('Groups, whole map 1,145,764 Foragers Farmers').not.toMatch(new RegExp(doggerland.waitText));
-    expect('Groups, whole map 1,145,764\nForagers · band').toMatch(new RegExp(doggerland.waitText));
+    expect(doggerland.drawn).toContain('[data-look="groups"]');
   });
 
   it('keeps the viewport the baselines were made at', () => {

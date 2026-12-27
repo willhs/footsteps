@@ -1,5 +1,5 @@
 // The close-up's evidence note (its label and hover text): what on screen is measured, and which drawn layers are imagined
-// (overlays/SupportingText.tsx). Built from what is on screen (lib/closeUp.ts `closeUpRules`), never from the flags.
+// (overlays/HowWeKnow.tsx). Built from what is on screen (lib/closeUp.ts `closeUpRules`), never from the flags.
 import type { CloseUpRules } from './closeUp';
 
 const RELIEF = "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level.";
@@ -10,7 +10,8 @@ export type Imagined = Partial<Pick<CloseUpRules, 'ground' | 'weather' | 'trees'
 /** `rivers`: not imagined but of the wrong date, so it adds to the hover text only. */
 type Drawn = Imagined & Partial<Pick<CloseUpRules, 'rivers'>>;
 
-export function close3dNote({ ground = false, weather = false, trees = false, lit = false, fields = false, herds = false, wild = false, rivers = false }: Drawn = {}): { label: string; title: string } {
+/** `imagined`: the imagined layers by name. */
+export function close3dNote({ ground = false, weather = false, trees = false, lit = false, fields = false, herds = false, wild = false, rivers = false }: Drawn = {}): { label: string; title: string; imagined: string[] } {
   const imagined: string[] = [];
   const how: string[] = [];
   if (rivers) how.push("Rivers are today's measured courses, not the past's.");
@@ -55,6 +56,7 @@ export function close3dNote({ ground = false, weather = false, trees = false, li
     );
   }
   return {
+    imagined,
     label: imagined.length ? `3D: ground measured, ${imagined.join(' and ')} imagined` : '3D: ground measured',
     title: `${RELIEF} ${how.join(' ')}`,
   };

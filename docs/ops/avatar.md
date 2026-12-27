@@ -12,7 +12,7 @@ related: ["flags.md", "first-load.md", "visual-regression.md", "ages.md", "other
 
 On by default since 2026-11-28; `?avatar=0` turns it off (where this page says `?avatar=3d` or "the flag", it means on).
 Clicking a person at street zoom shows a small
-three.js figure in the card (`GroundingPanel`) instead of the SVG drawing (`overlays/Portrait.tsx`): a rigged human that
+three.js figure in the card (`PersonPanel`) instead of the SVG drawing (`overlays/Portrait.tsx`): a rigged human that
 idles, now and then glances aside, and turns when dragged. Its code and assets are not part of the first load
 (`node scripts/first-load.mjs --flags`).
 
@@ -99,6 +99,8 @@ bodies lack.
   WHO medians) for under-18s, 0.98 for elders; a bigger head for children (`Head` bone × 1 + 0.6 × (1 − height)); elders
   (55+) stoop (0.2-0.4 rad over spine and neck, the head lifted back to look ahead) and idle at 0.8× speed. Adult men get
   a beard 40% of the time. Beard, idle phase, glances and everything below draw from a second seed, so the SVG is untouched.
+  It works in named steps: `bodyAndHeight`, `hasBeard`, `clothColours`, `hairFor`, `ornamentsAndPaint`, `workNow`, joined by `figureFrom`.
+  All draws come from one generator, so **their order must not change**: `DRAW_ORDER` lists them, and a new one goes last.
 - Clothes, hair and ornaments from the wardrobe (below); tool and work loop from the role (below).
 - Other kinds of human (`Person.kindOfHuman`) get the same figure and the line "Illustration of our own species' body;
   their build differed." No body-proportion change is applied: none was both cited and cheap enough. They wear a draped
@@ -112,7 +114,7 @@ That folder owns clothing. Paths here are inside it.
 |---|---|---|
 | What people wore, by place and time | `rowsAnywhere.ts`, `rowsByRegion.ts` (joined, in that order, by `table.ts`), `sources.ts`, `figures.ts`, `regions.ts`; shapes in `types.ts` | a new culture, date or source |
 | Choosing it | `choose.ts` (`rowFor`, `wardrobeFor`), `atlas.ts` (the atlas over the table) | how a row or garment wins |
-| Drawing it | `pieces.ts` (which meshes), then `overlays/avatarScene.ts` | a new garment mesh |
+| Drawing it | `pieces.ts` (which meshes), then `overlays/avatarBuild.ts` and `avatarPaint.ts` | a new garment mesh |
 
 The footprints' top-down clothes colours are a drawing of their own, in `layers/PeopleLayer.ts` (`CLOTHES_GLSL`).
 
@@ -122,7 +124,7 @@ fibre, linen, wool, cotton, silk, felt), plus a caption. A long-sleeved top over
 coat tails. The table's 36 rows each name an era band and, where it matters, regions, climate and way of life; the most
 specific match wins (other kind of human, then region, climate, way), the narrower era on a tie.
 
-Way of life comes from the person's group (`wardrobeWay` in `lib/avatarSpec.ts`, through `WAY_OF_KIND`): band forager,
+Way of life comes from the person's group (`wayWord` in `layers/units.ts`): band forager,
 village farmer, camp herder, town `town`. Before 2026-12-19 the kind numbers were read wrong, so a town's people wore the
 herders' rows and a camp's the foragers'. A town person takes a **town row** (`town`, `town-hot`, and the regional
 `near-east-town`, `nile-town`, `south-asia-town`, `east-asia-town`, `africa-town`, `americas-town`: longer, dyed cloth, more
@@ -189,21 +191,33 @@ With `?routine=1` (docs/ops/routine.md) the state when the card opens chooses in
 playing → the dance clip; walking out or back → the walk clip with what they carry; there → the trip's work (gathering
 digs, hunting and fishing hold a spear, water and wood carry a pot or basket, fields reap or dig, herding herds, visiting
 talks); at the hearth → the role's work. The caption reads "<outfit>; <doing>".
-- Deterministic: the seed is the person's spot and id (`personSeed`).
+- Deterministic: the seed is the person's spot, not their id (`personSeed`).
 
 ## The viewer
 
-`components/footsteps/overlays/Avatar3D.tsx` (React) and `avatarScene.ts` (three.js), loaded through
+`components/footsteps/overlays/Avatar3D.tsx` (React) and the three.js files beside it, loaded through
 `overlays/avatarLazy.ts` (`lib/lazyModule.ts`): never in the first load; with the flag on, the code is prefetched once the
 first people are drawn, and the GLBs load when a person is first selected. The SVG shows until the code is in, and again if
 WebGL or a file fails.
+
+`mountAvatar` (`avatarScene.ts`) joins three parts:
+
+| Part | File | Its interface |
+|---|---|---|
+| Building the person | `avatarBuild.ts`, surfaces in `avatarPaint.ts`, things held and worn in `avatarProps.ts` | `loadParts(spec)`, then `buildPerson(parts, spec)`: the dressed figure, its bones and the clips |
+| Moving them | `avatarMove.ts` | `movePerson(person, spec)` returns `pose(seconds)` |
+| Drawing them | `avatarStage.ts` | `createStage(canvas)`, then `show(figure, pose)` |
+
+Whatever a part makes or starts, it registers on the figure's release list (`avatarRelease.ts`), and closing the card gives
+the list back. `avatarScene.release.test.ts` fails on anything left over (a geometry, material, texture or skeleton, a
+listener, observer, frame loop or renderer): it needs no change for new code, and plants leaks to show it catches them.
 
 - 120 × 168 px canvas, up to 2× pixel ratio, ACES tone mapping. Soft studio light: a warm hemisphere, a key from the front
   left, a warm orange rim from behind on the right; a soft round shadow under the feet. Framed for an adult, so a child
   stands smaller.
 - The idle clip loops from a per-person phase; every 4-10 s the head glances up to ~30° aside and back (`glanceAt`). The
   pack's rig has no eye bones, so the head turns, not the eyes.
-- Orbit view (three's `OrbitControls`, limits in `ORBIT` in `avatarScene.ts`): drag circles the person, scroll or pinch
+- Orbit view (three's `OrbitControls`, limits in `ORBIT` in `avatarStage.ts`): drag circles the person, scroll or pinch
   zooms towards the cursor (down to a face), right-drag or two fingers move the view (kept on the person), double-click
   resets. The camera stays above ground and the lights turn with it, so every side is lit like the front. It never moves
   by itself. Events stop at the canvas: the map and the card under it never see them, and a drag in the left column's
@@ -257,10 +271,17 @@ total 1,677 KiB. `pnpm visual` (flag off): all ten scenes pass, `rome-1000bce-pe
 - `lib/avatar.test.ts`: determinism, latitude pull, atlas palettes, elder grey, child build, hair mapping, beards, cloth
   colours equal the SVG's where they should, the 3D draws do not move the SVG's, outfit/tool/loop by era, place and role,
   the routine state.
+- `lib/avatarSpec.test.ts`: each step's rules on its own, with chosen draws, and that the steps draw in `DRAW_ORDER`.
+- `lib/avatarSpec.pin.test.ts`: the whole spec of 98 made-up people, as it was before the steps were split (2026-12-27). Update its
+  snapshot only for a change meant to be seen, never for a refactor.
 - `lib/wardrobe.test.ts`: every row sourced; a row for anyone anywhere; regions and climate; the contact-sheet people's
   rows and outfits; small children; determinism; atlas overrides (real source yes, model over a checked row no).
 - `lib/avatarWork.test.ts`: tools by role, era gates, routine mapping, keyframes name rig bones and stay in range, loops
   move, work and rest alternate deterministically.
+- `overlays/avatarScene.test.ts`: the viewer run without a graphics card (`avatarScene.testkit.ts`) on the real GLBs: which
+  files a person loads, which meshes and covered skin, the colours, the pose at set times, the camera and lights, the draw
+  loop. Its snapshot is the look; update it (`pnpm test avatarScene.test -u`) only for a change meant to be seen.
+- `overlays/avatarScene.release.test.ts`: closing gives everything back, also over 20 quick reopenings.
 - `node footstep-generator/avatar/sheet.mjs [out] [--only ids] [--at s] [--offline]`: the contact sheet.
 - `pnpm visual` (flag off): unchanged. `node scripts/first-load.mjs --flags`: `?avatar=3d` loads its chunk, the default
   visit does not.

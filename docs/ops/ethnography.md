@@ -51,9 +51,9 @@ Egyptians 1400 BCE, Hebrews, Indo-Iranian, Romans). They say `historical account
 - **The atlas already did part of this.** `footstep-generator/anthropology/build.py` decodes the Ethnographic Atlas and
   `deploy/budgie/api/atlas_measured.py` picks, per 5° cell, the nearest society of the cell's way of life within 2,500 km, for
   dwelling, diet and settlement. It has no similarity score, no climate or biome matching, no SCCS or Binford, and ten
-  variables. `ethnography.py` imports its zip reader and Ethnographic Atlas way-of-life rule (`build.way_class`) so the
-  two cannot drift (a test checks every society the atlas uses has the same way of life here), and `build.fetch` now
-  takes a download table. It does not touch the atlas data, the API or the app.
+  variables. `ethnography.py` imports its zip reader and Ethnographic Atlas way-of-life rule (`atlas_build/fill.py`,
+  `way_class`) so the two cannot drift (a test checks every society the atlas uses has the same way of life here), and
+  its `fetch` (`atlas_build/read.py`) takes a download table. It does not touch the atlas data, the API or the app.
 
 ## Sources
 
@@ -128,7 +128,7 @@ The second number is among the 425 societies the settlement model draws groups f
 
 ## Their group on the person card
 
-`?theirgroup=1`, off until reviewed (Features menu "Their group"). A block on the clicked person's card (not the small featured card):
+`?theirgroup=1`, off until reviewed ("What to draw", All options, "Their group"). A block on the clicked person's card (not the small featured card):
 
 - **Household and group** here ("Household of 5 in a band of 21"): imagined and modelled (`layers/households.ts`, the settlement model). The
   line is left out when the card's head count is below the household size: thin cells show "Band of 2" while a band of 30 is drawn.
@@ -158,7 +158,7 @@ Two small trials of showing more about how people lived without cluttering the m
   Hill et al. 2014 (doi:10.1371/journal.pone.0102806) is behind the ⓘ: adults of different bands met often, so the wider world was people
   they could meet. Membership is a modelling choice (nearest foragers in the year's grid, outward from the click), so a ring is a distance,
   not a border. Rings past 600 km are left out. Foragers only. Nothing on the map until you click; the card names each ring.
-  The hover card's "Part of a regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
+  The hover card's "Regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
 - **How they lived** (`?lived=1`, `lib/howTheyLived.ts`): belief, conflict and trade as one short row each (✨ ⚔️ 🔁), inside the person
   card's "Their group" block under its one "Recorded for the X" line (alone, the block is headed "How they lived"). Replaced the first
   trial's icon row (2026-12-09), which hid each line behind a tap and repeated "Recorded for" under Their group. Only the analog
@@ -234,7 +234,7 @@ and era always get the same societies, which keeps the day cache valid.
   foragers who took up farming and says so.
 - **No work is assigned by sex.** Neither source passes a sex difference to the prompt (the export's `sex_*` variables are not in
   `grounding.TRAIT_KEYS`, which a test checks; the YAML's `sex_note` is dropped), and the system prompt forbids it.
-- **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (2,000, estimated at 4 characters a token). Typical prompts are
+- **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (`limits.py`: 2,000, estimated at 4 characters a token). Typical prompts are
   900-1,100 tokens; the largest modelled-era cells reach about 2,150 with three societies, so `fit_budget` drops the lowest-ranked society
   (keeping at least one) until it fits. A test samples 300 cells and eras.
 - Deploy: push to `main` (the API image is built by `.github/workflows/deploy-budgie.yml`). The Dockerfile copies every `.py` beside it, `ethnography.json.gz` and `time_use.json`

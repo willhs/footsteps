@@ -8,13 +8,15 @@ import type { Layer } from '@deck.gl/core';
 import { drawnGroundZ } from '@/lib/demTiles';
 import { beatZoom, dayBeats, momentAt, playSeconds, progressAt, type Beat } from '@/lib/followDay';
 import { animClock, newestPrint } from '@/lib/gait';
-import { describeState, epochHour, localHourAt, planOf, stateAt, type DayPlan } from '@/lib/routine';
+import { describeState, epochHour, planOf, stateAt, type DayPlan } from '@/lib/routine';
 import { setSolarClockAt, slideSolarClockTo } from '@/lib/solarClock';
+import { localHourAt } from '@/lib/sunTime';
 import { dialInstant, wrapHour } from '@/lib/timeOfDay';
 import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
 import type { Person } from '../layers/peopleGen';
 import type { MapCameraState } from '../views/MapCamera';
 import type { ViewContext } from './viewContext';
+import { OVER_ALL } from '../layers/stacking';
 
 /** The page (light, card, labels) is told of the hour this often, milliseconds; the shaders read the clock every frame anyway. */
 const TELL_MS = 125;
@@ -164,7 +166,7 @@ export default function useFollowDay({ ctx, camera, turnDial }: {
   const layers = useMemo(() => {
     if (!themselves || !here) return [];
     const lifted = ([lon, lat]: [number, number]): [number, number, number] => [lon, lat, onGround ? drawnGroundZ(lon, lat) : 0];
-    const over = { parameters: { depthCompare: 'always', depthWriteEnabled: false } as const, pickable: false };
+    const over = { parameters: OVER_ALL, pickable: false };
     return [
       new PathLayer({
         id: 'follow-trail', data: [[...trail, here]], getPath: (d: [number, number][]) => d.map(lifted), getColor: [...WARM, 110],

@@ -1,4 +1,4 @@
-// Which meshes draw an outfit (overlays/avatarScene.ts loads them).
+// Which meshes draw an outfit (overlays/avatarBuild.ts loads them).
 import type { Bottom, Head, Outfit, Over, Top } from './types';
 
 /** Garment pieces the build makes, by slot value: the file stem is `piece_<name>_<body>`. */

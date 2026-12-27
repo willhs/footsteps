@@ -10,6 +10,40 @@
     "react/react-in-jsx-scope": "off",
     "react/prop-types": "off",
     "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
-    "@typescript-eslint/no-explicit-any": "warn"
-  }
+    "@typescript-eslint/no-explicit-any": "warn",
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "Property[key.name=/^(depthCompare|depthWriteEnabled|depthBias|depthBiasSlopeScale|depthTest|getPolygonOffset)$/]",
+        "message": "How a layer sits against the ground is set in components/footsteps/layers/stacking.ts: spread one of its names (SOLID, LAID_FLAT, OVER_ALL ...)."
+      }
+    ],
+    "@typescript-eslint/no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@deck.gl/layers",
+            "importNames": ["BitmapLayer"],
+            "allowTypeImports": true,
+            "message": "Use layers/ViewBitmapLayer.ts: a plain BitmapLayer vanishes when the flat map becomes the globe."
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["**/useCatchUp"],
+            "importNames": ["default"],
+            "message": "Time between two data years is drawn through hooks/usePairProgress.ts. For a look that eases, use useEasedShare."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    { "files": ["components/footsteps/layers/stacking.ts"], "rules": { "no-restricted-syntax": "off" } },
+    {
+      "files": ["components/footsteps/layers/ViewBitmapLayer.ts", "components/footsteps/hooks/usePairProgress.ts", "components/footsteps/hooks/useCatchUp.test.ts"],
+      "rules": { "@typescript-eslint/no-restricted-imports": "off" }
+    }
+  ]
 }

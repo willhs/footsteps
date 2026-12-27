@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 
 import past_water as pw
+from past_water_places import LGM_EUROPE, MEGA_CHAD
 
 
 def in_mask(positions: np.ndarray, patch: pw.Patch, mask: np.ndarray) -> np.ndarray:
@@ -38,19 +39,19 @@ def in_mask(positions: np.ndarray, patch: pw.Patch, mask: np.ndarray) -> np.ndar
 
 def in_dem_lake(positions: np.ndarray, tiles: Path) -> np.ndarray:
     """True for each position in a fresh flood fill of the Terrarium DEM at the Mega-Chad level (no use of the committed mask)."""
-    elev = pw.window_elevation(tiles)
-    lake = pw.highstand_lake(elev)
-    r0, r1, c0, c1 = pw.window_pixels()
+    shape = MEGA_CHAD.shape
+    lake = pw.flood_lake(pw.window_elevation(tiles, shape.window), shape)
+    r0, r1, c0, c1 = pw.window_pixels(shape.window)
     return in_mask(positions, pw.Patch(c0, r0, c1 - c0, r1 - r0), lake)
 
 
 def in_lgm_polygons(positions: np.ndarray) -> np.ndarray | None:
     """True for each position whose 2.5' pixel centre is inside a CRC806 lake polygon (the source, not the mask); None without the zips."""
     import past_water_lgm as lgm
-    if not all((lgm.SRC / name).exists() for name in lgm.FILES):
+    if not all((pw.SRC / name).exists() for name in LGM_EUROPE.shape.files):
         return None
     import shapely
-    lakes, _ = lgm.read(lgm.fetch())
+    lakes, _ = lgm.read(lgm.fetch(LGM_EUROPE.shape, pw.SRC))
     lon, lat = positions[0::2].astype(np.float64), positions[1::2].astype(np.float64)
     # the pixel's centre: the mask's rule (a lake is wet where its polygon holds the pixel centre)
     clon = -180 + (np.floor((lon + 180) / pw.PIXEL_DEG) + 0.5) * pw.PIXEL_DEG
@@ -73,7 +74,7 @@ def check_file(path: Path, tiles: Path | None) -> dict:
         counts = {"scenario": manifest["id"], "inMask": int(in_mask(pos, patch, wet).sum())}
         if manifest["id"] == pw.NAME and tiles:
             counts["inDemLake"] = int(in_dem_lake(pos, tiles).sum())
-        if manifest["id"] == "lgm_europe":
+        if manifest["id"] == LGM_EUROPE.id:
             source = in_lgm_polygons(pos)
             if source is not None:
                 counts["inSourcePolygons"] = int(source.sum())

@@ -6,6 +6,7 @@
 //
 // `{ tls: { key, cert } }` serves HTTP/2, as prod does; `{ upstream: { base, cache } }` answers what no root has from that site
 // (kept in `cache`), for data that is only on prod (scripts/first-load.mjs).
+// `{ dataDelayMs }` holds every file but the code back that long, as a distant server would (scripts/smoothness.mjs).
 // Roots are tried in order; the first that has the file answers. A `{ prefix, dir }` root maps a URL folder onto a directory
 // elsewhere (the data that is not in git: `data/tiles/grid` is served as `/grid`). A plain directory maps the URL path as is.
 import fs from 'node:fs';
@@ -58,7 +59,7 @@ async function fromUpstream({ base, cache }, url) {
   return file;
 }
 
-export function serveStatic(roots, { tls, upstream } = {}) {
+export function serveStatic(roots, { tls, upstream, dataDelayMs = 0 } = {}) {
   const list = Array.isArray(roots) ? roots : [roots];
   const gz = new Map();
   const handle = async (req, res) => {
@@ -68,6 +69,7 @@ export function serveStatic(roots, { tls, upstream } = {}) {
     for (const root of list) if ((file = resolveIn(root, urlPath))) break;
     if (!file && upstream) file = await fromUpstream(upstream, req.url);
     if (!file) return void res.writeHead(404).end('not found');
+    if (dataDelayMs && !urlPath.startsWith('/_next/')) await new Promise((r) => setTimeout(r, dataDelayMs));
     const ext = path.extname(file);
     const headers = { 'Content-Type': MIME[ext] ?? 'application/octet-stream', 'Cache-Control': cacheControl(urlPath === '/index.html' ? '/' : urlPath, ext) };
     const stat = fs.statSync(file);

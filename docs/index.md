@@ -28,7 +28,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/climate-series.md`](ops/climate-series.md) — sources, method and regeneration of the global sea-level and temperature series
 - [`ops/close-up-scene.md`](ops/close-up-scene.md) — how the close-up 3D ground is drawn: surface detail, weather, sky, trees, fields, smoke and firelight
 - [`ops/ethnography.md`](ops/ethnography.md) — the D-PLACE ethnographic export and the "nearest known analog" function behind the day prompt
-- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the `?explain=1` "How we estimate this" panel: what it says, where its words come from, how to add a line
+- [`ops/estimate-panel.md`](ops/estimate-panel.md) — the "Sources for this place and year" lines of the "How we know this" panel: what they say, where its words come from, how to add a line
 - [`ops/fauna.md`](ops/fauna.md) — the large-animal ranges dataset (PHYLACINE + a cited extinction table), read by the anthropology atlas
 - [`ops/first-load.md`](ops/first-load.md) — what a cold first visit costs, how to measure it, and what keeps it down
 - [`ops/flags.md`](ops/flags.md) — every URL flag the app reads (default, what it does, reviewed or not) and the flag sweep
@@ -46,6 +46,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/routine.md`](ops/routine.md) — how people at street zoom follow a daily routine, its sources, and the URL flags
 - [`ops/settlements.md`](ops/settlements.md) — the settlement model (the default Units view): cities, settlement mixes, households, farm layouts
 - [`ops/site-terrain.md`](ops/site-terrain.md) — where a group sits inside its cell: the baked terrain image, the ranking rule, how to measure it
+- [`ops/smoothness.md`](ops/smoothness.md) — the optional smoothness tests: zooming in and dragging the time bar, what counts as rough, limits, first results
 - [`ops/terrain-bench.md`](ops/terrain-bench.md) — the terrain benchmark: how to run it, what each number means, baseline against the goal
 - [`ops/terrain-bench/baseline-5943d1f.md`](ops/terrain-bench/baseline-5943d1f.md) — terrain benchmark baseline table at commit 5943d1f
 - [`ops/terrain-bench/close-compare.md`](ops/terrain-bench/close-compare.md) — close-up time to detail, before and after task 0009 (headless, interleaved)
@@ -60,6 +61,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/names.md`](ops/names.md) — the imagined-name library (`lib/names.ts`): sound tiers, data asset, rebuild, labels and limits
 - [`ops/name-scripts.md`](ops/name-scripts.md) — writing an imagined name in its era's script: the library, its sign tables and lazy Noto subsets, the browser check and limits
 - [`ops/close-up-alive.md`](ops/close-up-alive.md) — three close-up prototypes to pick from (follow a day, wild herds, sound): links, what is imagined, checks, ideas not built
+- [`ops/core-areas.md`](ops/core-areas.md) — ice age Europe's people gathered into core areas that change with the climate (research 0034)
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 
@@ -105,6 +107,9 @@ separate series from `tasks/0001-0003`.
 - [`research/0032-map-layers-architecture-review/research.md`](research/0032-map-layers-architecture-review/research.md) — architecture review of the three biggest web map files: three candidates with caller and commit evidence; the grid hook split by owner is built, the left column's cards and `fields.ts` are not
 - [`research/0033-open-faster-phone/research.md`](research/0033-open-faster-phone/research.md) — before and after for opening the site on a phone-like connection: what held up the first draw, three fixes (built), and what is left
 - [`research/0034-ice-age-clustering/research.md`](research/0034-ice-age-clustering/research.md) — why ice age people look evenly spread, what predicts where dated sites lie, and gathering bands into core areas that change over time (Europe built)
+- [`research/0035-step-change/research.md`](research/0035-step-change/research.md) — where a step change could come from: be dealt a random life, the cheap test of it, two runners-up, and what a month of small steps bought
+- [`research/cloud-pilot-faster-tests.md`](research/cloud-pilot-faster-tests.md) — three causes of slow tests fixed (food gate, day API shutdown, `Math` in jest), with before and after timings
+- [`research/cloud-architecture-1.md`](research/cloud-architecture-1.md) — which card the bottom left column shows, decided in one module instead of all over `FootstepsViz.tsx`: what was tangled, what changed, how it was shown to look the same, what was not checked
 
 ## Tasks: spec (`task.md`) and plan (`plan.md`) per piece of work
 
@@ -136,6 +141,18 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0022-close-up-tests-sleep-cycle/task.md`](tasks/0022-close-up-tests-sleep-cycle/task.md) ([plan](tasks/0022-close-up-tests-sleep-cycle/plan.md)) — sleep-cycle tests for the Dec 20 close-up changes: herds in the draw order and by zoom, index fragments in the docs check, dead `evidenceAt` removed
 - [`tasks/0023-close-up-alive-prototypes/task.md`](tasks/0023-close-up-alive-prototypes/task.md) ([plan](tasks/0023-close-up-alive-prototypes/plan.md)) — three small ways to make the close-up feel alive, each behind its own flag
 - [`tasks/0024-one-owner-ways-of-life/task.md`](tasks/0024-one-owner-ways-of-life/task.md) ([plan](tasks/0024-one-owner-ways-of-life/plan.md)) — one module for how people lived and which animals had arrived (review candidate 1)
+- [`tasks/0025-stop-repeat-map-layer-bugs/task.md`](tasks/0025-stop-repeat-map-layer-bugs/task.md) ([plan](tasks/0025-stop-repeat-map-layer-bugs/plan.md)) — the map layers: one owner per repeated rule, a check per repeated mistake
+- [`tasks/0026-footsteps-type-check-the-food-and/task.md`](tasks/0026-footsteps-type-check-the-food-and/task.md) — mypy over the food and anthropology Python, run by pytest
+- [`tasks/0037-footsteps-tests-for-lib-geo-ts/task.md`](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md) — tests for `lib/geo.ts`, the shared distances and grid cells
+- [`tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md`](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md) ([spec](tasks/0029-footsteps-lib-routine-ts-one-owner/task.md)) — one owner per rule of what people do at each hour, and where the app still disagrees with itself, for Will
+- [`tasks/0027-footsteps-fields-ts-31-kb-split/task.md`](tasks/0027-footsteps-fields-ts-31-kb-split/task.md) ([note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md)) — fields.ts split so each field rule has one owner
+- [`tasks/0028-footsteps-the-person-s-day-api/note.md`](tasks/0028-footsteps-the-person-s-day-api/note.md) ([spec](tasks/0028-footsteps-the-person-s-day-api/task.md)) — the person's-day API under a failing model or store: each case and its result, the limits, what is unproven
+- [`tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md`](tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md) ([spec](tasks/0042-footsteps-prehistory-population-sourced-steps/task.md), [plan](tasks/0042-footsteps-prehistory-population-sourced-steps/plan.md)) — the population before 10,000 BCE: where it falls outside the published estimates we cite, and how much of it is guesswork
+- [`tasks/0039-footsteps-close3d-ts-one-clear-set/plan.md`](tasks/0039-footsteps-close3d-ts-one-clear-set/plan.md) ([spec](tasks/0039-footsteps-close3d-ts-one-clear-set/task.md)) — one table of steps from the flat map to the 3D close-up and back, and what was measured going in and out ten times
+- [`tasks/0043-footsteps-avatarspec-ts-one-named-step/task.md`](tasks/0043-footsteps-avatarspec-ts-one-named-step/task.md) — split `avatarSpec()` into named steps with the order of its random draws in one place, no figure changed
+- [`tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md`](tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md) ([findings](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)) — the sign-table and atlas builds split into read, check, fill and write, and what the new claims check found in the hand-written fact files
+- [`tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md`](tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md) — the map's limits and the WASD pan as plain functions with tests, behaviour unchanged
+- [`tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md`](tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md) — `buildSettlementUnits` split into named steps, each with its own test, and the map unchanged to the last number
 
 ## Design
 
@@ -145,3 +162,5 @@ separate series from `tasks/0001-0003`.
 - [`philosophy/design-philosophy.md`](philosophy/design-philosophy.md) — Will's design philosophy: the experience wanted and the design system that follows
 - [`philosophy/human-constants.md`](philosophy/human-constants.md) — the constants of human life Footsteps could show, beyond where and how many
 - [`philosophy/one-pager.md`](philosophy/one-pager.md) — historical: the original one-page pitch, superseded by the vision
+- [`design/hud.md`](design/hud.md) — what each part of the on-screen display is for, and the rules for adding to it
+- [`design/numbers-shown.md`](design/numbers-shown.md) — every number and date on screen, its source, how sure it says it is, the one rule that words it, and wording for Will to judge

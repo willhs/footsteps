@@ -26,6 +26,7 @@ import unicodedata
 import urllib.request
 from collections import Counter
 from pathlib import Path
+from typing import TypedDict
 
 import yaml
 
@@ -145,12 +146,22 @@ def km(a: tuple[float, float], b: tuple[float, float]) -> float:
     return 2 * glottolog.EARTH_R_KM * math.asin(math.sqrt(x))
 
 
-def most_common_shape(shapes: list[dict], macro: str) -> int:
+class Shape(TypedDict):
+    """One language's WALS 12A value, where it is spoken."""
+
+    glottocode: str
+    family: str
+    macro: str
+    point: tuple[float, float]  # (lat, lon)
+    shape: int
+
+
+def most_common_shape(shapes: list[Shape], macro: str) -> int:
     counts = Counter(s["shape"] for s in shapes if s["macro"] == macro)
     return max(sorted(counts), key=counts.__getitem__)
 
 
-def shape_of(shapes: list[dict], glottocode: str, family: str, point: tuple[float, float], macro: str) -> int:
+def shape_of(shapes: list[Shape], glottocode: str, family: str, point: tuple[float, float], macro: str) -> int:
     """WALS 12A for the language, else its family's nearest language with a value, else the macroarea's most common."""
     for s in shapes:
         if s["glottocode"] == glottocode:
@@ -161,9 +172,9 @@ def shape_of(shapes: list[dict], glottocode: str, family: str, point: tuple[floa
     return most_common_shape(shapes, macro)
 
 
-def wals_shapes(values: list[dict], languages: list[dict]) -> list[dict]:
+def wals_shapes(values: list[dict], languages: list[dict]) -> list[Shape]:
     by_id = {w["ID"]: w for w in languages}
-    out = []
+    out: list[Shape] = []
     for v in values:
         if v["Parameter_ID"] != WALS_SYLLABLES:
             continue
@@ -190,7 +201,7 @@ def wanted_groups(rows: list[dict], expansions: dict) -> list[str]:
     return sorted(named | {r["glottocode"] for r in expansions["rows"]})
 
 
-def build(languages: list[dict], segments_by_language: dict[str, list[str]], shapes: list[dict],
+def build(languages: list[dict], segments_by_language: dict[str, list[str]], shapes: list[Shape],
           parent: dict[str, str], table: dict, expansions: dict) -> dict:
     rows = table["rows"]
     groups = wanted_groups(rows, expansions)
@@ -242,7 +253,7 @@ def build(languages: list[dict], segments_by_language: dict[str, list[str]], sha
 
 def render(asset: dict) -> str:
     """Compact, one list element per line, so a rebuild diffs readably."""
-    def dump(value) -> str:
+    def dump(value: object) -> str:
         return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
 
     parts = []

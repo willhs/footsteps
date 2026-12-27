@@ -1,10 +1,11 @@
 // Fields, gardens, terraces, corrals, grazed grass and worn paths round the groups in view (`?fields=0` off; layers/fields.ts generates them,
 // layers/fieldsDrape.ts drapes them on a tile), fading in with the people as the dwellings do.
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
-import { BLOCK_M, type LandPatch } from '../fields';
+import { BLOCK_M, type LandPatch } from '../fieldShapes';
 import { drapeLand, tileLandKey, type DrapedMesh } from '../fieldsDrape';
 import { FIELD_DETAIL, FLAT_MATERIAL, groundShading, standingLight } from './look';
 import type { CloseUpContext, GroundTile, TileFeature } from './tileFeature';
+import { DRAPED, LAID_FLAT } from '../stacking';
 
 /** The land in view; `key` changes with the patches, so a tile drapes them again only then. */
 export type LandSet = { key: string; patches: readonly LandPatch[] };
@@ -12,7 +13,7 @@ export type LandSet = { key: string; patches: readonly LandPatch[] };
  * tile's own patches and ground it was draped from. */
 type Draped = { tileKey: string; solid: object | null; ground: object | null };
 
-/** A field block (fields.ts BLOCK_M) narrower than this many screen pixels on a tile: the tile is not draped, the haze and the ground's own
+/** A field block (fieldShapes.ts BLOCK_M) narrower than this many screen pixels on a tile: the tile is not draped, the haze and the ground's own
  * colour stand in, and panning does not spend frames draping land nobody can make out. */
 export const LAND_MIN_PX = 1.5;
 
@@ -90,12 +91,12 @@ export function landFeature(land: LandSet | null): TileFeature<Draped> {
         // the shapes take the sky's light and haze (SkyTint), so they do not glow over a dark or hazed ground.
         ...(d.ground ? [part('land-paint', d.ground, {
           ...groundShading(ctx),
-          parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
+          parameters: LAID_FLAT,
         })] : []),
         ...(d.solid ? [part('land', d.solid, {
           ...standingLight(ctx, [FIELD_DETAIL]),
           weatherRef: ctx.weather ? ctx.weatherRef : null,
-          parameters: { depthWriteEnabled: true, depthCompare: 'less-equal', depthBias: -2, depthBiasSlopeScale: -2 },
+          parameters: DRAPED,
         })] : []),
       ];
     },

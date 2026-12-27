@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A first visit, driven as a visitor would, on a built site with real data (docs/ops/first-visit.md):
 // the opening view, the hints going once used and staying gone, the About page, the share card, the count wording past
-// HYDE, and status notes only for what shows. Exits 1 on any failed check or page error.
+// HYDE, and explained only while it shows. Exits 1 on any failed check or page error.
 //
 //   pnpm build && node scripts/verify-first-visit.mjs <out-dir>        screenshots and report.json go to <out-dir>
 import { chromium } from '@playwright/test';
@@ -50,6 +50,14 @@ const hints = (page) => page.$$eval('[data-testid="first-hints"] li', (items) =>
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const shot = (page, name) => page.screenshot({ path: path.join(out, `${name}.png`) });
 const text = (page, selector) => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', selector);
+/** What "How we know this" says, folded lines included; the panel is closed again after. */
+async function sources(page, claim = 'how-we-know') {
+  await page.click('[data-testid="controls-how"]');
+  await page.waitForSelector(`[data-testid="${claim}"]`);
+  const words = await text(page, `[data-testid="${claim}"]`);
+  await page.click('[data-testid="controls-how"]');
+  return words;
+}
 
 try {
   // ---- the opening view, and the hints going as they are used ------------------------------------------------------
@@ -57,9 +65,10 @@ try {
   const { page } = first;
   await open(page);
   await shot(page, 'opening-desktop');
-  const stats = await text(page, '.ov-stats');
-  check('opens at 1000 BCE with people counted', /1000 BC/.test(stats) && /113M people/.test(stats), stats.slice(0, 60));
-  check('the opening view carries no past-water or ice note', !/Past water|Ice sheets/.test(stats), stats);
+  const stats = await text(page, '[data-testid="time-readout"]');
+  check('opens at 1000 BCE with people counted', /1000 BC/.test(stats) && /113 million people/.test(stats), stats.slice(0, 60));
+  const opening = await sources(page);
+  check('the opening view explains no past water or ice', !/Past water|Ice sheets/.test(opening), opening);
   check('a new visitor sees the scrub and zoom hints', same(await hints(page), ['time', 'zoom']), String(await hints(page)));
 
   await page.focus('[role="slider"][aria-label="Time"]');
@@ -87,15 +96,15 @@ try {
   await page.waitForTimeout(500);
   check('opening a person removes it', same(await hints(page), []), String(await hints(page)));
 
-  // ---- the About page, from the "?" ---------------------------------------------------------------------------------
+  // ---- the About page, from "How we know this" ---------------------------------------------------------------------------------
   await open(page);
   await shot(page, 'returning-desktop');
-  const [about] = await Promise.all([first.context.waitForEvent('page'), page.click('[data-testid="about-link"]')]);
+  const [about] = await Promise.all([first.context.waitForEvent('page'), page.click('[data-testid="controls-how"]').then(() => page.click('[data-testid="about-link"]'))]);
   const images = [];
   about.on('request', (r) => /\/(grid|terrain)\//.test(r.url()) && images.push(r.url()));
   await about.waitForSelector('[data-dataset]');
   await about.reload({ waitUntil: 'networkidle' });
-  check('the "?" opens /about in a new tab', new URL(about.url()).pathname === '/about', about.url());
+  check('"All sources" opens /about in a new tab', new URL(about.url()).pathname === '/about', about.url());
   check('the map stays where it was', new URL(page.url()).pathname === '/', page.url());
   const rows = await about.$$eval('[data-dataset]', (els) => els.map((el) => ({ id: el.dataset.dataset, links: el.querySelectorAll('a').length })));
   check('one row per dataset, each with a link', rows.length >= 20 && rows.every((r) => r.links >= 1), `${rows.length} rows`);
@@ -112,7 +121,7 @@ try {
   await about.screenshot({ path: path.join(out, 'about-desktop-end.png') });
   await about.click('text=Back to the map');
   await about.waitForSelector('main[data-loading="false"] canvas', { timeout: WAIT_MS });
-  check('"Back to the map" draws the map', new URL(about.url()).pathname === '/' && /1000 BC/.test(await text(about, '.ov-stats')), about.url());
+  check('"Back to the map" draws the map', new URL(about.url()).pathname === '/' && /1000 BC/.test(await text(about, '[data-testid="time-readout"]')), about.url());
 
   // ---- the share card ------------------------------------------------------------------------------------------------
   const html = await (await fetch(`${base}/`)).text();
@@ -126,37 +135,35 @@ try {
   // ---- counts past HYDE are not called HYDE's -----------------------------------------------------------------------
   const modern = await visitor();
   await open(modern.page, '?year=2000&lat=41.9&lon=12.5&zoom=7&mode=units&hints=0');
-  await modern.page.click('[data-testid="notes-toggle"]');
-  const legend = await text(modern.page, '[data-testid="count-note"]');
-  check('2000: the legend names GHS-POP', /GHS-POP/.test(legend) && !/HYDE estimates/.test(legend), legend);
+  const modernSources = await sources(modern.page, 'claim-measured');
+  check('2000: "How we know this" says GHS-POP counted the people', /GHS-POP/.test(modernSources) && !/HYDE/.test(modernSources), modernSources);
   await modern.page.mouse.click(660, 300);
-  // The ⓘ is there once the year's counts are in the panel.
-  const info = '[aria-label="What we know here"] button[aria-label="How these counts are estimated"]';
-  await modern.page.waitForSelector(info).catch(async (error) => {
+  // The people line is there once the year's counts are in. Its hover text says who counted.
+  const people = '[data-testid="place-card"] .ov-title:has-text("people")';
+  await modern.page.waitForSelector(people).catch(async (error) => {
     await shot(modern.page, 'modern-cell-failed');
     throw error;
   });
-  await modern.page.click(info);
-  const panel = await text(modern.page, '[aria-label="What we know here"]');
-  check('2000: the cell card names GHS-POP, not a HYDE estimate', /GHS-POP/.test(panel) && !/HYDE estimate/.test(panel), panel.slice(0, 200));
+  const panel = await text(modern.page, '[data-testid="place-card"]');
+  check('2000: the cell card does not call its count modelled or HYDE’s', !/HYDE|modelled/.test(panel), panel.slice(0, 200));
   await shot(modern.page, 'modern-cell');
   await modern.context.close();
 
-  // ---- status notes only for what shows ------------------------------------------------------------------------------
+  // ---- explained only while it shows ------------------------------------------------------------------------------
   const quiet = await visitor();
   await open(quiet.page, '?year=-1000&lat=20&lon=0&zoom=1.5&hints=0');
-  const world = await text(quiet.page, '.ov-stats');
-  check('world view, 1000 BCE: the Basin of Mexico lakes, a speck, are not named', !/Basin of Mexico/.test(world), world);
+  const world = await sources(quiet.page);
+  check('world view, 1000 BCE: the Basin of Mexico lakes, a speck, are not explained', !/Basin of Mexico/.test(world), world);
   await shot(quiet.page, 'notes-world-1000bce');
   await open(quiet.page, '?year=-1000&lat=19.4&lon=-99.0&zoom=7&hints=0');
-  const mexico = await text(quiet.page, '.ov-stats');
+  const mexico = await sources(quiet.page);
   check('over the Basin of Mexico they are', /Basin of Mexico/.test(mexico), mexico);
   await open(quiet.page, '?year=1900&lat=20&lon=0&zoom=1.5&hints=0');
-  const now = await text(quiet.page, '.ov-stats');
-  check('world view, 1900: today’s ice gets no note', !/Ice sheets/.test(now), now);
+  const now = await sources(quiet.page);
+  check('world view, 1900: today’s ice is not explained', !/Ice sheets/.test(now), now);
   await shot(quiet.page, 'notes-world-1900');
   await open(quiet.page, '?year=-20000&lat=20&lon=0&zoom=1.5&hints=0');
-  const lgm = await text(quiet.page, '.ov-stats');
+  const lgm = await sources(quiet.page);
   check('world view, 20,000 BCE: the great ice sheets are named', /Ice sheets/.test(lgm), lgm);
   await quiet.context.close();
   await first.context.close();
@@ -169,12 +176,12 @@ try {
   await shot(phone.page, 'opening-phone');
   const clear = await phone.page.evaluate(() => {
     const h = document.querySelector('[data-testid="first-hints"]').getBoundingClientRect();
-    return ['.ov-stats', '[aria-label="Map controls"]'].every((s) => {
+    return ['[data-testid="time-bar"]', '[aria-label="Map controls"]'].every((s) => {
       const r = document.querySelector(s).getBoundingClientRect();
       return h.top >= r.bottom || h.bottom <= r.top || h.left >= r.right || h.right <= r.left;
     });
   });
-  check('phone: the hints do not cover the year panel or the controls', clear);
+  check('phone: the hints do not cover the time bar or the controls', clear);
   await phone.page.goto(`${base}/about`);
   await phone.page.waitForSelector('[data-dataset]');
   const wide = await phone.page.evaluate(() => document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth);

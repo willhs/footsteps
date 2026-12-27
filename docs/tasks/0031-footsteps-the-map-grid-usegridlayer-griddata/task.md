@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: the map grid (useGridLayer, gridData, gridWorker), one clear path from request to picture"
 tags: [offload]
 steady_task_id: 6855371d-30b6-42b0-8c6c-33791f933cc1
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: L

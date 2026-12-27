@@ -12,7 +12,7 @@ related: ["research/0002-pre-hyde-population-model/research.md", "research/0009-
 # Gathering ice age people into core areas
 
 **Status: Will chose core areas (2026-12-25) and asked that they change over time. Europe is built** ([how it works](../../ops/core-areas.md)).
-The rest of the world is not. The test script and pictures are in this folder.
+The rest of the world was tried and dropped: people there stay spread by the model ([why](#the-rest-of-the-world-tried-and-dropped)). The test script and pictures are in this folder.
 
 ## Question
 
@@ -28,7 +28,7 @@ what we believe, and if not, what should replace it?
    western and central Europe the published core areas cover about a tenth of the land and hold 85% of the known sites.
 3. **Climate, rivers, coast and terrain do not tell us where those clusters were.** Weighting by them did not improve
    the match to real sites. Where dated sites exist, the sites have to place the clusters.
-4. **Proposal:** use published core areas where they exist, and the same clumpiness at modelled places elsewhere.
+4. **Decision (2026-12-27):** use published core areas where they exist, and leave people spread by the model elsewhere.
 
 ![Today, whole bands, and bands gathered into core areas](europe-20000bce.webp)
 
@@ -110,13 +110,43 @@ two published outlines. I found no published set for about 20,000 to 14,700 year
 For 42,000–33,000 years ago the total core area is published (107,188 km²) with a list of 487 sites, but no outlines. Taking
 the densest part of the smoothed sites, at that size, gives them; the same method recovers 87% of the published glacial maximum area.
 
+## The rest of the world, tried and dropped
+
+**Verdict (2026-12-27):** not merged ([PR 214](https://github.com/willhs/footsteps/pull/214), which keeps the code). Where each cluster fell was
+chance, so any one of them was probably in the wrong place, and nothing measured says that Africa, Asia or the Americas were as clustered
+as ice age Europe. The "camps everywhere" look had mostly been the counting fault above, which is fixed. The cost is that Europe
+looks more clustered than its neighbours. What would reopen it: core areas or well-located dated sites for another region.
+
+**Evidence.** I found no core-area outlines outside Europe.
+
+- Australia is the best covered. Williams et al. 2013 ([doi](https://doi.org/10.1016/j.jas.2013.06.015), accepted manuscript read through a
+  summariser) find occupied territory shrank by nearly 80% at the glacial maximum, and name four refuges occupied from 25,000 to 12,000 years ago.
+- Blinkhorn et al. 2022 ([doi](https://doi.org/10.1098/rstb.2020.0485)) test refuges in Africa; I could only read the abstract.
+- p3k14c has 234 places dated before 13,000 years ago, 204 of them outside Europe, mostly located only to a province (research 0009). That
+  is too coarse to place clusters.
+
+**Method.** Likely places were drawn by chance and tuned so that, run on mapped Europe, they were as clumped and as changeable as the
+published areas:
+
+| In the mapped part of Europe | Smooth model | Published areas | Likely places |
+|---|---|---|---|
+| Land holding half the people, 22,000 years ago | 14.5% | 3.5% | 3.3% |
+| Land holding three quarters | 37% | 9% | 9% |
+| Patches holding 70% of people | none | 7–15 | 6–13 |
+| People in the same place, 30,000 and 27,000 years ago | 88% | 58% | 61% |
+| 27,000 and 22,000 years ago | 90% | 46% | 74% |
+| 22,000 and 14,000 years ago | 64% | 34% | 26% |
+
+The likely places moved less than the real ones between 27,000 and 22,000 years ago, because the sea level barely changed then.
+
+**An earlier version** used round places at even spacing. It matched the land share but made an even grid of dots, so it was dropped.
+
 ## Building C
 
 
 1. **Europe first (built).** A correction step in the app and the person cards, not a change to `prehistory_population.py`: 85% of a
    region's people into core areas, 15% outside, with the areas fading from one period's set to the next.
-2. **Then the rest of the world**, with cores placed by today's density plus chance and sized like the 13 published ones.
-   Each place grows or fades with its era's climate, ice and coast, so the cores change over time without jumping. Dated sites (p3k14c) can pin some of them.
+2. **The rest of the world: dropped**, see above.
 3. **Replace the `ABANDONMENTS` rectangles** with cores: the empty north then follows from the evidence and has no edge.
 4. **Fade the gathering out (built)** over 14,000–10,000 BCE as HYDE takes over.
 5. **Nothing to regenerate or publish**: the step runs on the published images as they are read. The person cards' atlas is rebuilt from them.
@@ -127,7 +157,7 @@ the densest part of the smoothed sites, at that size, gives them; the same metho
   probably filled in more. I found no equivalent measurement for Africa, South or Southeast Asia, or Sahul, and did not search them thoroughly.
 - **How much the voids are real.** Erosion, drowned coasts and uneven digging also make gaps. France alone has nearly half
   of the database's sites. Tallavaara's unfragmented range is the main published counter-view.
-- **How to say it on screen.** Modelled cluster places follow the app's existing rule, "modelled pattern, imagined spot".
+- **How to say it on screen.** No imagined clusters are drawn.
   Whether to show evidence-based and modelled clusters differently is open, as uncertainty display is.
 
 ## Reproduce

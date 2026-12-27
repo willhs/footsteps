@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: moving the map (useGlobeViewState), its limits and WASD keys as plain functions with tests"
 tags: [offload]
 steady_task_id: ac54d625-ca58-43bd-b522-bb004d41b6b2
-offload: cloud
+offload: done
 created: 2026-12-27
 updated: 2026-12-27
 size: M

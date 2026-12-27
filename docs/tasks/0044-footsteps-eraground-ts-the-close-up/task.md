@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: eraGround.ts, the close-up ground's colours tested for the first time and split into clear steps"
 tags: [offload]
 steady_task_id: 9494514e-8c09-4267-8488-73fb82343447
-offload: cloud
+offload: home
 created: 2026-12-27
 updated: 2026-12-27
 size: M

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: past water, one way to describe an old lake or coast instead of a script for each"
 tags: [offload]
 steady_task_id: 94772f6e-8966-4428-b57b-0a4e1b4a4639
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

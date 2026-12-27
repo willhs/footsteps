@@ -4,6 +4,15 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-27] refactor | Past water: one entry per place, one pipeline
+
+Each past lake or coast had its own script. A place is now a data entry (`footstep-generator/past_water_places.py`: dates, water
+levels, sources, how sure we are, shape) and `past_water_build.py` writes every one the same way. Only the modelling that differs
+keeps its own module: published polygons, the traced figure, the Basin of Mexico's close-up shore. `past_water_texcoco.py` is gone.
+Nothing a visitor sees changed: `tests/test_past_water_pins.py` rebuilds every committed file byte for byte from inputs reconstructed
+out of them, and pins the steps whose real data is not in the repo on made-up inputs. One gap for Will: the Basin of Mexico entry
+names no publication for its dates ([past water](ops/past-water.md), "Sources still missing").
+
 ## [2026-12-27] review | Where a group sits: faster in Chromium, slower in WebKit, so the refactor does not land
 
 An independent review timed the first cold pass of `eb989793` against main (`4949d14e`) as users run it: `next build` static exports,

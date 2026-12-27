@@ -211,7 +211,7 @@ export default function useOtherHumansLayer({
   // As our own people: none under water or ice on the close-up ground (layers/households.ts `stands`).
   const walkers = useMemo(() => (wet ? placed.filter((p) => stands(wet, p.position)) : placed), [placed, wet]);
   const walkerLayer = useMemo(
-    // The id starts with 'people', so a click picks a walker as it picks one of ours (FootstepsViz).
+    // The id starts with 'people', so a click picks a walker as it picks one of ours (selection.ts).
     () => (walkers.length ? new PeopleLayer({ id: 'people-other-humans', data: footprintData(walkers), ...routineProps(routineEpoch) }) : null),
     [walkers, routineEpoch],
   );

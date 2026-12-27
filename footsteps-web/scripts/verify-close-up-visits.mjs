@@ -9,20 +9,17 @@
 //
 //   pnpm build && node scripts/verify-close-up-visits.mjs [--site DIR] [--only settled,fast] [--out report.json] [--shots DIR]
 //
-// The data is made up (a plain Earth, one biome, rolling hills), so this needs no data/ and no network, and two builds get the same bytes.
+// The data is made up (scripts/made-up-world.mjs), so this needs no data/ and no network, and two builds get the same bytes.
 // Runs on the CPU's WebGL, so it works in a job: one to two minutes.
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import sharp from 'sharp';
+import { CPU_BROWSER, drawOnDemand, madeUpWorld } from './made-up-world.mjs';
 import { connectDeck } from './page-deck.mjs';
 import { serveStatic } from './static-server.mjs';
-import { EXTERNAL_DEM } from './visual-lib.mjs';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-/** WebGL on the CPU. Chrome's watchdog can take a slow frame there for a hung GPU, so it is off. */
-const GPU_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'];
 const VISITS = 10;
 /** The visits after which memory is read (each reading is a few garbage collections). */
 const READ_AFTER = [1, 5, VISITS];
@@ -38,6 +35,8 @@ const FAR = 7;
 const NEAR = 8.1;
 /** Loops the page may add over what it ran before the first visit: rounding, never a whole one. */
 const EXTRA_LOOPS = 0.5;
+/** A few people round 0, 0, where these visits are: with crowds the page's own store of made people grows, and hides what is looked for. */
+const A_FEW_PEOPLE = fs.readFileSync(path.join(WEB, 'e2e/fixtures/humans_-1000.webp'));
 /** Script memory moves a little from one collection to the next; graphics memory may not grow at all. */
 const SCRIPT_MEMORY = { heapMB: 0.1, arraysMB: 0.1 };
 
@@ -48,34 +47,12 @@ const only = value('only')?.split(',');
 const shots = value('shots');
 if (!fs.existsSync(path.join(site, 'index.html'))) throw new Error(`No build at ${site}: run pnpm build`);
 
-// --- The made-up world ---------------------------------------------------------------------------------------------------------------
-const flat = (width, height, background) => sharp({ create: { width, height, channels: 3, background } });
-const EARTH = await flat(512, 256, { r: 110, g: 120, b: 80 }).webp({ lossless: true }).toBuffer();
-/** public/habitat_meta.json: red is the biome (4, temperate forest), green the temperature, blue the rain. */
-const HABITAT = await flat(720, 360, { r: 4, g: 120, b: 180 }).webp({ lossless: true }).toBuffer();
-const PEOPLE = fs.readFileSync(path.join(WEB, 'e2e/fixtures/humans_-1000.webp'));
-
-/** A Terrarium tile of rolling hills, 200 to 1000 m, that meet across tile edges. */
-async function hills(url) {
-  const [z, x, y] = url.match(/(\d+)\/(\d+)\/(\d+)\.png/).slice(1).map(Number);
-  const px = Buffer.alloc(256 * 256 * 3);
-  const turns = (2 * Math.PI * 256) / 2 ** z; // whole waves round the world at every zoom
-  for (let j = 0; j < 256; j++)
-    for (let i = 0; i < 256; i++) {
-      const h = 600 + 200 * Math.sin((x + i / 256) * turns) + 200 * Math.cos((y + j / 256) * turns) + 32768;
-      px.set([h >> 8, h & 255, (h % 1) * 256], (j * 256 + i) * 3);
-    }
-  return sharp(px, { raw: { width: 256, height: 256, channels: 3 } }).png().toBuffer();
-}
-const tiles = new Map();
-const tile = (url) => tiles.get(url) ?? tiles.set(url, hills(url)).get(url);
-
 // --- In the page ---------------------------------------------------------------------------------------------------------------------
 /** Keeps a weak hold on every WebGL object made and not deleted, and counts the animation-frame callbacks asked for. After a full garbage
  * collection what is left is what the page still holds: luma.gl 9.1 deletes neither a model's vertex array nor a texture's sampler, and
  * the browser frees those once nothing points at them. */
 function installCounters() {
-  const gl = (window.__gl = { made: {}, size: new WeakMap(), frames: 0, callbacks: 0, draw: false });
+  const gl = (window.__gl = { made: {}, size: new WeakMap(), frames: 0, callbacks: 0 });
   const proto = WebGL2RenderingContext.prototype;
   const wrap = (name, after) => {
     const real = proto[name];
@@ -100,15 +77,6 @@ function installCounters() {
   wrap('bufferData', (ctx, [target, data]) => hold(ctx.getParameter(bufferOf.get(target)), typeof data === 'number' ? data : (data?.byteLength ?? 0)));
   wrap('texStorage2D', (ctx, [target, levels, , w, h]) => target === 0x0de1 && hold(ctx.getParameter(0x8069), w * h * 4 * (levels > 1 ? 4 / 3 : 1)));
 
-  // Nothing is drawn but for a screenshot: the CPU takes half a second a frame over the ground's vertices, and everything counted here is
-  // made, kept and deleted the same.
-  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) {
-    const real = proto[name];
-    proto[name] = function (...args) {
-      if (gl.draw) real.apply(this, args);
-    };
-  }
-
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => {
     gl.callbacks++;
@@ -122,25 +90,19 @@ function installCounters() {
 }
 
 const { server, base } = await serveStatic([site]);
-// Shared memory in /dev/shm, not (Playwright's default) in files under /tmp: where a disk quota is nearly used up, those end the browser.
-const browser = await chromium.launch({ args: GPU_ARGS, ignoreDefaultArgs: ['--disable-dev-shm-usage'] });
+const browser = await chromium.launch(CPU_BROWSER);
 
 /** A page at FAR, flat, with its first people in. `net` steers the made-up servers. */
 async function open(net = {}) {
+  net.people = A_FEW_PEOPLE;
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: PIXEL_RATIO, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  const image = (body, contentType = 'image/webp') => ({ body, contentType, headers: { 'access-control-allow-origin': '*' } });
   await page.addInitScript(installCounters);
-  await page.route('**/terrain/earth_*', (r) => r.fulfill(image(EARTH)));
-  await page.route('**/grid/humans_*', (r) => r.fulfill(image(PEOPLE)));
-  await page.route('**/habitat/bp_*', async (r) => {
-    if (net.holdHabitat) await net.holdHabitat;
-    await r.fulfill(image(HABITAT));
-  });
-  await page.route(EXTERNAL_DEM, async (r) => (net.demFails ? r.abort() : r.fulfill(image(await tile(r.request().url()), 'image/png'))));
+  await page.addInitScript(drawOnDemand);
+  await madeUpWorld(page, net);
   await page.goto(`${base}/?year=-1000&lat=0.5&lon=0.5&zoom=${FAR}&still=1&terrain_tiles=0&spread=0&hints=0`);
   await connectDeck(page);
 
@@ -216,10 +178,10 @@ async function open(net = {}) {
       }, WATCH_MS),
     shot: async (name) => {
       if (!shots) return;
-      await page.evaluate(() => (window.__gl.draw = true));
+      await page.evaluate(() => (window.__draw = true));
       await page.waitForTimeout(WATCH_MS);
       await page.screenshot({ path: path.join(shots, `${name}.png`) });
-      await page.evaluate(() => (window.__gl.draw = false));
+      await page.evaluate(() => (window.__draw = false));
     },
     close: () => context.close(),
   };

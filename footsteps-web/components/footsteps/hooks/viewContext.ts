@@ -1,4 +1,4 @@
-// What every map hook needs to know about the view, built once per render in FootstepsViz and passed whole, instead of the same five
+// What every map hook needs to know about the view, built once per render in mapState/useView.ts and passed whole, instead of the same five
 // arguments to each hook (useGridLayer, useOtherHumansLayer, useScenariosInView, useSmokeLayer, overlays/MapLabels).
 import { WebMercatorViewport } from '@deck.gl/core';
 import type { Region } from './unitRegion';

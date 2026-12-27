@@ -6,9 +6,10 @@ import path from 'node:path';
 
 const WEB = path.join(__dirname, '../..');
 
-/** May import the hook: the map that draws its layers, and the tests of the hook itself. */
+/** May import the hook: the part of the page's state that is about people, and the tests of the hook itself. */
+const OWNER = 'components/footsteps/mapState/usePeople.ts';
 const ALLOWED = new Set([
-  'components/footsteps/FootstepsViz.tsx',
+  OWNER,
   'components/footsteps/hooks/useGridLayer.test.ts',
   'components/footsteps/hooks/useGridLayer.dry.test.ts',
   'components/footsteps/hooks/gridPath.test.ts',
@@ -26,7 +27,7 @@ const sources = ['app', 'components', 'lib'].flatMap((dir) =>
 );
 const importers = sources.filter((file) => IMPORTS_THE_HOOK.test(fs.readFileSync(path.join(WEB, file), 'utf8')));
 
-it('only the map imports the grid hook', () => {
-  expect(importers).toContain('components/footsteps/FootstepsViz.tsx'); // the pattern still finds the hook
+it('only the page\'s people state imports the grid hook', () => {
+  expect(importers).toContain(OWNER); // the pattern still finds the hook
   expect(importers.filter((file) => !ALLOWED.has(file))).toEqual([]);
 });

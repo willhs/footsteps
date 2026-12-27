@@ -53,25 +53,77 @@ This is the shape the close-up already has (`layers/close3d/features.ts`: one li
   task 0034 owns the flags.
 - This machine has no population or terrain data and its network blocks the sites that do, so pictures are compared with a made-up world,
   as in task 0039. Real data on a real graphics card is for a machine that has them.
+- A card fact is read in `CardColumn.tsx` from `map`, not passed to it: that is what the 16 "one more fact" edits were for.
 - `footsteps-web/AGENTS.md` still names `FootstepsViz` where it means the page's parts. The spec says not to edit it.
 
 ## Phase 1: Pin
 
-- [ ] `FootstepsViz.wiring.test.tsx`: what every hook, layer list and component is given, the order of layers, and how often the page
+- [x] `FootstepsViz.wiring.test.tsx`: what every hook, layer list and component is given, the order of layers, and how often the page
       renders, over several views and flags; written and green on the untouched file
-- [ ] A browser comparison of two builds in a made-up world: every layer, input and pixel at several places, years and zooms
+- [x] A browser comparison of two builds in a made-up world: every layer, input and pixel at several places, years and zooms
 
 ## Phase 2: State in parts
 
-- [ ] `mapState/`: the seven parts and `useMapState`
+- [x] `mapState/`: the seven parts and `useMapState`
 
 ## Phase 3: Layers, controls, overlays
 
-- [ ] `mapLayers.ts`, `mapControls.tsx`, `mapOverlays.tsx`; `MapControls` draws the panels it is given; `FootstepsViz` only composes
-- [ ] A guard test: `FootstepsViz.tsx` imports no layer, control or card; proof case in `scripts/prove-guards.mjs`
+- [x] `mapLayers.ts`, `mapControls.tsx`, `mapOverlays.tsx`; `MapControls` draws the panels it is given; `FootstepsViz` only composes
+- [x] A guard test: `FootstepsViz.tsx` imports no layer, control or card; proof case in `scripts/prove-guards.mjs`
 
 ## Phase 4: Prove
 
-- [ ] Two past features redone on both shapes, files counted
-- [ ] Browser comparison, loading time, frame rate, re-draw count
-- [ ] Guide, architecture, common mistakes, log and index fragments; `manager test`; commit
+- [x] Two past features redone on both shapes, files counted
+- [x] Browser comparison, loading time, frame rate, re-draw count
+- [x] Guide, architecture, common mistakes, log and index fragments; `manager test`; commit
+
+## Results
+
+**What one new feature touches.** Two past features were taken out and put back, in scratch copies of the old shape and the new. The
+feature's own new files, its tests and its docs are left out: they are the same both ways.
+
+| Feature | Shape | Shared files | Places in `FootstepsViz.tsx` | The rest |
+|---|---|---|---|---|
+| Who they knew (`013145b`: a layer and a card block) | old | 6 | 5 | `CardColumn.tsx`, 4 flag files |
+| | new | 7 | **0** | `mapLayers.ts`, `mapState/useCard.ts`, `CardColumn.tsx`, 4 flag files |
+| Sound (`0470c44`: a control) | old | 7 | 5 | `usePageFlags.ts`, `aliveLazy.ts`, 4 flag files |
+| | new | 8 | **0** | `mapControls.tsx`, `mapState/usePage.ts`, `usePageFlags.ts`, `aliveLazy.ts`, 4 flag files |
+
+The count of files goes **up by one** each time: the five places in one file are now a row in a list and a field in a part. What improves is
+which files they are: two features now meet only if both add a row to the same list or a field to the same part. Four of the shared files
+are the flag's, which is task 0034's to bring down.
+
+`FootstepsViz.tsx` went from 425 lines to 67, and `CardColumn.tsx` from 159 to 136.
+
+**The same pictures.** Old and new build, 20 views of the made-up world from the globe to street level, 50,000 BCE to 1900 CE: 351 layers, with
+every input and every pixel the same (`map-layers.mjs --made-up`). The person card and every control panel, at desktop and phone size: every
+pixel the same. The wiring test was recorded on the old file and passes unchanged on the new one.
+
+The first run of that comparison proved little: its made-up people were all in the Gulf of Guinea, where no view looks. They now live from
+the Sahel to Scandinavia. On a busy machine it could also take a stalled page for a settled one, so it now waits for frames.
+
+**A leak, found and fixed.** The first version kept old map layers for good. The page had two small functions that used `map`; the build puts
+the hooks' code inside the page's own function, so any callback a layer keeps (`onReady`) then held its whole render, ground layers and all.
+After one visit to the close-up 43 vertex arrays were held where the old page held 17, and after ten 56 to 67. Pictures, tests and render counts
+all passed; only `verify-close-up-visits.mjs` and a heap snapshot showed it. The list is now run by a plain loop in `mapLayers.ts`: 17 and
+17, as before. `mapParts.test.ts` fails if a function made there uses `map` again.
+
+**Speed.** Old and new build turn about on 16 cores that other jobs were overloading (load 30 to 80), so times are a guide only.
+
+| | Old | New |
+|---|---|---|
+| Code for the first load | 484 kB | 485 kB |
+| Re-draws: 90 steps of a pan / opening a panel / standing still | 90 / 2 / 0 | 90 / 2 / 0 |
+| WebGL calls a frame, panning and zooming | 630 | 633 |
+| Functions called a frame | 28,900 | 29,300 (1% more) |
+| Page's own CPU time a frame, once settled, 6 pairs | 13.9 ms | 13.7 ms; the difference is 0.2 ms, give or take 0.6 |
+| People first on screen, 13 pairs of loads | | median difference 0.1 s later, single pairs from 2.1 s sooner to 3.2 s later |
+| Groups first on screen, same loads | | median difference 0.3 s sooner |
+| CPU time until then, same loads | | median difference 0.02 s less |
+| Earth first on screen, same loads | with the people | about a second sooner |
+
+The counts do not depend on the load and say the work is the same to about 1%. The times show no slowdown but could hide a small one. The
+Earth now gets a frame of its own before the people. Why the old page missed that frame was not found: running the firelight's hook last, as
+the old file did, changes nothing.
+
+**Not checked:** real data and a real graphics card, and frame rate and loading on a quiet machine.

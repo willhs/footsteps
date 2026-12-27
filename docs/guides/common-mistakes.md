@@ -23,7 +23,8 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 | Something drawn where nothing can stand (f00b67c, 892c0be, 41a4d97, 18224df, bug B) | 5 | **new** `lib/guards/dryGround.test.ts` (sea, lake, ice); existing `lib/riverPlacement.test.ts` (rivers) | `people-in-lakes`, `huts-in-lakes` |
 | A hand-written load cache that keeps a failure (93a7bb2, bug D, bug E) | 3 | **new** `lib/guards/loaders.test.ts`: cache through `lib/loadOnce.ts` | `own-cache` |
 | Heavy on-demand code pulled into the first load (ae15fab, b807118) | 2 | **new** `lib/guards/firstLoad.test.ts` (a split module is listed by prefix, `layers/field*`, so a new part is covered) | `first-load`, `first-load-fields-part` |
-| One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/`; `lib/guards/gridHook.test.ts`: only the map imports the grid hook, so types and queries live with their owner ([research 0032](../research/0032-map-layers-architecture-review/research.md)) | `big-file`, `hook-as-library` |
+| One file grown to hold several owners (`wardrobe.ts` 58 KB, `people.ts` 46 KB, split December 2026) | 2 | `lib/guards/fileSize.test.ts`: 25 KB a source file (app only); `footstep-generator/tests/test_food_tables.py`: the same for `food/`; `tests/test_day_api_modules.py`: for `deploy/budgie/api/`; `lib/guards/gridHook.test.ts`: only the page's people state imports the grid hook, so types and queries live with their owner ([research 0032](../research/0032-map-layers-architecture-review/research.md)) | `big-file`, `hook-as-library` |
+| Every feature wired inside `FootstepsViz.tsx`, so unrelated changes edit the same lines ([task 0038](../tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md)) | 119 edits in 60 days | **new** `lib/guards/mapParts.test.ts`: the page imports only its lists ([where things go](map-part.md)) | `wired-into-the-page` |
 | A figure that looks surer than its evidence: a modelled town "about 4,321 people", a modelled year to the year on the time bar's hover | 2 | **new** `lib/guards/rawNumbers.test.ts`: only `lib/estimate.ts` words a number ([numbers on screen](../design/numbers-shown.md)) | `raw-head-count` |
 | A rule of a person's day written again beside its owner: the age bands, the legs of a trip, what someone is doing now ([task 0029](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md)) | 3 rules | **new** `lib/guards/routineRules.test.ts`: ages through `lib/ageBands.ts`, legs and "now" through `lib/routine.ts` | `age-typed`, `legs-walked-again`, `now-put-together` |
 | Something small on screen waits behind a whole year being built: the fires, the groups in view, a label (ce7913e, e3c9d7d, 4a5ebb1, 868b36e, e937e1b; [task 0031](../tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md)) | 5 | **new** `lib/guards/buildsBlockNobody.test.ts`: the whole-year worker never answers, and all that shows first still comes | `cells-behind-build`, `view-behind-build`, `labels-behind-build` |
@@ -45,12 +46,15 @@ by cause, and what prevents it now ([task 0025](../tasks/0025-stop-repeat-map-la
 | Nothing on screen while the next thing loads | ec6cfe6, e937e1b | `usePairProgress.ts`; the terrain keeps its own | **new** `useTerrainLayers.test.ts`, `usePairProgress.test.ts`; `usePresenceLayers.test.ts` | `blank-earth` |
 | One dropped connection remembered for the session | 0e09c2d; `pastWaterPublished`, fixed here | `lib/loadOnce.ts` | `loaders`; **new** case in `useTerrainLayers.test.ts` | `own-cache`, `past-water-given-up` |
 | Someone or something stands in water | 18224df, 41a4d97, 72168a9 | `lib/worldAt.ts`, `lib/riverBanks.ts` | `dryGround`, `riverPlacement.test.ts` | `people-in-lakes`, `huts-in-lakes` |
+| Old map layers never let go: a function made in the map page used `map`, and the build puts the hooks' callbacks inside that page | task 0038, caught before it landed | `mapLayers.ts` `useMapLayers`, a plain loop | **new** `lib/guards/mapParts.test.ts`; `scripts/verify-close-up-visits.mjs` | `map-held` |
 | Everything rebuilt on a small pan | feaa1da, part of 72546d4 | `useStreetScene.ts` `stickyBox`, `PeopleCache` | `useStreetScene.test.ts`, `peopleGen.test.ts` | `pan-rebuild` |
 
 Not prevented: a new layer whose place in the list is wrong, and slow rebuilds in general (no timing in CI).
 
 **Changing these files without changing the picture:** `node scripts/map-layers.mjs --save DIR` for the build before and the build after,
 then `--compare`. It checks every layer and pixel of 20 views, and every input except functions and `updateTriggers`, in about 50 seconds each.
+With no data or graphics card, add `--made-up`: the same views of an invented world, about seven minutes each on a busy 16-core machine. It
+cannot show a fault that needs real land, water or farmland. Neither shows memory: run `node scripts/verify-close-up-visits.mjs` too.
 
 ## Causes already covered, so no new check
 

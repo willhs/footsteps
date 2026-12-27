@@ -27,9 +27,9 @@ Pictures and behaviour stay the same: compare screenshots at several places, yea
 
 ## Done when
 
-- [ ] Why 118 edits had to touch this file, grouped
-- [ ] Layers and controls are added in one place without editing it
-- [ ] Two past features redone, with files touched before and after
+- [x] Why 118 edits had to touch this file, grouped
+- [x] Layers and controls are added in one place without editing it
+- [x] Two past features redone, with files touched before and after
 - [ ] Same pictures, no slower
 
 ## References

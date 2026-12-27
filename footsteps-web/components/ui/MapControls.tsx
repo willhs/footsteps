@@ -1,35 +1,25 @@
 'use client';
 
 // The map controls (docs/design/hud.md): a strip of icons, top right, each opening one small panel beside it. On a phone the strip is a
-// single button whose panel holds them all.
-import type { ReactNode } from 'react';
-import type { SkyPhase } from '@/lib/timeOfDay';
-import {
-  CloseIcon,
-  GlobeIcon,
-  HelpIcon,
-  LayersIcon,
-  MapIcon,
-  MoonIcon,
-  SunIcon,
-} from './icons';
-import TimeOfDayDial from './TimeOfDayDial';
+// single button whose panel holds them all. Which panels and buttons there are: components/footsteps/mapControls.tsx.
+import { Fragment, type ReactNode } from 'react';
+import { CloseIcon, GlobeIcon, MapIcon } from './icons';
 import ToggleButton, { TOGGLE_CONTAINER_TW } from './ToggleButton';
 
-export type ControlPanel = 'dial' | 'draw' | 'how';
+/** A panel behind an icon of the strip. */
+export interface ControlPanel<Name extends string> {
+  name: Name;
+  title: string;
+  icon: ReactNode;
+  body: ReactNode;
+  /** How wide the panel opens (a Tailwind width class), but on a phone, where it spans the screen. */
+  width: string;
+  /** On a phone, the panel the one button opens; the others show in it, as their `phoneFace` or a link. */
+  phoneMenu?: boolean;
+  phoneFace?: ReactNode;
+}
 
-const TITLE: Record<ControlPanel, string> = {
-  dial: 'Time of day',
-  draw: 'What to draw',
-  how: 'How we know this',
-};
-
-/** How wide each panel opens, but on a phone, where it spans the screen. */
-const WIDTH: Record<ControlPanel, string> = {
-  dial: 'w-[248px]',
-  draw: 'w-[248px]',
-  how: 'w-[300px]',
-};
+const PHONE_MENU_TITLE = 'Map options';
 
 /** The open panel. It scrolls inside, above the time bar (on a phone, under the one button), so its Close is always on screen. */
 const POPOVER =
@@ -39,33 +29,31 @@ const POPOVER =
 const POPOVER_BODY =
   'min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]';
 
-export default function MapControls({
+export default function MapControls<Name extends string>({
   phone,
   globe,
   onGlobe,
-  dial,
   panel,
   onPanel,
-  draw,
-  how,
+  panels,
   children,
 }: {
   phone: boolean;
   globe: boolean;
   onGlobe: (globe: boolean) => void;
-  dial: { hour: number; phase: SkyPhase; onChange: (hour: number) => void };
   /** The open panel, if any. */
-  panel: ControlPanel | null;
-  onPanel: (panel: ControlPanel | null) => void;
-  /** The "What to draw" switches. */
-  draw: ReactNode;
-  /** What "How we know this" says. */
-  how: ReactNode;
+  panel: Name | null;
+  onPanel: (panel: Name | null) => void;
+  /** Every panel, in the strip's order. */
+  panels: readonly ControlPanel<Name>[];
   /** More buttons under the strip, there only when they do something. */
   children?: ReactNode;
 }) {
-  const button = (name: ControlPanel, icon: ReactNode, label = TITLE[name]) => (
+  const open = panels.find(({ name }) => name === panel);
+  const menu = phone && open?.phoneMenu;
+  const button = ({ name, icon }: ControlPanel<Name>, label: string) => (
     <button
+      key={name}
       type="button"
       aria-label={label}
       title={label}
@@ -77,7 +65,6 @@ export default function MapControls({
       {icon}
     </button>
   );
-  const dialFace = <TimeOfDayDial {...dial} />;
 
   return (
     <div
@@ -85,21 +72,21 @@ export default function MapControls({
       aria-label="Map controls"
       // An open panel comes over the phone sheet (z-index 35 in PhoneSheet.css), which it may reach.
       // On a phone the panel hangs under the one button. `ov-controls` is a name for proof scripts, not a style.
-      className={`ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end ${panel ? 'z-40' : 'z-30'}`}
+      className={`ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end ${open ? 'z-40' : 'z-30'}`}
       style={{
         top: 'var(--ov-top)',
         right: 'var(--ov-clear-right, var(--ov-right))',
       }}
     >
-      {panel && (
+      {open && (
         <section
-          className={`ov-panel ov-panel-strong ${POPOVER} ${WIDTH[panel]}`}
-          aria-label={TITLE[panel]}
-          data-panel={panel}
+          className={`ov-panel ov-panel-strong ${POPOVER} ${open.width}`}
+          aria-label={open.title}
+          data-panel={open.name}
         >
           <header className="flex shrink-0 items-center justify-between gap-3">
             <h2 className="text-[14px] font-semibold text-[var(--ov-text)]">
-              {phone && panel === 'draw' ? 'Map options' : TITLE[panel]}
+              {menu ? PHONE_MENU_TITLE : open.title}
             </h2>
             <button
               type="button"
@@ -112,15 +99,7 @@ export default function MapControls({
             </button>
           </header>
           <div className={POPOVER_BODY}>
-            {panel === 'dial' && (
-              <div className="flex items-center gap-4">
-                {dialFace}
-                <p className="ov-note">
-                  Drag the sun round. People sleep, work and travel by it.
-                </p>
-              </div>
-            )}
-            {panel === 'draw' && phone && (
+            {menu && (
               <div className="mb-3 flex items-center justify-between gap-3 border-b border-[var(--ov-divider)] pb-3">
                 <div
                   className={TOGGLE_CONTAINER_TW}
@@ -144,28 +123,35 @@ export default function MapControls({
                     <GlobeIcon />
                   </ToggleButton>
                 </div>
-                {dialFace}
+                {panels.map(({ name, phoneFace }) => (
+                  <Fragment key={name}>{phoneFace}</Fragment>
+                ))}
               </div>
             )}
-            {panel === 'draw' && draw}
-            {panel === 'draw' && phone && (
-              <button
-                type="button"
-                className="ov-how-link ov-tap"
-                onClick={() => onPanel('how')}
-                data-testid="controls-how"
-              >
-                <HelpIcon /> {TITLE.how}
-              </button>
-            )}
-            {panel === 'how' && how}
+            <Fragment key={open.name}>{open.body}</Fragment>
+            {menu &&
+              panels
+                .filter((other) => !other.phoneMenu && !other.phoneFace)
+                .map(({ name, icon, title }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="ov-how-link ov-tap"
+                    onClick={() => onPanel(name)}
+                    data-testid={`controls-${name}`}
+                  >
+                    {icon} {title}
+                  </button>
+                ))}
           </div>
         </section>
       )}
       <div className="flex flex-col items-end gap-2">
         <div className="ov-panel ov-rail">
           {phone ? (
-            button('draw', <LayersIcon />, 'Map options')
+            panels
+              .filter((it) => it.phoneMenu)
+              .map((it) => button(it, PHONE_MENU_TITLE))
           ) : (
             <>
               <button
@@ -177,12 +163,7 @@ export default function MapControls({
               >
                 {globe ? <MapIcon /> : <GlobeIcon />}
               </button>
-              {button(
-                'dial',
-                dial.phase === 'night' ? <MoonIcon /> : <SunIcon />,
-              )}
-              {button('draw', <LayersIcon />)}
-              {button('how', <HelpIcon />)}
+              {panels.map((it) => button(it, it.title))}
             </>
           )}
         </div>

@@ -114,7 +114,7 @@ jest.mock('./overlays/aliveLazy', () => ({
   ),
 }));
 jest.mock('./overlays/avatarLazy', () => ({ AVATAR_3D: null }));
-jest.mock('../ui/MapControls', () => ({ how }: { how: ReactNode }) => <>{how}</>);
+jest.mock('../ui/MapControls', () => ({ panels }: { panels: { name: string; body: ReactNode }[] }) => <>{panels.find(({ name }) => name === 'how')!.body}</>);
 jest.mock('../ui/WhatToDraw', () => () => null);
 jest.mock('../ui/CameraButtons', () => () => null);
 jest.mock('../ui/usePhone', () => () => false);

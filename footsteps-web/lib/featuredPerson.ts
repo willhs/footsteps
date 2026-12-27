@@ -1,6 +1,6 @@
 // The person the left column shows at street zoom without a click: someone in frame, kept while they stay in frame,
 // otherwise the one nearest the middle of the view. Zooming in narrows the frame, so the choice narrows with it.
-// Pure, so it can be tested; FootstepsViz feeds it the people in view and the view's box.
+// Pure, so it can be tested; hooks/useFeaturedPerson.ts feeds it the people in view and the view's box.
 
 import type { Person } from '@/components/footsteps/layers/peopleGen';
 import { isInfant } from './ageBands';

@@ -5,20 +5,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import PhoneSheet from '@/components/ui/PhoneSheet';
 import type { DwellingTable } from '@/lib/dwellings';
-import type { NameBook } from '@/lib/nameBook';
-import type { PageFlags } from '@/lib/pageFlags';
+import { prefetchAfterFirstView } from '@/lib/lazyModule';
 import { loadGroups, type GroupTable } from '@/lib/theirGroup';
-import type { WhoTheyKnew } from '@/lib/whoTheyKnew';
-import type { CardColumn as Column } from '../cardColumn';
 import FirstHints from '../FirstHints';
-import type { GridData } from '../hooks/gridData';
 import type { HoverPoint } from '../hooks/useHoverPoint';
 import useLargestSettlement from '../hooks/useLargestSettlement';
 import useRegionalGroup from '../hooks/useRegionalGroup';
-import type { Person } from '../layers/peopleGen';
 import { personCard } from '../layers/personCard';
 import { UnitKind } from '../layers/units';
-import { dayRequest, type PointedMark } from '../selection';
+import type { MapState } from '../mapState/useMapState';
+import { dayRequest, personSelection, type PointedMark } from '../selection';
+import { AVATAR_3D } from './avatarLazy';
 import FeaturedPerson from './FeaturedPerson';
 import OtherHumansKey from './OtherHumansKey';
 import OtherHumansTooltip from './OtherHumansTooltip';
@@ -38,45 +35,24 @@ function MarkCard({ mark, dwellings }: { mark: PointedMark; dwellings: DwellingT
   return mark.kind === 'other' ? <OtherHumansTooltip hover={mark.hover} /> : <ShelterTooltip hover={mark.hover} table={dwellings} />;
 }
 
-interface CardColumnProps {
-  column: Column;
-  /** The page's flags: the daily routine, the phone sheet and the person card's trials. */
-  page: PageFlags;
-  /** No pointer that can hover: an open card may sit in the phone sheet. */
-  touch: boolean;
-  time: number;
-  /** The data year in use, and its grid once loaded. */
-  year: number;
-  grid: GridData | null;
-  zoom: number;
-  /** The sun clock, for what people are doing now. */
-  nowMs: number;
-  /** The year is before HYDE: counts are the model's. */
-  modelled: boolean;
-  /** Which of the settlement model's lines a place's card carries. */
-  model: { region: boolean; largest: boolean };
-  dwellings: DwellingTable | null;
-  names: NameBook | null;
-  knew: WhoTheyKnew | null;
-  /** Other kinds of human on screen, for their key. */
-  kindsInView: string[];
-  /** Why the view is empty, if it is. */
-  emptyNote: string | null;
-  onOpenPerson: (person: Person) => void;
-  onClose: () => void;
-  onHow: () => void;
-}
-
-export default function CardColumn({
-  column, page, touch, time, year, grid, zoom, nowMs, modelled, model, dwellings, names, knew, kindsInView, emptyNote, onOpenPerson, onClose, onHow,
-}: CardColumnProps) {
+export default function CardColumn({ map: { page: { flags: page, time, year, peopleView, setPanel }, view, opened, people, card, notes } }: { map: MapState }) {
+  const { column, knew } = card;
   const { tapped, open, pointed, featured, land, busy } = column;
+  const { grid, names } = people;
+  const { dwellings } = view.closeUp;
+  const { modelled, kindsInView } = notes;
+  const emptyNote = peopleView ? notes.empty : null;
+  const onClose = () => opened.setSelection(null);
+  const onHow = () => setPanel('how');
+  // The 3D person (`?avatar=0` off): fetch its code once the first view is up, so a click shows the figure without waiting for it.
+  useEffect(() => (page.avatar ? prefetchAfterFirstView(AVATAR_3D) : undefined), [page.avatar]);
   const openPlace = open?.place;
   const openPoint = useMemo<HoverPoint | null>(() => (openPlace ? { x: 0, y: 0, lon: openPlace[0], lat: openPlace[1] } : null), [openPlace]);
 
   // The regional group (the level above a camp) and the largest settlement around: lines for whichever place's card shows.
-  const region = useRegionalGroup(grid, openPoint ?? land, model.region);
-  const largest = useLargestSettlement(grid, year, openPoint ?? land, model.largest);
+  // Close in, where groups can be picked one by one, a place names its regional group.
+  const region = useRegionalGroup(grid, openPoint ?? land, peopleView && people.blend.pickable);
+  const largest = useLargestSettlement(grid, year, openPoint ?? land, peopleView);
   const placeInput = (point: HoverPoint) => ({ point, time, year, grid, region, largest });
 
   // `?theirgroup=1` (lib/theirGroup.ts): what was recorded for the analog society of the person's group.
@@ -90,7 +66,7 @@ export default function CardColumn({
 
   // On a phone the open card sits in a short sheet over the time bar, or beside it on its side (components/ui/PhoneSheet.tsx). The
   // attribute lets components/ui/PhoneSheet.css move the time bar and controls clear of it.
-  const sheet = page.sheet && touch && busy;
+  const sheet = page.sheet && view.pointer.touch && busy;
   useEffect(() => {
     if (!sheet) return;
     document.documentElement.dataset.phoneSheet = '';
@@ -98,7 +74,7 @@ export default function CardColumn({
   }, [sheet]);
 
   const shownYear = Math.round(time);
-  const routineMs = page.routine ? nowMs : undefined;
+  const routineMs = page.routine ? view.sun.now.getTime() : undefined;
 
   return (
     // The variables are for the phone sheet. On a narrow screen the column spans the width, so it stops below the controls.
@@ -111,7 +87,7 @@ export default function CardColumn({
       }}
     >
       {/* A new visitor's hints (lib/hints.ts): over the column, or centred above the timeline on a wide screen. */}
-      <FirstHints time={time} zoom={zoom} personOpen={column.personOpen} someoneOnScreen={featured !== null} />
+      <FirstHints time={time} zoom={view.ctx.view.zoom} personOpen={column.personOpen} someoneOnScreen={featured !== null} />
       {!busy && kindsInView.length > 0 && <OtherHumansKey names={kindsInView} />}
       {!busy && emptyNote && (
         <div className="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">
@@ -151,7 +127,7 @@ export default function CardColumn({
         )}
         {/* What the mouse is over, docked here rather than following it; an open card takes the place card's room. */}
         {pointed && <MarkCard mark={pointed} dwellings={dwellings} />}
-        {featured && <FeaturedPerson person={featured} year={shownYear} routineMs={routineMs} names={names} onOpen={() => onOpenPerson(featured)} />}
+        {featured && <FeaturedPerson person={featured} year={shownYear} routineMs={routineMs} names={names} onOpen={() => opened.setSelection(personSelection(featured))} />}
         {land && <PlaceCard {...placeInput(land)} />}
       </PhoneSheet>
     </div>

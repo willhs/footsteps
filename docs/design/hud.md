@@ -14,7 +14,7 @@ unless noted). It replaced a counter panel, a legend, a settlements note, an est
 |---|---|---|
 | **Time bar** (bottom) | The one place for the year, the people alive, the sea level and "modelled". On a marked moment its name and one line sit at the right of the same row, with arrows to the moments either side | `components/ui/TimeBar.tsx`, `TimeReadout.tsx`, `lib/moments.ts` |
 | **Card** (bottom left) | One card at a time. Hovering land shows the place card; a click keeps the same card open and adds the group clicked, the nearest dated site and a link to how we know. A click on a person opens the person card | Which card: `cardColumn.ts`, drawn by `overlays/CardColumn.tsx`. The cards: `overlays/PlaceCard.tsx`, `PersonPanel.tsx`, `hooks/usePlaceFacts.ts`, words in `lib/hoverCard.ts` |
-| **Controls** (top right) | Four icons: globe or map, time of day, what to draw, how we know this. One panel open at a time. On a phone, one button whose panel holds all four | `components/ui/MapControls.tsx`, `WhatToDraw.tsx` |
+| **Controls** (top right) | Four icons: globe or map, time of day, what to draw, how we know this. One panel open at a time. On a phone, one button whose panel holds all four | Which: `mapControls.tsx`. Layout: `components/ui/MapControls.tsx`, `WhatToDraw.tsx` |
 | **How we know this** (the `?`) | Measured, modelled, imagined: one line each about what is on screen, more on request, then the sources for the spot and year | `overlays/HowWeKnow.tsx`, words in `lib/howWeKnow.ts` and `lib/estimatePanel.ts` |
 | **Other humans key** | Names the purple marks, only while some are on screen | `overlays/OtherHumansKey.tsx`, `hooks/useOtherHumansInView.ts` |
 
@@ -22,6 +22,7 @@ unless noted). It replaced a counter panel, a legend, a settlements note, an est
 
 - **What the column shows is decided in `components/footsteps/cardColumn.ts`.** A new card, or a new "not while ...", goes there; no other
   file draws a card (`lib/guards/cardColumn.test.ts`).
+- **A new button or panel is a row of `components/footsteps/mapControls.tsx`** ([guide](../guides/map-part.md)).
 - **Say each fact once.** The year and the head count are on the time bar only.
 - **One rule words a number** (`lib/estimate.ts`): no component rounds or hedges its own ([numbers-shown.md](numbers-shown.md)).
 - **No legend.** Icons on the map should explain themselves, and pointing at a mark names it. Show a key only for something that is on

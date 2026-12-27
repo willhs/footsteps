@@ -4,6 +4,7 @@
 //   node scripts/map-layers.mjs --build out --save DIR          open every state of a build; write DIR/layers.json and a screenshot each
 //   node scripts/map-layers.mjs --compare DIR_A DIR_B           exit 1 if a layer, an input or a pixel differs
 //     [--states a,b]   only these   [--data DIR]   as in visual.mjs
+//     [--made-up]      with no data/ and no graphics card: a made-up world (scripts/made-up-world.mjs), drawn small on the CPU
 //
 // A state = { id, year, lat?, lon?, zoom?, query? }. Per state: every layer deck.gl holds (sublayers too), in draw order, with its id, type
 // and props. Data, buffers and pictures are kept as a hash or a size. Left out: functions, and `updateTriggers`, which count tiles as they land.
@@ -12,6 +13,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CPU_BROWSER, drawOnDemand, madeUpWorld } from './made-up-world.mjs';
 import { connectDeck } from './page-deck.mjs';
 import { serveStatic } from './static-server.mjs';
 import { DATA_NOT_BUILT, SCENES, VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot, sceneUrl } from './visual-lib.mjs';
@@ -23,7 +25,11 @@ const STABLE_MS = 700;
 const STABLE_SHOTS = 3; // identical screenshots in a row
 const SETTLE_TIMEOUT_MS = 90_000;
 /** Views open at once. Each still waits until it holds still, so this changes how long a run takes, not what it finds. */
-const AT_ONCE = 5;
+const AT_ONCE = process.argv.includes('--made-up') ? 2 : 5; // a page on the CPU keeps several cores busy
+
+const madeUp = process.argv.includes('--made-up');
+/** A quarter of the pixels, which a CPU can draw in time; the layers and what they are given are the same. */
+const CPU_VIEWPORT = { width: 640, height: 400 };
 
 const ROME = { lat: 41.9, lon: 12.5 };
 /** Beside the still scenes of `pnpm visual`: between data years, the ice handing over, the look changes by zoom, and flags. */
@@ -87,9 +93,21 @@ function describeLayers() {
   });
 }
 
+/** On a busy machine a page can go a second without a frame, and then it only looks settled. */
+const FRAMES_BETWEEN = 20;
+/** Runs in the page. */
+async function framesPass(count) {
+  for (let i = 0; i < count; i++) await new Promise((done) => requestAnimationFrame(done));
+}
+
+const shot = (page) => page.screenshot({ type: 'png', animations: 'disabled', caret: 'hide' });
+
 async function capture(browser, base, state) {
-  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => console.warn('elevation tile failed', url));
+  const context = await browser.newContext({ viewport: madeUp ? CPU_VIEWPORT : VIEWPORT, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  if (madeUp) {
+    await madeUpWorld(context);
+    await context.addInitScript(drawOnDemand);
+  } else await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => console.warn('elevation tile failed', url));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -110,9 +128,23 @@ async function capture(browser, base, state) {
     if (Date.now() - started > SETTLE_TIMEOUT_MS) throw new Error(`${state.id}: did not settle`);
     await page.waitForTimeout(STABLE_MS);
     const ready = inflight === 0 && Date.now() - lastEnd >= QUIET_MS && (await page.$('main[data-loading="false"]')) && (!state.drawn || (await page.$(state.drawn)));
-    const png = ready ? await page.screenshot({ type: 'png', animations: 'disabled', caret: 'hide' }) : null;
-    held = png && previous?.equals(png) ? held + 1 : 0;
-    previous = png;
+    // On the CPU only the settled view is drawn, so what must hold still is what deck.gl is given.
+    if (ready && madeUp) await page.evaluate(framesPass, FRAMES_BETWEEN);
+    const now = !ready ? null : madeUp ? Buffer.from(JSON.stringify(await page.evaluate(describeLayers))) : await shot(page);
+    const empty = madeUp && now?.equals(Buffer.from('[]')); // the page is up before its first layer
+    held = now && !empty && previous?.equals(now) ? held + 1 : 0;
+    previous = now;
+  }
+  if (madeUp) {
+    // One frame, then none: a second or more each here, they would keep the screenshot waiting.
+    await page.evaluate(async () => {
+      const { animationLoop } = window.__deck;
+      animationLoop.stop();
+      window.__draw = true;
+      window.__deck.redraw('screenshot');
+      await new Promise((done) => requestAnimationFrame(done));
+    });
+    previous = await shot(page);
   }
   const layers = await page.evaluate(describeLayers);
   await context.close();
@@ -120,11 +152,11 @@ async function capture(browser, base, state) {
 }
 
 async function save(build, dir, states, data) {
-  const dataRoot = findDataRoot(WEB, data ?? process.env.FOOTSTEPS_DATA);
-  if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid (--data DIR)');
+  const dataRoot = madeUp ? null : findDataRoot(WEB, data ?? process.env.FOOTSTEPS_DATA);
+  if (!madeUp && !dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid (--data DIR), or --made-up');
   fs.mkdirSync(dir, { recursive: true });
-  const { server, base } = await serveStatic([path.resolve(build), ...dataRoots(dataRoot)]);
-  const browser = await chromium.launch({ args: GPU_ARGS });
+  const { server, base } = await serveStatic([path.resolve(build), ...(dataRoot ? dataRoots(dataRoot) : [])]);
+  const browser = await chromium.launch(madeUp ? CPU_BROWSER : { args: GPU_ARGS });
   const all = {};
   let bad = 0;
   try {

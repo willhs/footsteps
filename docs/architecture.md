@@ -174,7 +174,11 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
   options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
 
+- `components/footsteps/FootstepsViz.tsx`: the map page. It puts together the canvas, the layers (`mapLayers.ts`, in draw order) and what is
+  shown over them (`mapOverlays.tsx`, `mapControls.tsx`), and names none of them (`lib/guards/mapParts.test.ts`). What the page knows each
+  render is one `MapState`, in seven named parts under `mapState/`; every layer, control and card is given it
+  ([how to add one](guides/map-part.md)).
 - `components/footsteps/cardColumn.ts`: which cards the bottom left column shows, decided once from what is clicked, pointed at and in
   frame. `overlays/CardColumn.tsx` draws the answer and is the only file that imports a card (`lib/guards/cardColumn.test.ts`);
-  the page passes the inputs and reads the result ([design/hud.md](design/hud.md)).
+  `mapState/useCard.ts` gives it the inputs ([design/hud.md](design/hud.md)).
 - "What to draw" (map controls, top right): the features behind flags as switches, seven grouped ones first ([design/hud.md](design/hud.md)), remembered in this browser (`lib/flagChoices.ts`, written into the URL at load by a head script; `docs/ops/flags.md`).

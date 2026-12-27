@@ -148,7 +148,7 @@ independent default snapshot. A browser URL change takes effect on reload, as be
 the existing live Other humans toggle still uses React state. Pure helpers accept an
 explicit search string for tests and non-page inputs. "What to draw" derives its
 switch values and defaults from the same registry.
-The globe (`FootstepsViz`) reads its flags as one record (`lib/pageFlags.ts` `readPageFlags`), set once after mount by
+The globe (`mapState/usePage.ts`) reads its flags as one record (`lib/pageFlags.ts` `readPageFlags`), set once after mount by
 `components/footsteps/hooks/usePageFlags.ts`; the first render uses `FIRST_RENDER_FLAGS`.
 
 `lib/flagSnapshot.test.ts` checks every registry entry, switch values, aliases,

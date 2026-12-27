@@ -111,10 +111,16 @@ export type PopulationRange = { low: number; central: number; high: number };
 /** Two significant figures, no trailing zeros: 2.1, 10, 480. */
 const sig = (n: number) => String(twoFigures(n));
 
+/** Where each unit starts: where the one below would round up into it. Two figures round 995 up to 1000; whole millions only
+ * round 999.5 up. */
+const MILLION_FROM = 995_000;
+const BILLION_FROM_TWO_FIGURES = 995e6;
+const BILLION_FROM_WHOLE_MILLIONS = 999.5e6;
+
 /** The unit a figure is written in, chosen so none reads "1000 thousand" or "1000 million". */
-function unitFor(p: number): { unit: string; div: number } {
-  if (p >= 999.5e6) return { unit: 'billion', div: 1e9 };
-  if (p >= 999_500) return { unit: 'million', div: 1e6 };
+function unitFor(p: number, billionFrom: number): { unit: string; div: number } {
+  if (p >= billionFrom) return { unit: 'billion', div: 1e9 };
+  if (p >= MILLION_FROM) return { unit: 'million', div: 1e6 };
   if (p >= 1e3) return { unit: 'thousand', div: 1e3 };
   return { unit: '', div: 1 };
 }
@@ -123,7 +129,7 @@ const withUnit = (figure: string, unit: string) => (unit ? `${figure} ${unit}` :
 /** A world total: "1.73 billion", "516 million", "4.6 million", "480 thousand". */
 export function populationLabel(p: number): string {
   if (!isCount(p)) return NO_ESTIMATE;
-  const { unit, div } = unitFor(p);
+  const { unit, div } = unitFor(p, BILLION_FROM_WHOLE_MILLIONS);
   if (unit === 'billion') return withUnit((p / div).toFixed(2), unit);
   if (unit === 'million') return withUnit((p / div).toFixed(p < 1e7 ? 1 : 0), unit);
   return withUnit(sig(p / div), unit);
@@ -133,7 +139,7 @@ export function populationLabel(p: number): string {
 export function populationRangeLabel({ low, central, high }: PopulationRange): string {
   if (!isCount(low) || !isCount(high)) return populationLabel(central);
   if (high - low <= high * 1e-6) return populationLabel(central); // measured: no range
-  const { unit, div } = unitFor(high);
+  const { unit, div } = unitFor(high, BILLION_FROM_TWO_FIGURES);
   const lo = sig(low / div);
   const hi = sig(high / div);
   return withUnit(lo === hi ? hi : `${lo}–${hi}`, unit);
@@ -157,14 +163,19 @@ function readoutYear(time: number): number {
   return modelledTo(year, year);
 }
 
-/** "1800 CE", "3000 BCE", "10,000 BCE" (no thousands separator below 10,000); a modelled year to the nearest 100. */
-export function calendarLabel(time: number): string {
-  if (!Number.isFinite(time)) return NO_DATE;
-  const y = readoutYear(time);
+/** "1800 CE", "3000 BCE", "10,000 BCE" (no thousands separator below 10,000). */
+function eraYear(y: number): string {
   const n = Math.abs(y);
   const text = n >= 10000 ? exactCount(n) : String(n);
   return y < 0 ? `${text} BCE` : `${text} CE`;
 }
+
+/** A date on screen; a modelled year to the nearest 100. */
+export const calendarLabel = (time: number) => (Number.isFinite(time) ? eraYear(readoutYear(time)) : NO_DATE);
+
+/** A mark on a time scale, to the year: it names a place on the axis, not when something happened, and neighbouring marks
+ * less than 100 years apart must not read the same. */
+export const scaleYear = (year: number) => (Number.isFinite(year) ? eraYear(Math.round(year)) : NO_DATE);
 
 export function agoLabel(time: number): string {
   if (!Number.isFinite(time)) return NO_DATE;

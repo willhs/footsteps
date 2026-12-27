@@ -163,3 +163,4 @@ separate series from `tasks/0001-0003`.
 - [`philosophy/human-constants.md`](philosophy/human-constants.md) — the constants of human life Footsteps could show, beyond where and how many
 - [`philosophy/one-pager.md`](philosophy/one-pager.md) — historical: the original one-page pitch, superseded by the vision
 - [`design/hud.md`](design/hud.md) — what each part of the on-screen display is for, and the rules for adding to it
+- [`design/numbers-shown.md`](design/numbers-shown.md) — every number and date on screen, its source, how sure it says it is, the one rule that words it, and wording for Will to judge

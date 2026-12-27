@@ -18,7 +18,7 @@ hedges; `lib/guards/rawNumbers.test.ts` fails when another file words a number i
 | Estimated or modelled head count | Two significant figures after a hedge (≈, ~, "about"). Under one person says so, never rounded up to 1 | `approxPeople`, `headCount`, `peopleNotDrawn`, `shortCount` |
 | World total | The unit that reads shortest (thousand, million, billion). HYDE and UN totals keep up to three figures | `populationLabel`, `worldPeople` |
 | Range | Low–high. Only where high and low are one figure (measured) is one shown | `populationRangeLabel`, `datedRange`, `roughYearsAgo` |
-| Date where people are modelled (before 10,000 BCE) | Nearest 100 years, everywhere | `calendarLabel`, `agoLabel` |
+| Date where people are modelled (before 10,000 BCE) | Nearest 100 years, everywhere but the marks on a time scale | `calendarLabel`, `agoLabel`; `scaleYear` for scale marks |
 | No data (not a number, or a negative count) | "no estimate", "no date" | `NO_ESTIMATE`, `NO_DATE` |
 | How far to trust a source | A word: Fair, Rough, Very rough, Illustrative | `agreement`, `CONFIDENCE_LABEL` |
 

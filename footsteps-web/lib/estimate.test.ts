@@ -17,6 +17,7 @@ import {
   peopleNotDrawn,
   populationLabel,
   populationRangeLabel,
+  scaleYear,
   seaLevelWords,
   shortCount,
   signed,
@@ -55,6 +56,10 @@ describe('tiny populations are never rounded up to a person, or down to none', (
     expect([0, 480, 480_000, 999_600, 4.59e6, 516.03e6, 999.7e6, 1.73031e9].map(populationLabel)).toEqual([
       '0', '480', '480 thousand', '1.0 million', '4.6 million', '516 million', '1.00 billion', '1.73 billion',
     ]);
+    // Two figures round 995 thousand up to the next unit; a figure to the whole million does not.
+    expect([994_999, 995_000, 999_000, 996e6].map(populationLabel)).toEqual(['990 thousand', '1.0 million', '1.0 million', '996 million']);
+    expect(populationRangeLabel({ low: 2.9e5, central: 5e5, high: 999_000 })).toBe('0.29–1 million');
+    expect(populationRangeLabel({ low: 5e8, central: 7e8, high: 997e6 })).toBe('0.5–1 billion');
   });
 });
 
@@ -99,6 +104,10 @@ describe('very old dates show no finer than the model', () => {
     expect(calendarLabel(-99999)).toBe('100,000 BCE');
     expect(agoLabel(-100000)).toBe('102,000 years ago');
     expect([calendarLabel(-10000), calendarLabel(-10001), calendarLabel(-10051)]).toEqual(['10,000 BCE', '10,000 BCE', '10,100 BCE']);
+  });
+
+  it('marks a time scale to the year, so ticks 50 years apart differ', () => {
+    expect([-10550, -10500].map(scaleYear)).toEqual(['10,550 BCE', '10,500 BCE']);
   });
 
   it('has no minus zero', () => {

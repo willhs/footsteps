@@ -9,7 +9,7 @@
 // 1:10 million map are not, so most camps keep the ranked spot.
 import { UnitKind } from '@/components/footsteps/layers/units';
 import type { RiverBanks } from './riverBanks';
-import { binKey, riverWidthM, type Rivers } from './rivers';
+import { binKey, BOX_POINTS, riverWidthM, type Rivers } from './rivers';
 import { MARKET_REACH_M } from './townPlan';
 
 /** A camp this far or nearer from a mapped river moves to its bank, metres. */
@@ -33,6 +33,14 @@ export function nearestRiver(rivers: Rivers, lon: number, lat: number, reach = R
     if (lat < line.south - padLat || lat > line.north + padLat || lon < line.west - padLon || lon > line.east + padLon) continue;
     const c = line.coords;
     for (let i = 0; i + 3 < c.length; i += 2) {
+      if (i % (BOX_POINTS * 2) === 0) {
+        const box = (i / (BOX_POINTS * 2)) * 4;
+        const { boxes } = line;
+        if (lon < boxes[box] - padLon || lon > boxes[box + 1] + padLon || lat < boxes[box + 2] - padLat || lat > boxes[box + 3] + padLat) {
+          i += (BOX_POINTS - 1) * 2;
+          continue;
+        }
+      }
       // Segment a→b in metres from the place.
       const ax = (c[i] - lon) * kx, ay = (c[i + 1] - lat) * M_PER_DEG_LAT;
       const bx = (c[i + 2] - lon) * kx, by = (c[i + 3] - lat) * M_PER_DEG_LAT;

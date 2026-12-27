@@ -13,7 +13,8 @@ import { kaToYear, otherHumansAt, type OtherHuman, type Site } from '@/lib/other
 import { BANDS_URL, bandStepKa, bandsAt, type Band, type BandsFile } from '@/lib/otherHumanBands';
 import { populationAt } from '@/lib/time';
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
-import FireLayer, { fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
+import { peoplePerFire } from '@/lib/fires';
+import FireLayer, { fireRadius, fireVisibleFraction } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
 import type { ViewContext } from './viewContext';
 import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';

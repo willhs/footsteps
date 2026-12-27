@@ -1,5 +1,6 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class { static defaultProps: Record<string, unknown> = {}; } }));
-import { buildFireMarks, fireBudget, FIRE_BUDGET } from './FireLayer';
+import { buildFireMarks } from './FireLayer';
+import { fireBudget, FIRE_BUDGET } from '@/lib/fires';
 import { LOOKS, WayOfLife } from '@/lib/waysOfLife';
 import type { GridData } from '../hooks/gridData';
 

@@ -7,6 +7,7 @@ import DeckGL, { type DeckGLProps, type DeckGLRef } from '@deck.gl/react';
 import { _GlobeView as GlobeView, MapView, type LayersList } from '@deck.gl/core';
 import { HTMLAttributes, MutableRefObject, useCallback, useEffect, useMemo, useRef } from 'react';
 import { GroundMapController } from '@/lib/groundController';
+import type { MarkSet } from '@/lib/zoomMarks';
 import { lonLatAt } from '@/lib/hoverCard';
 import type { PixelRatio } from '@/lib/frameRate';
 import { drawnView, farPlane, keptLift, nextLiftAnchor, type LiftAnchor } from '@/lib/mapCamera';
@@ -103,6 +104,8 @@ interface MapCanvasProps {
   containerProps?: HTMLAttributes<HTMLDivElement>;
   /** Filled with a function that turns container pixels into lon/lat (null off the map). */
   unprojectRef?: MutableRefObject<((x: number, y: number) => [number, number] | null) | null>;
+  /** The people's marks on screen now, to zoom in on (lib/zoomMarks.ts). The same function every time. */
+  marks?: () => readonly MarkSet[];
 }
 
 export function MapCanvas({
@@ -117,7 +120,9 @@ export function MapCanvas({
   touch = false,
   containerProps,
   unprojectRef,
+  marks,
 }: MapCanvasProps) {
+  const controller = useMemo(() => ({ ...CONTROLLER, marks }), [marks]);
   const backdrop = light ? skyBackdrop(light, camera.viewState.pitch ?? 0) : undefined;
   // Let deck.gl size its own canvas from the container (it handles DPR and
   // resizes). Passing fixed view sizes and remounting on resize left the
@@ -167,7 +172,7 @@ export function MapCanvas({
         views={globe ? globeView : mapView}
         viewState={camera.viewState}
         onViewStateChange={camera.onViewStateChange as DeckGLProps['onViewStateChange']}
-        controller={CONTROLLER}
+        controller={controller as DeckGLProps['controller']}
         layers={layers}
         onClick={onClick}
         onAfterRender={onAfterRender}

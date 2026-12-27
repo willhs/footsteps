@@ -8,8 +8,8 @@ import type { Shelter } from '../layers/shelters';
 import { cityLayers as buildCityLayers } from '../layers/cityLayers';
 import { PEOPLE_YEARS } from '@/lib/constants';
 import type { Village } from '../layers/mapLabels';
-import { anyoneInBox, peoplePerGroup, type GroupsInView } from '../layers/groupsInView';
-import { peoplePerFire } from '../layers/FireLayer';
+import { anyoneInBox, peoplePerGroup, type GroupsInView, type MorphScene } from '../layers/groupsInView';
+import { peoplePerFire } from '@/lib/fires';
 import { populationAt } from '@/lib/time';
 import type { Person } from '../layers/peopleGen';
 import GridYearLayer from '../layers/GridYearLayer';
@@ -31,7 +31,9 @@ import {
 import { DEFAULT_SIZE, DEFAULT_VIEW_CONTEXT, type ViewContext } from './viewContext';
 import useGridDots from './useGridDots';
 import useHandover from './useHandover';
+import useSited from './useSited';
 import useStreetScene from './useStreetScene';
+import type { DrawnGroups } from './useZoomMarks';
 import useUnitMorph from './useUnitMorph';
 
 const regionKey = (r: Region) => `${r.west},${r.south},${r.east},${r.north}`;
@@ -99,6 +101,10 @@ export default function useGridLayer({
   hearths: readonly Hearth[];
   /** The villages in view at the nearer data year, where they are drawn (with `nameVillages`; else empty). */
   villages: readonly Village[];
+  /** The groups built round the view (from GROUPS_BUILD_ZOOM, before they are drawn): what the far-out fires lead to. */
+  scene: MorphScene | null;
+  /** The groups' marks as drawn now, or null when none are. */
+  drawnGroups: DrawnGroups | null;
   /** The groups of the continuous-time morph are drawn (the `first-groups` load mark). */
   groupsShown: boolean;
   /** Whether a group or town stands in a box, once every group is drawn (ALL_GROUPS_ZOOM) and this place's are built; else null. */
@@ -143,12 +149,13 @@ export default function useGridLayer({
   const unitsDrawn = marksOn && unitsMode;
   const morph = useUnitMorph({ wanted: (marksOn || unitsSoon) && unitsMode, time, region });
   const morphScene = morph.scene;
+  const { points, share: sitedShare, sited } = useSited(morphScene, view.zoom, banks);
   const morphLayer = useMemo(
     () =>
-      morphScene
+      morphScene && points
         ? new GridYearLayer({
             id: `units-continuous@${regionKey(morphScene.region)}`,
-            data: morphScene.data,
+            data: points,
             units: true,
             morph: true,
             year: morphScene.y1,
@@ -160,7 +167,7 @@ export default function useGridLayer({
             onReady: () => {},
           })
         : null,
-    [morphScene],
+    [morphScene, points],
   );
 
   useEffect(() => {
@@ -209,8 +216,8 @@ export default function useGridLayer({
   // At an end of the pair, or between: all `anyoneInBox` reads, so scrubbing does not ask again every frame.
   const pairShare = morph.progress <= 0 ? 0 : morph.progress >= 1 ? 1 : 0.5;
   const anyGroupIn = useMemo(
-    () => (everyGroupDrawn && morphScene ? (box: Region) => anyoneInBox(morphScene, box, pairShare) : null),
-    [everyGroupDrawn, morphScene, pairShare],
+    () => (everyGroupDrawn && morphScene ? (box: Region) => anyoneInBox(morphScene, box, pairShare, sited) : null),
+    [everyGroupDrawn, morphScene, pairShare, sited],
   );
 
   const street = useStreetScene({
@@ -225,6 +232,7 @@ export default function useGridLayer({
     fields,
     smoke,
     banks,
+    sited,
   });
   const cityLayers = useMemo(() => {
     if (!unitsMode) return [];
@@ -249,15 +257,17 @@ export default function useGridLayer({
               pickable,
               settle: blend.settle,
               halo: blend.halo,
+              shade: blend.shade,
               homes: homesIn3d ? 0 : 1,
               shown,
+              sited: sitedShare,
               visible: units > 0 && blend.people < 1,
             }),
           ]
         : []),
       ...street.layers,
     ];
-  }, [unitsDrawn, dots, morphLayer, morph.progress, street.layers, blend.people, units, minPx, brightness, pickable, blend.settle, blend.halo, homesIn3d, shown]);
+  }, [unitsDrawn, dots, morphLayer, morph.progress, street.layers, blend.people, units, minPx, brightness, pickable, blend.settle, blend.halo, blend.shade, homesIn3d, shown, sitedShare]);
   return {
     layers: [...layerList, ...cityLayers],
     grid: grid?.year === year ? grid.data : early?.year === year ? early.data : null,
@@ -271,6 +281,8 @@ export default function useGridLayer({
     hearths: street.hearths,
     villages: street.villages,
     anyGroupIn,
+    scene: morphScene,
+    drawnGroups: unitsDrawn && morphScene && points ? { scene: morphScene, points, sited: sitedShare, progress: morph.progress } : null,
     groupsShown: unitsDrawn && units > 0 && !!morphScene && morphScene.data.length > 0,
   };
 }

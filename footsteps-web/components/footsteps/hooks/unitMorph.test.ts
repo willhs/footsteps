@@ -86,8 +86,8 @@ test("each mark knows its rank in its cell and how many marks the cell holds (th
   );
   const morph = buildUnitMorph(units(60), two);
   const crowd = Array.from(morph.attributes.getCrowd.value);
-  const ranks = crowd.filter((_, i) => i % 2 === 0);
-  const counts = crowd.filter((_, i) => i % 2 === 1);
+  const ranks = crowd.filter((_, i) => i % 3 === 0);
+  const counts = crowd.filter((_, i) => i % 3 === 1);
   // Cell 42 has 4 bands at the far end, cell 43 has 2: ranks restart per cell and every mark carries its cell's count.
   expect(ranks).toEqual([0, 1, 2, 3, 0, 1]);
   expect(counts).toEqual([4, 4, 4, 4, 2, 2]);

@@ -11,8 +11,8 @@ jest.mock('../layers/FireLayer', () => ({
       return { props: { ...this.props, ...props } };
     }
   },
-  buildFireMarks: () => [],
-  fireData: () => ({}),
+  buildFireMarks: () => ({ ids: new Uint32Array() }),
+  fireData: () => ({ length: 0, attributes: { getPosition: { value: [] }, getRank: { value: [] } } }),
   fireVisibleFraction: () => 1,
 }));
 jest.mock('../../../lib/pastWater', () => ({ loadPastWater: () => Promise.resolve(null), pastWaterWetAt: () => undefined }));
@@ -37,7 +37,7 @@ describe('firelight background warm-up', () => {
     load.mockImplementation((year: number) =>
       year === MISSING_YEAR ? Promise.reject(new Error('404')) : Promise.resolve({}),
     );
-    renderHook(() => usePresenceLayers({ enabled: true, time: -1000, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1 }));
+    renderHook(() => usePresenceLayers({ enabled: true, time: -1000, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1, scene: null }));
 
     await act(() => jest.advanceTimersByTimeAsync(60_000));
 
@@ -50,7 +50,7 @@ describe('firelight background warm-up', () => {
   // Years built by an earlier test stay built (module state), so this one starts from a time they did not warm.
   test('warms only the few years nearest the time, as grid alone, and follows the slider', async () => {
     load.mockResolvedValue({});
-    const props = { enabled: true, time: 1500, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1 };
+    const props = { enabled: true, time: 1500, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1, scene: null };
     const { rerender } = renderHook((p) => usePresenceLayers(p), { initialProps: props });
 
     await act(() => jest.advanceTimersByTimeAsync(60_000));
@@ -80,7 +80,7 @@ describe('at a data year, only that year is waited for', () => {
     const slow = new Promise<object>((resolve) => (arrive = () => resolve({})));
     loadFull.mockReset().mockImplementation((year: number) => (year === 500 ? slow : Promise.resolve({})));
     load.mockReset().mockResolvedValue({});
-    const props = { enabled: true, time: 600, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1 };
+    const props = { enabled: true, time: 600, view: { longitude: 0, latitude: 0, zoom: 2 }, far: 1, scene: null };
     const { result, rerender } = renderHook((p) => usePresenceLayers(p), { initialProps: props });
     const drawn = () => (result.current.layers as unknown as { props: { id: string; visible: boolean } }[]).filter((l) => l.props.visible).map((l) => l.props.id);
 

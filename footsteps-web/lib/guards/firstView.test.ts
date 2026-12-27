@@ -34,10 +34,11 @@ jest.mock('../../components/footsteps/hooks/gridLoader', () => {
 jest.mock('../../components/footsteps/layers/FireLayer', () => ({
   __esModule: true,
   default: class {
+    constructor(public props: object) {}
     clone = () => this;
   },
-  buildFireMarks: () => [],
-  fireData: () => ({}),
+  buildFireMarks: () => ({ ids: new Uint32Array() }),
+  fireData: () => ({ length: 0, attributes: { getPosition: { value: [] }, getRank: { value: [] } } }),
   fireVisibleFraction: () => 1,
 }));
 jest.mock('../pastWater', () => ({ ...jest.requireActual('../pastWater'), loadPastWater: async () => null }));
@@ -63,7 +64,7 @@ const WHILE_MS = 5000;
 
 test('only the years that show are asked for until the first view is drawn, and the ones round them after', async () => {
   renderHook(() => useTerrainLayers(YEAR));
-  renderHook(() => usePresenceLayers({ enabled: true, time: YEAR, view: VIEW, far: 1 }));
+  renderHook(() => usePresenceLayers({ enabled: true, time: YEAR, view: VIEW, far: 1, scene: null }));
   const { result } = renderHook(() => useUnitMorph({ wanted: true, time: YEAR, region: WORLD }));
   await act(() => jest.advanceTimersByTimeAsync(WHILE_MS));
   expect(askedYears('terrain')).toEqual([YEAR]);

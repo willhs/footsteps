@@ -4,7 +4,7 @@ import type { AllocatedCity } from '@/lib/settlements';
 import { cityRadiusM } from '../hooks/unitMorph';
 import { LOOKS, WayOfLife } from '@/lib/waysOfLife';
 import MorphScatterplotLayer from './MorphScatterplotLayer';
-import { GLOWING } from './stacking';
+import { COVERING } from './stacking';
 
 const CITY_RGB = LOOKS[WayOfLife.Urban].rgb;
 const CITY_COLOR: [number, number, number, number] = [CITY_RGB[0], CITY_RGB[1], CITY_RGB[2], 220];
@@ -29,7 +29,7 @@ export function cityLayers(cities: AllocatedCity[], opacity: number, zoom: numbe
       radiusUnits: 'meters', radiusMinPixels: 2, stroked: false,
       progress: 1, brightness: 1, settle, halo: 8,
       opacity, pickable: false,
-      parameters: GLOWING,
+      parameters: COVERING,
     } as never),
     new TextLayer<AllocatedCity>({
       id: 'modelled-city-names', data: cities,

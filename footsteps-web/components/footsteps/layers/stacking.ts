@@ -30,7 +30,9 @@ export const OVER_ALL_SOLID = { depthCompare: 'always' } as const;
  * 2cfa8eeb): use OVER_ALL for that. Kept as it was for the far-out looks, which have no relief to hide behind. */
 export const OLD_NO_DEPTH = { depthTest: false } as const;
 
-/** Adds its light to whatever is under it, instead of covering it: fires, glows. How it mixes, not how it sits. */
+/** Adds its light to whatever is under it, instead of covering it: fires, glows. How it mixes, not how it sits.
+ * NOT IN EFFECT (found 2026-12-27): luma.gl 9.1 ignores the factors unless `blendColorOperation` is set too, so these layers draw with
+ * deck.gl's plain alpha blending, and every look was tuned with that. Setting it would brighten all of them. */
 export const ADDS_LIGHT = {
   blend: true,
   blendColorSrcFactor: 'src-alpha',
@@ -41,3 +43,7 @@ export const ADDS_LIGHT = {
 
 /** The people far out: fires, group marks and city glows. Over the close-up's relief, add OVER_ALL. */
 export const GLOWING = { ...OLD_NO_DEPTH, ...ADDS_LIGHT } as const;
+
+/** Marks that cover the ground a little as well as light it: plain alpha blending, deck.gl's default. Group marks and named cities
+ * (MorphScatterplotLayer.ts works out the colour and the cover). */
+export const COVERING = OLD_NO_DEPTH;

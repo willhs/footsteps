@@ -20,6 +20,7 @@ export type ViewBlend = {
   people: number; // street-level zoom: individual people (group marks fade out)
   settle: number; // 1 = groups breathe (fire flicker); 0 = still (close in)
   halo: number; // px: smallest fire sprite for a band or village
+  shade: number; // 0..1: how much the ground darkens under a mark, so it reads on any ground
 };
 
 // A ~9 km cell is 3.3 px at zoom 4.8, 7 px at 5.8 and 10 px at 6.4 (512 px world, 4320 cells).
@@ -39,6 +40,10 @@ export const ZOOM = {
 const UNITS_PREFETCH_ZOOMS = 0.8;
 /** From this zoom the auto view builds the groups, which morph between both data years either side of the time. */
 export const GROUPS_BUILD_ZOOM = ZOOM.unitsIn - UNITS_PREFETCH_ZOOMS;
+
+/** 0..1, how far the far-out fires have slid from their places onto their groups': from where the groups are built to where they start
+ * to show. A cell is 5 to 8 px there, so the slide is a few pixels. */
+export const fireGather = (zoom: number): number => smoothstep(GROUPS_BUILD_ZOOM, ZOOM.unitsIn, zoom);
 
 /** From this zoom every group is drawn: where the close-up starts (lib/closeUp.ts) and homes, fields and names stand round groups. */
 export const ALL_GROUPS_ZOOM = 8;
@@ -74,12 +79,18 @@ function ramp(stops: [number, number][], zoom: number) {
   return stops[stops.length - 1][1];
 }
 
+/** Marks go from ZOOM.groups, over the flat map, to their full shade here: where the close-up's ground first shows (lib/closeUp.ts CLOSE_UP_FROM_ZOOM). */
+const SHADE_FULL_ZOOM = 7.5;
+
 export function viewBlend(zoom: number, mode: PeopleMode): ViewBlend {
   const minPx = ramp([[3, 0.35], [ZOOM.unitsIn, 1.0], [ZOOM.unitsFull, 1.5], [7.5, 3.2], [9, 5]], zoom);
   // Close in, groups stop flickering in size: a mark should hold still under the cursor.
   const settle = 1 - smoothstep(6, 8.5, zoom);
   // Match the far-out firelight sprites (FireLayer: 4-13 px) where they hand over.
-  const halo = ramp([[ZOOM.unitsIn, 7], [7, 8], [9, 9]], zoom);
+  // They go on growing a little until the people take over, over ground that grows busier.
+  const halo = ramp([[ZOOM.unitsIn, 7], [7, 8], [9, 11], [ZOOM.peopleIn, 13]], zoom);
+  // The close-up's ground (from zoom 7.5) is bright and speckled, and light added to it hardly shows.
+  const shade = smoothstep(ZOOM.groups, SHADE_FULL_ZOOM, zoom);
   const brightness = ramp([[3, 0.3], [ZOOM.unitsIn, 0.6], [ZOOM.unitsFull, 0.6], [7, 1]], zoom);
   const pickable = zoom >= ZOOM.groups;
   if (mode === 'auto')
@@ -92,6 +103,7 @@ export function viewBlend(zoom: number, mode: PeopleMode): ViewBlend {
       people: smoothstep(ZOOM.peopleIn, ZOOM.peopleFull, zoom),
       settle,
       halo,
+      shade,
     };
   if (mode === 'units')
     return {
@@ -103,8 +115,9 @@ export function viewBlend(zoom: number, mode: PeopleMode): ViewBlend {
       people: smoothstep(ZOOM.peopleIn, ZOOM.peopleFull, zoom),
       settle,
       halo,
+      shade,
     };
-  return { glow: 0, units: 0, minPx, brightness, pickable: false, people: 0, settle, halo };
+  return { glow: 0, units: 0, minPx, brightness, pickable: false, people: 0, settle, halo, shade };
 }
 
 type View = { longitude: number; latitude: number; zoom: number };

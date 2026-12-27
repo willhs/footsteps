@@ -57,11 +57,17 @@ describe('anyoneInBox: only who is drawn counts', () => {
     data: { attributes: { getPosition: { value: new Float32Array([10, 45]) } }, info: { kind: new Uint8Array([1]), people: new Float32Array([0]), fromPeople: new Float32Array([30]), society: new Int16Array(1) } },
   } as never;
   const box = { west: 9, east: 11, south: 44, north: 46 };
+  const asDrawn = (lon: number, lat: number): [number, number] => [lon, lat];
 
   test('a group of the other year does not silence the empty-view note', () => {
-    expect(anyoneInBox(gone, box, 1)).toBe(false);
-    expect(anyoneInBox(gone, box, 0)).toBe(true);
-    expect(anyoneInBox(gone, box, 0.5)).toBe(true); // fading out, still on screen
+    expect(anyoneInBox(gone, box, 1, asDrawn)).toBe(false);
+    expect(anyoneInBox(gone, box, 0, asDrawn)).toBe(true);
+    expect(anyoneInBox(gone, box, 0.5, asDrawn)).toBe(true); // fading out, still on screen
+  });
+
+  test('a group counts where it stands by its river, not where its mark came from', () => {
+    expect(anyoneInBox(gone, { ...box, west: 10.01 }, 0, (lon, lat) => [lon + 0.02, lat])).toBe(true);
+    expect(anyoneInBox(gone, { ...box, east: 10.01 }, 0, (lon, lat) => [lon + 0.02, lat])).toBe(false);
   });
 });
 

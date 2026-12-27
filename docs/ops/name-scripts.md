@@ -43,6 +43,7 @@ Which row applies is `names.ts`'s choice, so sounds and script always agree. Thi
 | `footsteps-web/lib/scriptFonts.ts` | lazy font loading and the canvas width test |
 | `footsteps-web/public/fonts/scripts/` | generated: one Noto subset per script, `manifest.json`, `OFL.txt` |
 | `footstep-generator/script_glyphs.py` | builds the two generated things |
+| `footstep-generator/glyphs/` | its steps: `read`, `check`, `fill`, `write`; the hand-written signs and fonts per script are in `scripts.py` |
 | `footsteps-web/scripts/script-sheet.mjs` | the browser check |
 
 What is spelled is the romanised line the tag shows, read as `names.ts` spells it (`sh ch kh gh th dh ng ny ʼ ḥ ʿ ë`,
@@ -51,13 +52,14 @@ written with the aspirate letters.
 
 ## Rebuilding
 
-Change a sign in `script_glyphs.py`, then:
+Change a sign in `glyphs/scripts.py`, then:
 
 ```bash
 poetry run python footstep-generator/script_glyphs.py --fonts   # --fonts needs the network (Google Fonts)
 ```
 
-Signs are looked up by Unicode name, so a typo fails the build. Each font holds exactly the characters its table can
+Signs are looked up by Unicode name, so a mistyped name, a mistyped sound or a repeated one fails the build, naming the
+script and the item. Each font holds exactly the characters its table can
 produce (343 KB for all 30; 3-46 KB each). Google Fonts ignores `text=` past roughly 800 characters and returns the whole
 family, so the build fails if a subset does not come back as one file (Hangul is the largest, 770).
 `tests/test_script_glyphs.py` fails if the tables or fonts are stale.

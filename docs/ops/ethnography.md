@@ -51,9 +51,9 @@ Egyptians 1400 BCE, Hebrews, Indo-Iranian, Romans). They say `historical account
 - **The atlas already did part of this.** `footstep-generator/anthropology/build.py` decodes the Ethnographic Atlas and
   `deploy/budgie/api/atlas_measured.py` picks, per 5° cell, the nearest society of the cell's way of life within 2,500 km, for
   dwelling, diet and settlement. It has no similarity score, no climate or biome matching, no SCCS or Binford, and ten
-  variables. `ethnography.py` imports its zip reader and Ethnographic Atlas way-of-life rule (`build.way_class`) so the
-  two cannot drift (a test checks every society the atlas uses has the same way of life here), and `build.fetch` now
-  takes a download table. It does not touch the atlas data, the API or the app.
+  variables. `ethnography.py` imports its zip reader and Ethnographic Atlas way-of-life rule (`atlas_build/fill.py`,
+  `way_class`) so the two cannot drift (a test checks every society the atlas uses has the same way of life here), and
+  its `fetch` (`atlas_build/read.py`) takes a download table. It does not touch the atlas data, the API or the app.
 
 ## Sources
 

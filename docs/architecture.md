@@ -81,7 +81,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   Expansions: `anthropology/languages_expansions.yaml` (cited colonial and deep-time expansions as 5° boxes; `checked`/`unverified` per row) → `languages_expansions.py` →
   `footsteps-web/public/languages/expansions.json` (6.6 KB), read by `lib/languageExpansions.ts` for an expansion line on the hover card (on by default, `?langs=0` off), never before 3050 BCE (5 ka).
 - `footsteps-web/lib/names.ts`: imagined names for people and villages from a place, year and stable id (on person tags, villages and cards via `lib/nameBook.ts` and `overlays/MapLabels.tsx`; `?names=0` off), from `public/names/sounds.json` (`anthropology/name_sounds.py`: PHOIBLE, CC BY-SA 3.0, + WALS + Glottolog + `written_languages.yaml`). See `docs/ops/names.md`, research 0031.
-- `footsteps-web/lib/scripts.ts` + `lib/scriptFonts.ts`: writes an imagined name in the script of its row; signs from `footstep-generator/script_glyphs.py`, one self-hosted Noto subset per script in `public/fonts/scripts/`, fetched only when shown, romanised name when the browser cannot draw it. See `docs/ops/name-scripts.md`.
+- `footsteps-web/lib/scripts.ts` + `lib/scriptFonts.ts`: writes an imagined name in the script of its row; signs from `footstep-generator/script_glyphs.py` (hand-written per script in `glyphs/scripts.py`), one self-hosted Noto subset per script in `public/fonts/scripts/`, fetched only when shown, romanised name when the browser cannot draw it. See `docs/ops/name-scripts.md`.
 - `footstep-generator/food/`: a cited table of 19 crops and 16 domestic animals (`food/crops/`, `food/animals/`: centres, first dates, spread fronts), pooled with the habitat
   tiles' HYDE land use and Krapp biome into `data/food/food.json.gz`: which domesticates were around each 5° cell per HYDE era, plus forager
   staples by biome. A modelled dataset (origins checked against DOIs on 2026-11-19; fronts and the rest say why they were not, see `checked` and `unverified`); read by the hover card (on by default, `?food=0` off). See `docs/ops/food.md`, research 0008.
@@ -137,7 +137,8 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   last `:good` image if that fails (`scripts/image-pins.sh`, README "Rolling back"; `scripts/rollback-drill.sh` rehearses it), then runs the full smoke. `scripts/deploy-budgie.sh` publishes the
   data that is not in git (`GRID_ONLY=1` for data only, `API_ONLY=1` to pull the API now). It needs the home network.
 - `deploy/budgie/api/`: "Imagine their day" (`POST /api/day`) and `GET /api/anthropology`, a sourced
-  record per 5° cell × era, 100,000 BCE–1900, built by `footstep-generator/anthropology/` (see its README). Before
+  record per 5° cell × era, 100,000 BCE–1900, built by `footstep-generator/anthropology/` (`build.py`, its steps in
+  `atlas_build/`: read, check, fill, write; see its README). Before
   10,000 BCE (`deep.py`) it is a modelled record: foragers only, arrival table, Neanderthals and Denisovans, a cited
   technocomplex table (`deep_past.yaml`), Beyer/Krapp climate, fauna ranges. "Imagine their day" works there, labelled more strongly.
   One file per thing that changes, standard library only, at most 25 KB (`tests/test_day_api_modules.py`):

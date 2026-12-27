@@ -71,6 +71,7 @@ Whose counts a year shows, and whether that is measured or modelled, stays with 
 | Recorded camp sizes, moves a year, community size, record year | D-PLACE | "Recorded for the …", "about" |
 | "Gathered with ~165", "Knew of ~840" | Hamilton et al. 2007 | "~", "Modelled · sizes from recorded foragers" |
 | "N km away" (where a name's sounds come from) | Distance to the language's point | **None** |
+| "sounds of N … languages" (a name older than any language we can name) | The languages pooled for that macroarea | Counted; "modelled" |
 | Day story times | The day API (task 0028 owns it) | "Speculative" |
 | Follow-a-day clock and "role, 34" | The sun clock; the drawn age | "Imagined day, modelled pattern"; **None** on the age |
 | Name tags ("potter, 34") | The drawn person | **None**; the person card says imagined |

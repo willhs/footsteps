@@ -24,6 +24,21 @@ const TITLE: Record<ControlPanel, string> = {
   how: 'How we know this',
 };
 
+/** How wide each panel opens, but on a phone, where it spans the screen. */
+const WIDTH: Record<ControlPanel, string> = {
+  dial: 'w-[248px]',
+  draw: 'w-[248px]',
+  how: 'w-[300px]',
+};
+
+/** The open panel. It scrolls inside, above the time bar (on a phone, under the one button), so its Close is always on screen. */
+const POPOVER =
+  'flex flex-col gap-[8px] px-[16px] pt-[8px] pb-[14px] max-h-[calc(100dvh-var(--ov-top)-var(--ov-timeline-h)-8px)] ' +
+  'phone:max-h-[calc(100dvh-var(--ov-top)-var(--ov-bottom)-var(--ov-phone-controls))] phone:w-[min(320px,calc(100vw-var(--ov-left)-var(--ov-right)))]';
+
+const POPOVER_BODY =
+  'min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]';
+
 export default function MapControls({
   phone,
   globe,
@@ -68,8 +83,9 @@ export default function MapControls({
     <div
       role="group"
       aria-label="Map controls"
-      // An open panel comes over the phone sheet (z-index 35 in globals.css), which it may reach.
-      className={`ov-controls absolute ${panel ? 'z-40' : 'z-30'}`}
+      // An open panel comes over the phone sheet (z-index 35 in PhoneSheet.css), which it may reach.
+      // On a phone the panel hangs under the one button. `ov-controls` is a name for proof scripts, not a style.
+      className={`ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end ${panel ? 'z-40' : 'z-30'}`}
       style={{
         top: 'var(--ov-top)',
         right: 'var(--ov-clear-right, var(--ov-right))',
@@ -77,7 +93,7 @@ export default function MapControls({
     >
       {panel && (
         <section
-          className="ov-panel ov-panel-strong ov-popover"
+          className={`ov-panel ov-panel-strong ${POPOVER} ${WIDTH[panel]}`}
           aria-label={TITLE[panel]}
           data-panel={panel}
         >
@@ -95,7 +111,7 @@ export default function MapControls({
               <CloseIcon />
             </button>
           </header>
-          <div className="ov-popover-body">
+          <div className={POPOVER_BODY}>
             {panel === 'dial' && (
               <div className="flex items-center gap-4">
                 {dialFace}

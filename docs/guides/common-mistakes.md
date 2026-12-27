@@ -27,6 +27,7 @@ by editing the copy) and shows the check fail. It needs full history, so CI runs
 | A figure that looks surer than its evidence: a modelled town "about 4,321 people", a modelled year to the year on the time bar's hover | 2 | **new** `lib/guards/rawNumbers.test.ts`: only `lib/estimate.ts` words a number ([numbers on screen](../design/numbers-shown.md)) | `raw-head-count` |
 | A rule of a person's day written again beside its owner: the age bands, the legs of a trip, what someone is doing now ([task 0029](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md)) | 3 rules | **new** `lib/guards/routineRules.test.ts`: ages through `lib/ageBands.ts`, legs and "now" through `lib/routine.ts` | `age-typed`, `legs-walked-again`, `now-put-together` |
 | Something small on screen waits behind a whole year being built: the fires, the groups in view, a label (ce7913e, e3c9d7d, 4a5ebb1, 868b36e, e937e1b; [task 0031](../tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md)) | 5 | **new** `lib/guards/buildsBlockNobody.test.ts`: the whole-year worker never answers, and all that shows first still comes | `cells-behind-build`, `view-behind-build`, `labels-behind-build` |
+| Every part's style piled into `globals.css`, and rules outliving what they styled (893 lines, task 0035) | 1 | **new** `lib/guards/styles.test.ts`: `globals.css` at most 5 KB with no class rules; every `.css` file imported by it; no rule for a class nothing uses | `fat-globals`, `dead-rule` |
 
 ## The map layers, 26 November to 26 December 2026
 

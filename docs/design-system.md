@@ -28,7 +28,7 @@ See also: docs/philosophy/design-philosophy.md
 
 ## Design Tokens (minimal set)
 
-Define or reference these tokens. Prefer Tailwind utilities; when custom CSS is needed, use variables below and implement under `@layer components` in `footsteps-web/app/globals.css`.
+Define or reference these tokens. Prefer Tailwind utilities on the part's own elements. When several parts share a style, or utilities cannot say it, write it under `@layer components` in a `.css` file beside its owner (`components/ui/panel.css`, `components/ui/PhoneSheet.css`) and `@import` that from `footsteps-web/app/globals.css`, which holds only page defaults and shared colours and sizes. `lib/guards/styles.test.ts` fails on a class rule in `globals.css`, a `.css` file it does not import, or a rule nothing uses. The shared values in use are the `--ov-*` variables there; the lists below are older.
 
 Colors
 
@@ -97,19 +97,7 @@ Breakpoints
 
 ## Patterns (copy these)
 
-Glass panel (for overlays, slider container)
-
-```css
-@layer components {
-  .glass-panel {
-    backdrop-filter: blur(12px);
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-md);
-    box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 40px rgba(14,165,233,0.1);
-  }
-}
-```
+Panel (everything floating over the map): the `ov-panel` class, `footsteps-web/components/ui/panel.css`.
 
 Text hierarchy
 
@@ -127,7 +115,7 @@ Time slider (hero control)
 - Handle: 28px circular, high-contrast ring, hover scale ≤ 1.1.
 - Labels: 12px default; 10px on mobile; use accent for milestones/current.
 
-Implementation aligns with existing styles in `globals.css` (`.time-slider-container`, `.rc-slider-*`).
+The bar is drawn by `footsteps-web/components/ui/TimeBar.tsx`.
 
 ---
 
@@ -187,7 +175,7 @@ Implementation aligns with existing styles in `globals.css` (`.time-slider-conta
 
 Do
 
-- Use `glass-panel` for overlays and the slider container.
+- Use `ov-panel` for overlays and the time bar.
 - Keep tooltips concise: name, year, population; defer detail to overlays.
 - Gate complexity behind zoom/hover; keep default view clean.
 

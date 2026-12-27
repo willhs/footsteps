@@ -63,6 +63,18 @@ const CASES = {
     from: { rev: '72168a9', files: ['footsteps-web/lib/wardrobe.ts'] },
     expect: ['lib/wardrobe.ts is'],
   },
+  'fat-globals': {
+    mistake: 'every part styled in globals.css, 893 lines of it (task 0035)',
+    check: 'footsteps-web/lib/guards/styles.test.ts',
+    from: { rev: '90a9038', files: ['footsteps-web/app/globals.css'] },
+    expect: ['● keeps globals.css small', '● keeps class rules out of globals.css', '.time-slider-container (app/globals.css)'],
+  },
+  'dead-rule': {
+    mistake: 'a rule left behind after the element it styled was redrawn (task 0035)',
+    check: 'footsteps-web/lib/guards/styles.test.ts',
+    edit: ['footsteps-web/components/ui/type.css', '  .ov-note {', '  .ov-swatch {\n    width: 20px;\n  }\n  .ov-note {'],
+    expect: ['.ov-swatch (components/ui/type.css): delete its rules'],
+  },
   'hook-as-library': {
     mistake: 'who is in view imported from the grid hook instead of its owner (research 0032)',
     check: 'footsteps-web/lib/guards/gridHook.test.ts',

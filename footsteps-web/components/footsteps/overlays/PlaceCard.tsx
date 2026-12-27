@@ -28,6 +28,9 @@ export type OpenCard = {
   extra?: ReactNode;
 };
 
+/** The card's own box inside the shared panel: the picture strip runs edge to edge, so the body pads itself. */
+const SHELL = 'flex min-h-0 flex-col overflow-hidden p-0';
+
 /**
  * The painted ground view: an imagined scene (docs/ops/ground-view.md), always tagged as such; what it was chosen from is its hover text.
  * Its strip is reserved before the picture arrives so the card does not jump; one that fails to load leaves nothing behind.
@@ -163,7 +166,7 @@ export default function PlaceCard({
     <section
       aria-label="What we know here"
       data-testid="place-card"
-      className="ov-panel ov-panel-strong ov-place pointer-events-auto"
+      className={`ov-panel ov-panel-strong ${SHELL} pointer-events-auto`}
     >
       {body}
     </section>
@@ -171,7 +174,7 @@ export default function PlaceCard({
     <div
       role="tooltip"
       data-testid="hover-card"
-      className="ov-panel ov-place pointer-events-none"
+      className={`ov-panel ${SHELL} pointer-events-none`}
     >
       {body}
     </div>

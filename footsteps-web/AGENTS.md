@@ -8,7 +8,11 @@ Read the root README and `.gent/rules.md` for data acquisition and deployment.
 
 Adding a close-up layer, a dataset or a rule about the past: start from its guide in [docs/guides/](../docs/guides/).
 `lib/guards/` holds codebase-wide checks for [repeat mistakes](../docs/guides/common-mistakes.md): the close-up label, dry
-ground, lazy loading, load caches, proof-script flags, spot rules and file size (25 KB a source file). When one fails, fix the code; its recorded lists only shrink.
+ground, lazy loading, load caches, proof-script flags, spot rules, styles and file size (25 KB a source file). When one fails, fix the code; its recorded lists only shrink.
+
+Styles are Tailwind utilities on the part's own elements. A style that several parts share, or that utilities cannot say,
+goes in a `.css` file beside its owner (`components/ui/panel.css`, `PhoneSheet.css`), imported by `app/globals.css`, which
+holds only page defaults and shared colours and sizes (`--ov-*`): use those rather than typing a value again.
 
 - `components/footsteps/FootstepsViz.tsx`: globe composition and mode selection (with `views/MapCamera.tsx`, `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, and the on-screen display: `docs/design/hud.md`, read it before adding a panel, a note or a key).
 - The default people view loads `/grid/humans_{year}.webp` through

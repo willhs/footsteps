@@ -102,7 +102,7 @@ function PersonDayRequest({
   const { day } = state;
   return (
     <div className="rounded-[var(--ov-radius-sm)] border border-[var(--ov-divider)] bg-white/[0.03] p-3">
-      <p className="ov-chip mb-2 uppercase tracking-wide text-[var(--ov-warm)]">
+      <p className="mb-2 inline-flex items-center gap-[6px] whitespace-nowrap rounded-[var(--ov-radius-pill)] border border-current px-[8px] py-[1px] text-[11px] leading-[18px] uppercase tracking-wide text-[var(--ov-warm)]">
         {modelled ? 'Speculative · modelled people' : 'Speculative'}
       </p>
       {modelled && (

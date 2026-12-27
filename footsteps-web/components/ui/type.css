@@ -1,0 +1,27 @@
+/* The type scale of everything over the map, and of the about page. */
+@layer components {
+  .ov-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ov-text-3);
+    line-height: 1.3;
+  }
+  .ov-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ov-text);
+    line-height: 1.35;
+  }
+  .ov-body {
+    font-size: 13px;
+    color: var(--ov-text-2);
+    line-height: 1.5;
+  }
+  .ov-note {
+    font-size: 12px;
+    color: var(--ov-text-3);
+    line-height: 1.5;
+  }
+}

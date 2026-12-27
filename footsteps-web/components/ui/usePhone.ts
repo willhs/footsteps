@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** A phone's screen: narrow upright, or short on its side. The same words as "The phone sheet" in app/globals.css. */
+/** A phone's screen: narrow upright, or short on its side. The same words as the `phone` variant in app/globals.css (lib/guards/styles.test.ts). */
 export const PHONE_SCREEN = '(orientation: portrait) and (max-width: 639px), (orientation: landscape) and (max-height: 500px)';
 
 /** Whether the screen is a phone's now. False until asked, after mount: the static HTML must not guess. */

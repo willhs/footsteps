@@ -32,7 +32,7 @@ touch gestures do, and each scene's frame rate with the main thread's busy milli
 | The year panel took up to 202 x 371 px (44% of the height); a tapped person's card got 272 px with 1,100 px scrolled away | On screens under 640 px wide or 500 px tall its source notes and counts fold behind **About this view**; the panel is about 150 px, the card about 440 px |
 | The place card (habitat, climate, people, way of life, food, languages, picture, regional group) needed a hovering mouse | With no pointer that can hover, a tap shows it inside **What we know here** |
 | Dwellings, and sites and bands of other humans, could not be read: their hover never fired on a tap | A tap shows the same card, in the same panel |
-| 6 to 10 controls per screen under 44 px (view buttons 36 x 30, year label 53 x 20, ⓘ 24 x 24, ...) | None, on a touch screen (`@media (pointer: coarse)` in `app/globals.css`; `.ov-tap` for new controls) |
+| 6 to 10 controls per screen under 44 px (view buttons 36 x 30, year label 53 x 20, ⓘ 24 x 24, ...) | None, on a touch screen (`@media (pointer: coarse)` in `components/ui/buttons.css`; `.ov-tap` for new controls) |
 | A tap had to land within 8 px of a mark | 22 px for a finger |
 | The opened "Settlements · modelled" note was taller than the space, hiding its Close button | It scrolls inside |
 | "Click" and "Hover" wording; two lines still promising the removed group tint | "Tap" on touch; the tint wording is gone |
@@ -47,7 +47,7 @@ Desktop is unchanged: eight of the visual scenes gave identical pixels before an
 | On its side (844 x 390) | a card gets about 50 px | a side panel on the right, full height (a card gets about 356 px); the time bar and controls move beside it; nothing overlaps |
 
 It applies on touch screens only, upright under 640 px wide or on its side under 500 px tall. Heights are CSS
-(`app/globals.css`, "The phone sheet"), the steps between them `lib/phoneSheet.ts`, the wrapper `components/ui/PhoneSheet.tsx`.
+(`components/ui/PhoneSheet.css`), the steps between them `lib/phoneSheet.ts`, the wrapper `components/ui/PhoneSheet.tsx`.
 
 The controls are one **Map options** button; its panel (view, time of day, what to draw, how we know this) opens over the sheet.
 

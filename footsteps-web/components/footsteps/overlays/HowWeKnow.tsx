@@ -10,6 +10,9 @@ import { formatPlace } from '@/lib/hoverCard';
 import { howWeKnow, type Claim, type OnScreen } from '@/lib/howWeKnow';
 import type { Tier } from '@/lib/provenance';
 
+/** Counts and coordinates, for whoever wants them. */
+const FINE_PRINT = 'font-[family-name:var(--ov-mono)] text-[11px] leading-[1.5] text-[var(--ov-text-4)]';
+
 /** The tier's mark: solid, faint or only an outline, as sure as the claim. */
 const TIER_MARK: Record<Tier, string> = {
   measured: 'bg-[var(--ov-text)]',
@@ -54,7 +57,7 @@ export default function HowWeKnow({
         >
           All sources
         </a>
-        <span className="ov-debug tabular-nums" data-testid="view-counts">
+        <span className={`${FINE_PRINT} tabular-nums`} data-testid="view-counts">
           zoom {counts.zoom.toFixed(1)} · {exactCount(counts.marks)}{' '}
           {counts.what}
         </span>
@@ -129,7 +132,7 @@ function Sources({
       <summary className="ov-more ov-tap !text-[13px] !text-[var(--ov-text-2)]">
         Sources for this place and year
       </summary>
-      <p className="ov-debug mt-1">
+      <p className={`${FINE_PRINT} mt-1`}>
         {calendarLabel(year)} · {formatPlace(lon, lat)}
       </p>
       <ul className="mt-1 flex flex-col gap-0.5">

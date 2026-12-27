@@ -22,7 +22,7 @@ function LicenceName({ licence }: { licence: Licence }) {
 /** A static page: no client code of its own. The body never scrolls (globals.css), so this does. */
 export default function About() {
   return (
-    <main className="overflow-y-auto bg-[#0a0a0a] text-[var(--ov-text-2)]">
+    <main className="overflow-y-auto bg-[var(--background)] text-[var(--ov-text-2)]">
       <div className="mx-auto flex max-w-2xl flex-col gap-8 px-5 py-8">
         <header className="flex flex-col gap-3">
           {/* Not prefetched: reading the sources should not download the map. */}

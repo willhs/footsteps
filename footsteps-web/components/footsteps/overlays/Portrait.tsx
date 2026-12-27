@@ -50,7 +50,7 @@ function Tool({ role, r }: { role: string; r: () => number }) {
 export default function Portrait({ person, year, lat }: { person: Person; year: number; lat: number }) {
   const atlas = useAnthropology(lat, person.position[0], year);
   if (atlas.kind === 'loading') return (
-    <div role="status" className="flex h-[120px] w-24 shrink-0 items-center justify-center rounded-[var(--ov-radius-sm)] bg-[#2a241d] p-3 text-center text-[11px] text-[var(--ov-text-3)]">
+    <div role="status" className="flex h-[120px] w-24 shrink-0 items-center justify-center rounded-[var(--ov-radius-sm)] bg-[var(--ov-portrait-bg)] p-3 text-center text-[11px] text-[var(--ov-text-3)]">
       Preparing illustration…
     </div>
   );
@@ -69,7 +69,7 @@ export default function Portrait({ person, year, lat }: { person: Person; year: 
 
   return (
     <figure className="m-0 shrink-0">
-      <svg viewBox="0 0 120 150" width="96" height="120" role="img" aria-label={`Illustration of a ${person.role}, ${aboutAge(person.age)}`} className="rounded-[var(--ov-radius-sm)] bg-[#2a241d]">
+      <svg viewBox="0 0 120 150" width="96" height="120" role="img" aria-label={`Illustration of a ${person.role}, ${aboutAge(person.age)}`} className="rounded-[var(--ov-radius-sm)] bg-[var(--ov-portrait-bg)]">
         {/* setting hint */}
         <circle cx="60" cy="70" r="58" fill={person.groupKind === UnitKind.Band ? '#3b3a2a' : '#4a3f2a'} />
         <rect x="0" y="128" width="120" height="22" fill={person.groupKind === UnitKind.Band ? '#4b4630' : '#6a5a38'} />

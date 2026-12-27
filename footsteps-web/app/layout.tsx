@@ -40,7 +40,6 @@ export default function RootLayout({
       </head>
       <body>
         {children}
-        {/* Global, subtle network activity indicator */}
         {/* Register Service Worker for persistent tile block caching */}
         <ServiceWorkerRegistrar />
       </body>

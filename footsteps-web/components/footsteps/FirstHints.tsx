@@ -29,9 +29,19 @@ export default function FirstHints({ time, zoom, personOpen, someoneOnScreen }: 
   const hints = used ? hintsToShow(used, someoneOnScreen) : [];
   if (!hints.length) return null;
   return (
-    <ul className="ov-hints" aria-label="Things to try" data-testid="first-hints">
+    // Quiet pills: in the card stack on a narrow screen; where the stack (360 px) leaves the middle free, centred just above
+    // the timeline. `ov-hints` is the phone sheet's handle on them (components/ui/PhoneSheet.css).
+    <ul
+      className="ov-hints flex shrink-0 flex-col items-start gap-[6px] min-[1040px]:fixed min-[1040px]:left-1/2 min-[1040px]:bottom-[calc(var(--ov-timeline-h)+8px)] min-[1040px]:items-center min-[1040px]:[transform:translateX(-50%)]"
+      aria-label="Things to try"
+      data-testid="first-hints"
+    >
       {hints.map((hint) => (
-        <li key={hint.id} data-hint={hint.id} className="ov-hint">
+        <li
+          key={hint.id}
+          data-hint={hint.id}
+          className="rounded-[var(--ov-radius-pill)] border border-[var(--ov-border)] bg-[var(--ov-surface)] px-[12px] py-[3px] text-[12px] text-[var(--ov-text-2)]"
+        >
           {/* As ClickOrTap: CSS picks the words for the pointer in use. */}
           <span className="pointer-coarse:hidden">{hint.mouse}</span>
           <span className="hidden pointer-coarse:inline">{hint.touch}</span>

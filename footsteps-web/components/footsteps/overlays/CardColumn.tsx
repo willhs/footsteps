@@ -89,7 +89,7 @@ export default function CardColumn({
   }, [wantsGroups]);
 
   // On a phone the open card sits in a short sheet over the time bar, or beside it on its side (components/ui/PhoneSheet.tsx). The
-  // attribute lets app/globals.css move the time bar and controls clear of it.
+  // attribute lets components/ui/PhoneSheet.css move the time bar and controls clear of it.
   const sheet = page.sheet && touch && busy;
   useEffect(() => {
     if (!sheet) return;
@@ -101,9 +101,9 @@ export default function CardColumn({
   const routineMs = page.routine ? nowMs : undefined;
 
   return (
-    // The variables are for the phone sheet.
+    // The variables are for the phone sheet. On a narrow screen the column spans the width, so it stops below the controls.
     <div
-      className={`${column.following ? 'max-md:hidden' : ''} ov-column pointer-events-none absolute z-20 flex flex-col justify-end gap-2 sm:w-[360px]`}
+      className={`${column.following ? 'max-md:hidden' : ''} ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]`}
       style={{
         left: 'var(--ov-column-left, var(--ov-left))',
         right: 'var(--ov-right)',

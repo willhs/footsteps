@@ -40,7 +40,7 @@ const CARD_H = 168;
 /** Opened large: as tall as fits the window, at the card's proportions. */
 const LARGE_MAX_H = 720;
 const LARGE_VIEWPORT_SHARE = 0.82;
-const box = 'rounded-[var(--ov-radius-sm)] bg-[radial-gradient(ellipse_at_50%_35%,#3b3428_0%,#2a241d_70%)]';
+const box = 'rounded-[var(--ov-radius-sm)] bg-[radial-gradient(ellipse_at_50%_35%,#3b3428_0%,var(--ov-portrait-bg)_70%)]';
 const HINT = 'Drag to turn · scroll to zoom · double-click to reset';
 
 type Spec = NonNullable<ReturnType<typeof avatarSpec>>;

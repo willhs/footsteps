@@ -1,7 +1,7 @@
 'use client';
 
 // The phone layout of an open card (`?sheet=0` turns it off; docs/ops/mobile.md): upright, a short bottom sheet over the time bar with a
-// handle to tap or drag between peek, half and full; on its side, a side panel. app/globals.css decides which by the screen,
+// handle to tap or drag between peek, half and full; on its side, a side panel. PhoneSheet.css decides which by the screen,
 // and draws neither on a larger one (the wrappers are `display: contents` there).
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { snapAfterDrag, snapAfterTap, snapForCard, DRAG_TO_SNAP_PX, type SheetSnap } from '@/lib/phoneSheet';

@@ -1,5 +1,5 @@
 // The phone sheet (docs/ops/mobile.md): upright, an open card sits in a bottom sheet with three heights.
-// The heights themselves are CSS (app/globals.css `.ov-sheet[data-snap=…]`); on its side the sheet is a full-height side
+// The heights themselves are CSS (components/ui/PhoneSheet.css `.ov-sheet[data-snap=…]`); on its side the sheet is a full-height side
 // panel and the snap does not apply. Pure rules only: which height comes next.
 
 export type SheetSnap = 'peek' | 'half' | 'full';

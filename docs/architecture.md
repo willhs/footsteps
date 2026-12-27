@@ -39,6 +39,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
 - `footstep-generator/grid_image.py`: HYDE density → people per cell → one ~1 MB
   lossless WebP per year in `data/tiles/grid/`. Browser decoding is in
   `footsteps-web/components/footsteps/hooks/gridData.ts`.
+- Moving the map: `footsteps-web/lib/viewLimits.ts` (how far it may go, what counts as a zoom or a pan) and
+  `footsteps-web/lib/keyboardPan.ts` (one frame of the WASD pan) are plain functions; `hooks/useGlobeViewState.ts` keeps the
+  view, the key listeners and the frame loop.
 - The people on the map (`footsteps-web/components/footsteps/`): `hooks/useGridLayer.ts` puts the looks together and is
   imported only by the map. Each job has its owner: `hooks/useUnitMorph.ts` (the unit morph between two data years, and
   building the next pair ahead), `layers/groupsInView.ts` (which groups and towns are in a box; pure),

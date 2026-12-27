@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: avatarSpec.ts, one named step per part of the 3D person, each with its own test"
 tags: [offload]
 steady_task_id: 0195c42a-b63e-431c-bebc-2bc6df24d4e1
-offload: cloud
+offload: done
 created: 2026-12-27
 updated: 2026-12-27
 size: M

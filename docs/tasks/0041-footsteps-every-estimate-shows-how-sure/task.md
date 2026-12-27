@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: every estimate shows how sure we are, from one rule (estimate.ts)"
 tags: [offload]
 steady_task_id: 09cdffb4-0aa4-44a8-81c8-3e31c33f1e50
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

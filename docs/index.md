@@ -153,6 +153,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md`](tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md) ([findings](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)) — the sign-table and atlas builds split into read, check, fill and write, and what the new claims check found in the hand-written fact files
 - [`tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md`](tasks/0045-footsteps-moving-the-map-useglobeviewstate-its/task.md) — the map's limits and the WASD pan as plain functions with tests, behaviour unchanged
 - [`tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md`](tasks/0046-footsteps-settlementunits-ts-placing-groups-on/task.md) — `buildSettlementUnits` split into named steps, each with its own test, and the map unchanged to the last number
+- [`tasks/0040-footsteps-the-time-bar-and-time/plan.md`](tasks/0040-footsteps-the-time-bar-and-time/plan.md) ([spec](tasks/0040-footsteps-the-time-bar-and-time/task.md)) — one idea of time for the two time bars: where they disagreed and what was chosen
 
 ## Design
 

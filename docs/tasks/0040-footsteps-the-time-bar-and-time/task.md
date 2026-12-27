@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: the time bar and time navigator share one idea of time, on touch, mouse and keyboard"
 tags: [offload]
 steady_task_id: 98b52dcb-2206-488b-a095-ec50c730e9d4
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

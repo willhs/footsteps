@@ -10,20 +10,22 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import past_water as pw
 import water_distance as wd
+from past_water_places import MEGA_CHAD
 
 STATIC = wd.OUT / "water_distance.webp"
+LAKE = MEGA_CHAD.shape
 
 
 # --- dates -----------------------------------------------------------------------------------------------------------
 
 def test_epochs_are_calendar_bp_from_1950():
-    e = pw.EPOCHS[0]
+    e = MEGA_CHAD.stages[0].epoch
     assert (e.from_year, e.to_year) == (-9550, -3050)  # 11.5 ka BP, 5 ka BP: not -11500 / -5000
 
 
-@pytest.mark.parametrize("year,epoch", [(-6000, 1), (-9550, 1), (-3050, 1), (-9551, 0), (-3049, 0), (-12000, 0), (0, 0), (1900, 0)])
-def test_epoch_at_is_the_highstand_inside_the_window_and_inactive_outside(year, epoch):
-    assert pw.epoch_at(year) == epoch
+@pytest.mark.parametrize("year,ids", [(-6000, [1]), (-9550, [1]), (-3050, [1]), (-9551, []), (-3049, []), (-12000, []), (0, []), (1900, [])])
+def test_the_highstand_holds_inside_the_window_and_is_inactive_outside(year, ids):
+    assert [e["id"] for m, e in pw.active_epochs(year) if m["id"] == MEGA_CHAD.id] == ids
 
 
 # --- geometry --------------------------------------------------------------------------------------------------------
@@ -45,10 +47,10 @@ def test_the_fill_refuses_a_seed_above_the_level():
 
 
 def test_a_flood_that_reaches_the_window_edge_is_an_error():
-    r0, r1, c0, c1 = pw.window_pixels()
+    r0, r1, c0, c1 = pw.window_pixels(LAKE.window)
     z = np.full((r1 - r0, c1 - c0), 100.0)
     with pytest.raises(ValueError, match="leaked"):
-        pw.highstand_lake(z)
+        pw.flood_lake(z, LAKE)
 
 
 # --- the committed scenario --------------------------------------------------------------------------------------------
@@ -90,8 +92,8 @@ def test_the_mask_is_one_lake_that_holds_lake_chad_and_clears_its_patch_edge(sce
     patch, mask, _ = scenario
     assert mask.shape == (patch.height, patch.width)
     assert not (mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any())
-    row = int((90 - pw.SEED[0]) / pw.PIXEL_DEG) - patch.y0
-    col = int((pw.SEED[1] + 180) / pw.PIXEL_DEG) - patch.x0
+    row = int((90 - LAKE.seed[0]) / pw.PIXEL_DEG) - patch.y0
+    col = int((LAKE.seed[1] + 180) / pw.PIXEL_DEG) - patch.x0
     assert mask[row, col]
     # one connected body: filling it again from the seed finds every lake pixel
     assert pw.connected_below(np.where(mask, 0.0, 999.0), 1.0, (row, col)).sum() == mask.sum()
@@ -99,16 +101,16 @@ def test_the_mask_is_one_lake_that_holds_lake_chad_and_clears_its_patch_edge(sce
 
 def test_the_mask_is_the_329_m_contour_of_the_terrarium_dem(scenario):
     if not (pw.TERRARIUM.exists() and any(pw.TERRARIUM.glob("6_*.png"))):
-        pytest.skip("Terrarium tiles not cached (footstep-generator/past_water.py fetches the ~20 it needs)")
+        pytest.skip("Terrarium tiles not cached (footstep-generator/past_water_build.py mega_chad fetches the ~20 it needs)")
     patch, mask, _ = scenario
-    elev = pw.window_elevation()
-    r0, _, c0, _ = pw.window_pixels()
+    elev = pw.window_elevation(pw.TERRARIUM, LAKE.window)
+    r0, _, c0, _ = pw.window_pixels(LAKE.window)
     sub = elev[patch.y0 - r0:patch.y0 - r0 + patch.height, patch.x0 - c0:patch.x0 - c0 + patch.width]
-    assert (sub[mask] <= pw.LEVEL_M).all()  # the lake is nowhere above its level
+    assert (sub[mask] <= LAKE.level_m).all()  # the lake is nowhere above its level
     # ...and every pixel below the level that touches the lake is lake (no unfilled pixel at the shore)
     edge = np.zeros_like(mask)
     edge[1:, :] |= mask[:-1, :]; edge[:-1, :] |= mask[1:, :]; edge[:, 1:] |= mask[:, :-1]; edge[:, :-1] |= mask[:, 1:]
-    assert not ((sub <= pw.LEVEL_M) & edge & ~mask).any()
+    assert not ((sub <= LAKE.level_m) & edge & ~mask).any()
 
 
 def test_a_pixel_dry_in_the_mask_is_not_lake_and_the_world_outside_the_patch_is_dry(scenario):

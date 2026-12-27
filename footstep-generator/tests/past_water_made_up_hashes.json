@@ -1,0 +1,24 @@
+{
+  "mega_chad": {
+    "mega_chad.json": "950612c3b53ab6d1fe65214e91701e86cad2cb86df5a9185094d88dfb62e1cef",
+    "mega_chad_mask.webp": "a4d5d16d4ccc826563349d2513bad80df2c181fce2bffaa5c886400f1da61996",
+    "mega_chad_water.webp": "78e580f45ba7b51de711c24c43a0f655b1fd55142e8cb9fdb50e5b19dee97dfd"
+  },
+  "lgm_europe": {
+    "lgm_europe.json": "eec8dbdb1d405b3b320e5cf9a03359533702cd55f9056fddaf4f4987c956fd9e",
+    "lgm_europe_mask.webp": "c63a4771b5430bd353f751edde1f67ca287332d1d6cbb04151d43bae332c2d95",
+    "lgm_europe_water.webp": "bd2953c48dc69f46fd36a7eea4e87f35494e7f3bde45fe18c271658ffa1f8ceb"
+  },
+  "mesopotamia": {
+    "mesopotamia.json": "2b71155383e6105e4865e5fe1b5578370bc518470fb11f692d7817fc0a59afa1",
+    "mesopotamia_a_mask.webp": "7e646d62af94222d4ce01df5b4ad3b786e0c98ee1e9f9cca622da1fc41a8acc1",
+    "mesopotamia_b_mask.webp": "f684289bd85bbfc57b2412f64e32e51bc452b4a2b75e177138f0b4c75582a1b6",
+    "mesopotamia_c_mask.webp": "b9495e85ce7e76f05481119d8a6e8ddf5cbc488e1d13b434af36a0ea60d044bf"
+  },
+  "texcoco": {
+    "texcoco.json": "b8e8a59aa0680bb7c81af6140eb7a82d09ab7ce81c07594c75e7663905e519ae",
+    "texcoco_mask.webp": "5cf449784e0093e8ba9fad03d70298df31d7dc05ddba5262a1a916cd8abd2580",
+    "texcoco_shore.webp": "83fe8d42ea4ec968a607d188a9bb466ab6b4138ecd7da0d04cfdd0df63b4bfef",
+    "texcoco_water.webp": "8cb7c98b6ad07bfbf2311680bcf130d11fa9dc0f080b761633a71f85ff1ee3ae"
+  }
+}

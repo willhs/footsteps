@@ -1,6 +1,6 @@
 // Dated past water (`?pastwater=1`, off by default until Will has reviewed it on prod): scenarios shared by every consumer, so the Earth
 // picture, the groups' wet exclusion, the freshwater distance and the close-up water cannot disagree. Four scenarios, each a manifest
-// in public/pastwater/ baked by footstep-generator (past_water.py, past_water_lgm.py, past_water_mesopotamia.py, past_water_texcoco.py):
+// in public/pastwater/ built by footstep-generator/past_water_build.py from one data entry each (past_water_places.py):
 //   Mega-Chad          modelled highstand lake, 11.5–5 ka BP
 //   European LGM       published lake and river vectors (CRC806), one snapshot 26.5–19 ka BP
 //   Mesopotamian coast three stages traced from Giosan & Goodman 2025 Fig 6, interpreted

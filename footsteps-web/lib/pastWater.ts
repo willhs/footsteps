@@ -13,6 +13,7 @@ import lgmEuropeJson from '../public/pastwater/lgm_europe.json';
 import mesopotamiaJson from '../public/pastwater/mesopotamia.json';
 import texcocoJson from '../public/pastwater/texcoco.json';
 import { readDataImage } from './dataImage';
+import { kaSpan, peopleNotDrawn } from './estimate';
 import { once } from './loadOnce';
 
 /** A rectangle of a grid: column and row of its north-west pixel in the full grid, and its size. */
@@ -196,17 +197,9 @@ export function pastWaterWetAt(layers: PastWaterLayers | null, year: number): ((
 export type PeopleMode = 'units' | 'grid';
 export type Unresolved = { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 
-/** The people not drawn, as a phrase with its verb. People, never groups: when every populated cell counted at least one group (until
- * 2026-12-25), thousands of cells of GHS-POP dust on Greenland's ice read as ~9,000 "groups" for a few thousand people (research 0022). */
-export function peopleNotDrawn(people: number): string {
-  const n = Math.round(people);
-  return n < 1 ? 'fewer than 1 person is' : n === 1 ? 'about 1 person is' : `about ${n.toLocaleString()} people are`;
-}
-
-const ka = (bp: number) => `${+(bp / 1000).toFixed(1)}`;
 /** When an epoch holds, in words: the scenario's single window, or the stage's own name. */
 function when(scenario: ScenarioMeta, e: EpochMeta): string {
-  return scenario.epochs.length === 1 ? `${ka(e.from_bp)}–${ka(e.to_bp)} ka BP` : e.name;
+  return scenario.epochs.length === 1 ? kaSpan(e.from_bp, e.to_bp) : e.name;
 }
 /** Every scenario's windows, for "outside" notes. */
 const windows = PAST_WATER_SCENARIOS.map((s) => `${s.short} ${s.epochs.map((e) => when(s, e)).join(', ')} (app years ${s.epochs.map((e) => `${e.from_year} to ${e.to_year}`).join(', ')})`).join('; ');

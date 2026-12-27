@@ -5,8 +5,9 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { CloseIcon } from '@/components/ui/icons';
+import { approxPeople } from '@/lib/estimate';
 import { groundImageUrl, type GroundView } from '@/lib/groundScene';
-import { approxPeople, rowTitle, type CardRow } from '@/lib/hoverCard';
+import { rowTitle, type CardRow } from '@/lib/hoverCard';
 import usePlaceFacts, { type PlaceInput } from '../hooks/usePlaceFacts';
 import EvidenceNearby from './EvidenceNearby';
 

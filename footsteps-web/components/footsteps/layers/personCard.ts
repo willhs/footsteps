@@ -6,6 +6,7 @@ import { isChild } from '@/lib/ageBands';
 import { AGE_LABEL, AGE_STRUCTURE_NAME } from '@/lib/demography';
 import { FOOTWEAR } from '@/lib/footwear';
 import { routineNow } from '@/lib/routine';
+import { aboutAge, exactCount, headCount } from '@/lib/estimate';
 import { OTHER_HUMANS } from '@/lib/otherHumans';
 import type { IconName } from '@/lib/icons';
 import { theirGroup, type GroupTable, type TheirGroup, type TheirGroupParts } from '@/lib/theirGroup';
@@ -31,8 +32,7 @@ export function describePerson(p: Person, routineMs?: number) {
         : p.female
           ? 'A woman'
           : 'A man';
-  // "about 0" reads oddly: a baby's age is said in words.
-  const ageWords = p.age < 1 ? 'under a year old' : p.age < 2 ? 'about a year old' : `about ${p.age}`;
+  const ageWords = aboutAge(p.age);
   const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
   const group = GROUP_NOUN[mark] ?? mark;
   const ageNote = ` Age drawn from the ${AGE_STRUCTURE_NAME[p.ageStructure]}. ${AGE_LABEL}.`;
@@ -42,12 +42,12 @@ export function describePerson(p: Person, routineMs?: number) {
     const title = kind.adjective ? `A ${kind.adjective} ${noun}` : `A ${noun} of ${kind.name}`;
     return {
       title: `${title}, ${ageWords}`,
-      detail: `${p.role[0].toUpperCase()}${p.role.slice(1)} in a band of about ${Math.round(p.groupPeople)} ${kind.name}: another kind of human, not Homo sapiens. The band, its size and its place are guesses. Footprints: ${FOOTWEAR[p.footwear] ?? 'barefoot'} (imagined from era and climate).${ageNote}${now}`,
+      detail: `${p.role[0].toUpperCase()}${p.role.slice(1)} in a band of about ${headCount(p.groupPeople)} ${kind.name}: another kind of human, not Homo sapiens. The band, its size and its place are guesses. Footprints: ${FOOTWEAR[p.footwear] ?? 'barefoot'} (imagined from era and climate).${ageNote}${now}`,
     };
   }
   return {
     title: `${who}, ${ageWords}`,
-    detail: `${p.role[0].toUpperCase()}${p.role.slice(1)} in a ${group} of about ${Math.round(p.groupPeople).toLocaleString()} people${shownWords(p)}. Footprints: ${FOOTWEAR[p.footwear] ?? 'barefoot'} (imagined from era and climate).${ageNote}${now}`,
+    detail: `${p.role[0].toUpperCase()}${p.role.slice(1)} in a ${group} of about ${headCount(p.groupPeople)} people${shownWords(p)}. Footprints: ${FOOTWEAR[p.footwear] ?? 'barefoot'} (imagined from era and climate).${ageNote}${now}`,
   };
 }
 
@@ -57,7 +57,7 @@ const GROUP_NOUN: Record<string, string> = { band: 'band', camp: 'camp', village
 /** ", 3,000 drawn" where a town is drawn as a thinned crowd; nothing where everyone is drawn. */
 function shownWords(p: Person): string {
   if (p.groupShown === undefined || p.groupShown >= Math.round(p.groupPeople)) return '';
-  return `, ${p.groupShown.toLocaleString()} drawn`;
+  return `, ${exactCount(p.groupShown)} drawn`;
 }
 
 /** Behind the ⓘ on a town person's card. */
@@ -118,7 +118,7 @@ export function personCard(p: Person, routineMs?: number, groups?: GroupTable | 
   const their = groups ? theirGroup(p, groups, parts) : undefined;
   const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
   const shoes = FOOTWEAR[p.footwear] ?? 'barefoot';
-  const people = Math.round(p.groupPeople).toLocaleString();
+  const people = headCount(p.groupPeople);
   const kind = p.kindOfHuman ? OTHER_HUMANS.find((h) => h.id === p.kindOfHuman) : undefined;
   const facts: CardFact[] = [
     { icon: ROLE_ICON[p.role] ?? DEFAULT_ROLE_ICON, text: capitalise(p.role), label: 'Role' },

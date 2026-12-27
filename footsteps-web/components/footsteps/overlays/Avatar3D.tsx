@@ -17,6 +17,7 @@ import { useAnthropology } from '../hooks/useAnthropology';
 import Portrait from './Portrait';
 import { mountAvatar } from './avatarScene';
 import { portraitLooks } from '@/lib/avatar';
+import { aboutAge } from '@/lib/estimate';
 import { Icon } from '@/components/ui/Icon';
 import { avatarCaption, avatarSpec, OTHER_HUMAN_BODY_NOTE } from '@/lib/avatarSpec';
 import { stateOf } from '@/lib/routine';
@@ -160,7 +161,7 @@ export default function Avatar3D({ person, year, lat }: { person: Person; year: 
         Preparing illustration…
       </div>
     );
-  const label = `3D illustration of a ${person.role}, about ${person.age}. ${HINT}.`;
+  const label = `3D illustration of a ${person.role}, ${aboutAge(person.age)}. ${HINT}.`;
   const fail = () => setFailed(true);
   return (
     <figure className="m-0 shrink-0" data-testid="avatar-3d" title={spec.otherHuman ? `${FIGURE_NOTE} ${OTHER_HUMAN_BODY_NOTE}` : FIGURE_NOTE}>

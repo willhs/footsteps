@@ -1,4 +1,4 @@
-import { formatYearRange, nearbySites, referenceUrl, type EvidenceDoc } from './evidence';
+import { nearbySites, referenceUrl, type EvidenceDoc } from './evidence';
 
 const doc: EvidenceDoc = {
   meta: { dataset: 'test', licence: 'CC0', caveat: '' },
@@ -24,9 +24,7 @@ test('no sites when the window misses them', () => {
   expect(nearbySites(doc, 31.08, 35.0, 1000)).toEqual([]);
 });
 
-test('year ranges and doi links', () => {
-  expect(formatYearRange(-10350, -9850)).toBe('10,350–9,850 BCE');
-  expect(formatYearRange(-40, 100)).toBe('40 BCE – 100 CE');
+test('doi links', () => {
   expect(referenceUrl(doc.refs[0])).toBe('https://doi.org/10.1000/abc.def');
   expect(referenceUrl('no doi here')).toBeNull();
 });

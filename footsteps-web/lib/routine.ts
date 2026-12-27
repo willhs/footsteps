@@ -43,6 +43,7 @@
 // people wake (`WAKE_BEFORE_SUNRISE_H`); ages are lib/ageBands.ts's. lib/guards/routineRules.test.ts holds it.
 import { wayWord } from '@/components/footsteps/layers/units';
 import { isChild, isElder, isInfant } from './ageBands';
+import { walkDistance } from './estimate';
 import { rng } from './rng';
 import { keptSunrise, localHourAt, sunPosition } from './sunTime';
 import type { LaneHome } from './townPlan';
@@ -410,12 +411,6 @@ const BACK_FROM: Partial<Record<TripKind, string>> = {
 };
 const DOING_QUIET = ['resting', 'talking', 'minding the fire'];
 
-function kilometres(m: number) {
-  if (m < 950) return `${Math.max(50, Math.round(m / 50) * 50)} m`;
-  const km = m / 1000;
-  return `${km < 10 ? Math.round(km * 2) / 2 : Math.round(km)} km`;
-}
-
 /** The state in words, for the person card: "gathering, about 2 km from camp". Lower case, no full stop. */
 export function describeState(p: RoutineSubject, state: State, localHour: number): string {
   const way = wayWord(p.groupKind);
@@ -432,7 +427,7 @@ export function describeState(p: RoutineSubject, state: State, localHour: number
     }
     case 'trip': {
       const spec = TRIPS[state.trip];
-      const away = `about ${kilometres(state.distance)} from ${place === 'camp' ? 'camp' : place === 'town' ? 'home' : 'the village'}`;
+      const away = `about ${walkDistance(state.distance)} from ${place === 'camp' ? 'camp' : place === 'town' ? 'home' : 'the village'}`;
       if (state.leg === 'out') return `${spec.going}, ${away}`;
       if (state.leg === 'back') return state.trip === 'fetching water' ? `carrying water home, ${away}` : `walking back from ${BACK_FROM[state.trip] ?? state.trip}, ${away}`;
       // At the market (going to market, working there, water from its well) the market is where they are: no distance.

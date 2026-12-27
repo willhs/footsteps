@@ -9,6 +9,7 @@
 //
 // Pure helpers only; the instanced meshes are in layers/shelters.ts and the drawing in layers/Close3DLayer.ts.
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { aboutHouseholds } from './estimate';
 import { once } from './loadOnce';
 
 export type DwellingCodes = { plan: number | null; walls: number | null; roof: number | null };
@@ -374,7 +375,7 @@ export function describeShelter(spec: ShelterSpec, society: DwellingSociety | nu
   const caveat = 'The ethnographic present is not the past.';
   const placement =
     homes > 1
-      ? `Imagined: each roof stands for about ${Math.round(homes)} households, and where they stand is a guess.`
+      ? `Imagined: each roof stands for ${aboutHouseholds(homes)}, and where they stand is a guess.`
       : 'Imagined: one dwelling per household of about 4–5 people, where the household stands is a guess.';
   if (spec.how === 'archaeology')
     return {

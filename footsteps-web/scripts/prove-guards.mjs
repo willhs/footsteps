@@ -75,6 +75,12 @@ const CASES = {
     whole: { rev: '039a8b9~1', folder: 'footsteps-web' },
     expect: ['verify-food.mjs: &food=1', 'verify-shelters.mjs'],
   },
+  'raw-head-count': {
+    mistake: 'a guessed head count printed by the component itself, past lib/estimate.ts',
+    check: 'footsteps-web/lib/guards/rawNumbers.test.ts',
+    edit: ['footsteps-web/components/footsteps/overlays/OtherHumansTooltip.tsx', 'about {headCount(band.people)} people', 'about {band.people} people'],
+    expect: ['OtherHumansTooltip.tsx', 'band.people (a head count)'],
+  },
   'first-load': {
     mistake: 'the fields code statically imported into the first chunk (ae15fab)',
     check: 'footsteps-web/lib/guards/firstLoad.test.ts',

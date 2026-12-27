@@ -5,9 +5,10 @@
 // See docs/ops/ice-sheets.md.
 import manifestJson from '../public/ice/ice_sheets.json';
 import {
-  PIXELS_ACROSS, PIXELS_DOWN, lakeShareAt, peopleNotDrawn, type LakeMask, type Patch, type PeopleMode, type Unresolved,
+  PIXELS_ACROSS, PIXELS_DOWN, lakeShareAt, type LakeMask, type Patch, type PeopleMode, type Unresolved,
 } from './pastWater';
 import { readDataImage } from './dataImage';
+import { millionKm2, peopleNotDrawn } from './estimate';
 import { loads } from './loadOnce';
 
 export type IceRegion = 'Eurasia' | 'North_America' | 'Patagonia';
@@ -168,7 +169,7 @@ export function iceNote(year: number, mode: PeopleMode, all: Unresolved | undefi
   const basis =`Dated margins (on unless ?ice=0). ${ICE.source.name} (${ICE.source.citation}; ${ICE.source.licence}). Rule: ${ICE.rule} ${ICE.uncertainty.join(' ')}`;
   const area = epoch.patches.reduce((s, p) => s + p.area_km2, 0);
   const head = `Ice sheets: ${ICE.source.name}, ${epoch.ka} ka`;
-  const drawn = `Drawn: ${epoch.patches.map((p) => `${REGION_NAME[p.region]} ${(p.area_km2 / 1e6).toFixed(2)} million km²`).join(', ') || 'no ice in these regions'} (${(area / 1e6).toFixed(1)} million km²).`;
+  const drawn = `Drawn: ${epoch.patches.map((p) => `${REGION_NAME[p.region]} ${millionKm2(p.area_km2, 2)}`).join(', ') || 'no ice in these regions'} (${millionKm2(area, 1)}).`;
   if (mode === 'grid') return { label: head, title: `Grid shows people per cell and places nobody, so cells under the ice keep their people on the map. ${drawn} ${basis}` };
   if (!unresolved) return { label: head, title: `Groups are not being kept off the ice yet: still loading, or the settlement model or ranked sites are off. ${drawn} ${basis}` };
   const placed = unresolved.groups

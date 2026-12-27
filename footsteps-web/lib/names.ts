@@ -6,6 +6,7 @@
 // Invariants: a name is a pure function of the data, (lat, lon, year), kind, id and row; its sounds come from ONE
 // language or ONE macroarea pool, never a mix; before 3050 BCE no language is named. The name is IMAGINED and the sounds
 // are MODELLED (a relative's or neighbour's): `soundBasis` says which, for the hover card.
+import { kilometres } from './estimate';
 import { rng } from './rng';
 import { type Box, type ExpansionData, expansionsHere, EXPANSIONS_FLOOR_YEAR } from './languageExpansions';
 import { LANGUAGES_FROM } from './languages';
@@ -272,7 +273,7 @@ export function soundBasis(source: SoundSource): string {
   if (source.tier === 'macroarea-pool') {
     return `no language can be named this long ago; common sounds of ${source.languages} ${source.macroarea} languages`;
   }
-  const km = `${Math.round(source.km).toLocaleString('en-US')} km away`;
+  const km = `${kilometres(source.km)} away`;
   switch (source.tier) {
     case 'written-language':
       return `${source.script} wrote ${source.written} here; sounds of ${source.language}, a living relative ${km}`;

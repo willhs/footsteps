@@ -1,7 +1,8 @@
 // The time bar's fixed scale and the small rules for moving along it.
 // One track, log of years ago: the deep past is compressed, recent history roomy.
 // The scale never changes at runtime; precision comes from scrubbing off the bar, keys or typing.
-import { NOW, TIME_MAX, TIME_MIN, clampTime } from './time';
+import { NOW } from './constants';
+import { TIME_MAX, TIME_MIN, clampTime } from './time';
 
 /** Years-ago offset: larger keeps recent centuries from taking most of the bar. */
 const K = 400;

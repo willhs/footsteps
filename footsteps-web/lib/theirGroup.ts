@@ -13,6 +13,7 @@ import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { CardFact } from '@/components/footsteps/layers/personCard';
 import { WAY_OF_KIND } from '@/components/footsteps/layers/units';
 import { loadDwellings, type DwellingTable } from './dwellings';
+import { exactCount, headCount, recordedYear } from './estimate';
 import { LOOKS } from './waysOfLife';
 import { LIVED_NOTES, livedRows } from './howTheyLived';
 import { once } from './loadOnce';
@@ -139,12 +140,10 @@ export type TheirGroup = {
   notes: string[];
 };
 
-const count = (n: number) => Math.round(n).toLocaleString('en-US');
-
 function sizeRow(s: GroupSociety): CardFact {
   const label = 'Group size recorded';
   if (s.campSize !== null) {
-    const n = count(s.campSize);
+    const n = exactCount(s.campSize);
     const text = s.mobility === 1 ? `Came together in camps of about ${n} each year`
       : s.mobility === 2 ? `Lived in settlements of about ${n}`
       : `About ${n} together when most gathered`;
@@ -157,11 +156,9 @@ function sizeRow(s: GroupSociety): CardFact {
 function movesRow(s: GroupSociety): CardFact[] {
   if (s.moves === null) return [];
   const moves = Math.round(s.moves);
-  const text = moves === 0 ? 'Did not move camp in the year' : moves === 1 ? 'Moved camp about once a year' : `Moved camp about ${moves} times a year`;
+  const text = moves === 0 ? 'Did not move camp in the year' : moves === 1 ? 'Moved camp about once a year' : `Moved camp about ${exactCount(moves)} times a year`;
   return [{ icon: 'moves', text, label: 'Moves' }];
 }
-
-export const recordedYear = (year: number | null) => (year === null ? '' : `, ${year < 0 ? `${-year} BCE` : year}`);
 
 /** Which parts of the block to show: the group rows (`?theirgroup=1`) and the belief, conflict and trade rows (`?lived=1`). */
 export type TheirGroupParts = { group: boolean; lived: boolean };
@@ -176,7 +173,7 @@ export function theirGroup(p: Person, table: GroupTable, parts: TheirGroupParts 
   if (!parts.group && !lived.length) return undefined;
   const mark = LOOKS[WAY_OF_KIND[p.groupKind as keyof typeof WAY_OF_KIND]].mark;
   const group = Math.round(p.groupPeople);
-  const household: CardFact = { icon: 'household', text: `Household of ${p.householdSize} in a ${mark} of ${count(group)}`, label: 'Household' };
+  const household: CardFact = { icon: 'household', text: `Household of ${headCount(p.householdSize)} in a ${mark} of ${headCount(group)}`, label: 'Household' };
   const groupRows: CardFact[] = parts.group
     ? [
       sizeRow(s),

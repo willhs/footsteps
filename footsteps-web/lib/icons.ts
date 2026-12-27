@@ -38,7 +38,7 @@ export const ICON_GLYPHS = {
   'fact-language': '💬',
   'fact-site': '⛏️',
 
-  // How we estimate this (lib/estimate.ts)
+  // How we estimate this (lib/estimatePanel.ts)
   people: '👥',
   continents: '🌍',
   spread: '🗺️',

@@ -2,7 +2,7 @@
 id: architecture
 type: reference
 purpose: "What each part of Footsteps is, file by file: the app, the datasets and their generators, the API and deploy"
-updated: 2026-12-22
+updated: 2026-12-27
 ---
 
 # Architecture
@@ -133,6 +133,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
   `model_vs_evidence.py` compares the modelled pre-HYDE people with the p3k14c sites per region (research 0009: box-order bugs in `arrivals.yaml`, west Europe glacial-maximum shape, proposals).
   `regions.py` loads the same `arrivals.yaml` boxes for p3k14c and AADR (one source of truth); `arrival_check.py` tabulates modelled arrival against the earliest p3k14c and direct AADR dates per region (research 0010).
 - `footsteps-web/lib/constants.ts`: authoritative `HYDE_YEARS` (alias `TARGET_YEARS`, the generators' name) and `TERRAIN_YEARS`.
+- `footsteps-web/lib/estimate.ts`: how a number or date on screen is rounded, hedged and worded, and what each trust word
+  means; `lib/estimatePanel.ts` is the "How we know this" sources list. `lib/guards/rawNumbers.test.ts` fails on a figure
+  worded elsewhere. Every place a number is shown: [design/numbers-shown.md](design/numbers-shown.md).
 - `deploy/budgie/`: Caddy + Docker Compose, static app and data images,
   bound to `127.0.0.1:5090` on budgie behind the Cloudflare Tunnel.
 - Deploy: green CI on `main` builds the web and API images (`.github/workflows/deploy-budgie.yml`, GHCR);

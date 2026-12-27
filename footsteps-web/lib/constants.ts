@@ -7,6 +7,8 @@ export const HYDE_YEARS = [
 ];
 /** The HYDE years under their older name, which the Python generators still use. */
 export const TARGET_YEARS = HYDE_YEARS;
+/** Reference "now" for years-ago labels. */
+export const NOW = 2025;
 
 // Modelled population images (footstep-generator/prehistory_population.py): every
 // 1,000 years from 100,000 BCE to 11,000 BCE, 0.5° cells. Same encoding and

@@ -1,4 +1,5 @@
 import { TextLayer } from '@deck.gl/layers';
+import { approxShortCount } from '@/lib/estimate';
 import type { AllocatedCity } from '@/lib/settlements';
 import { cityRadiusM } from '../hooks/unitMorph';
 import { LOOKS, WayOfLife } from '@/lib/waysOfLife';
@@ -7,14 +8,6 @@ import { GLOWING } from './stacking';
 
 const CITY_RGB = LOOKS[WayOfLife.Urban].rgb;
 const CITY_COLOR: [number, number, number, number] = [CITY_RGB[0], CITY_RGB[1], CITY_RGB[2], 220];
-
-/** "450,000" → "450k"; under 10,000 to the hundred. */
-export function shortCount(people: number) {
-  if (people >= 1e6) return `${(people / 1e6).toFixed(people >= 1e7 ? 0 : 1)}M`;
-  if (people >= 1e4) return `${Math.round(people / 1e3)}k`;
-  if (people >= 1e3) return `${(people / 1e3).toFixed(1)}k`;
-  return `${Math.round(people / 100) * 100}`;
-}
 
 /** Settlement model (default Units view): named Reba cities, labelled as modelled allocations. Drawn with the same
  * town marks as the grid's urban cells (built-up area, roofs, glow; MorphScatterplotLayer), never a flat disc. The name
@@ -53,7 +46,7 @@ export function cityLayers(cities: AllocatedCity[], opacity: number, zoom: numbe
     new TextLayer<AllocatedCity>({
       id: 'modelled-city-counts', data: cities,
       getPosition: (city) => city.position,
-      getText: (city) => `~${shortCount(city.people)}`,
+      getText: (city) => approxShortCount(city.people),
       getSize: 10, getColor: [190, 225, 232, 170], getPixelOffset: (city) => [0, -Math.max(2, lift(city) + 4)],
       updateTriggers: { getPixelOffset: z },
       getTextAnchor: 'middle', getAlignmentBaseline: 'bottom',

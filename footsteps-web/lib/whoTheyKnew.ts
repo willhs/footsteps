@@ -13,6 +13,7 @@
 // drawn as a faint line only while the band is selected. Foragers only, both for who gets rings and for who is counted: it is
 // the only way of life Hamilton's levels describe (a farming cell of thousands next door is not a band's gathering).
 import type { GridData } from '@/components/footsteps/hooks/gridData';
+import { roughSize } from './estimate';
 import { EARTH_RADIUS_KM, distanceKm, gridCellOf, lowerBound } from './geo';
 import { WayOfLife } from './waysOfLife';
 
@@ -89,10 +90,6 @@ export function whoTheyKnew(grid: GridData, lon: number, lat: number): WhoTheyKn
   return rings.length ? { lon, lat, rings } : null;
 }
 
-/** The card rounds sizes to the nearest 5 (165, ~840), so the number reads as the estimate it is. */
-const SIZE_ROUNDING = 5;
-const about = (n: number) => (Math.round(n / SIZE_ROUNDING) * SIZE_ROUNDING).toLocaleString('en-US');
-
 /** The rings to put on the map: one where both sizes are reached at the same distance. */
 export function ringsToDraw(knew: WhoTheyKnew): KnewRing[] {
   return knew.rings.filter((ring, i) => ring.km !== knew.rings[i - 1]?.km);
@@ -108,12 +105,12 @@ export function knewLines(knew: WhoTheyKnew): { icon: 'gathering' | 'spread'; te
     ring.level === 'gathering'
       ? {
           icon: 'gathering',
-          text: `Gathered with ~${about(ring.target)}, usually a year or more apart · ${oneRing ? 'one ring' : 'inner ring'}`,
+          text: `Gathered with ${roughSize(ring.target)}, usually a year or more apart · ${oneRing ? 'one ring' : 'inner ring'}`,
           label: 'Periodic gathering',
         }
       : {
           icon: 'spread',
-          text: `Knew of ~${about(ring.target)} in their wider world · ${oneRing ? 'same ring' : 'outer ring'}`,
+          text: `Knew of ${roughSize(ring.target)} in their wider world · ${oneRing ? 'same ring' : 'outer ring'}`,
           label: 'Wider world',
         },
   );

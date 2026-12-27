@@ -1,20 +1,14 @@
 'use client';
 
 // "How we know this", from the ? of the map controls or a card's own link: what is measured, modelled and imagined on screen now
-// (lib/howWeKnow.ts), then the sources behind this place and year (lib/estimate.ts), then the About page.
+// (lib/howWeKnow.ts), then the sources behind this place and year (lib/estimatePanel.ts), then the About page.
 import { useMemo } from 'react';
 import { Icon } from '@/components/ui/Icon';
-import {
-  CONFIDENCE_LABEL,
-  CONFIDENCE_MEANING,
-  LINE_ICON,
-  estimateLines,
-  placeNotes,
-} from '@/lib/estimate';
+import { CONFIDENCE_LABEL, CONFIDENCE_MEANING, calendarLabel, exactCount } from '@/lib/estimate';
+import { LINE_ICON, estimateLines, placeNotes } from '@/lib/estimatePanel';
 import { formatPlace } from '@/lib/hoverCard';
 import { howWeKnow, type Claim, type OnScreen } from '@/lib/howWeKnow';
 import type { Tier } from '@/lib/provenance';
-import { calendarLabel } from '@/lib/time';
 
 /** The tier's mark: solid, faint or only an outline, as sure as the claim. */
 const TIER_MARK: Record<Tier, string> = {
@@ -61,7 +55,7 @@ export default function HowWeKnow({
           All sources
         </a>
         <span className="ov-debug tabular-nums" data-testid="view-counts">
-          zoom {counts.zoom.toFixed(1)} · {counts.marks.toLocaleString('en-US')}{' '}
+          zoom {counts.zoom.toFixed(1)} · {exactCount(counts.marks)}{' '}
           {counts.what}
         </span>
       </div>

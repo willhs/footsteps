@@ -18,7 +18,8 @@ It was a panel of its own (`?explain=1`) until 2026-12-25. It draws nothing on t
 
 ## Where the words come from
 
-`footsteps-web/lib/estimate.ts` is pure and tested (`lib/estimate.test.ts`); `components/footsteps/overlays/HowWeKnow.tsx` lays it out.
+`footsteps-web/lib/estimatePanel.ts` is pure and tested (`lib/estimatePanel.test.ts`); `components/footsteps/overlays/HowWeKnow.tsx` lays it out.
+How its numbers are rounded and what each trust word means are `lib/estimate.ts`'s ([numbers-shown.md](../design/numbers-shown.md)).
 
 | Line | Source | Confidence from |
 |---|---|---|

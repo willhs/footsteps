@@ -5,14 +5,8 @@ import { EarlierIcon, LaterIcon } from './icons';
 import { seaLevelAt, seaLevelLabel } from '@/lib/climate';
 import { GHS_POP_FROM } from '@/lib/constants';
 import { momentsBeside, type Moment } from '@/lib/moments';
-import {
-  agoLabel,
-  calendarLabel,
-  dataStatus,
-  populationRangeAt,
-  populationRangeLabel,
-  readoutYear,
-} from '@/lib/time';
+import { agoLabel, calendarLabel, worldPeople } from '@/lib/estimate';
+import { dataStatus, populationRangeAt } from '@/lib/time';
 import { tierAt, yearSource } from '@/lib/provenance';
 
 interface Props {
@@ -55,13 +49,13 @@ export default function TimeReadout({
       </span>
       {calendar ?? (
         <span className="text-[13px] text-[var(--ov-text-2)] tabular-nums">
-          {calendarLabel(readoutYear(time))}
+          {calendarLabel(time)}
         </span>
       )}
       <span
         className={`text-[13px] text-[var(--ov-amber)] tabular-nums max-sm:ml-auto ${note ? 'max-sm:hidden' : ''}`}
       >
-        ~{populationRangeLabel(populationRangeAt(time))} people
+        {worldPeople(populationRangeAt(time))}
       </span>
       {Math.abs(sea) >= SEA_WORTH_SAYING_M && (
         <span

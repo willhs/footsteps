@@ -1,8 +1,9 @@
 // What the hover card says for one spot at one year, and where it sits. Pure: the hook
 // gathers the inputs (cursor position, decoded lookups, the people grid), this decides the
-// words. Every row carries the kind of claim it is (docs/philosophy/vision.md).
+// words. Every row carries the kind of claim it is (docs/philosophy/vision.md); how a number is written is lib/estimate.ts's.
 import { climateChange, type HabitatCell, type LandUse } from './habitat';
 import { seaLevelLabel } from './climate';
+import { aboutKm, againstToday, approxPeople, celsius, headCount, rain, share, signed } from './estimate';
 import { WayOfLife, type WayOfLifeValue } from './waysOfLife';
 import type { BiomeNote } from './biomeNotes';
 import type { FoodItem } from './food';
@@ -64,21 +65,8 @@ const LIVING: Record<WayOfLifeValue, string> = {
   [WayOfLife.Urban]: 'in a town or city',
 };
 
-const MINUS = '−';
-const signed = (n: number, digits: number, unit: string) => {
-  const r = Number(n.toFixed(digits));
-  return `${r < 0 ? MINUS : r > 0 ? '+' : ''}${Math.abs(r).toFixed(digits)}${unit}`;
-};
-const twoFigures = (n: number) => Number(n.toPrecision(2)).toLocaleString('en-US');
-/** "≈ 1,800 people": two figures, since no count of the past is better than that. */
-export const approxPeople = (n: number) => {
-  const people = Math.max(1, Math.round(n));
-  return people === 1 ? '≈ 1 person' : `≈ ${twoFigures(people)} people`;
-};
-const share = (s: number) => (s > 0 && s < 0.005 ? '<1%' : `${Math.round(s * 100)}%`);
-
 function boundText(b: LargestSettlement['bound']): string {
-  if (b.kind === 'city') return b.capped ? `capped at ${b.name}, the biggest known city within 1,500 km (${twoFigures(b.people)})` : 'bounded by the block\'s farming people';
+  if (b.kind === 'city') return b.capped ? `capped at ${b.name}, the biggest known city within 1,500 km (${headCount(b.people)})` : 'bounded by the block\'s farming people';
   if (b.kind === 'ceiling') return 'capped at 5,000: no known city within 1,500 km then';
   return 'bounded by the block\'s farming people';
 }
@@ -107,12 +95,9 @@ function habitatRow(time: number, h: HabitatCell, use: LandUse | null): CardRow 
 
 function climateRow(h: HabitatCell, today: HabitatCell | null): CardRow | null {
   if (h.tempC === null && h.precipMm === null) return null;
-  const parts = [
-    h.tempC !== null ? `${h.tempC.toFixed(1).replace('-', MINUS)} °C` : null,
-    h.precipMm !== null ? `${twoFigures(h.precipMm)} mm rain` : null,
-  ].filter(Boolean);
+  const parts = [h.tempC !== null ? celsius(h.tempC) : null, h.precipMm !== null ? rain(h.precipMm) : null].filter(Boolean);
   const change = climateChange(h, today);
-  const dT = change?.tempC != null ? Number(change.tempC.toFixed(1)) : null;
+  const dT = change?.tempC ?? null;
   const dP = change?.precipPct != null ? Math.round(change.precipPct) : null;
   const delta = [
     dT !== null ? signed(dT, 1, ' °C') : null,
@@ -122,7 +107,7 @@ function climateRow(h: HabitatCell, today: HabitatCell | null): CardRow | null {
     id: 'climate',
     icon: 'fact-climate',
     text: parts.join(', '),
-    detail: dT === null ? undefined : dT ? `${Math.abs(dT).toFixed(1)}° ${dT < 0 ? 'cooler' : 'warmer'} than today` : 'as warm as today',
+    detail: dT === null ? undefined : againstToday(dT),
     more: `Average over a year${delta.length ? `; against today ${delta.join(', ')}` : ''}`,
     evidence: 'modelled',
   };
@@ -140,8 +125,7 @@ const NO_ONE: Record<Source, string> = {
 /** How wide the square the people are counted in is, km: a HYDE or GHS-POP cell, or a block of the model. */
 const squareKm = (cellDeg: number) => (cellDeg <= 0.1 ? 10 : 55);
 
-const countWords = (count: number, source: Source) =>
-  count <= 0 ? NO_ONE[source] : count < 1 ? 'Under 1 person' : approxPeople(count);
+const countWords = (count: number, source: Source) => (count <= 0 ? NO_ONE[source] : approxPeople(count));
 
 function peopleRow(p: NonNullable<HoverCardInput['people']>): CardRow {
   const { label, note } = PEOPLE_FROM[p.source];
@@ -149,7 +133,7 @@ function peopleRow(p: NonNullable<HoverCardInput['people']>): CardRow {
     id: 'people',
     icon: 'fact-people',
     text: countWords(p.count, p.source),
-    detail: `in a ~${squareKm(p.cellDeg)} km square`,
+    detail: `in a ${aboutKm(squareKm(p.cellDeg))} square`,
     more: `${label}${note}`,
     evidence: SOURCE_TIER[p.source],
   };
@@ -171,7 +155,7 @@ export function placeHeadline(i: Pick<HoverCardInput, 'habitat' | 'people'>): Pl
   const { count, source, cellDeg, way } = i.people;
   const living = count > 0 && way !== null ? `, ${LIVING[way]}` : '';
   const tier = SOURCE_TIER[source] === 'modelled' ? ' · modelled' : '';
-  return { text: `${countWords(count, source)}${living}`, detail: `in a ~${squareKm(cellDeg)} km square${tier}` };
+  return { text: `${countWords(count, source)}${living}`, detail: `in a ${aboutKm(squareKm(cellDeg))} square${tier}` };
 }
 
 /** HYDE's land use, only where it counted people living here (the adjusted spread keeps HYDE's land use). Null before HYDE and
@@ -200,8 +184,8 @@ export function hoverCardRows(i: HoverCardInput): CardRow[] {
     rows.push({
       id: 'largest',
       icon: 'fact-settlement',
-      text: l.city ? `${l.city} ≈ ${twoFigures(l.people)}` : `Largest settlement ≈ ${twoFigures(l.people)}`,
-      detail: `in ~${l.blockKm} km`,
+      text: l.city ? `${l.city} ≈ ${headCount(l.people)}` : `Largest settlement ≈ ${headCount(l.people)}`,
+      detail: `in ${aboutKm(l.blockKm)}`,
       more: l.city
         ? 'The largest settlement around here: a named city, its population estimated'
         : `The largest settlement around here, from a tail of bigger and smaller villages, exponent ${l.exponent} assumed (imagined); ${boundText(l.bound)}`,
@@ -212,7 +196,7 @@ export function hoverCardRows(i: HoverCardInput): CardRow[] {
     rows.push({
       id: 'region',
       icon: 'fact-region',
-      text: `Regional group ≈ ${twoFigures(i.region.people)} people`,
+      text: `Regional group ≈ ${headCount(i.region.people)} people`,
       more: 'The bands or villages that met and married; its edge is imagined',
       evidence: 'modelled',
     });

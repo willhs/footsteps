@@ -98,15 +98,6 @@ export function nearbySites(
   return found.slice(0, limit);
 }
 
-/** "12,300–11,800 BCE" or "2,100 BCE – 40 CE"; the unit is dropped from the first year when shared. */
-export function formatYearRange(from: number, to: number): string {
-  const one = (y: number) => `${Math.abs(Math.round(y)).toLocaleString('en-US')} ${y < 1 ? 'BCE' : 'CE'}`;
-  if (Math.round(from) === Math.round(to)) return one(from);
-  const sameEra = from < 1 === to < 1;
-  const a = one(from);
-  return sameEra ? `${a.replace(/ (BCE|CE)$/, '')}–${one(to)}` : `${a} – ${one(to)}`;
-}
-
 /** A DOI link when the citation carries one; otherwise null (show the citation as text). */
 export function referenceUrl(reference: string): string | null {
   const m = reference.match(/\b(10\.\d{4,9}\/[^\s"<>]+?)[.,;)]*(?=\s|$)/);

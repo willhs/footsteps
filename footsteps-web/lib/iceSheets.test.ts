@@ -74,7 +74,7 @@ test('the note names the epoch, its title says what the groups did, and is hones
   expect(iceNote(-20000, 'units', { groups: 3, people: 40 })!.title).toContain('Across the whole map (not only this view), about 40 people are not drawn');
   // research 0022: thousands of cells of dust are not thousands of groups
   const dust = iceNote(-1000, 'units', { groups: 9354, people: 2679.4 })!.title;
-  expect(dust).toContain('about 2,679 people are not drawn');
+  expect(dust).toContain('about 2,700 people are not drawn');
   expect(dust).not.toContain('9,354');
   expect(iceNote(-20000, 'units', { groups: 2, people: 0.03 })!.title).toContain('fewer than 1 person is not drawn');
   expect(iceNote(-20000, 'units', { groups: 1, people: 1.2 })!.title).toContain('about 1 person is not drawn');

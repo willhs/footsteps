@@ -3,12 +3,12 @@
 // estimate (geometric interpolation, since populations grow multiplicatively).
 // From 10,000 BCE the people are HYDE's (measured); before that they are the
 // MODEL in footstep-generator/prehistory_population.py, and say so (lib/provenance.ts).
+// How a year or a total is written is lib/estimate.ts's to say.
 import prehistory from '../public/prehistory_totals.json';
 import { PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
-import { HYDE_MIN, tierAt } from './provenance';
+import type { PopulationRange } from './estimate';
+import { HYDE_MIN } from './provenance';
 
-/** Reference "now" for years-ago labels. */
-export const NOW = 2025;
 /** The slider reaches back to the oldest terrain image (100,000 BCE)... */
 export const TIME_MIN = TERRAIN_YEARS[0];
 /** ...and forward to the last people image (today). */
@@ -32,9 +32,6 @@ export const HYDE_TOTALS: Record<number, number> = {
   1950: 2508e6, 1960: 3015e6, 1970: 3695e6, 1980: 4447e6, 1990: 5328e6,
   2000: 6152e6, 2010: 7021e6, 2020: 7888e6, 2025: 8224e6,
 };
-
-/** World total at a people-image year. Measured years have no range (low = high). */
-export type PopulationRange = { low: number; central: number; high: number };
 
 /** World totals per people-image year: the model's low / central / high before
  * HYDE (prehistory_population.py), HYDE's single figure from 10,000 BCE. */
@@ -112,42 +109,4 @@ export function dataStatus(time: number): { exact: boolean; y0: number; y1: numb
   const { y0, y1, f } = bracket(time);
   const tolerance = 0.5 / Math.max(1, y1 - y0);
   return { exact: f <= tolerance || f >= 1 - tolerance, y0, y1 };
-}
-
-const int = (n: number) => Math.round(n).toLocaleString('en-US');
-export function calendarLabel(time: number): string {
-  const y = Math.round(time);
-  const n = Math.abs(y);
-  // "1800 CE", "3000 BCE", but "10,000 BCE": calendar years read without a
-  // thousands separator below 10,000.
-  const text = n >= 10000 ? int(n) : String(n);
-  return y < 0 ? `${text} BCE` : `${text} CE`;
-}
-/** Before HYDE the people are modelled every 1,000 years, so a readout to the year claims too much: it shows to this many. */
-const MODELLED_READOUT_YEARS = 100;
-/** The year a readout shows for `time`: whole years, or to the nearest 100 where the people are modelled. */
-export function readoutYear(time: number): number {
-  const year = Math.round(time);
-  return tierAt(year) === 'modelled' ? Math.round(year / MODELLED_READOUT_YEARS) * MODELLED_READOUT_YEARS : year;
-}
-export function agoLabel(time: number): string {
-  const ago = NOW - time;
-  return `${int(tierAt(Math.round(time)) === 'modelled' ? Math.round(ago / MODELLED_READOUT_YEARS) * MODELLED_READOUT_YEARS : ago)} years ago`;
-}
-export function populationLabel(p: number): string {
-  if (p >= 1e9) return `${(p / 1e9).toFixed(2)} billion`;
-  if (p < 1e6) return `${sig(p / 1e3)} thousand`;
-  return `${(p / 1e6).toFixed(p < 1e7 ? 1 : 0)} million`;
-}
-
-/** Two significant figures, no trailing zeros: 2.1, 10, 480. */
-const sig = (n: number) => String(Number(n.toPrecision(2)));
-
-/** "2.1–8.3 million" for a modelled range; `populationLabel` of the single figure when there is no range (HYDE). */
-export function populationRangeLabel({ low, central, high }: PopulationRange): string {
-  if (high - low < high * 1e-6) return populationLabel(central); // measured: no range
-  const [unit, div] = high >= 1e6 ? ['million', 1e6] : ['thousand', 1e3];
-  const lo = sig(low / div);
-  const hi = sig(high / div);
-  return lo === hi ? `${hi} ${unit}` : `${lo}–${hi} ${unit}`;
 }

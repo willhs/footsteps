@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { calendarLabel, datedRange, kilometres, years } from '@/lib/estimate';
 import {
   DEFAULT_HALF_WINDOW_YEARS,
   DEFAULT_RADIUS_KM,
-  formatYearRange,
   loadEvidence,
   nearbySites,
   referenceUrl,
@@ -51,7 +51,7 @@ export default function EvidenceNearby({
           <span className="min-w-0 flex-1">
             {nearest.name}{' '}
             <span className="ov-fact-detail">
-              dated site, {Math.round(nearest.distanceKm)} km
+              dated site, {kilometres(nearest.distanceKm)}
             </span>{' '}
             <button
               type="button"
@@ -69,7 +69,7 @@ export default function EvidenceNearby({
         ) : (
           <span
             className="ov-fact-detail"
-            title={`None within ${DEFAULT_RADIUS_KM} km and ${DEFAULT_HALF_WINDOW_YEARS} years of this date. That reflects where archaeologists have dated things, not whether people were here.`}
+            title={`None within ${kilometres(DEFAULT_RADIUS_KM)} and ${years(DEFAULT_HALF_WINDOW_YEARS)} of this date. That reflects where archaeologists have dated things, not whether people were here.`}
           >
             No dated sites nearby
           </span>
@@ -95,10 +95,10 @@ function SiteList({
         {sites.map((s) => (
           <li key={s.id} className="ov-note">
             <p className="text-[var(--ov-text-2)]">
-              {s.name} · {Math.round(s.distanceKm)} km
+              {s.name} · {kilometres(s.distanceKm)}
             </p>
             <p className="tabular-nums">
-              {formatYearRange(s.fromYear, s.toYear)} · {s.dates}{' '}
+              {datedRange(s.fromYear, s.toYear)} · {s.dates}{' '}
               {s.dates === 1 ? 'date' : 'dates'} · {s.method}
               {s.uncertainCarbon ? ' · marine or reservoir-uncertain' : ''}
             </p>
@@ -108,8 +108,8 @@ function SiteList({
       </ul>
       <p className="ov-note mt-2 text-[var(--ov-text-4)]">
         {doc.meta.dataset}, {doc.meta.licence.split(';')[0]}. Radiocarbon-dated
-        sites within {DEFAULT_RADIUS_KM} km, dated within{' '}
-        {DEFAULT_HALF_WINDOW_YEARS} years of {formatYearRange(year, year)}. More
+        sites within {kilometres(DEFAULT_RADIUS_KM)}, dated within{' '}
+        {years(DEFAULT_HALF_WINDOW_YEARS)} of {calendarLabel(year)}. More
         dates mean more research, not more people.
       </p>
     </div>

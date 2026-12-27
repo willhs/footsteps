@@ -69,6 +69,19 @@ class Claim:
     about: str | None = None                # whom and what it speaks of: claims with the same `about` must agree
     says: object = None                     # what it says of them; None: the dates themselves are the claim
 
+    def __post_init__(self):
+        """Refuse a field of the wrong type here, where the reader still knows the entry, not later inside a rule."""
+        if self.source is None:  # `source:` with nothing after it is a claim with no source
+            object.__setattr__(self, "source", "")
+        if not isinstance(self.source, str):
+            raise TypeError(f"the source must be text, not {self.source!r}")
+        numbers = [*(self.years or ()), *([] if self.best is None else [self.best])]
+        numbers += [n for box in self.boxes for n in box]
+        numbers += [n for polygon in self.polygons for point in polygon for n in point]
+        for n in numbers:
+            if not isinstance(n, (int, float)):
+                raise TypeError(f"{n!r} is not a number (write years and coordinates without quotes)")
+
 
 @dataclass(frozen=True)
 class Finding:
@@ -135,7 +148,9 @@ def entries(file: str, rows: list) -> Iterator[tuple[str, dict]]:
     """(id, row) for each row. Read its fields inside `reading(file, id)`: this cannot catch what the caller raises."""
     for i, row in enumerate(rows):
         with reading(file, f"entry {i + 1}"):
-            name = str(row["id"])
+            name = row["id"]
+            if not isinstance(name, str):
+                raise TypeError(f"id must be text, not {name!r}")
         yield name, row
 
 
@@ -154,6 +169,9 @@ def box_swne(box: list) -> Box:
 
 
 def read_arrivals(data: dict) -> Iterator[Claim]:
+    with reading(ARRIVALS, "regions"):
+        if not data["regions"]:  # check_makers looks every toolkit's ground up in this table
+            raise ValueError("the list is empty")
     for name, row in entries(ARRIVALS, data["regions"]):
         with reading(ARRIVALS, name):
             dates = row["arrival_ka_bp"]
@@ -171,6 +189,8 @@ def read_arrivals(data: dict) -> Iterator[Claim]:
 def read_cultures(data: dict) -> Iterator[Claim]:
     for name, row in entries(CULTURES, data["cultures"]):
         with reading(CULTURES, name):
+            if not all(isinstance(maker, str) for maker in row["makers"]):
+                raise TypeError(f"makers must be names, not {row['makers']!r}")
             yield Claim(CULTURES, name, row.get("source", ""), boxes=tuple(map(box_wsen, row["bbox"])),
                         years=(year_of(row["from_ka_bp"] * 1000), year_of(row["to_ka_bp"] * 1000)),
                         about=row["name"], says=tuple(row["makers"]))
@@ -379,6 +399,8 @@ def check_bands(bands: dict, arrivals: dict) -> Iterator[Finding]:
                           "add its last date and box there, or use the id that file uses")
             continue
         for i, spread in enumerate(row["ranges"]):
+            if not spread["polygon"]:  # check_place has reported it
+                continue
             lons, lats = zip(*spread["polygon"])
             if not boxes_overlap((min(lons), min(lats), max(lons), max(lats)), where[name]):
                 yield Finding("contradiction", BANDS, f"{name}, range {i + 1}",
@@ -387,14 +409,17 @@ def check_bands(bands: dict, arrivals: dict) -> Iterator[Finding]:
 
 def check_demography(data: dict, root: Path = ROOT) -> Iterator[Finding]:
     """Source ids and documents a number points at exist, and each central value lies in its own range."""
-    known = data["sources"]
-    for name, source in known.items():
+    with reading(DEMOGRAPHY, "sources"):
+        known = data["sources"]
+        sources = list(known.items())
+    for name, source in sources:
         with reading(DEMOGRAPHY, f"sources.{name}"):
             url = source["url"]
             if url.startswith("docs/") and not (root / url).exists():
                 yield Finding("reference", DEMOGRAPHY, f"sources.{name}", f"{url} is not in the repository", "correct the path")
-    if not (root / data["research"]).exists():
-        yield Finding("reference", DEMOGRAPHY, "research", f"{data['research']} is not in the repository", "correct the path")
+    with reading(DEMOGRAPHY, "research"):
+        if not (root / data["research"]).exists():
+            yield Finding("reference", DEMOGRAPHY, "research", f"{data['research']} is not in the repository", "correct the path")
     for profile, row in data["profiles"].items():
         numbers = {f"age_structure.{age}": figure for age, figure in row["age_structure"].items()}
         numbers |= {metric: row[metric] for metric in ("e0", "e15", "tfr")}

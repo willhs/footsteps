@@ -41,3 +41,13 @@ def test_a_bad_spec_names_the_file_the_script_and_the_fix(monkeypatch, spec, sai
     message = str(refused.value)
     assert message.startswith("footstep-generator/glyphs/scripts.py: script Grek, "), message
     assert said in message and "Fix: " in message, message
+
+
+def test_a_sign_the_script_needs_and_lacks_names_the_script_and_the_sound(monkeypatch):
+    # An abjad written with vowel letters needs A, I and U.
+    broken = scripts.Script("Noto Sans Hebrew", lambda: scripts.abjad("HEBREW LETTER ", "b=BET", vowel_letters=True))
+    monkeypatch.setattr(scripts, "SCRIPTS", {"Hebr": broken})
+    with pytest.raises(InputError) as refused:
+        scripts.tables()
+    assert str(refused.value).startswith("footstep-generator/glyphs/scripts.py: script Hebr, "), str(refused.value)
+    assert "Fix: " in str(refused.value)

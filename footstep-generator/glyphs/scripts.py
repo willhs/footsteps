@@ -448,4 +448,7 @@ def tables() -> dict:
         except check.BadSpec as bad:
             entry, problem, fix = bad.args
             raise InputError(check.SPEC_FILE, f"script {code}, {entry}", problem, fix) from bad
+        except KeyError as missing:
+            raise InputError(check.SPEC_FILE, f"script {code}, {missing}", "the script needs this and it has no sign",
+                             "put its item back in the script's list (compare `git diff`)") from missing
     return built

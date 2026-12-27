@@ -86,6 +86,42 @@ def test_a_missing_field_names_the_entry_and_the_field(land):
     assert str(refused.value).startswith(f"{cc.CULTURES}: aterian: field 'to_ka_bp' is missing. Fix: "), str(refused.value)
 
 
+def first_historical(data: dict) -> dict:
+    return next(row for row in data["rows"] if row["kind"] == "historical")
+
+
+MISSHAPEN = [
+    # (file, change, the entry the message must name)
+    (cc.WRITTEN, lambda d: by_id(d["rows"], "linear-b").update({"from": "-1450"}), "linear-b"),
+    (cc.EXPANSIONS, lambda d: first_historical(d).update(start_year="1500"), None),
+    (cc.EXPANSIONS, lambda d: first_historical(d).update(start_year=None), None),
+    (cc.CULTURES, lambda d: by_id(d["cultures"], "aterian")["bbox"][0].__setitem__(0, "-17"), "aterian"),
+    (cc.CULTURES, lambda d: by_id(d["cultures"], "aterian").update(makers=[["H. sapiens"]]), "aterian"),
+    (cc.CULTURES, lambda d: by_id(d["cultures"], "aterian").update(source=["a", "b"]), "aterian"),
+    (cc.BANDS, lambda d: by_id(d["species"], "floresiensis")["ranges"][0]["polygon"][0].__setitem__(0, "120"), "floresiensis"),
+    (cc.ARRIVALS, lambda d: d.update(regions=[]), "regions"),
+    (cc.ARRIVALS, lambda d: d["other_hominins"][0].update(id=["x"]), "entry 1"),
+    (cc.DEMOGRAPHY, lambda d: d.pop("research"), "research"),
+    (cc.DEMOGRAPHY, lambda d: d.update(research=None), "research"),
+    (cc.DEMOGRAPHY, lambda d: d.update(sources="soon"), None),
+]
+
+
+@pytest.mark.parametrize("file, change, entry", MISSHAPEN)
+def test_a_wrongly_typed_field_names_the_file_entry_and_fix(land, file, change, entry):
+    with pytest.raises(InputError) as refused:
+        cc.findings(edited(file, change), land)
+    said = str(refused.value)
+    assert said.startswith(f"{file}: {entry}: " if entry else f"{file}: ") and "Fix: " in said, said
+
+
+def test_an_empty_source_or_polygon_is_a_finding_not_a_crash(land):
+    emptied = edited(cc.CULTURES, lambda d: by_id(d["cultures"], "aterian").update(source=None))
+    emptied[cc.BANDS] = edited(cc.BANDS, lambda d: by_id(d["species"], "denisovans")["ranges"][0].update(polygon=[]))[cc.BANDS]
+    _, found = cc.findings(emptied, land)
+    assert {("no-source", "aterian"), ("place", "denisovans")} <= {(f.rule, f.entry) for f in found}
+
+
 def test_two_waves_of_one_language_over_different_areas_are_not_a_contradiction(land):
     _, found = cc.findings(REAL, land)
     assert not [f for f in found if "quechua" in f.entry]

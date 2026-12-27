@@ -87,7 +87,8 @@ and with every tile failing, and checks loops and graphics memory. It makes up i
   same `getTileData` when `?terrain_tiles=1` is in the URL.
 - **A frame's worth of meshing per frame.** Tiles that arrive together are meshed at most ~8 ms per frame; the rest wait a frame
   (the flat map shows under them meanwhile). A mesh is built once per tile and year and reused while the camera moves.
-- The year's ground (`makeGround`, era colour, biome, temperature) is in `lib/eraGround.ts`.
+- The year's ground (`makeGround`) is in `lib/eraGround.ts`: the colour of one point (`pointColour`), the photo's weights with one cache per ground
+  tile (`photoWeights`), and biome, temperature and rain (`habitatLookups`). Era colours do not join up at the 180 degree line (a test says so).
 - The flat colour pyramid is not drawn while the close-up is on (its tiles would be hidden under the 3D ground).
 
 ## `?ground=1`: the biome painted on the ground

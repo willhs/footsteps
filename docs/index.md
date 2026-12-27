@@ -150,6 +150,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md`](tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md) ([spec](tasks/0042-footsteps-prehistory-population-sourced-steps/task.md), [plan](tasks/0042-footsteps-prehistory-population-sourced-steps/plan.md)) — the population before 10,000 BCE: where it falls outside the published estimates we cite, and how much of it is guesswork
 - [`tasks/0039-footsteps-close3d-ts-one-clear-set/plan.md`](tasks/0039-footsteps-close3d-ts-one-clear-set/plan.md) ([spec](tasks/0039-footsteps-close3d-ts-one-clear-set/task.md)) — one table of steps from the flat map to the 3D close-up and back, and what was measured going in and out ten times
 - [`tasks/0043-footsteps-avatarspec-ts-one-named-step/task.md`](tasks/0043-footsteps-avatarspec-ts-one-named-step/task.md) — split `avatarSpec()` into named steps with the order of its random draws in one place, no figure changed
+- [`tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md`](tasks/0033-footsteps-script-glyphs-py-and-anthropology/task.md) ([findings](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)) — the sign-table and atlas builds split into read, check, fill and write, and what the new claims check found in the hand-written fact files
 
 ## Design
 

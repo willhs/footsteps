@@ -366,6 +366,17 @@ def check_agreement(claims: list[Claim]) -> Iterator[Finding]:
                           "keep one, or separate their boxes or dates")
 
 
+def check_regions(arrivals: dict) -> Iterator[Finding]:
+    """Arrival regions may overlap (the first box wins), but two with exactly the same box must give it the same dates."""
+    seen: dict[Box, tuple[str, dict]] = {}
+    for name, row in entries(ARRIVALS, arrivals["regions"]):
+        other, dates = seen.setdefault(box_wsen(row["bbox"]), (name, row["arrival_ka_bp"]))
+        if dates != row["arrival_ka_bp"]:
+            yield Finding("contradiction", ARRIVALS, f"{other} and {name}",
+                          f"two different arrival dates for the same box ({dates} and {row['arrival_ka_bp']})",
+                          "keep one region, or separate the boxes")
+
+
 # --- rules across files ---------------------------------------------------------------------
 
 def check_makers(cultures: dict, arrivals: dict) -> Iterator[Finding]:
@@ -450,6 +461,7 @@ def findings(texts: dict[str, str], land: Land, root: Path = ROOT) -> tuple[list
     for claim in claims:
         found += [*check_source(claim), *check_dates(claim), *check_place(claim, land)]
     found += check_agreement(claims)
+    found += check_regions(data[ARRIVALS])
     found += check_makers(data[CULTURES], data[ARRIVALS])
     found += check_bands(data[BANDS], data[ARRIVALS])
     found += check_demography(data[DEMOGRAPHY], root)

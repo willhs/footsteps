@@ -57,6 +57,9 @@ BROKEN = [
      "contradiction", "uralic and uralic-again", "two different dates"),
     (cc.EXPANSIONS, lambda d: second_copy(d, "rows", "uralic", start_bp=[100, 200]), "contradiction", "uralic", "two entries"),
     (cc.CULTURES, lambda d: by_id(d["cultures"], "aterian").update(from_ka_bp=900), "contradiction", "aterian", "no H. sapiens"),
+    (cc.ARRIVALS, lambda d: second_copy(d, "regions", "japan", id="japan-again",
+                                        arrival_ka_bp={**by_id(d["regions"], "japan")["arrival_ka_bp"], "central": 36}),
+     "contradiction", "japan and japan-again", "same box"),
     (cc.DEMOGRAPHY, lambda d: d["profiles"]["urban"]["e0"].update(sources=["NOBODY1999"]), "reference", "urban.e0", "NOBODY1999"),
     (cc.DEMOGRAPHY, lambda d: d["profiles"]["urban"]["e0"].update(value=99), "contradiction", "urban.e0", "outside its range"),
     (cc.TIME_USE, lambda d: d["human_baseline"]["sleep_hours"].update(cite=[]), "no-source", "human_baseline.sleep_hours", "no source"),
@@ -65,10 +68,10 @@ BROKEN = [
 
 @pytest.mark.parametrize("file, change, rule, entry, words", BROKEN, ids=[f"{b[2]}-{b[3]}" for b in BROKEN])
 def test_each_rule_catches_its_mistake_and_names_the_file_entry_and_fix(land, file, change, rule, entry, words):
-    recorded = json.loads(cc.BASELINE.read_text())
     _, found = cc.findings(edited(file, change), land)
-    hits = [f for f in cc.grown(found, recorded) if f.rule == rule and f.entry == entry]
-    assert hits, [str(f) for f in cc.grown(found, recorded)]
+    # All findings, not `grown` ones: fixing a recorded finding must not hide the injected mistake under the record.
+    hits = [f for f in found if f.rule == rule and f.entry == entry and words in str(f)]
+    assert hits, f"no {rule} finding for {file}: {entry} saying {words!r}; found:\n" + "\n".join(map(str, found))
     said = str(hits[0])
     assert said.startswith(f"{file}: {entry}: ") and words in said and "Fix: " in said, said
 

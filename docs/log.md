@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-27] refactor | Sign tables and atlas build in steps; a check that every hand-written claim has a source
+
+`script_glyphs.py` and `anthropology/build.py` are now short entry points over `glyphs/` and `anthropology/atlas_build/`
+(read, check, fill, write). Both write byte for byte what they wrote before, compared on made-up inputs because this
+machine has no `data/`; the atlas was not rebuilt. A mistyped or repeated sound in a sign spec used to be dropped without
+a word and now fails, naming the script. New: `footstep-generator/claims_check.py` reads the seven hand-written fact files
+and found 7 problems among 216 claims, none of them changed
+([the list](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)). The test fails only when a rule finds
+more than `claims_baseline.json` records.
+
 ## [2026-12-27] refactor | The 3D person is worked out in named steps
 
 `avatarSpec()` was one function of about 100 lines whose random draws all come from one generator, so adding or moving one changed every

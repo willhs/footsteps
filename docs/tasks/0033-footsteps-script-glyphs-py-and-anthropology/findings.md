@@ -26,7 +26,9 @@ No fact was changed and no source was added. The test suite now fails only if a 
 ## Looked at and not counted
 
 - **Quechua** has two rows with different start dates on shared ground (`quechua-wari`, `quechua-inca`). Their areas differ, so
-  the check reads them as two waves, not two accounts. It counts different dates only when two rows cover exactly the same area.
+  the check reads them as two waves, not two accounts. It counts different dates only when two rows cover exactly the same area
+  and, for language starts, their date ranges do not meet. Two `arrivals.yaml` regions with exactly the same box must give
+  identical dates.
 - **Overlap by design** is not a contradiction: in `arrivals.yaml` the first matching box wins, and neighbouring toolkits in
   `deep_past.yaml` overlap and fade into each other.
 - **No dates or no place, by design.** The 34 `demography.yaml` and 8 `time_use.yaml` claims are about a way of life, not a

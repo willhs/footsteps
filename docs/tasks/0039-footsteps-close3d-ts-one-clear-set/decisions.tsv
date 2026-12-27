@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-12-27T00:57:40Z	premise	the steps live in useCloseUp, Close3DLayer and useTerrainLayers, not lib/close3d.ts	close3d.ts is pure functions with no state; the spec allows saying so	plan.md What was found first	scope moved to the files that hold the steps
+2026-12-27T00:57:40Z	pin	wrote a browser check with a made-up world instead of real data	no data/ here and the elevation host is blocked by the sandbox	footsteps-web/scripts/verify-close-up-visits.mjs	old build: 21 leftover loops after 10 interrupted visits, flat map dropped when tiles fail, graphics memory steady
+2026-12-27T00:57:40Z	pin	count only WebGL objects still reachable after a garbage collection	luma.gl 9.1 never deletes vertex arrays or samplers; the browser frees them once unreachable, so created minus deleted read as a leak	workspace evidence/visits-before.json	12.09 MB after each visit
+2026-12-27T00:57:40Z	plan	four steps in one table; the flat map's look is a column, replacing close3d + covered	two booleans allowed a meaningless pair and three looks were worked out from them	plan.md Core data shape	chosen over a reducer that also tracks tiles and year

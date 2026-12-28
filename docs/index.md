@@ -21,6 +21,7 @@ separate series from `tasks/0001-0003`.
 - [`guides/close-up-layer.md`](guides/close-up-layer.md) — how to add a close-up layer: one good example and the check that fails on each miss
 - [`guides/new-dataset.md`](guides/new-dataset.md) — how to add a published dataset: every list it must be in, and the check for each
 - [`guides/historical-rule.md`](guides/historical-rule.md) — how to add or change a rule about the past: one owner, one good example, the checks
+- [`guides/map-part.md`](guides/map-part.md) — where to add a map layer, a control or panel, a card fact or shared state, without editing `FootstepsViz.tsx`
 
 ## Ops: how each part works, is regenerated and is checked
 
@@ -156,6 +157,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0040-footsteps-the-time-bar-and-time/plan.md`](tasks/0040-footsteps-the-time-bar-and-time/plan.md) ([spec](tasks/0040-footsteps-the-time-bar-and-time/task.md)) — one idea of time for the two time bars: where they disagreed and what was chosen
 - [`tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md`](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md) ([spec](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/task.md), [plan](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/plan.md)) — the people grid's path from a change of year to a change of picture, who decides each step, and the bugs that came back
 - [`tasks/0034-footsteps-list-every-flag-delete-the/audit.md`](tasks/0034-footsteps-list-every-flag-delete-the/audit.md) ([spec](tasks/0034-footsteps-list-every-flag-delete-the/task.md)) — every URL flag: what was decided, how much code it carries, and the questions waiting for Will
+- [`tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md`](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md) ([spec](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/task.md)) — why 119 edits went through `FootstepsViz.tsx`, the lists and state parts that replaced it, and two past features redone
 
 ## Design
 

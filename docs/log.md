@@ -35,6 +35,18 @@ Spec `docs/tasks/0047-footsteps-four-small-bugs-the-cloud/task.md`. All four wer
 - `paint` true to false: Moravia 25,000 BCE (small girl, boy, woman, old man); Denmark 1300 BCE (small girl, boy, youth,
   woman, man, old woman).
 
+## [2026-12-27] refactor | A new layer, control or piece of shared state no longer goes through FootstepsViz.tsx
+
+`FootstepsViz.tsx` had 119 edits in 60 days, three times more than any other file: 37 for a map layer, 32 for something on screen, 20 for
+shared state, 16 for one more fact on a card, 14 tidying ([why each](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md)).
+It now only puts lists together (425 lines to 67): layers in `mapLayers.ts`, buttons and panels in `mapControls.tsx`, the rest of the display in
+`mapOverlays.tsx`, and what the page knows in seven named parts under `mapState/`. [Where things go](guides/map-part.md).
+
+A test written against the old file records what every hook and card is given, the layer order and the renders per action; it passes unchanged.
+Another fails when the page imports a feature again, or when a function made in it uses the shared record: that kept old map layers in
+memory (found with `scripts/verify-close-up-visits.mjs`, fixed before landing). `scripts/map-layers.mjs` can now compare two builds on a
+machine with no data or graphics card (`--made-up`).
+
 ## [2026-12-27] refactor | Styles live with their part; dead rules gone
 
 `app/globals.css` went from 893 lines to page defaults and shared colours and sizes. Deleted: the rc-slider and old time

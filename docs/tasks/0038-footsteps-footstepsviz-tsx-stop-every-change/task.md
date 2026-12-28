@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: FootstepsViz.tsx, stop every change going through one file (118 edits in 60 days)"
 tags: [offload]
 steady_task_id: 9dcc386a-f200-46f5-9e3a-a388a21291e1
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: L

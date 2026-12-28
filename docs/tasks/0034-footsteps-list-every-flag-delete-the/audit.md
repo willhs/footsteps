@@ -42,7 +42,7 @@ options". **Look at which switches a visitor would miss**; name the ones to drop
 
 | Flag | Link | What to look at |
 |---|---|---|
-| `herds` | [Mongolia, 1000 CE](https://footsteps.willhs.me/?year=1000&lat=49.754&lon=105.8273&zoom=16.5&herds=1) | Whether the flocks beside the camps read as herds and are worth having. |
+| `herds` | [Mongolia, 1000 CE](https://footsteps.willhs.me/?year=1000&lat=47.51095&lon=102.7599&zoom=17.5&herds=1) | Whether the sheep in and above the ring pen read as a herd and are worth having. (This link was opened on the live site on 2026-12-28 and shows them.) |
 | `wild` | [Mammoths, Volga](https://footsteps.willhs.me/?year=-18000&lat=50.17057&lon=44.32565&zoom=16.8&wild=1) | Whether the passing herd looks like the animal it names. |
 | `follow` | [A fisher, East Africa](https://footsteps.willhs.me/?year=-50000&lat=4.65666&lon=36.00811&zoom=17&follow=1) | Press the "Follow …’s day" button (it names the person): is a day in about a minute worth watching? |
 | `sound` | [Night, Serengeti](https://footsteps.willhs.me/?year=-10000&lat=-1.98600&lon=34.50528&zoom=17.5&hour=22.5&sound=1) | Press the Sound button: does the synthesised night sound real enough? |

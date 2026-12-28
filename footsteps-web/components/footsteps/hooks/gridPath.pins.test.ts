@@ -27,7 +27,7 @@ jest.mock('./useHandover', () => ({ __esModule: true, default: (ready: boolean) 
 jest.mock('./useCatchUp', () => ({ __esModule: true, default: (target: number) => target }));
 jest.mock('./useYearCrossfade', () => ({ __esModule: true, default: (snapshot: unknown, on: boolean) => (snapshot && on ? [{ snapshot, opacity: 1 }] : []) }));
 jest.mock('./gridWorkerClient', () => ({
-  createGridWorker: () => jest.requireActual('./gridPath.testkit').makeInProcessWorker({ settlements: true, sites: false }),
+  createGridWorker: () => jest.requireActual('./gridPath.testkit').makeInProcessWorker({}),
 }));
 
 /** Twelve data years from the ice age to today, each taken at the year and part of the way to the next. */

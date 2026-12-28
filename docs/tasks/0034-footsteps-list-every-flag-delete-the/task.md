@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: list every ?flag, delete the ones already decided, and say which still need Will"
 tags: [offload]
 steady_task_id: c2dae6d6-e2e9-4dbc-ace7-b72578fb2749
-offload: work
+offload: done
 created: 2026-12-26
 updated: 2026-12-26
 size: M

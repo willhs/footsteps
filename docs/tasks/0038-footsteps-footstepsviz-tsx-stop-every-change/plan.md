@@ -127,3 +127,6 @@ Earth now gets a frame of its own before the people. Why the old page missed tha
 the old file did, changes nothing.
 
 **Not checked:** real data and a real graphics card, and frame rate and loading on a quiet machine.
+
+**Accepted (Will, 28/12/2026):** the work is accepted as it is. The loading time that is not proven to be no slower, and the Earth
+appearing one frame before the people, are accepted; they are not measured again and the code is not changed for them.

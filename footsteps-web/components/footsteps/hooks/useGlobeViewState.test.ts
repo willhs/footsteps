@@ -208,6 +208,32 @@ describe('the WASD keys', () => {
     expect(view()).toBe(stopped);
   });
 
+  it('Cmd lets go of the keys, as macOS sends no key-up for a letter released while it is held', () => {
+    const { view } = mount();
+    press('KeyD');
+    wait(500);
+    press('MetaLeft', { key: 'Meta', metaKey: true });
+    // D comes up here, unheard.
+    release('MetaLeft', { key: 'Meta' });
+    wait(2000);
+    const stopped = view();
+    wait(1000);
+    expect(view()).toBe(stopped);
+  });
+
+  it('a letter still held after Cmd goes on moving, by its own key repeats', () => {
+    const { east } = mount();
+    press('KeyD');
+    wait(500);
+    press('MetaLeft', { key: 'Meta', metaKey: true });
+    release('MetaLeft', { key: 'Meta' });
+    wait(2000);
+    const from = east();
+    press('KeyD', { repeat: true });
+    wait(500);
+    expect(east()).toBeGreaterThan(from);
+  });
+
   it('unmounting removes the listeners and stops the frames', () => {
     const added = jest.spyOn(window, 'addEventListener');
     const removed = jest.spyOn(window, 'removeEventListener');

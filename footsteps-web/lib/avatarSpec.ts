@@ -221,9 +221,9 @@ export function hairFor(
   const atlasNames = hairStylesFrom(adorn?.styles ?? []).length > 0;
   let hairDo = atlasNames ? FROM_STYLE[looks.hairStyle] : pick(() => draw('hair'), dress.hair);
   if (head === 'headcloth') hairDo = 'covered';
-  if (head === 'hood' && hairDo === 'covered') hairDo = 'cropped';
+  // A hood or cap is what covers the head, so the hair under it is hair, never a cloth.
+  if (head === 'hood' || head === 'cap') return { hair: shortUnder(female), hairIsWrap: false, hairExtra: null };
   const hairIsWrap = hairDo === 'covered';
-  if (head === 'hood' || head === 'cap') return { hair: shortUnder(female), hairIsWrap, hairExtra: null };
   return { hair: hairMesh(hairDo, female), hairIsWrap, hairExtra: hairDo === 'braids' || hairDo === 'topknot' ? hairDo : null };
 }
 
@@ -249,7 +249,7 @@ function hairMesh(hairDo: HairDo, female: boolean): HairMesh {
 export function ornamentsAndPaint(
   draw: Draw,
   dress: Pick<Dress, 'ornaments' | 'paint'>,
-  looks: Pick<Looks, 'paint' | 'cloth'>,
+  looks: Pick<Looks, 'cloth'>,
   adorn: Adornment | null,
   year: number,
 ): Pick<AvatarSpec, 'ornaments' | 'paint' | 'accent'> {
@@ -258,7 +258,8 @@ export function ornamentsAndPaint(
   // Everything on offer is drawn for before the first two are kept.
   const ornaments = pool.filter(() => draw('ornament') < WORN_SHARE).slice(0, MOST_ORNAMENTS);
   const paintRoll = draw('paint');
-  const paint = adorn ? !saysNone(adorn.body_paint) && paintRoll < WORN_SHARE : (looks.paint ?? paintRoll < dress.paint);
+  // Not `looks.paint`: that is the atlas's word whether or not it has a say over the row.
+  const paint = adorn ? !saysNone(adorn.body_paint) && paintRoll < WORN_SHARE : paintRoll < dress.paint;
   return { ornaments, paint, accent: accentFor(draw, ornaments, looks, year) };
 }
 

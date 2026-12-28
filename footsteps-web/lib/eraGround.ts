@@ -12,15 +12,17 @@ type Rgb = [number, number, number];
 export const TERRAIN_TINT: [number, number, number] = [230, 230, 235];
 export const TERRAIN_DESATURATE = 0.1;
 
-/** Bilinear colour (0..1) of an equirectangular w x h RGBA image at a point, written into `out`. */
+/** Bilinear colour (0..1) of a whole-world equirectangular w x h RGBA image at a point, written into `out`. Longitude
+ * wraps, so the two sides of the 180 degree line meet; latitude stops at the top and bottom rows. */
 export function sampleEraInto(out: Rgb, img: Uint8ClampedArray, w: number, h: number, lon: number, lat: number): Rgb {
   const fx = ((lon + 180) / 360) * w - 0.5;
   const fy = ((90 - lat) / 180) * h - 0.5;
-  const x0 = Math.max(0, Math.min(w - 1, Math.floor(fx)));
+  const xi = Math.floor(fx);
+  const x0 = ((xi % w) + w) % w;
   const y0 = Math.max(0, Math.min(h - 1, Math.floor(fy)));
-  const x1 = Math.min(w - 1, x0 + 1);
+  const x1 = (x0 + 1) % w;
   const y1 = Math.min(h - 1, y0 + 1);
-  const tx = Math.min(1, Math.max(0, fx - x0));
+  const tx = fx - xi;
   const ty = Math.min(1, Math.max(0, fy - y0));
   const a = (y0 * w + x0) * 4;
   const b = (y0 * w + x1) * 4;

@@ -191,8 +191,8 @@ describe('hair', () => {
       }
   });
 
-  it('covered hair under a hood is not drawn as a cloth', () => {
-    expect(hair({ head: 'hood', row: 'covered' }).hairIsWrap).toBe(false);
+  it('covered hair under a hood or cap is not drawn as a cloth', () => {
+    for (const head of ['hood', 'cap'] as const) expect(hair({ head, row: 'covered' }).hairIsWrap).toBe(false);
   });
 
   it('a head cloth wins over the hair style, the row\'s or the atlas\'s', () => {
@@ -241,10 +241,10 @@ describe('when the atlas has a say over the row', () => {
 describe('ornaments, paint and accent', () => {
   const METAL_LOW = '#b5862e';
   const SHELL_LOW = '#ece4d4';
-  type Case = { rowHas?: Ornament[]; atlas?: Parameters<typeof ornamentsAndPaint>[3]; worn?: number; paintRoll?: number; rowPaint?: number; looksPaint?: boolean | null; year?: number };
-  const adorn = ({ rowHas = [], atlas = null, worn = LOW, paintRoll = 0.5, rowPaint = 0, looksPaint = null, year = 0 }: Case) => {
+  type Case = { rowHas?: Ornament[]; atlas?: Parameters<typeof ornamentsAndPaint>[3]; worn?: number; paintRoll?: number; rowPaint?: number; year?: number };
+  const adorn = ({ rowHas = [], atlas = null, worn = LOW, paintRoll = 0.5, rowPaint = 0, year = 0 }: Case) => {
     const { draw, asked } = rolls({ ornament: worn, paint: paintRoll, accent: LOW });
-    return { ...ornamentsAndPaint(draw, { ornaments: rowHas, paint: rowPaint }, { paint: looksPaint, cloth }, atlas, year), asked };
+    return { ...ornamentsAndPaint(draw, { ornaments: rowHas, paint: rowPaint }, { cloth }, atlas, year), asked };
   };
 
   it('at most two ornaments, the first on offer, though every one is drawn for', () => {
@@ -278,11 +278,20 @@ describe('ornaments, paint and accent', () => {
     expect(beads.asked).toEqual(['ornament', 'paint']);
   });
 
-  it('paint: the atlas where it has a say, else the looks, else the row\'s chance', () => {
-    expect(adorn({ atlas: { body_paint: 'red ochre' }, looksPaint: false }).paint).toBe(true);
+  it('a firm row decides paint too, not the atlas\'s model', () => {
+    const rec = record({ hair_adornment: { source: 'model', value: { styles: [], ornaments: [], body_paint: 'red ochre' } } });
+    // Men of Iron Age Europe (a checked row with no face paint), over enough people for the model's six in ten to show.
+    for (let id = 1; id <= 20; id++) {
+      const p = person({ id, female: false });
+      const figure = avatarSpec(p, portraitLooks(p, -200, p.position[1], rec), { year: -200, rec });
+      expect(figure).toMatchObject({ wardrobeRow: 'iron-europe', paint: false });
+    }
+  });
+
+  it('paint: the atlas where it has a say, else the row\'s chance', () => {
+    expect(adorn({ atlas: { body_paint: 'red ochre' } }).paint).toBe(true);
     expect(adorn({ atlas: { body_paint: 'red ochre' }, paintRoll: 0.6 }).paint).toBe(false);
-    expect(adorn({ atlas: { body_paint: 'none recorded' }, looksPaint: true, rowPaint: 1 }).paint).toBe(false);
-    expect(adorn({ looksPaint: true }).paint).toBe(true);
+    expect(adorn({ atlas: { body_paint: 'none recorded' }, rowPaint: 1 }).paint).toBe(false);
     expect(adorn({ rowPaint: 0.51 }).paint).toBe(true);
     expect(adorn({ rowPaint: 0.5 }).paint).toBe(false);
   });

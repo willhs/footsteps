@@ -94,6 +94,9 @@ function useKeyboardPan(
 
     const down = (e: KeyboardEvent) => {
       fast = e.shiftKey;
+      // macOS sends no key-up for a letter released while Cmd is held, so Cmd lets go of them all. One still held
+      // afterwards comes back with its own key repeats.
+      if (e.metaKey) held.clear();
       if (!isPanKey(e.code) || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       e.preventDefault();
       if (!e.repeat) pressedAt.set(e.code, performance.now());

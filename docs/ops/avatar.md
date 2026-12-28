@@ -167,7 +167,7 @@ over the generic town row. The town rows are a general reading, marked unverifie
   has a sheen.
 - **Hair**: the atlas's styles where it has them, else the row's hair-dos: loose → long, tied → buns, braids → short
   hair plus two braids, topknot → short hair plus a knot, cropped → parted or buzzed, covered → buns in the cloth colour
-  (a head cloth). Under a hood or cap the hair is short.
+  (a head cloth). Under a hood or cap the hair is short, and in the hair colour even where the hair-do was covered.
 - **Ornaments** (primitives on bones): shell or stone beads at the neck, a torc, a bronze pin, earrings, a headband; each
   of the row's worn 60% of the time, at most two; metal only after 2500 BCE. Ochre lines on cheeks and brow when painted.
 - Small children (under 5) in the warmth wear little: a loin cover.

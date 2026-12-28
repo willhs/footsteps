@@ -108,15 +108,11 @@ describe('sampleEraInto', () => {
     expectRgbClose(south, [100 / 255, 150 / 255, 200 / 255]);
   });
 
-  it('clamps at 180 west and 180 east today, so the two sides of the 180 degree line do not meet', () => {
-    const west: Rgb = [0, 0, 0];
-    const east: Rgb = [0, 0, 0];
-    sampleEraInto(west, img, w, h, -180, 45);
-    sampleEraInto(east, img, w, h, 180, 45);
-    // Pixel (0, 0) is red; pixel (3, 0) is yellow. Today fx clamps instead of wrapping modulo w.
-    expectRgbClose(west, [1, 0, 0]);
-    expectRgbClose(east, [1, 1, 0]);
-    expect(west[1]).not.toBeCloseTo(east[1], 3);
+  it('wraps across the 180 degree line, so its two sides meet', () => {
+    // Halfway between pixel (3, 0), yellow, and pixel (0, 0), red; also from past the line, as the photo's taps reach.
+    for (const lon of [-180, 180, -540, 540]) expectRgbClose(sampleEraInto([0, 0, 0], img, w, h, lon, 45), [1, 0.5, 0]);
+    // A quarter pixel east of the line is three quarters the first pixel.
+    expectRgbClose(sampleEraInto([0, 0, 0], img, w, h, -157.5, 45), [1, 0.25, 0]);
   });
 });
 

@@ -169,7 +169,7 @@ test.each<[string, string, Partial<typeof START>, number]>([
   ['far out, nothing in the close-up', '', { zoom: 3, on: false, step: 'flat', people: 0, inFrame: false }, 1850],
   ['between years, before HYDE', '', { zoom: 9 }, -20300],
   ['every trial on', 'knew=1&follow=1&sound=1&fps=1&wild=1&herds=1&theirgroup=1&lived=1&dpr=1', {}, 1000],
-  ['most things off', 'humans=0&tags=0&names=0&routine=0&hover=0&settlements=0&smoke=0&shelters=0&avatar=0&pastwater=0&ice=0', {}, 1000],
+  ['most things off', 'humans=0&tags=0&names=0&routine=0&hover=0&smoke=0&shelters=0&avatar=0&pastwater=0&ice=0', {}, 1000],
   ['Grid mode', 'mode=grid', { inFrame: false }, 1000],
   ['a phone, by touch', 'sound=1', { phone: true, touch: true }, 1000],
   ['a dwelling pointed at', '', { pointed: true, inFrame: false }, 1000],

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: four small bugs the cloud builds found (hair under a cap, body paint, the 180 degree line, a stuck pan key)"
 tags: [offload]
 steady_task_id: 98f89377-0192-4e56-8c0d-28f23c32fd26
-offload: work
+offload: done
 created: 2026-12-28
 updated: 2026-12-28
 size: S

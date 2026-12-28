@@ -61,7 +61,8 @@ jest.mock('./hooks/useCloseUp', () => ({
   useCloseUp: (props: { flags: object }) => {
     mockCall('useCloseUp', [props]);
     const rules = mockWorld.on ? { on: true, onMap: true, lit: true, wild: true } : { on: false, onMap: false, lit: false, wild: false };
-    return mockFixed('closeUp', { step: mockWorld.step, flags: props.flags, rules: mockTag('closeUp.rules', rules), rulesAt: mockTag('closeUp.rulesAt', () => rules), dwellings: mockTag('dwellings', {}), banks: mockTag('banks', {}), people: { smoke: 'from closeUp.people' } });
+    // One object, as the real hook's parts are kept, but with this render's flags: the first render's are the defaults.
+    return Object.assign(mockFixed('closeUp', { step: mockWorld.step, flags: props.flags, rules: mockTag('closeUp.rules', rules), rulesAt: mockTag('closeUp.rulesAt', () => rules), dwellings: mockTag('dwellings', {}), banks: mockTag('banks', {}), people: { smoke: 'from closeUp.people' } }), { flags: props.flags });
   },
   useCloseUpScene: (props: object) => {
     mockCall('useCloseUpScene', [props]);

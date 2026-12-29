@@ -55,6 +55,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 let failed = false;
+const missingEngines = [];
 for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['webkit', webkit]]) {
   let browser;
   try {
@@ -62,6 +63,7 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
     browser = engine === chromium ? chromium : await engine.launch();
   } catch (error) {
     console.log(`${name}: not installed (${String(error).split('\n')[0]})`);
+    missingEngines.push(name);
     continue;
   }
   const page = await browser.newPage();
@@ -99,3 +101,4 @@ for (const [name, engine] of [['chromium', chromium], ['firefox', firefox], ['we
 }
 server.close();
 if (failed) throw new Error('a browser decodes a population image differently from Pillow');
+if (missingEngines.length) throw new NotRun(`not checked in ${missingEngines.join(', ')}: could not start (pnpm exec playwright install)`);

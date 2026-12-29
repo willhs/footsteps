@@ -249,6 +249,11 @@ const CHECKS = {
   },
 };
 
+const unknown = (only ?? []).filter((name) => !Object.hasOwn(CHECKS, name));
+if (unknown.length) {
+  server.close();
+  throw new Error(`No scenario ${unknown.join(', ')}. Known: ${Object.keys(CHECKS).join(', ')}`);
+}
 const wanted = Object.entries(CHECKS).filter(([name]) => !only || only.includes(name));
 let result;
 try {

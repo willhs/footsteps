@@ -4,6 +4,18 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-29] update | One command for the browser checks
+
+`pnpm check:browser` (in `footsteps-web/`) picks the checks a change needs from `scripts/registry.mjs` and runs them one after
+another in one browser; `--list` only prints them, and pictures and measurements are listed with their own commands
+([browser checks](ops/browser-checks.md)). The 15 `verify-*.mjs` scripts still worth keeping and `script-sheet` moved to
+`scripts/checks/`; 9 scripts that no longer proved anything were deleted
+([report, with why](tasks/0048-footsteps-22-verify-scripts-become-one/report.md)). The app did not change.
+
+Found on the way: `verify-terrain` had failed since typed years started sliding into place (#188), `phone-layout` still
+expects a sheet with no card open (four of its checks are out of date), and `ice-shots` and `pastwater-shots` waited for notes
+the app no longer has. No check that needs real data was run: the machine that did this has none, and no graphics card.
+
 ## [2026-12-28] refactor | Every URL flag listed; `?settlements` and `?sites` deleted; a new flag now needs a decide-by date
 
 All 46 flags are in one table ([audit](tasks/0034-footsteps-list-every-flag-delete-the/audit.md)) with their default, since when,

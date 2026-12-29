@@ -63,6 +63,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/name-scripts.md`](ops/name-scripts.md) — writing an imagined name in its era's script: the library, its sign tables and lazy Noto subsets, the browser check and limits
 - [`ops/close-up-alive.md`](ops/close-up-alive.md) — three close-up prototypes to pick from (follow a day, wild herds, sound): links, what is imagined, checks, ideas not built
 - [`ops/core-areas.md`](ops/core-areas.md) — ice age Europe's people gathered into core areas that change with the climate (research 0034)
+- [`ops/browser-checks.md`](ops/browser-checks.md) — one command that picks and runs the browser checks a change needs (`pnpm check:browser`), what NOT RUN means, adding a script
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 
@@ -158,6 +159,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md`](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md) ([spec](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/task.md), [plan](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/plan.md)) — the people grid's path from a change of year to a change of picture, who decides each step, and the bugs that came back
 - [`tasks/0034-footsteps-list-every-flag-delete-the/audit.md`](tasks/0034-footsteps-list-every-flag-delete-the/audit.md) ([spec](tasks/0034-footsteps-list-every-flag-delete-the/task.md)) — every URL flag: what was decided, how much code it carries, and the questions waiting for Will
 - [`tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md`](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md) ([spec](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/task.md)) — why 119 edits went through `FootstepsViz.tsx`, the lists and state parts that replaced it, and two past features redone
+- [`tasks/0048-footsteps-22-verify-scripts-become-one/task.md`](tasks/0048-footsteps-22-verify-scripts-become-one/task.md) ([report](tasks/0048-footsteps-22-verify-scripts-become-one/report.md)) — the browser scripts become one command; every script gone through, with time and lines before and after
 
 ## Design
 

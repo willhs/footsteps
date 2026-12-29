@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { graphics, launch, watchNetwork } from './browser.mjs';
 import { provide } from './checks/context.mjs';
-import { CHECKS, SCRIPTS, checkFile, fromWeb, matches, select, SEEN } from './registry.mjs';
+import { CHECKS, SCRIPTS, checkFile, fromWeb, matches, select, SEEN, UNSEEN } from './registry.mjs';
 import { serveStatic } from './static-server.mjs';
 import { VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -114,9 +114,17 @@ if (on.has('build') && spawnSync('pnpm', ['build'], { cwd: WEB, stdio: 'inherit'
 const outDir = path.resolve(values.out ?? path.join(WEB, 'check-out'));
 const dataRoot = findDataRoot(WEB, values.data ?? process.env.FOOTSTEPS_DATA);
 const built = fs.existsSync(path.join(SITE, 'index.html'));
-/** A changed source file newer than the build: the check would pass or fail old code. */
+/** Every file under a folder a browser can see (SEEN), from footsteps-web/. */
+const sources = (dir) =>
+  fs.readdirSync(path.join(WEB, dir), { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name.startsWith('.')) return [];
+    const file = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? sources(file) : matches(file, UNSEEN) ? [] : [file];
+  });
+/** A source file newer than the build: a check would pass or fail old code. All of them, whatever selected the checks. */
+const builtAt = built ? fs.statSync(path.join(SITE, 'index.html')).mtimeMs : 0;
 const newer = built
-  ? files.map(fromWeb).find((f) => matches(f, SEEN) && !f.includes('.test.') && fs.existsSync(path.join(WEB, f)) && fs.statSync(path.join(WEB, f)).mtimeMs > fs.statSync(path.join(SITE, 'index.html')).mtimeMs)
+  ? SEEN.flatMap((pattern) => sources(pattern.replace('/**', ''))).find((f) => fs.statSync(path.join(WEB, f)).mtimeMs > builtAt)
   : undefined;
 const stale = newer ? `out/ is older than ${newer}: run pnpm build, or pass --build` : null;
 const noBuild = !built ? 'no build in out/: run pnpm build, or pass --build' : stale;

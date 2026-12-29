@@ -31,7 +31,7 @@ report which checks it was.
 
 | need | met by | when it is missing |
 |---|---|---|
-| a site | `out/` (`pnpm build`), or `--base URL` (prod, a PR's preview) | NOT RUN; also when a changed file is newer than `out/` |
+| a site | `out/` (`pnpm build`), or `--base URL` (prod, a PR's preview) | NOT RUN; also when any file in `app/`, `components/`, `lib/` or `public/` (not tests or docs) is newer than `out/`, however the checks were picked |
 | real data | `data/tiles/grid` here or in a worktree's primary checkout, `--data DIR`, `--base URL` or `--data-from URL` | NOT RUN |
 | a graphics card | a Mac, or `--software` to try on the CPU (slow, and frame rates mean nothing) | NOT RUN |
 | the day API | `--api URL` (`deploy/budgie/api/day_api.py`), `--base` or `--data-from` | NOT RUN (`languages` only) |

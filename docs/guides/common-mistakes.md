@@ -46,7 +46,7 @@ by cause, and what prevents it now ([task 0025](../tasks/0025-stop-repeat-map-la
 | Nothing on screen while the next thing loads | ec6cfe6, e937e1b | `usePairProgress.ts`; the terrain keeps its own | **new** `useTerrainLayers.test.ts`, `usePairProgress.test.ts`; `usePresenceLayers.test.ts` | `blank-earth` |
 | One dropped connection remembered for the session | 0e09c2d; `pastWaterPublished`, fixed here | `lib/loadOnce.ts` | `loaders`; **new** case in `useTerrainLayers.test.ts` | `own-cache`, `past-water-given-up` |
 | Someone or something stands in water | 18224df, 41a4d97, 72168a9 | `lib/worldAt.ts`, `lib/riverBanks.ts` | `dryGround`, `riverPlacement.test.ts` | `people-in-lakes`, `huts-in-lakes` |
-| Old map layers never let go: a function made in the map page used `map`, and the build puts the hooks' callbacks inside that page | task 0038, caught before it landed | `mapLayers.ts` `useMapLayers`, a plain loop | **new** `lib/guards/mapParts.test.ts`; `scripts/verify-close-up-visits.mjs` | `map-held` |
+| Old map layers never let go: a function made in the map page used `map`, and the build puts the hooks' callbacks inside that page | task 0038, caught before it landed | `mapLayers.ts` `useMapLayers`, a plain loop | **new** `lib/guards/mapParts.test.ts`; `pnpm check:browser --only close-up-visits` | `map-held` |
 | Everything rebuilt on a small pan | feaa1da, part of 72546d4 | `useStreetScene.ts` `stickyBox`, `PeopleCache` | `useStreetScene.test.ts`, `peopleGen.test.ts` | `pan-rebuild` |
 
 Not prevented: a new layer whose place in the list is wrong, and slow rebuilds in general (no timing in CI).

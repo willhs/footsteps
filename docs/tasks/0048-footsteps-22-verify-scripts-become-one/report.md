@@ -54,7 +54,17 @@ rule, each with its reason in [browser checks](../../ops/browser-checks.md): `vi
 After the move to `mapReady`, the moved scripts were run again on the invented world and none reported that the map never
 came in. The `first-visit` check stops before its "Back to the map" step there, so that wait was run on its own: ready.
 
-Times: where the tables give one time, it is from after the move. A "before" time is given only where one was measured.
+## Times before and after
+
+Timed both ways: `close-up-visits`, `language-expansions`, `script-sheet`, `map-layers`, `alive-shots`,
+`terrain-detail-shots`, `first-load`, `first-load-budget`, `time-people`, `share-card` and `prove-guards` (`tree-atlas` did not
+change). Each is the old script from the base commit and the new one, here, on the invented world where it needs data. An old script that asked for Google Chrome got the installed Chromium. The load
+differed between runs (5 to 27), and one old script took 29 s in one run and 83 s in another, so only large differences mean
+anything.
+
+The other scripts have **no "before" time**. Here they fail on what the invented world lacks, do not run, or were still
+working when stopped; they need real data and a graphics card to finish as meant. A single time in their rows is that of the new script
+failing, or a documented one, and is not a comparison.
 
 ## Checks (`scripts/checks/`, one command)
 
@@ -74,13 +84,13 @@ Times are on this machine with the invented world unless marked "doc" (the time 
 | `ages` | The modelled age mix on the live map | `peopleAges.test.ts`, `test_demography_asset.py` already prove the mix; this adds the live map | **Not verified:** no people with drawing off | 134 s | 94 → 80 |
 | `their-group` | The card's "their group" block | `theirGroup.test.ts` | **Not verified:** no featured person with drawing off | 260 s | 76 → 54 |
 | `food` | The card names foods; none fetched with the flag off | `food.test.ts`, `hoverCard.test.ts` | NOT RUN | – | 51 → 49 |
-| `language-expansions` | The card's spreading language; flag off fetches nothing | `languageExpansions.test.ts` | **Pass**, 8 scenes | 81 s | 72 → 55 |
+| `language-expansions` | The card's spreading language; flag off fetches nothing | `languageExpansions.test.ts` | **Pass**, 8 scenes | 83 s before, 72 s after | 72 → 55 |
 | `languages` | The card's recorded languages, from the real atlas | `hoverCard.test.ts`, `test_languages.py` | Not run: no day API | – | 58 → 55 |
 | `webp-decode` | Browsers decode the images as Pillow does | `gridData.test.ts` runs in Node, not a browser | NOT RUN | – | 88 → 101 |
 | `script-sheet` | No missing-glyph box in any script | `scriptFonts.test.ts`, `test_script_glyphs.py` | Fails the same way before and after | 5.2 s before, 7.1 s after | 175 → 175 |
 
-Before this change only `close-up-visits` and `script-sheet` could be timed here (the others needed real data, and many a
-Google Chrome). Times after are with drawing switched off where the check allows it, so they are not comparable with real use.
+Of the checks, `close-up-visits`, `script-sheet` and `language-expansions` could be timed both ways here. Times are with
+drawing switched off where the check allows it, so they are not comparable with real use.
 
 ## Pictures, measurements and made files (run by hand, listed by the same command)
 
@@ -93,9 +103,9 @@ behind some is tested (`flags`, `smoothness-lib`, `terrain-bench-lib`, `visual-l
 |---|---|---|---|---|
 | `visual` | Scenes against committed baselines | Starts | ~3 min (doc) | 252 → 244 |
 | `smoothness` | Sudden changes, dark dips, stutter | Starts (`--software`) | ~11 min (doc) | 250 → 243 |
-| `map-layers` | Every layer and pixel of two builds | Starts (`--made-up`) | ~50 s a build, ~7 min made up (doc) | 223 → 214 |
+| `map-layers` | Every layer and pixel of two builds | Runs to the end (`--made-up`) | 159 s before, 169 s after | 223 → 214 |
 | `closeup-review` | Close-up features on and off | Starts | – | 191 → 186 |
-| `alive-shots` | Following a day, herds, sound | Runs through its scenes; herd labels missing in the invented world | – | 353 → 348 |
+| `alive-shots` | Following a day, herds, sound | Runs through its scenes; herd labels missing in the invented world | 163 s before and after (both exit 1) | 353 → 348 |
 | `avatar-shots` | The 3D person off and on | Starts | – | 278 → 277 |
 | `dwelling-shots` | Shelter options | Starts | – | 127 → 127 |
 | `fields-shots` | Fields, gardens, paths | Starts | – | 75 → 66 |
@@ -104,9 +114,9 @@ behind some is tested (`flags`, `smoothness-lib`, `terrain-bench-lib`, `visual-l
 | `sky-shots` | Light, sky, water | Starts | – | 69 → 62 |
 | `smoke-shots` | Hearth smoke | Starts | – | 103 → 97 |
 | `weather-shots` | Cloud shadows, gusts | Starts with `--headless` (opens a window by default) | – | 126 → 119 |
-| `terrain-detail-shots` | Terrain colour off and on | Starts | – | 75 → 64 |
+| `terrain-detail-shots` | Terrain colour off and on | Runs to the end | 82 s before, 99 s after | 75 → 64 |
 | `phone-check` | Five scenes on a slowed phone | **Was broken** (globe button now in the phone menu); fixed, first scene done | ~4 min (doc) | 285 → 267 |
-| `first-load` | Cost of a cold first visit | Runs to the end | 40 s | 322 → 321 |
+| `first-load` | Cost of a cold first visit | Runs to the end | 41 s before, 40 s after | 322 → 321 |
 | `first-load-budget` | First-load JavaScript against its budget | Pass | 0.3 s before and after | 33 → 33 |
 | `measure-warmup` | Cost of warming other years | Starts | – | 149 → 149 |
 | `measure-fps` | Close-up frame rate | Starts with `--headless` | – | 201 → 201 |
@@ -114,9 +124,9 @@ behind some is tested (`flags`, `smoothness-lib`, `terrain-bench-lib`, `visual-l
 | `measure-ground` | Ground detail off and on | Starts (`--headless`) | – | 87 → 89 |
 | `terrain-bench` | Time to detail, fps, texel size | Could not run | – | 354 → 355 |
 | `time-people` | Rebuilding close-up people | Runs to the end | 34.0 s before, 38 s after | 109 → 109 |
-| `share-card` | Rewrites the share card | Runs to the end (invented world) | – | 61 → 61 |
-| `tree-atlas` | Rewrites the tree atlas | Runs; byte-identical output | 9 s | 128 → 128 |
-| `prove-guards` | Each codebase check catches its old mistake | Runs; one stale case (`early-detail`, since 27/12/2026) fixed and proven | 176 s | 299 → 299 |
+| `share-card` | Rewrites the share card | Runs to the end (invented world) | 8 s before, 11 s after | 61 → 61 |
+| `tree-atlas` | Rewrites the tree atlas | Runs; byte-identical output | 9 s (file unchanged) | 128 → 128 |
+| `prove-guards` | Each codebase check catches its old mistake | Runs; one stale case (`early-detail`, since 27/12/2026) fixed and proven | 49 s before (exit 1), 47 s after | 299 → 299 |
 
 Libraries (imported only, nothing to run): `browser`, `check-browser`, `flag-query`, `flags-lib`, `jest`, `made-up-world`,
 `measure-lib`, `measure-trees`, `page-deck`, `registry`, `smoothness-lib`, `smoothness-page`, `static-server`,

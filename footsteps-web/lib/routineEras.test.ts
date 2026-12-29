@@ -56,12 +56,13 @@ function peopleAt(year: number, { cell, lon, lat }: (typeof LATTICE)[number]): P
 }
 
 /** What a place must have had for a trip to be made there. */
-const MET: Partial<Record<Need, (p: Person, year: number) => boolean>> = {
+const MET: Record<Need, (p: Person, year: number) => boolean> = {
   crops: (p, year) => hadCrops(p.home[0], p.home[1], year),
+  herds: (p, year) => arrivedAt(p.home[0], p.home[1], year).herds,
   town: (p) => p.groupKind === UnitKind.Glow,
 };
 /** Roles that are a kind of work, and what that work needs. */
-const ROLE_NEEDS: Record<string, Need> = { farmer: 'crops' };
+const ROLE_NEEDS: Record<string, Need> = { farmer: 'crops', herder: 'herds', shepherd: 'herds', milker: 'herds' };
 
 const isGrown = (p: Person) => stageOf(p.age) === 'adult' || stageOf(p.age) === 'elder';
 const tripsOf = (p: Person): TripKind[] => (isGrown(p) ? oddsFor(wayWord(p.groupKind), p.role, p.female, stageOf(p.age)).map(([trip]) => trip) : []);
@@ -79,7 +80,7 @@ beforeAll(() => {
         kinds.set(`${wayWord(p.groupKind)} ${p.role} ${p.female ? 'f' : 'm'} ${stageOf(p.age)}`, p);
         const needs = [ROLE_NEEDS[p.role], ...tripsOf(p).map((trip) => TRIPS[trip].needs)];
         for (const need of needs) {
-          if (need && MET[need] && !MET[need]!(p, year)) early.add(`${year} ${wayWord(p.groupKind)} ${p.role}: needs ${need}`);
+          if (need && !MET[need](p, year)) early.add(`${year} ${wayWord(p.groupKind)} ${p.role}: needs ${need}`);
         }
       }
     }

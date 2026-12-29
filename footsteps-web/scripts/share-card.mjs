@@ -6,7 +6,7 @@
 //   node scripts/share-card.mjs --out /tmp/card.jpg  elsewhere, to look first
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launch } from './browser.mjs';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import { serveStatic } from './static-server.mjs';
 import { dataRoots, findDataRoot } from './visual-lib.mjs';
 
@@ -26,8 +26,9 @@ const browser = await launch();
 try {
   const page = await browser.newPage({ viewport: SIZE });
   // The opening view (no year or camera in the address), without the hints, with time-based animation stopped.
+  const net = watchNetwork(page);
   await page.goto(`${base}/?still=1&hints=0`);
-  await page.waitForSelector('main[data-loading="false"] canvas', { timeout: 60_000 });
+  if (!(await mapReady(page, net, { timeout: 60_000 }))) throw new Error('the map never came in');
   await page.waitForTimeout(SETTLE_MS);
   await page.evaluate(
     ({ title, line }) => {

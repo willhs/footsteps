@@ -1,5 +1,5 @@
 // Invoked by measure-view.mjs --trees <evidence-dir>. Own static server, independent FOOTSTEPS_DATA required.
-import { launch, HEADLESS_SHELL } from './browser.mjs';
+import { launch, mapReady, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { flagQuery } from './flag-query.mjs';
@@ -33,8 +33,9 @@ try {
       if(m.type()==='error' && /shader|GLSL|TreeLayer|Error:/.test(m.text())) errors.push(m.text());
     });
     const q = new URLSearchParams({...Object.fromEntries(Object.entries(scene).filter(([k])=>k!=='id')),still:'1',...flagQuery('trees', variant==='trees')});
+    const net = watchNetwork(page);
     await page.goto(`${base}/?${q}`);
-    await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-loading')==='false',null,{timeout:90000});
+    if (!(await mapReady(page, net))) throw new Error(`${scene.id}: the map never came in`);
     await page.waitForFunction(()=> {
       for(const el of document.querySelectorAll('canvas')) {
         let f=el[Object.keys(el).find(k=>k.startsWith('__reactFiber'))];

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { mapReady } from '../browser.mjs';
+import { mapReady, watchNetwork } from '../browser.mjs';
 import { DEVICES } from '../visual-lib.mjs';
 import { context } from './context.mjs';
 const { newPage, base, out } = context();
@@ -110,8 +110,9 @@ try {
   });
   check('/about scrolls to its end', scrolled > 0, `${scrolled}px`);
   await about.screenshot({ path: path.join(out, 'about-desktop-end.png') });
+  const backNet = watchNetwork(about);
   await about.click('text=Back to the map');
-  await about.waitForSelector('main[data-loading="false"] canvas', { timeout: WAIT_MS });
+  if (!(await mapReady(about, backNet, { timeout: WAIT_MS }))) throw new Error('"Back to the map": the map never came in');
   check('"Back to the map" draws the map', new URL(about.url()).pathname === '/' && /1000 BC/.test(await text(about, '[data-testid="time-readout"]')), about.url());
 
   // ---- the share card ------------------------------------------------------------------------------------------------

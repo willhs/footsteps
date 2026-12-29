@@ -50,9 +50,21 @@ pnpm check:browser --only script-sheet -- person village      # BROWSERS=chromiu
 ## Shared start-up
 
 `scripts/browser.mjs` is how every script starts a browser (`launch`: the Chromium of the installed Playwright, the GPU
-flags, headless unless `HEADED=1`; `CHROMIUM=<path>` uses another) and decides a page is ready (`mapReady`: the map says
-it has loaded, the network has been quiet, two frames have drawn). Scripts whose stored numbers or baselines came from the
-headless shell pass `HEADLESS_SHELL`.
+flags, headless unless `HEADED=1`; `CHROMIUM=<path>` uses another). Scripts whose stored numbers or baselines came from
+the headless shell pass `HEADLESS_SHELL`.
+
+To wait for the map, use `mapReady` (the map says it has loaded, the network has been quiet, two frames have drawn; `also`
+adds selectors). A wait for the thing under test (a card, a row, a layer's data) comes after it or stands alone. These
+keep their own rule for when the map is done, because `mapReady`'s would change what they find:
+
+| script | its rule, and why |
+|---|---|
+| `visual` | `mapReady`'s conditions asked once per look, then identical screenshots: the baselines were made this way, and a timeout reports which condition failed |
+| `smoothness` | the picture holds still, checked every 200 ms: journeys are timed against it |
+| `terrain-bench` | only data requests count, plus its era image and elevation tiles: its recorded numbers time exactly this |
+| `measure-fps` | the network and the main thread are both calm, or it says the run was not |
+| `measure-warmup` | stops at the app's own first-people mark: a quiet network would swallow the warm-up it measures |
+| `first-load` | waits on the app's performance marks: it times a cold visit |
 
 ## Adding a script
 

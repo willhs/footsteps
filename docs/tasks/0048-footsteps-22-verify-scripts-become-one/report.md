@@ -13,7 +13,7 @@ The app did not change.
 | | Before | After |
 |---|---|---|
 | Files in `footsteps-web/scripts/` | 63 | 58 |
-| Lines in them | 9,577 | 8,576 (plus a test of which paths pick what) |
+| Lines in them | 9,577 | 8,566 (plus a test of which paths pick what) |
 | `verify-*.mjs` to choose between | 22 | 0: 16 checks behind one command |
 | Files that start a browser their own way | 47 | 2 (`browser.mjs`; `webp-decode` also starts Firefox and WebKit) |
 | Scripts that needed Google Chrome installed | 12 | 1 (`terrain-bench`, on purpose: its recorded numbers) |
@@ -35,14 +35,26 @@ or real atlas, so a result there says little about the app:
   `script-sheet` (one missing-glyph problem on Linux, the same before and after).
 - **Could not run (NOT RUN):** `food` (no food table), `webp-decode` (no population images). `languages` ran and failed
   because no day API is here; treat it as not run.
-- **Scripts that could not run:** `alive-shots` and `share-card` (they look for data only in the checkout),
-  `terrain-bench` (needs Google Chrome).
+- **Scripts that could not run:** `terrain-bench` (needs Google Chrome). `alive-shots` and `share-card` look for data only
+  in the checkout: they ran once the invented world was linked there.
 
 To finish the job, on a machine with data and a graphics card: `pnpm check:browser --all --build`.
 
 The moved checks were also compared line by line with the old scripts: every condition that could fail one is still there.
 `process.exit` became `throw`, missing-build and missing-data errors moved into the command, and `food` and `webp-decode` gained
 NOT RUN cases.
+
+## The shared page-ready wait
+
+Every script that waited for the map to load and the network to go quiet now does it with `mapReady`. Six keep their own
+rule, each with its reason in [browser checks](../../ops/browser-checks.md): `visual`, `smoothness`, `terrain-bench`,
+`measure-fps`, `measure-warmup`, `first-load`. Checks that wait only for the thing they test (`households`, `ages`,
+`their-group`, `food`, `language-expansions`, `languages`, `close-up-visits`, and `avatar-shots` for people) still do.
+
+After the move to `mapReady`, the moved scripts were run again on the invented world and none reported that the map never
+came in. The `first-visit` check stops before its "Back to the map" step there, so that wait was run on its own: ready.
+
+Times: where the tables give one time, it is from after the move. A "before" time is given only where one was measured.
 
 ## Checks (`scripts/checks/`, one command)
 
@@ -53,7 +65,7 @@ Times are on this machine with the invented world unless marked "doc" (the time 
 | `flags` | Each URL flag on and off: no error, failed request or blank map | `flags.test.ts` pins the list and verdicts, loads nothing | Starts; two loads tried, both fail on files the invented world lacks | ~25 min (doc) | 165 → 113 |
 | `close-up-visits` | No loop left running, no graphics memory kept | `closeUpSteps.test.ts` pins the steps, not memory | **Pass** | 33.9 s before, 19.9 s after | 269 → 264 |
 | `fetch-cache` | A failed fetch is asked again; old era images are let go | `loadOnce.test.ts` (retry, limit), no real memory | Runs through; the retry is asked; no picture or full-size era image to find | 388 s | 159 → 124 |
-| `first-visit` | Opening view, hints, About, share card, wording | `datasets`, `provenance`, `howWeKnow` tests pin the words | First six steps pass, then no featured person appears with drawing off | stopped at 249 s | 200 → 189 |
+| `first-visit` | Opening view, hints, About, share card, wording | `datasets`, `provenance`, `howWeKnow` tests pin the words | First six steps pass, then no featured person appears with drawing off | stopped at 249 s | 200 → 190 |
 | `phone-layout` | Sheet, tap notes, North, Tilt, nothing covering anything | `phoneSheet.test.ts`, `touchCamera.test.ts` | **Out of date before this change:** 4 of the first 12 assertions fail; stops at the person step here | 410 s | 287 → 271 |
 | `time-of-day` | Night is darker, day keeps colour, no shader error | `timeOfDay.test.ts`, `sunTime.test.ts` | Globe: dark and colour pass; CPU driver speed warnings count as shader errors | 63 s | 132 → 109 |
 | `terrain` | Scrubbing reloads no elevation; the world view asks for none | `demTiles.test.ts`, `useTerrainLayers.test.ts` | **Was broken** since typed years began to slide (#188); fixed. All scenes run, 0 extra requests | 411 s | 159 → 144 |
@@ -82,27 +94,27 @@ behind some is tested (`flags`, `smoothness-lib`, `terrain-bench-lib`, `visual-l
 | `visual` | Scenes against committed baselines | Starts | ~3 min (doc) | 252 → 244 |
 | `smoothness` | Sudden changes, dark dips, stutter | Starts (`--software`) | ~11 min (doc) | 250 → 243 |
 | `map-layers` | Every layer and pixel of two builds | Starts (`--made-up`) | ~50 s a build, ~7 min made up (doc) | 223 → 214 |
-| `closeup-review` | Close-up features on and off | Starts | – | 191 → 187 |
-| `alive-shots` | Following a day, herds, sound | Could not run | – | 353 → 350 |
+| `closeup-review` | Close-up features on and off | Starts | – | 191 → 186 |
+| `alive-shots` | Following a day, herds, sound | Runs through its scenes; herd labels missing in the invented world | – | 353 → 348 |
 | `avatar-shots` | The 3D person off and on | Starts | – | 278 → 277 |
 | `dwelling-shots` | Shelter options | Starts | – | 127 → 127 |
 | `fields-shots` | Fields, gardens, paths | Starts | – | 75 → 66 |
 | `ice-shots` | Ice sheets | Starts | – | 74 → 65 |
 | `pastwater-shots` | Past lakes and coasts | Starts | – | 68 → 60 |
 | `sky-shots` | Light, sky, water | Starts | – | 69 → 62 |
-| `smoke-shots` | Hearth smoke | Starts | – | 103 → 98 |
+| `smoke-shots` | Hearth smoke | Starts | – | 103 → 97 |
 | `weather-shots` | Cloud shadows, gusts | Starts with `--headless` (opens a window by default) | – | 126 → 119 |
-| `terrain-detail-shots` | Terrain colour off and on | Starts | – | 75 → 65 |
-| `phone-check` | Five scenes on a slowed phone | **Was broken** (globe button now in the phone menu); fixed, first scene done | ~4 min (doc) | 285 → 276 |
+| `terrain-detail-shots` | Terrain colour off and on | Starts | – | 75 → 64 |
+| `phone-check` | Five scenes on a slowed phone | **Was broken** (globe button now in the phone menu); fixed, first scene done | ~4 min (doc) | 285 → 267 |
 | `first-load` | Cost of a cold first visit | Runs to the end | 40 s | 322 → 321 |
 | `first-load-budget` | First-load JavaScript against its budget | Pass | 0.3 s before and after | 33 → 33 |
 | `measure-warmup` | Cost of warming other years | Starts | – | 149 → 149 |
 | `measure-fps` | Close-up frame rate | Starts with `--headless` | – | 201 → 201 |
 | `measure-view` | Pan, zoom, scrub frame rate | Starts | – | 210 → 207 |
-| `measure-ground` | Ground detail off and on | Starts (`--headless`) | – | 87 → 88 |
+| `measure-ground` | Ground detail off and on | Starts (`--headless`) | – | 87 → 89 |
 | `terrain-bench` | Time to detail, fps, texel size | Could not run | – | 354 → 355 |
 | `time-people` | Rebuilding close-up people | Runs to the end | 34.0 s before, 38 s after | 109 → 109 |
-| `share-card` | Rewrites the share card | Could not run | – | 61 → 60 |
+| `share-card` | Rewrites the share card | Runs to the end (invented world) | – | 61 → 61 |
 | `tree-atlas` | Rewrites the tree atlas | Runs; byte-identical output | 9 s | 128 → 128 |
 | `prove-guards` | Each codebase check catches its old mistake | Runs; one stale case (`early-detail`, since 27/12/2026) fixed and proven | 176 s | 299 → 299 |
 

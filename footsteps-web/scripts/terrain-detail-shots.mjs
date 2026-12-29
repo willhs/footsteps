@@ -6,7 +6,7 @@
 //
 // Views: UK 50,000 BCE zoom 7, Nile 3000 BCE zoom 8 (flat and tilted), Doggerland 10,000 BCE zoom 6 and the globe.
 // Each shot waits for the network to be quiet for 2 s, then 1 s more for the frames.
-import { launch, watchNetwork } from './browser.mjs';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -52,8 +52,7 @@ for (const view of VIEWS) {
     const net = watchNetwork(page);
     const q = new URLSearchParams(Object.entries({ ...view.q, terrain_tiles: tiles }).map(([k, v]) => [k, String(v)]));
     await page.goto(`${base.replace(/\/$/, '')}/?${q}`, { waitUntil: 'load' });
-    const t0 = Date.now();
-    while (Date.now() - t0 < 60_000 && !(net.inflight === 0 && Date.now() - net.lastEnd > 2000)) await page.waitForTimeout(200);
+    await mapReady(page, net, { quietMs: 2000, timeout: 60_000 });
     await page.waitForTimeout(1000);
     const file = path.join(outDir, `${view.name}-${label}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 85 });

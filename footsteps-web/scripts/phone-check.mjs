@@ -6,7 +6,7 @@
 //   pnpm build && node scripts/phone-check.mjs [--out DIR] [--base URL] [--data DIR] [--scenes a,b] [--cpu 4]
 //
 // Writes <out>/<scene>.png and <out>/report.json (default phone-out/, not in git).
-import { launch, watchNetwork } from './browser.mjs';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -59,16 +59,7 @@ const groupsDrawn = (page) =>
     .then((at) => at.jsonValue())
     .then(Math.round);
 
-/** Wait until no request is in flight for a while and the app's loading flag is off. */
-async function settle(page, net) {
-  const started = Date.now();
-  while (Date.now() - started < SETTLE_TIMEOUT_MS) {
-    const quiet = net.inflight === 0 && Date.now() - net.lastEnd >= SETTLE_QUIET_MS;
-    if (quiet && (await page.evaluate(() => document.querySelector('main')?.getAttribute('data-loading') === 'false'))) return true;
-    await page.waitForTimeout(200);
-  }
-  return false;
-}
+const settle = (page, net) => mapReady(page, net, { quietMs: SETTLE_QUIET_MS, timeout: SETTLE_TIMEOUT_MS });
 
 const startFrames = (page) =>
   page.evaluate(() => {

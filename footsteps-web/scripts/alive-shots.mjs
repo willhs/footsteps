@@ -13,7 +13,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { launch, watchNetwork } from './browser.mjs';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import { blankFps, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
 import sharp from 'sharp';
 import { connectDeck } from './page-deck.mjs';
@@ -58,9 +58,7 @@ async function open(base, query, { ready, video, init, phone } = {}) {
   page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
   if (init) await page.addInitScript(init);
   await page.goto(`${base}/?${query}&hints=0`);
-  await page.waitForSelector('main[data-loading="false"] canvas', { state: 'attached', timeout: 60_000 });
-  const until = Date.now() + 25_000;
-  while (Date.now() < until && (net.inflight > 0 || Date.now() - net.lastEnd < 1200)) await page.waitForTimeout(150);
+  if (!(await mapReady(page, net, { quietMs: 1200, timeout: 60_000 }))) errors.push('the map never settled');
   if (ready) await page.waitForSelector(ready, { timeout: 15_000 }).catch(() => errors.push(`${ready} never came`));
   return { page, context, errors };
 }

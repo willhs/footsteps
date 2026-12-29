@@ -9,7 +9,7 @@
 // For each scene it screenshots the settled view, then (for 1900) drags the map
 // for ~4 s and wheels in/out while counting requestAnimationFrame frames, and
 // finally scrubs every year with the keyboard while recording long tasks.
-import { launch, HEADLESS_SHELL } from './browser.mjs';
+import { launch, mapReady, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -51,6 +51,7 @@ const SCENES = CLOSE ? [
 const browser = await launch({ ...HEADLESS_SHELL, headless: !headed });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 page.on('pageerror', (e) => console.log('pageerror', e.message));
+const net = watchNetwork(page);
 
 async function setYear(year) {
   const handle = page.locator('[role="slider"]').first();
@@ -62,7 +63,7 @@ async function setYear(year) {
 }
 
 async function settle(ms = 4000) {
-  await page.waitForLoadState('networkidle').catch(() => {});
+  await mapReady(page, net, { timeout: 120_000 });
   await page.waitForTimeout(ms);
 }
 
@@ -125,7 +126,6 @@ if (process.env.CLOSE && !CLOSE) {
   const query = process.env.QUERY ? `&${process.env.QUERY}` : '';
   for (const zoom of [13, 14, 15]) {
     await page.goto(`${base}/?year=${year}&lat=${lat}&lon=${lon}&zoom=${zoom}&hover=0${mode}${query}`);
-    await page.waitForFunction(() => document.querySelector('main')?.getAttribute('data-loading') === 'false', undefined, { timeout: 120_000 }).catch(() => {});
     await settle(6000);
     await page.screenshot({ path: path.join(outDir, `close-z${zoom}.png`) });
     const name = `close z${zoom}${query}`;

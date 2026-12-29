@@ -3,7 +3,7 @@
 // Serves `out/` with the real data (as ice-shots.mjs does) and shoots each scene with the flag off and on. A night scene sets `?utc=` (the sun
 // clock, lib/solarClock.ts), which the time-of-day dial follows, so the ground is dark and the fires read. `?still=1` keeps the shots the same each run;
 // `--still 0` lets the smoke move (a second shot a few seconds later shows it drift).
-import { launch, watchNetwork } from './browser.mjs';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,8 +64,7 @@ try {
         }
         return false;
       }, on, { timeout: on ? 240_000 : 120_000 }).catch(() => console.warn(on ? 'no hearths' : 'no people drawn', scene.id));
-      const started = Date.now();
-      while (Date.now() - started < 90_000 && (net.inflight > 0 || Date.now() - net.lastEnd < 3000)) await page.waitForTimeout(250);
+      await mapReady(page, net, { quietMs: 3000 });
       await page.waitForTimeout(3000);
       const file = path.join(outDir, `${scene.id}_${on ? 'on' : 'off'}.png`);
       await page.screenshot({ path: file });

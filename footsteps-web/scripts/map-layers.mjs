@@ -9,7 +9,7 @@
 // A state = { id, year, lat?, lon?, zoom?, query? }. Per state: every layer deck.gl holds (sublayers too), in draw order, with its id, type
 // and props. Data, buffers and pictures are kept as a hash or a size. Left out: functions, and `updateTriggers`, which count tiles as they land.
 // A repeated id fails the save: deck.gl then drops or swaps one of the two.
-import { launch, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
+import { launch, mapReady, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -118,7 +118,7 @@ async function capture(browser, base, state) {
   for (let held = 0; held < STABLE_SHOTS - 1; ) {
     if (Date.now() - started > SETTLE_TIMEOUT_MS) throw new Error(`${state.id}: did not settle`);
     await page.waitForTimeout(STABLE_MS);
-    const ready = net.inflight === 0 && Date.now() - net.lastEnd >= QUIET_MS && (await page.$('main[data-loading="false"]')) && (!state.drawn || (await page.$(state.drawn)));
+    const ready = await mapReady(page, net, { also: state.drawn ? [state.drawn] : [], quietMs: QUIET_MS, timeout: SETTLE_TIMEOUT_MS - (Date.now() - started) });
     // On the CPU only the settled view is drawn, so what must hold still is what deck.gl is given.
     if (ready && madeUp) await page.evaluate(framesPass, FRAMES_BETWEEN);
     const now = !ready ? null : madeUp ? Buffer.from(JSON.stringify(await page.evaluate(describeLayers))) : await shot(page);

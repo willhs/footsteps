@@ -20,7 +20,8 @@ century people, and the slider's year has no date, so the routine runs on **toda
 
 ## The shape
 
-`lib/routine.ts`. A `DayPlan` is a sleep window (`wake`, `bed`) and at most one `away` spell (`from`..`to`), which is
+The facts (who does what, when, what must have arrived first, and on whose say) are typed rows in
+`lib/routineFacts.ts`; `lib/routine.ts` only picks from them. A `DayPlan` is a sleep window (`wake`, `bed`) and at most one `away` spell (`from`..`to`), which is
 either `{kind: 'play'}` or `{kind: 'trip', trip, dist, bearing}`. `stateAt(plan, localHour)` gives a `State`:
 
 | State | Looks like (gait style) |
@@ -48,17 +49,18 @@ sent to the footprint shader as two vec4 attributes (`planAttributes`): `[wake, 
 leaves camp smoothly in real time. `lib/gait.ts` (`routineGaitAt`) is the TS port the name tags and tests use.
 **Change the GLSL and the port together** (`lib/gait.test.ts` pins values).
 
-**Who owns each rule.** When a trip's legs turn is `legTimes`, what someone is doing now is `stateOf`, and when people wake is
-`WAKE_BEFORE_SUNRISE_H` (the hearths rekindle by it), all in `lib/routine.ts`; the ages that count as infant, child and
-elder are `lib/ageBands.ts`. `lib/guards/routineRules.test.ts` fails on a second copy, and `lib/routine.pin.test.ts` holds
-the day itself still. Where the card, the 3D figure, the fires and the sounds disagree is listed, undecided, in
+**Who owns each rule.** When a trip's legs turn is `legTimes` and what someone is doing now is `stateOf`, in
+`lib/routine.ts`; when people wake is `WAKE_BEFORE_SUNRISE_H` (the hearths rekindle by it), in `lib/routineFacts.ts`; the ages
+that count as infant, child and elder are `lib/ageBands.ts`. `lib/guards/routineRules.test.ts` fails on a second copy,
+`lib/routine.pin.test.ts` holds the day itself still, and `lib/routineEras.test.ts` walks every era, hour and kind of person:
+one thing to do at each hour, and no trip before what it needs (`needs` on its row) has arrived. Where the card, the 3D figure, the fires and the sounds disagree is listed, undecided, in
 [task 0029's findings](../tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
 
 Towns and cities (since 2026-12-17) have their own way: trips run along the person's lane to the market, the fields, water or neighbours ([settlements](settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17)); all imagined.
 
 ## Sources and how sure they are
 
-Numbers sit in `lib/routine.ts` (`TRIPS`, `oddsFor`, `ADULT_GO`) and, for hours of food getting, must equal
+Numbers sit in `lib/routineFacts.ts` (`TRIPS`, `DAYS_BY_WAY`, `ADULT_GO`; `SOURCES` names what each rests on) and, for hours of food getting, must equal
 `footstep-generator/anthropology/time_use.yaml` (exported to `deploy/budgie/api/time_use.json`); `routine.test.ts` reads the
 export and fails if they drift. `check` is that yaml's status.
 

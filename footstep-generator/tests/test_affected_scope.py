@@ -45,7 +45,7 @@ def test_the_readers_are_every_test_that_opens_web_code_or_a_doc() -> None:
         "test_day_api_requests.py",  # peopleGen.ts, provenance.ts
         "test_habitat_lookup.py",
         "test_terrain_image.py",
-        "test_time_use_sources.py",  # routine.ts
+        "test_time_use_sources.py",  # routineFacts.ts
     } <= found
 
 

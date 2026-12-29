@@ -6,7 +6,8 @@
 // turns (`workPose`), applied after the clip as the stoop and glances are. Plain data and pure functions: testable
 // without WebGL.
 import { rng } from './rng';
-import type { State, TripKind } from './routine';
+import type { State } from './routine';
+import type { TripKind } from './routineFacts';
 import type { Region } from './wardrobe/types';
 
 export const TOOLS = ['none', 'spear', 'harpoon', 'digging-stick', 'basket', 'hammerstone', 'quern', 'spindle', 'pot', 'crook', 'sickle', 'torch', 'staff', 'scraper'] as const;

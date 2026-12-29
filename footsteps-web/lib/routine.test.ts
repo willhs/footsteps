@@ -5,10 +5,8 @@ import path from 'path';
 import { peopleForGroups, type Person } from '@/components/footsteps/layers/peopleGen';
 import { personCard } from '@/components/footsteps/layers/personCard';
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { FOOD_GETTING_HOURS, TOWN_FIELDS_KM, TRIPS } from './routineFacts';
 import {
-  FOOD_GETTING_HOURS,
-  TOWN_FIELDS_KM,
-  TRIPS,
   WALK_MS,
   describeState,
   epochHour,

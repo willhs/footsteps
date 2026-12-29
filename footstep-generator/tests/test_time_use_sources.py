@@ -54,10 +54,10 @@ def test_nothing_unverified_or_recalled_reaches_the_api_export():
 
 
 def test_routine_ts_uses_the_yamls_awake_hours():
-    """lib/routine.ts AWAKE_HOURS is typed by hand from human_baseline.awake_hours.range."""
+    """lib/routineFacts.ts AWAKE_HOURS is typed by hand from human_baseline.awake_hours.range."""
     import re
 
-    src = (Path(__file__).resolve().parents[2] / "footsteps-web" / "lib" / "routine.ts").read_text()
+    src = (Path(__file__).resolve().parents[2] / "footsteps-web" / "lib" / "routineFacts.ts").read_text()
     m = re.search(r"AWAKE_HOURS = \[([\d.]+), ([\d.]+)\] as const", src)
-    assert m, "AWAKE_HOURS not found in routine.ts"
+    assert m, "AWAKE_HOURS not found in routineFacts.ts"
     assert [float(m.group(1)), float(m.group(2))] == TABLE["human_baseline"]["awake_hours"]["range"]

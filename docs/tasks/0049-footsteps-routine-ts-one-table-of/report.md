@@ -1,7 +1,7 @@
 ---
 id: task-0049-report
 type: note
-purpose: "routine.ts split into one table of facts and small picking functions: the old-against-new comparison, the one bug fixed, and the doubts left for Will"
+purpose: "routine.ts split into one table of facts and small picking functions: the old-against-new comparison, the two bugs fixed, and the doubts left for Will"
 updated: 2026-12-30
 ---
 
@@ -36,8 +36,8 @@ This covers the refactor. The fix below is a deliberate change, in its own commi
 the map's own classing gives there, and the people drawn for them: 74 distinct kinds of person (way, role, sex, stage of life).
 Each is then walked every ten minutes of a day, at 4 latitudes, 4 seasons and 8 seeds.
 
-"Before its era" means before crops, herd animals or towns had arrived, the three things the app has one dated rule for.
-Pottery and metal are not checked (below).
+"Before its era" means before crops, herd animals or towns had arrived, or, for potters, before the region's pottery date
+(`potteryFrom` in `lib/avatarWork.ts`). Metal is not checked (below).
 
 ## The bug: herders where there were no herds
 
@@ -48,12 +48,20 @@ moves, and camps are unchanged.
 
 As with everything about a group, the arrival is read at the later of the two data years the map is between.
 
+## A second bug: potters before pottery
+
+A farming village drew potters before its region had pottery: in the 10,000, 9,000 and 8,000 BCE people years a card could say
+"potter … firing pots" while the 3D figure held a basket. The test failed on those three years first. Now a village's potter
+draw is a farmer (a town's would be an artisan), by the existing `potteryFrom`; no source was added. As with herders, the year
+is the later of the two data years the map is between.
+
 ## Doubts, left for Will
 
 Nothing here was changed, and no source was added. The examples are what the app's functions return now.
 
-1. **Potters before pottery.** A Levant village at 8000 BCE: the card says "potter … firing pots", while the 3D figure, which
-   knows `potteryFrom` (7000 BCE there), holds a basket. "Filling the water jars" (water carriers) has no date rule either.
+1. **The pottery date is coarse.** `potteryFrom` has dates for East Asia, Africa and the Nile; every other region, Mesoamerica
+   included, takes 7000 BCE. "Filling the water jars" (water carriers) has no date rule, though no town met in the walk is old
+   enough for it to matter.
 2. **Smiths before metal.** A town in southern Mexico at 1000 BCE: "working the forge". The only metal date in the code
    (`METAL_AFTER`, 2500 BCE, for ornaments) is one year for the whole world.
 3. **"Grinding grain"** is said in every farming village and town, whichever crop had arrived.

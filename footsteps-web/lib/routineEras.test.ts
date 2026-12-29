@@ -5,11 +5,13 @@ jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { peopleForGroups, type Person } from '@/components/footsteps/layers/peopleGen';
 import { KIND_OF_WAY, UnitKind, wayWord } from '@/components/footsteps/layers/units';
 import catalogue from '@/public/settlements.json';
+import { potteryFrom } from './avatarWork';
 import { PEOPLE_YEARS } from './constants';
 import { farmerSettledCell } from './farmerIslands';
 import { describeState, epochHour, oddsFor, planDay, stageOf, stateAt, type DayPlan } from './routine';
 import { DAYS_BY_WAY, TRIPS, type Need, type TripKind } from './routineFacts';
 import { cityPopulation, type HistoricalCity } from './settlements';
+import { regionOf } from './wardrobe/regions';
 import { arrivedAt, waysIn, WayOfLife, type WayOfLifeValue } from './waysOfLife';
 
 const CELLS_ACROSS = 4320; // HYDE's 5′ grid, as the map draws every year
@@ -56,13 +58,14 @@ function peopleAt(year: number, { cell, lon, lat }: (typeof LATTICE)[number]): P
 }
 
 /** What a place must have had for a trip to be made there. */
-const MET: Record<Need, (p: Person, year: number) => boolean> = {
+const MET: Record<Need | 'pottery', (p: Person, year: number) => boolean> = {
+  pottery: (p, year) => year >= potteryFrom(regionOf(p.home[1], p.home[0])),
   crops: (p, year) => hadCrops(p.home[0], p.home[1], year),
   herds: (p, year) => arrivedAt(p.home[0], p.home[1], year).herds,
   town: (p) => p.groupKind === UnitKind.Glow,
 };
 /** Roles that are a kind of work, and what that work needs. */
-const ROLE_NEEDS: Record<string, Need> = { farmer: 'crops', herder: 'herds', shepherd: 'herds', milker: 'herds' };
+const ROLE_NEEDS: Record<string, Need | 'pottery'> = { potter: 'pottery', farmer: 'crops', herder: 'herds', shepherd: 'herds', milker: 'herds' };
 
 const isGrown = (p: Person) => stageOf(p.age) === 'adult' || stageOf(p.age) === 'elder';
 const tripsOf = (p: Person): TripKind[] => (isGrown(p) ? oddsFor(wayWord(p.groupKind), p.role, p.female, stageOf(p.age)).map(([trip]) => trip) : []);

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: 22 verify scripts become one command that knows which checks a change needs"
 tags: [offload]
 steady_task_id: 963fb697-623e-4023-9029-49ad9ce4a00d
-offload: work
+offload: done
 created: 2026-12-29
 updated: 2026-12-29
 size: M

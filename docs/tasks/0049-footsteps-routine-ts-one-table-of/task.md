@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: routine.ts, one table of what people do through the day, checked for every era"
 tags: [offload]
 steady_task_id: 1771030a-65ed-4a4f-b1fb-7b488f256ae0
-offload: work
+offload: done
 created: 2026-12-30
 updated: 2026-12-30
 size: M

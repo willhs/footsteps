@@ -156,7 +156,7 @@ const CASES = {
   'early-detail': {
     mistake: 'the terrain detail data loaded at a zoom that draws none of it (6a92a3d)',
     check: 'footsteps-web/lib/guards/firstView.test.ts',
-    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', '(close3d || zoom >= DETAIL_MIN_ZOOM - 0.5)', 'true'],
+    edit: ['footsteps-web/components/footsteps/hooks/useTerrainLayers.ts', "(look !== 'whole' || zoom >= DETAIL_MIN_ZOOM - 0.5)", 'true'],
     expect: ['only from the zoom that draws it'],
   },
   'pan-rebuild': {

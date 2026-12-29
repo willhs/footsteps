@@ -18,7 +18,7 @@ slowdown does not reach the web workers, the data came from localhost, and Safar
 cd footsteps-web
 pnpm build && node scripts/phone-check.mjs --out /some/dir   # screenshots and report.json; ~4 minutes
 pnpm visual --scenes phone-rome-1000bce-tap                  # the one phone scene held to a baseline
-node scripts/verify-phone-layout.mjs --out /some/dir         # the sheet, touch explanations, North and Tilt; ~3 minutes
+pnpm check:browser --only phone-layout --out /some/dir       # the sheet, touch explanations, North and Tilt; ~3 minutes
 ```
 
 Five scenes: the opening world view (and the 3D globe), Rome 1000 BCE at zoom 9, the Nile 3000 BCE close-up at zoom 12, a person

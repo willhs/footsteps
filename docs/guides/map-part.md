@@ -48,4 +48,5 @@ file; it becomes a field only when something else reads it.
 - `FootstepsViz.wiring.test.tsx` records what every hook and part is given, the layer order and the renders per action. A new row or field
   changes its snapshot: read the lines that changed, then update it (`pnpm --dir footsteps-web test FootstepsViz.wiring -u`).
 - Nothing should have changed on screen? `node scripts/map-layers.mjs` compares two builds, with `--made-up` on a machine without data or a
-  graphics card. For memory, `node scripts/verify-close-up-visits.mjs`.
+  graphics card. For memory, `pnpm check:browser --only close-up-visits`.
+- Which other browser checks your change needs: `pnpm check:browser --list` ([browser checks](../ops/browser-checks.md)).

@@ -6,7 +6,7 @@
 //   pnpm build && node scripts/phone-check.mjs [--out DIR] [--base URL] [--data DIR] [--scenes a,b] [--cpu 4]
 //
 // Writes <out>/<scene>.png and <out>/report.json (default phone-out/, not in git).
-import { chromium } from '@playwright/test';
+import { launch, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,13 +17,9 @@ import { DEVICES, DRAWN, cacheElevationTiles, dataRoots, findDataRoot, sceneUrl 
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 const PHONE = { ...DEVICES.phone, deviceScaleFactor: 3 }; // a real phone's pixel count, for the frame rate
 const CPU_SLOWDOWN = 4;
 const FPS_SAMPLE_MS = 4000;
-/** Full Chromium's headless mode. Playwright's default, the headless shell, delivered about 24 frames a second on this Mac even to
- * a blank page (2026-11-29), so it measured itself, not the app. */
-const BROWSER = 'chromium';
 /** A blank page slower than this means the browser or the machine sets the frame rate and the readings say nothing. 60 is a phone's
  * usual refresh; the margin allows for sampling. */
 const MIN_BLANK_FPS = 50;
@@ -187,7 +183,7 @@ const layout = (page) =>
     return { panels: panels.map((el) => ({ panel: name(el), ...box(el) })), overlaps, cut, small };
   }, MIN_TARGET_PX);
 
-const browser = await chromium.launch({ channel: BROWSER, args: GPU_ARGS });
+const browser = await launch();
 const report = { when: new Date().toISOString(), viewport: PHONE.viewport, deviceScaleFactor: PHONE.deviceScaleFactor, cpuSlowdown: cpu, scenes: [] };
 try {
   report.blankFps = await blankFps(browser);
@@ -199,14 +195,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const net = { inflight: 0, lastEnd: Date.now() };
-    const done = () => {
-      net.inflight = Math.max(0, net.inflight - 1);
-      net.lastEnd = Date.now();
-    };
-    page.on('request', () => net.inflight++);
-    page.on('requestfinished', done);
-    page.on('requestfailed', done);
+    const net = watchNetwork(page);
     await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => errors.push(`tile failed: ${url}`));
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
@@ -268,8 +257,10 @@ try {
     row.layout = await layout(page);
     if (scene.id === 'rome-1000bce') row.gestures = await probeGestures(cdp, page);
     if (scene.id === 'globe') {
-      // The other reading of "the globe": the 3D globe behind its button.
+      // The other reading of "the globe": the 3D globe behind its button, which on a phone is in the map options menu.
+      await page.getByTestId('controls-draw').tap();
       await page.getByRole('button', { name: 'Globe view' }).tap();
+      await page.getByTestId('controls-draw').tap();
       await settle(page, net);
       row.fpsGlobe3d = await fps(page);
       await page.screenshot({ path: path.join(out, 'globe-3d.png') });

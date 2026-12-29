@@ -2,24 +2,22 @@
 // boxes (docs/ops/name-scripts.md). It runs lib/scripts.ts and lib/scriptFonts.ts themselves in the page; no server or
 // build is needed.
 //
-//   node scripts/script-sheet.mjs <out-dir> [person village]      # BROWSERS=chromium,firefox,webkit
+//   pnpm check:browser --only script-sheet [-- person village]      (BROWSERS=chromium,firefox,webkit)
 //
 // BLOCK_FONTS=1 fails every font download instead and shows what a visitor would then see in each script: the signs
 // from a system font, or the romanised name. Look at that sheet: there must be no boxes on it.
 //
-// Writes <out-dir>/script-sheet-<browser>.png and fails (exit 1) if a script falls back to the romanised name, any
+// Writes script-sheet-<browser>.png and fails if a script falls back to the romanised name, any
 // character of any font subset draws as a box, a font is fetched before it is needed, or (Chromium, which can say) a sign
 // came from a system font instead of the shipped one.
-import { chromium, firefox, webkit } from '@playwright/test';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { firefox, webkit } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import ts from 'typescript';
+import { context } from './context.mjs';
 
-const web = join(dirname(fileURLToPath(import.meta.url)), '..');
-const [out, person = 'Karishum', village = 'Talone'] = process.argv.slice(2);
-if (!out) throw new Error('usage: node scripts/script-sheet.mjs <out-dir> [person village]');
-mkdirSync(out, { recursive: true });
+const { browser: chromium, web, out, args } = context();
+const [person = 'Karishum', village = 'Talone'] = args;
 
 const ORIGIN = 'http://script-sheet.test';
 const blocked = Boolean(process.env.BLOCK_FONTS);
@@ -57,7 +55,8 @@ const HTML = `<!doctype html><meta charset="utf-8"><title>Names in every script<
 <table><thead><tr><th>code</th><th>script</th><th>person</th><th>village</th><th>drawn</th></tr></thead><tbody></tbody></table>`;
 
 async function run(name, type) {
-  const browser = await type.launch();
+  // Chromium is the run's one browser; the other engines are started here.
+  const browser = type === chromium ? chromium : await type.launch();
   const page = await browser.newPage({ viewport: { width: 760, height: 900 } });
   const fetched = [];
   await page.route(`${ORIGIN}/**`, (route) => {
@@ -158,7 +157,8 @@ async function run(name, type) {
 
   const shot = join(out, `script-sheet-${name}${blocked ? '-blocked' : ''}.png`);
   await page.screenshot({ path: shot, fullPage: true });
-  await browser.close();
+  if (browser !== chromium) await browser.close();
+  else await page.close();
   const chars = results.results.reduce((a, r) => a + r.chars, 0);
   const fallbacks = results.results.filter((r) => r.fellBack).map((r) => r.code);
   const summary = blocked
@@ -172,4 +172,4 @@ async function run(name, type) {
 const engines = { chromium, firefox, webkit };
 let failures = 0;
 for (const name of (process.env.BROWSERS ?? 'chromium').split(',')) failures += await run(name, engines[name]);
-process.exit(failures ? 1 : 0);
+if (failures) throw new Error(`${failures} script problem(s)`);

@@ -2,14 +2,14 @@
 //   pnpm build && node scripts/ice-shots.mjs [--out DIR] [--scenes id,id] [--data DIR]
 // Serves `out/` with the real data (as scripts/visual.mjs does: this checkout's data/tiles, or the primary checkout's from a worktree).
 // With the flag on, the cursor rests on the scene's centre so the hover card shows its ice line. Writes {id}_off.png, {id}_on.png and
-// notes.json (the ice note's label and title, and the hover card's text, per shot).
-import { chromium } from '@playwright/test';
+// notes.json (what "How we know this" says, and the hover card's text, per shot).
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flagQuery } from './flag-query.mjs';
 import { serveStatic } from './static-server.mjs';
-import { VIEWPORT, dataRoots, findDataRoot } from './visual-lib.mjs';
+import { DRAWN, VIEWPORT, dataRoots, findDataRoot } from './visual-lib.mjs';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCENES = [
@@ -28,25 +28,18 @@ fs.mkdirSync(outDir, { recursive: true });
 const dataRoot = findDataRoot(WEB, arg('data') ?? process.env.FOOTSTEPS_DATA);
 if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid');
 const { server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(dataRoot)]);
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 const notes = {};
 try {
   for (const scene of SCENES.filter((s) => !wanted || wanted.includes(s.id))) {
     for (const on of [false, true]) {
       const page = await browser.newPage({ viewport: VIEWPORT });
-      let inflight = 0;
-      let lastEnd = Date.now();
-      page.on('request', () => inflight++);
-      const done = () => { inflight = Math.max(0, inflight - 1); lastEnd = Date.now(); };
-      page.on('requestfinished', done);
-      page.on('requestfailed', done);
+      const net = watchNetwork(page);
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(scene.zoom), mode: 'units', still: '1' });
       for (const [k, v] of Object.entries(flagQuery('ice', on))) q.set(k, v);
       await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });
-      await page.waitForFunction(() => Number(document.querySelector('[data-marks]')?.dataset.marks) > 0, undefined, { timeout: 120_000 }).catch(() => {});
-      if (on) await page.waitForSelector('[data-testid="ice-note"]', { timeout: 60_000 }).catch(() => {});
-      const started = Date.now();
-      while (Date.now() - started < 60_000 && (inflight > 0 || Date.now() - lastEnd < 2500)) await page.waitForTimeout(250);
+      // The ice is named in "How we know this" once it is drawn; the settled map has it.
+      await mapReady(page, net, { also: [DRAWN], quietMs: 2500, timeout: 120_000 });
       if (on) {
         await page.mouse.move(VIEWPORT.width / 2 + 40, VIEWPORT.height / 2);
         await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
@@ -56,12 +49,10 @@ try {
       const file = path.join(outDir, `${scene.id}_${on ? 'on' : 'off'}.png`);
       await page.screenshot({ path: file });
       if (on) {
-        const note = page.locator('[data-testid="ice-note"]');
         const card = page.locator('[data-testid="hover-card"]');
-        notes[scene.id] = {
-          note: (await note.count()) ? { label: await note.innerText(), title: await note.getAttribute('title') } : null,
-          hover: (await card.count()) ? await card.innerText() : null,
-        };
+        const hover = (await card.count()) ? await card.innerText() : null;
+        await page.click('[data-testid="controls-how"]');
+        notes[scene.id] = { note: await page.getByTestId('how-we-know').innerText(), hover };
       }
       console.log(file);
       await page.close();

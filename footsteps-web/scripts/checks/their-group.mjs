@@ -1,42 +1,22 @@
 // Real-data browser proof of the person card's "their group" block (?theirgroup=1): for each of three example places, open
-// the person the left column features, then record the block's words and a screenshot. Data stays on production.
-//   node footsteps-web/scripts/verify-their-group.mjs /abs/evidence [base-url]
-// Without a base URL it serves footsteps-web/out (run `pnpm build` first). Exits 1 if a scene shows no block, or if the block
-// shows with the flag left off.
-import { chromium } from '@playwright/test';
+// the person the left column features, then record the block's words and a screenshot. Fails if a scene shows no block, or
+// if the block shows with the flag left off.
+//   pnpm check:browser --only their-group
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { flagQuery } from './flag-query.mjs';
-import { serveStatic } from './static-server.mjs';
+import { flagQuery } from '../flag-query.mjs';
+import { context } from './context.mjs';
 
-const [out, given] = process.argv.slice(2);
-if (!out) throw new Error('Expected an evidence directory');
-fs.mkdirSync(out, { recursive: true });
+const { newPage, base, out } = context();
 const SCENES = [
   { name: 'foragers-southern-africa', query: 'year=1000&lat=-18.458&lon=16.875&zoom=13' },
   { name: 'farmers-yellow-river', query: 'year=-3000&lat=34.8&lon=113&zoom=13' },
   { name: 'herders-east-africa', query: 'year=1000&lat=1.542&lon=34.542&zoom=13' },
 ];
-const served = given ? null : await serveStatic(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'out'));
-const base = given ?? served.base;
-const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED,
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding'] });
 const results = [];
 
 async function open(scene, on, viewport) {
-  const page = await browser.newPage({ viewport });
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.route(/\/(grid|terrain|habitat|fauna|food|api)\//, async (route) => {
-    const url = new URL(route.request().url());
-    try {
-      await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) });
-    } catch (error) {
-      // A request still in flight when its page closed; anything else shows up as a missing block.
-      if (!page.isClosed()) errors.push(String(error.message).split('\n')[0]);
-    }
-  });
+  const { page, errors } = await newPage({ viewport });
   await page.goto(`${base}/?${scene.query}&hover=0&still=1&${new URLSearchParams(flagQuery('theirgroup', on))}`, { timeout: 180000, waitUntil: 'domcontentloaded' });
   const featured = page.getByTestId('featured-person');
   await featured.waitFor({ timeout: 240000 });
@@ -60,17 +40,15 @@ try {
       const file = path.join(out, `${scene.name}-${size}.png`);
       await page.screenshot({ path: file });
       results.push({ scene: scene.name, size, query: `${scene.query}&theirgroup=1`, block: shown ? await block.innerText() : null, card, errors, file });
-      await page.close();
+      await page.context().close();
     }
   }
   const { page, errors } = await open(SCENES[0], false, { width: 1440, height: 900 });
   await page.waitForTimeout(5000);
   results.push({ scene: SCENES[0].name, flag: 'off', blocks: await page.getByTestId('their-group').count(), errors });
-  await page.close();
+  await page.context().close();
 } finally {
-  await browser.close();
-  served?.server.close();
+  fs.writeFileSync(path.join(out, 'their-group.json'), `${JSON.stringify(results, null, 2)}\n`);
 }
-fs.writeFileSync(path.join(out, 'their-group.json'), `${JSON.stringify(results, null, 2)}\n`);
 for (const r of results) console.log(r.scene, r.size ?? `flag ${r.flag}`, '\n', r.flag ? `blocks: ${r.blocks}` : r.block, r.errors.length ? r.errors : '');
-if (results.some((r) => (r.flag ? r.blocks !== 0 : !r.block))) process.exit(1);
+if (results.some((r) => (r.flag ? r.blocks !== 0 : !r.block))) throw new Error('a "their group" block is missing, or shows with the flag off');

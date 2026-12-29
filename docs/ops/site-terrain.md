@@ -184,7 +184,7 @@ Numbers are from a loaded machine and a Node worker, not the browser; they are f
 names the output). Three numbers: the nearest-neighbour spread `cv` (0.52 for a random scatter, 0 for a lattice), the Clark-Evans ratio (1 random, above 1
 more even than random; density is groups per occupied cell), and the **square order** (|mean exp(4iθ)| of the directions to nearest neighbours: about 0.11-0.13 for the
 old random positions, near 1 for rows and columns). Box: Italy 7-19° E, 36-47.5° N at 1000 BCE; the Nile 29-35° E, 22-31.5° N at 1500 CE. The screenshots are zoom 7 flat and zoom 9.5 tilted 3D
-(`scripts/verify-regularity.mjs`).
+(taken by a one-off script, removed 2026-12-29: it only took pictures; `settlementRegularity.real.test.ts` counts the rows).
 
 | Place, way of placing | Groups in box | cv | Clark-Evans | Square order | Spot candidates 0/3/12/15 |
 |---|---|---|---|---|---|

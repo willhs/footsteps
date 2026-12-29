@@ -1,0 +1,66 @@
+---
+id: ops-browser-checks
+datasets: []
+type: ops
+purpose: "The one command that picks and runs the browser checks a change needs, what NOT RUN means, and how to add a check or a script"
+updated: 2026-12-29
+---
+
+# Browser checks
+
+One command picks the checks a change needs and runs them one after another in one browser. In `footsteps-web/`:
+
+```bash
+pnpm check:browser                          # what this branch changed since main, committed or not
+pnpm check:browser lib/food.ts              # these files
+pnpm check:browser --list [files]           # only print what applies (on a clean main: the whole list)
+pnpm check:browser --only ages,food         # these checks
+pnpm check:browser --all                    # every check
+pnpm check:browser --build                  # pnpm build first: most checks open out/
+```
+
+The list of checks, what each proves, which paths pick it and what it needs is `scripts/registry.mjs`; `--list` prints it.
+Picture and measurement scripts are in the same list, with the command to run each. The one command names them and never runs
+them: a person has to read what they make. It also names changed app files that no check covers.
+
+Results are `pass`, `FAIL` or `NOT RUN`, and screenshots and reports go to `check-out/<check>/` (`--out`). Exit 0: every
+check that applies passed. Exit 1: one failed. Exit 2: none failed, but one could not run here. **NOT RUN is not a pass**:
+report which checks it was.
+
+## What a check needs
+
+| need | met by | when it is missing |
+|---|---|---|
+| a site | `out/` (`pnpm build`), or `--base URL` (prod, a PR's preview) | NOT RUN; also when a changed file is newer than `out/` |
+| real data | `data/tiles/grid` here or in a worktree's primary checkout, `--data DIR`, `--base URL` or `--data-from URL` | NOT RUN |
+| a graphics card | a Mac, or `--software` to try on the CPU (slow, and frame rates mean nothing) | NOT RUN |
+| the day API | `--api URL` (`deploy/budgie/api/day_api.py`), `--base` or `--data-from` | NOT RUN (`languages` only) |
+
+`close-up-visits` makes its own world and runs on a CPU; `script-sheet` needs neither a build nor data.
+
+A check can take arguments after `--`, meant for one check at a time:
+
+```bash
+pnpm check:browser --only flags -- --scenes nile-3000bce-3d --variants none,food=0   # also --strict
+pnpm check:browser --only time-of-day -- --looks globe
+pnpm check:browser --only close-up-visits -- --shots
+pnpm check:browser --only script-sheet -- person village      # BROWSERS=chromium,firefox,webkit BLOCK_FONTS=1
+```
+
+## Shared start-up
+
+`scripts/browser.mjs` is how every script starts a browser (`launch`: the Chromium of the installed Playwright, the GPU
+flags, headless unless `HEADED=1`; `CHROMIUM=<path>` uses another) and decides a page is ready (`mapReady`: the map says
+it has loaded, the network has been quiet, two frames have drawn). Scripts whose stored numbers or baselines came from the
+headless shell pass `HEADLESS_SHELL`.
+
+## Adding a script
+
+- A check: `scripts/checks/<id>.mjs` and an entry in `CHECKS`. It is imported by the command, gets the browser, `newPage`,
+  `base` and `out` from `context()` (`scripts/checks/context.mjs`), throws to fail and throws `NotRun` when this machine
+  cannot run it. It does not start a browser or a server, or call `process.exit`.
+- Anything else: an entry in `SCRIPTS`, or its name in `LIBRARIES` if it is only imported.
+
+`lib/browserChecks.test.ts` fails when a script is in none of these, when a `covers` pattern matches no file, or when a
+changed path picks a different set of checks than it pins. A change to the shared files (`SHARED` in the registry) picks
+every check. Keep `covers` narrow: a check that runs for nothing gets skipped.

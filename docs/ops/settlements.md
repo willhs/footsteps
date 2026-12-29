@@ -87,7 +87,7 @@ tint (14 nested, inset, faint fills) marked the block under the cursor; it read 
 
 Tests: `households.test.ts`, `peopleGen.test.ts` (same people and head count, households of 2-7 averaging about 4.5, person *i* independent of group size, the morph contract), `regionalGroup.test.ts` (block nesting, same block across years, fall-back and "none" cases), `hoverCard.test.ts`.
 
-Browser check: `node footsteps-web/scripts/verify-households.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; runs headed). Captures a forager band at 11,000 BCE (the Natufian Levant, the densest
+Browser check: `pnpm check:browser --only households` in `footsteps-web/` ([browser checks](browser-checks.md)). Captures a forager band at 11,000 BCE (the Natufian Levant, the densest
 modelled block: individuals need a group of 15 or more, which sparse deep-time cells never reach, e.g. Ohalo II at 21,000 BCE) and a 1500 CE village (Nile near Luxor), flat and 3D, at zoom 12.6 and 15.5, plus the hover tint and card at zoom 9. On an M-series Mac with a 120 Hz display
 every street-zoom scene held 110-120 fps with households on (one 3D village run measured 93 fps once, 120 on the rerun); no browser errors. The default-path screenshots at the close zoom show an empty patch because default groups stand in other places, so they are not a like-for-like frame-rate comparison.
 
@@ -130,8 +130,9 @@ the order of the biggest known cities (Paris, Kano), not a multiple of them: at 
 
 Tests: `settlementLayout.test.ts` (rank order, scatter vs cluster, no sea, prefix stability, totals and ids conserved through `buildSettlementUnits`), `rankSize.test.ts` (harmonic sum, bounds, exponent mix, city and town floors, block edges, null cases), `hoverCard.test.ts` (row text, height).
 
-Browser check: `node footsteps-web/scripts/verify-layouts.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; headed) hovers Rome, the Nile, NW Europe, Hausaland, Luzon, New Guinea highlands and the Amazon at zoom 9-10 and records the card line, whether
-"How we know this" explains the layouts and that the card fits the viewport; with `SUFFIX=-before` and the layouts temporarily forced to nucleated it takes the comparison shots.
+There is no browser check of the layouts: the script that was here only recorded the card line and failed on nothing but console
+errors (removed 2026-12-29). The layout rule is pinned by `settlementLayout.test.ts` and the card line by `hoverCard.test.ts`.
+
 ## Holocene foragers far from recorded foragers (2026-11-28)
 
 The regional mixes rank analogs by distance and way of life only (no climate), so where no foragers were recorded nearby a
@@ -188,7 +189,7 @@ A dwelling is never drawn under 6 px across (`lib/dwellingLook.ts`): at zoom 12 
 **Known, not mine:** with the flag off, Rome at 100 CE zoom 12 draws the ground as sea almost everywhere (only hilltops dry), so the city's roofs, which skip water, show on a few islands there; the relief, not the shelters, floods it (see the `rome-off` screenshot). A dwelling picked at zoom 16 in Mongolia was not drawn in one headed run (the ground tiles had not drawn after the scroll-zoom); at Mezhyrich zoom 15-16 the domes and the hover card were fine.
 
 Tests: `lib/dwellings.test.ts` (type choice for each code family, the dug types, town mixes, the hover words), `layers/shelters.test.ts` (one per household, standing where the household's people stand, nothing for sparse or empty groups, determinism, prefix stability, town roofs, meshes), `settlementLayout.test.ts` (society through units, slice and morph), `test_settlements.py` (the table is the catalog's societies).
-Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:4444 /abs/evidence/dir [scene]` (production data proxied; headed) at Ohalo II 21,000 BCE, Mezhyrich 15,000 BCE, Çatalhöyük 7000 BCE, Rome 100 CE, the Mongolian steppe 1000 CE and the Amazon 1000 CE, with and without the flag.
+Pictures with shelters off and on: `node scripts/dwelling-shots.mjs --out DIR` (in `footsteps-web/`).
 
 ## Towns and cities: lanes and walking people (2026-12-17)
 
@@ -279,8 +280,7 @@ hash (done on 2026-11-29). `--dwellings` also writes `public/groups.json` ([ethn
 ## Browser check
 
 ```bash
-pnpm --dir footsteps-web dev
-node footsteps-web/scripts/verify-settlements.mjs http://localhost:4444 /abs/evidence/dir
+pnpm --dir footsteps-web check:browser --build --only settlements
 ```
 
 Captures Rome, Ohalo II at 21,000 BCE and Grid, and, close in (zoom 9, flat map), the Nile near Luxor,

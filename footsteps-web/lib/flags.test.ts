@@ -1,6 +1,6 @@
 /** @jest-environment node */
 // Pins the flag inventory (docs/ops/flags.md, scripts/flags-lib.mjs): every URL parameter the code reads is in the registry and in the doc,
-// so a new flag cannot land unlisted and the sweep (scripts/verify-flags.mjs) cannot silently skip it. Also pins the sweep's variants and its verdicts.
+// so a new flag cannot land unlisted and the sweep (scripts/checks/flags.mjs) cannot silently skip it. Also pins the sweep's variants and its verdicts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { FLAGS, FLAG_NAMES, SCENES, canvasStats, isBlank, judge, loadUrl, variants } from '../scripts/flags-lib.mjs';

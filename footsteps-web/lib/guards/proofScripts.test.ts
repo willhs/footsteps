@@ -24,7 +24,7 @@ function noOpSwitches(source: string, name = 'x.mjs'): string[] {
 }
 
 it('no script switches a default-on flag "on" by hand', () => {
-  const scripts = fs.readdirSync(SCRIPTS).filter((f) => f.endsWith('.mjs'));
+  const scripts = fs.readdirSync(SCRIPTS, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.mjs'));
   expect(scripts.length).toBeGreaterThan(30);
   expect(scripts.flatMap((f) => noOpSwitches(fs.readFileSync(path.join(SCRIPTS, f), 'utf8'), f).map((s) => `${f}: ${s}`))).toEqual([]);
 });

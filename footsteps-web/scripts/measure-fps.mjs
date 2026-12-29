@@ -12,12 +12,12 @@
 // `--stop-if-active S` stops (keeping what it has) once someone has used the keyboard or mouse in the last S seconds: the
 // windows take focus, and the numbers would be of a shared machine (macOS only).
 // The app reports 4 GB of memory, so the background warm-up of other years holds 12 years, not 30, and a load calms sooner.
-import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { connectDeck } from './page-deck.mjs';
-import { BROWSER_CHANNEL, GPU_ARGS, HEADED_ARGS, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
+import { HEADED_ARGS, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
 
 /** The terrain goal's relief and forest scenes (terrain-bench-lib.mjs) plus a farmed European village. */
 const SCENES = {
@@ -64,7 +64,7 @@ const idleSeconds = () => Number(execSync("ioreg -c IOHIDSystem | awk '/HIDIdleT
 class Stopped extends Error {}
 if (opts.shots) fs.mkdirSync(opts.shots, { recursive: true });
 
-const browser = await chromium.launch({ headless, channel: BROWSER_CHANNEL, args: headless ? GPU_ARGS : [...GPU_ARGS, ...HEADED_ARGS] });
+const browser = await launch({ headless, args: headless ? [] : HEADED_ARGS });
 
 async function waitForQuietMachine() {
   const started = Date.now();

@@ -68,7 +68,7 @@ which moves lead where. `useCloseUp` keeps the step; the flat map (`useTerrainLa
 
 deck.gl does not tell a layer's late callbacks that it is gone (`internalState` is never cleared), so `Close3DLayer` keeps `state.gone` itself:
 ask that in anything that comes back after a frame or a load. Until 2026-12-27 it asked `internalState`, and each visit left half way kept a
-frame loop running for the life of the page. `node scripts/verify-close-up-visits.mjs` goes in and out ten times, settled, half way and fast,
+frame loop running for the life of the page. `pnpm check:browser --only close-up-visits` goes in and out ten times, settled, half way and fast,
 and with every tile failing, and checks loops and graphics memory. It makes up its own data, so it runs anywhere.
 
 ## How the ground streams in (2026-11-21, task 0009)

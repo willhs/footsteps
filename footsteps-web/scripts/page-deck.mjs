@@ -1,4 +1,4 @@
-// Reaching into the running app from a browser script, shared by scripts/visual.mjs, phone-check.mjs and verify-phone-layout.mjs.
+// Reaching into the running app from a browser script, shared by scripts/visual.mjs, phone-check.mjs and the browser checks (scripts/checks/).
 
 /** The page's deck.gl `Deck`, found through React's own ref (no QA API in the app); kept as `window.__deck`. */
 export async function connectDeck(page) {

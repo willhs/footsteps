@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Going in to the 3D close-up and back out (lib/closeUpSteps.ts) in a real browser: nothing may keep running or keep graphics memory.
 //
 //   settled      ten times in and out, each time until the 3D ground covers the view and is gone again: the same graphics memory after
@@ -7,19 +6,18 @@
 //   fast         ten times back and forth without waiting: the last way in still ends covered, the last way out still ends flat
 //   failed       every elevation tile fails: the flat map stays whole; once they load again, going out and in shows the ground
 //
-//   pnpm build && node scripts/verify-close-up-visits.mjs [--site DIR] [--only settled,fast] [--out report.json] [--shots DIR]
+//   pnpm check:browser --only close-up-visits [-- --only settled,fast --shots --site DIR]
 //
 // The data is made up (scripts/made-up-world.mjs), so this needs no data/ and no network, and two builds get the same bytes.
-// Runs on the CPU's WebGL, so it works in a job: one to two minutes.
-import { chromium } from '@playwright/test';
+// Works on the CPU's WebGL, so it runs in a job: one to two minutes.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { CPU_BROWSER, drawOnDemand, madeUpWorld } from './made-up-world.mjs';
-import { connectDeck } from './page-deck.mjs';
-import { serveStatic } from './static-server.mjs';
+import { drawOnDemand, madeUpWorld } from '../made-up-world.mjs';
+import { connectDeck } from '../page-deck.mjs';
+import { serveStatic } from '../static-server.mjs';
+import { context } from './context.mjs';
 
-const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { browser, web: WEB, site: built, out, args: argv } = context();
 const VISITS = 10;
 /** The visits after which memory is read (each reading is a few garbage collections). */
 const READ_AFTER = [1, 5, VISITS];
@@ -40,12 +38,11 @@ const A_FEW_PEOPLE = fs.readFileSync(path.join(WEB, 'e2e/fixtures/humans_-1000.w
 /** Script memory moves a little from one collection to the next; graphics memory may not grow at all. */
 const SCRIPT_MEMORY = { heapMB: 0.1, arraysMB: 0.1 };
 
-const argv = process.argv.slice(2);
 const value = (name) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : undefined);
-const site = path.resolve(value('site') ?? path.join(WEB, 'out'));
+const site = path.resolve(value('site') ?? built);
 const only = value('only')?.split(',');
-const shots = value('shots');
-if (!fs.existsSync(path.join(site, 'index.html'))) throw new Error(`No build at ${site}: run pnpm build`);
+const shots = argv.includes('--shots') ? out : null;
+if (!fs.existsSync(path.join(site, 'index.html'))) throw new Error(`No build at ${site}`);
 
 // --- In the page ---------------------------------------------------------------------------------------------------------------------
 /** Keeps a weak hold on every WebGL object made and not deleted, and counts the animation-frame callbacks asked for. After a full garbage
@@ -90,7 +87,6 @@ function installCounters() {
 }
 
 const { server, base } = await serveStatic([site]);
-const browser = await chromium.launch(CPU_BROWSER);
 
 /** A page at FAR, flat, with its first people in. `net` steers the made-up servers. */
 async function open(net = {}) {
@@ -253,7 +249,6 @@ const CHECKS = {
   },
 };
 
-if (shots) fs.mkdirSync(shots, { recursive: true });
 const wanted = Object.entries(CHECKS).filter(([name]) => !only || only.includes(name));
 let result;
 try {
@@ -261,9 +256,9 @@ try {
   const done = await Promise.all(wanted.map(async ([name, run]) => [name, await run().catch((e) => ({ ok: false, error: String(e) }))]));
   result = { site, visits: VISITS, ...Object.fromEntries(done) };
 } finally {
-  await browser.close();
   server.close();
 }
 console.log(JSON.stringify(result, null, 1));
-if (value('out')) fs.writeFileSync(value('out'), `${JSON.stringify(result, null, 2)}\n`);
-process.exit(wanted.every(([name]) => result[name].ok) ? 0 : 1);
+fs.writeFileSync(path.join(out, 'close-up-visits.json'), `${JSON.stringify(result, null, 2)}\n`);
+const failed = wanted.filter(([name]) => !result[name].ok).map(([name]) => name);
+if (failed.length) throw new Error(`close-up visits failed: ${failed.join(', ')}`);

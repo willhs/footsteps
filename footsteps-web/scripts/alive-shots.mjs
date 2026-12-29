@@ -13,8 +13,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium } from '@playwright/test';
-import { BROWSER_CHANNEL, GPU_ARGS, blankFps, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
+import { launch, watchNetwork } from './browser.mjs';
+import { blankFps, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
 import sharp from 'sharp';
 import { connectDeck } from './page-deck.mjs';
 import { serveStatic } from './static-server.mjs';
@@ -45,7 +45,7 @@ const SCENES = {
 const dataRoot = findDataRoot(WEB);
 if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid');
 const serve = (out) => serveStatic([out, ...dataRoots(dataRoot)]);
-const browser = await chromium.launch({ channel: BROWSER_CHANNEL, args: [...GPU_ARGS, '--autoplay-policy=no-user-gesture-required'] });
+const browser = await launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 
 /** Opens a scene and waits until the map has loaded, its requests have ended and (`ready`) a selector is there. */
 async function open(base, query, { ready, video, init, phone } = {}) {
@@ -53,17 +53,14 @@ async function open(base, query, { ready, video, init, phone } = {}) {
   await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), () => {});
   const page = await context.newPage();
   const errors = [];
-  let inflight = 0;
-  let last = Date.now();
-  page.on('request', () => inflight++);
-  for (const end of ['requestfinished', 'requestfailed']) page.on(end, () => ((inflight -= 1), (last = Date.now())));
+  const net = watchNetwork(page);
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && errors.push(m.text()));
   if (init) await page.addInitScript(init);
   await page.goto(`${base}/?${query}&hints=0`);
   await page.waitForSelector('main[data-loading="false"] canvas', { state: 'attached', timeout: 60_000 });
   const until = Date.now() + 25_000;
-  while (Date.now() < until && (inflight > 0 || Date.now() - last < 1200)) await page.waitForTimeout(150);
+  while (Date.now() < until && (net.inflight > 0 || Date.now() - net.lastEnd < 1200)) await page.waitForTimeout(150);
   if (ready) await page.waitForSelector(ready, { timeout: 15_000 }).catch(() => errors.push(`${ready} never came`));
   return { page, context, errors };
 }

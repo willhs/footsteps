@@ -14,7 +14,7 @@
 //   1. no request is in flight and none finished for QUIET_MS, 2. the page's loading flag (`main[data-loading]`) is off,
 //   3. the scene's own selector (a note, a card) is on screen, and 4. STABLE_SHOTS screenshots taken STABLE_MS apart are pixel-identical.
 // The fourth is what makes this honest about work the first three cannot see (workers building marks, textures uploading).
-import { chromium } from '@playwright/test';
+import { launch, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -32,8 +32,6 @@ const STABLE_SHOTS = 3; // this many identical screenshots in a row
 const SETTLE_TIMEOUT_MS = 90_000;
 const ACT_RETRY_MS = 5000; // how long one hover, click or tap gets to bring its card up
 const ACT_ATTEMPTS = 12; // so a minute in all
-// The GPU flags verify-dna-evidence.mjs uses: real Metal in headless Chromium (software GL draws different pixels and is slow).
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 
 const argv = process.argv.slice(2);
 const flags = new Set();
@@ -69,22 +67,16 @@ if (!base) {
   ({ server, base } = await serveStatic([out, ...dataRoots(dataRoot)]));
 }
 
-const browser = await chromium.launch({ headless: !flags.has('headed'), args: GPU_ARGS });
+// The committed baselines were shot with the headless shell: another build draws other pixels.
+const browser = await launch({ ...HEADLESS_SHELL, headless: !flags.has('headed') });
 
 const DEM_CACHE = path.join(WEB, 'visual-cache');
 
 /** Watch a page's network: a count in flight and when the last request ended. Workers' requests are reported on the page too. */
-function watchNetwork(page) {
-  const net = { inflight: 0, lastEnd: Date.now(), externalFailed: [] };
-  const done = () => {
-    net.inflight = Math.max(0, net.inflight - 1);
-    net.lastEnd = Date.now();
-  };
-  page.on('request', () => net.inflight++);
-  page.on('requestfinished', done);
+function watchRequests(page) {
+  const net = Object.assign(watchNetwork(page), { externalFailed: [] });
   page.on('requestfailed', (r) => {
     if (!r.url().startsWith(base)) net.externalFailed.push(r.url());
-    done();
   });
   return net;
 }
@@ -196,7 +188,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const net = watchNetwork(page);
+    const net = watchRequests(page);
     await cacheElevationTiles(context, DEM_CACHE, (url) => net.externalFailed.push(url));
     let row;
     try {

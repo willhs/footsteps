@@ -1,7 +1,7 @@
 // A made-up world for browser checks on a machine with no data/, no network and no graphics card: a plain Earth, one biome, rolling hills,
 // and the same people in every year: 300 to 150,000 a degree, from the Sahel to Scandinavia. Two builds get the same bytes, so they can be compared; it proves nothing about real places.
 //
-//   const browser = await chromium.launch(CPU_BROWSER);
+//   const browser = await launch(CPU_BROWSER);   // scripts/browser.mjs
 //   await madeUpWorld(pageOrContext);            // before the page is opened
 //   await pageOrContext.addInitScript(drawOnDemand);   // and nothing is drawn until window.__draw = true
 import sharp from 'sharp';

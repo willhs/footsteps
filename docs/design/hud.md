@@ -41,4 +41,4 @@ first facts, the picture last; a person opens at half height ([mobile.md](../ops
 ## Checking it
 
 `main` view waits and test ids are in `scripts/visual-lib.mjs` (`data-marks`, `data-look` on the map say when the groups are in).
-`node scripts/verify-first-visit.mjs` and `node scripts/verify-phone-layout.mjs` drive the display in a browser.
+`pnpm check:browser --only first-visit,phone-layout` drives the display in a browser ([browser checks](../ops/browser-checks.md)).

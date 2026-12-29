@@ -44,7 +44,7 @@ Which row applies is `names.ts`'s choice, so sounds and script always agree. Thi
 | `footsteps-web/public/fonts/scripts/` | generated: one Noto subset per script, `manifest.json`, `OFL.txt` |
 | `footstep-generator/script_glyphs.py` | builds the two generated things |
 | `footstep-generator/glyphs/` | its steps: `read`, `check`, `fill`, `write`; the hand-written signs and fonts per script are in `scripts.py` |
-| `footsteps-web/scripts/script-sheet.mjs` | the browser check |
+| `footsteps-web/scripts/checks/script-sheet.mjs` | the browser check |
 
 What is spelled is the romanised line the tag shows, read as `names.ts` spells it (`sh ch kh gh th dh ng ny ʼ ḥ ʿ ë`,
 doubled vowel = long), not `name.syllables`. `ph bh jh chh` are aspirates, and in the Indic scripts `th dh kh gh` are
@@ -67,8 +67,8 @@ family, so the build fails if a subset does not come back as one file (Hangul is
 ## Checking
 
 ```bash
-BROWSERS=chromium,firefox,webkit node footsteps-web/scripts/script-sheet.mjs <out-dir>
-BLOCK_FONTS=1 node footsteps-web/scripts/script-sheet.mjs <out-dir>   # what a visitor sees if a font never arrives
+BROWSERS=chromium,firefox,webkit pnpm --dir footsteps-web check:browser --only script-sheet
+BLOCK_FONTS=1 pnpm --dir footsteps-web check:browser --only script-sheet   # what a visitor sees if a font never arrives
 ```
 
 The first draws one name in every script and fails on any missing-glyph box in any character of any subset, on a font

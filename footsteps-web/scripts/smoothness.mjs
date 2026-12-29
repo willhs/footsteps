@@ -16,14 +16,14 @@
 //   live   the wheel turns, or the bar is dragged, without waiting; every frame drawn is kept. This finds sudden changes, patches
 //          that go dark and come back, and hitches.
 // Exit code 1 when a journey fails. No baselines: the limits are the same for every place (LIMITS in smoothness-lib.mjs).
-import { chromium } from '@playwright/test';
+import { launch, watchNetwork } from './browser.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { BROWSER_CHANNEL, GPU_ARGS, blankFps, loadPerCore } from './measure-lib.mjs';
+import { blankFps, loadPerCore } from './measure-lib.mjs';
 import { COPY, JOURNEYS, LIMITS, TIME_STEPS, barPos, journeyUrl, judgeMotion, judgeSteps, renderReport, zoomStops } from './smoothness-lib.mjs';
 import { TIME_SLIDER, drawnNow, installFrameRecorder, recordMotion, setZoom, stills, whereNow } from './smoothness-page.mjs';
 import { serveStatic } from './static-server.mjs';
@@ -81,25 +81,18 @@ if (!base) {
   ({ server, base } = await serveStatic([out, ...(data ? dataRoots(data) : [])], { upstream, dataDelayMs: DATA_DELAY_MS }));
 }
 
-const browser = await chromium.launch({
+const browser = await launch({
   headless: !on.has('headed'),
-  ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: BROWSER_CHANNEL }),
-  args: on.has('software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : GPU_ARGS,
+  // Later switches win in Chromium, so this puts the CPU in place of the graphics card.
+  args: on.has('software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
 });
 
 /** A journey's page, loaded and still at its start. */
 async function open(journey, query) {
   const context = await browser.newContext({ viewport: VIEWPORT, serviceWorkers: 'block' });
   const page = await context.newPage();
-  const net = { inflight: 0, lastEnd: Date.now(), errors: [], failed: [] };
-  const done = () => {
-    net.inflight = Math.max(0, net.inflight - 1);
-    net.lastEnd = Date.now();
-  };
+  const net = Object.assign(watchNetwork(page), { errors: [], failed: [] });
   page.on('pageerror', (e) => net.errors.push(e.message));
-  page.on('request', () => net.inflight++);
-  page.on('requestfinished', done);
-  page.on('requestfailed', done);
   if (server) await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => net.failed.push(url));
   await page.goto(journeyUrl(base, journey, query), { waitUntil: 'commit' });
   await installFrameRecorder(page);

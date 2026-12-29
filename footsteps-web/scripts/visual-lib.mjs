@@ -180,7 +180,7 @@ export const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
  * The 3D landscape and the flat relief read elevation tiles from AWS (Terrarium: `s3.amazonaws.com/elevation-tiles-prod` and its twin `elevation-tiles-prod.s3.amazonaws.com`), the one thing
  * the app loads from outside. They are kept on disk (`cacheDir`, `visual-cache/`, not in git) the first time and served from there after, so a run
  * is the same offline, fast, and cannot change because a tile did. The first run needs the network. `onFail(url)` hears of a tile that could not be fetched.
- * Shared by scripts/visual.mjs and scripts/verify-flags.mjs.
+ * Shared by scripts/visual.mjs and the browser checks (scripts/check-browser.mjs).
  */
 export const EXTERNAL_DEM = /^https:\/\/(s3\.amazonaws\.com\/elevation-tiles-prod|elevation-tiles-prod\.s3\.amazonaws\.com)\//;
 export async function cacheElevationTiles(context, cacheDir, onFail) {

@@ -76,9 +76,9 @@ the day API's confidence note (`deploy/budgie/api/page_requests.py`) follow it.
 ## Check
 
 ```bash
-cd footsteps-web && pnpm build && node scripts/verify-first-visit.mjs <out-dir>
+cd footsteps-web && pnpm check:browser --build --only first-visit
 node scripts/first-load.mjs     # the opening view is what it measures
 ```
 
-`verify-first-visit.mjs` drives the opening view, the hints, the "?" and `/about`, the card tags, the 2000 CE wording, what "How we know
+The `first-visit` check drives the opening view, the hints, the "?" and `/about`, the card tags, the 2000 CE wording, what "How we know
 this" says and a phone; it writes screenshots and `report.json`.

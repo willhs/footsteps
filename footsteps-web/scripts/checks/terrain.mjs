@@ -1,25 +1,20 @@
-#!/usr/bin/env node
-// Real GPU terrain screenshots and scrub proof. Static assets may be supplied
-// from the live server for a fresh checkout: DATA_ORIGIN=https://footsteps.willhs.me
-// node scripts/verify-terrain.mjs http://localhost:4444 /absolute/evidence/path
-import { chromium } from '@playwright/test';
+// Real GPU terrain screenshots and scrub proof.
+//   pnpm check:browser --only terrain      (--data-from URL for data this machine lacks; BASELINE_ORIGIN=URL also compares a scrub with that site)
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { mapReady } from '../browser.mjs';
+import { context } from './context.mjs';
 
-const [base = 'http://localhost:4444', out = 'terrain-evidence'] = process.argv.slice(2);
-fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ headless: !process.env.HEADED, args: ['--use-angle=metal', '--enable-gpu'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
+const { newPage, base, out } = context();
+const { page, errors, net, close } = await newPage({ viewport: { width: 1440, height: 900 } });
 const navigationErrors = [];
 let navigating = false;
 const demRequests = [];
 const failedRequests = [];
 page.on('requestfailed', (r) => failedRequests.push({ url: r.url(), failure: r.failure() }));
 const logs = [];
-// A hydration mismatch (prod: React error #418, dev: "Hydration failed") is a real error.
-page.on('pageerror', (e) => errors.push(e.message));
+// A hydration mismatch (prod: React error #418, dev: "Hydration failed") is a real error: page errors are already kept.
 page.on('console', (m) => {
   logs.push(m.text());
   if (m.type() === 'error') {
@@ -33,30 +28,20 @@ page.goto = async (...args) => {
   try { return await goto(...args); } finally { navigating = false; }
 };
 page.on('request', (r) => { if (r.url().includes('/terrarium/')) demRequests.push(r.url()); });
-if (process.env.DATA_ORIGIN) {
-  const cache = new Map();
-  await page.route(/\/(terrain|grid)\//, async (route) => {
-    const url = new URL(route.request().url());
-    const remote = process.env.DATA_ORIGIN + url.pathname + url.search;
-    let response = cache.get(remote);
-    if (!response) {
-      response = await page.request.get(remote);
-      cache.set(remote, response);
-    }
-    await route.fulfill({ response });
-  });
-}
 async function year(value) {
   const input = page.getByTestId('year-input');
   if (!(await input.isVisible())) await page.getByTestId('year-label').click();
   await input.fill(value < 0 ? `${-value} BCE` : `${value} CE`);
   await input.press('Enter');
-  assert.equal((await page.getByTestId('year-label').textContent()).replace(/[,\s]/g, ''),
-    `${Math.abs(value)}${value < 0 ? 'BCE' : 'CE'}`, 'Year edit did not reach the map');
+  const want = `${Math.abs(value)}${value < 0 ? 'BCE' : 'CE'}`;
+  // A typed year slides into place (components/ui/TimeBar.tsx GLIDE_MS): wait for the label to arrive before judging it.
+  await page.waitForFunction((text) => document.querySelector('[data-testid="year-label"]')?.textContent.replace(/[,\s]/g, '') === text,
+    want, { timeout: 10000 }).catch(() => {});
+  assert.equal((await page.getByTestId('year-label').textContent()).replace(/[,\s]/g, ''), want, 'Year edit did not reach the map');
   await page.waitForTimeout(2500);
 }
 async function settle() {
-  await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+  await mapReady(page, net, { timeout: 20000 });
   await page.waitForTimeout(2000);
 }
 async function scrub(action = async () => {
@@ -93,7 +78,7 @@ async function oldBarScrub(origin) {
   });
   return { ...timing, years };
 }
-const results = { scenes: [], errors, navigationErrors, logs, demRequests, failedRequests, dataOrigin: process.env.DATA_ORIGIN ?? 'local' };
+const results = { scenes: [], errors, navigationErrors, logs, demRequests, failedRequests, site: base };
 try {
   for (const time of [-20000, 1500]) {
     for (const zoom of [6, 8, 10]) {
@@ -155,5 +140,5 @@ try {
   assert.deepEqual(errors, [], 'Browser errors');
 } finally {
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
-  await browser.close();
+  await close();
 }

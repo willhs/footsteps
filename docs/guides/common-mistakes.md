@@ -54,7 +54,7 @@ Not prevented: a new layer whose place in the list is wrong, and slow rebuilds i
 **Changing these files without changing the picture:** `node scripts/map-layers.mjs --save DIR` for the build before and the build after,
 then `--compare`. It checks every layer and pixel of 20 views, and every input except functions and `updateTriggers`, in about 50 seconds each.
 With no data or graphics card, add `--made-up`: the same views of an invented world, about seven minutes each on a busy 16-core machine. It
-cannot show a fault that needs real land, water or farmland. Neither shows memory: run `node scripts/verify-close-up-visits.mjs` too.
+cannot show a fault that needs real land, water or farmland. Neither shows memory: run `pnpm check:browser --only close-up-visits` too.
 
 ## Causes already covered, so no new check
 

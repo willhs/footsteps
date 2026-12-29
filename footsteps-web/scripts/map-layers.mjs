@@ -9,7 +9,7 @@
 // A state = { id, year, lat?, lon?, zoom?, query? }. Per state: every layer deck.gl holds (sublayers too), in draw order, with its id, type
 // and props. Data, buffers and pictures are kept as a hash or a size. Left out: functions, and `updateTriggers`, which count tiles as they land.
 // A repeated id fails the save: deck.gl then drops or swaps one of the two.
-import { chromium } from '@playwright/test';
+import { launch, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,6 @@ import { serveStatic } from './static-server.mjs';
 import { DATA_NOT_BUILT, SCENES, VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot, sceneUrl } from './visual-lib.mjs';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 const QUIET_MS = 1500; // no request for this long
 const STABLE_MS = 700;
 const STABLE_SHOTS = 3; // identical screenshots in a row
@@ -111,15 +110,7 @@ async function capture(browser, base, state) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  let inflight = 0;
-  let lastEnd = Date.now();
-  const done = () => {
-    inflight = Math.max(0, inflight - 1);
-    lastEnd = Date.now();
-  };
-  page.on('request', () => inflight++);
-  page.on('requestfinished', done);
-  page.on('requestfailed', done);
+  const net = watchNetwork(page);
   await page.goto(sceneUrl(base, state), { waitUntil: 'commit' });
   await connectDeck(page);
   const started = Date.now();
@@ -127,7 +118,7 @@ async function capture(browser, base, state) {
   for (let held = 0; held < STABLE_SHOTS - 1; ) {
     if (Date.now() - started > SETTLE_TIMEOUT_MS) throw new Error(`${state.id}: did not settle`);
     await page.waitForTimeout(STABLE_MS);
-    const ready = inflight === 0 && Date.now() - lastEnd >= QUIET_MS && (await page.$('main[data-loading="false"]')) && (!state.drawn || (await page.$(state.drawn)));
+    const ready = net.inflight === 0 && Date.now() - net.lastEnd >= QUIET_MS && (await page.$('main[data-loading="false"]')) && (!state.drawn || (await page.$(state.drawn)));
     // On the CPU only the settled view is drawn, so what must hold still is what deck.gl is given.
     if (ready && madeUp) await page.evaluate(framesPass, FRAMES_BETWEEN);
     const now = !ready ? null : madeUp ? Buffer.from(JSON.stringify(await page.evaluate(describeLayers))) : await shot(page);
@@ -156,7 +147,7 @@ async function save(build, dir, states, data) {
   if (!madeUp && !dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid (--data DIR), or --made-up');
   fs.mkdirSync(dir, { recursive: true });
   const { server, base } = await serveStatic([path.resolve(build), ...(dataRoot ? dataRoots(dataRoot) : [])]);
-  const browser = await chromium.launch(madeUp ? CPU_BROWSER : { args: GPU_ARGS });
+  const browser = await launch({ ...HEADLESS_SHELL, ...(madeUp ? CPU_BROWSER : {}) });
   const all = {};
   let bad = 0;
   try {

@@ -1,18 +1,13 @@
 // Real browser proof with shipped population/habitat data. No synthetic map data.
-// node scripts/verify-settlements.mjs http://localhost:4444 /absolute/evidence/path
-import { chromium } from '@playwright/test';
+//   pnpm check:browser --only settlements
 import fs from 'node:fs';
 import path from 'node:path';
+import { mapReady, typeYear } from '../browser.mjs';
+import { context } from './context.mjs';
 
-const [base, out] = process.argv.slice(2);
-if (!base || !out) throw new Error('Expected base URL and evidence directory');
-fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED,
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
+const { newPage, base, out } = context();
+const { page, errors, net, close } = await newPage({ viewport: { width: 1440, height: 900 } });
 const warnings = [];
-page.on('pageerror', error => errors.push(error.message));
 page.on('console', message => {
   if (message.type() === 'error') errors.push(message.text());
   if (message.type() === 'warning' && /grid|settlement|shader/i.test(message.text())) warnings.push(message.text());
@@ -30,10 +25,8 @@ try {
   ]) {
     const startErrors = errors.length;
     await page.goto(`${base}/?mode=${scene.mode}&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom ?? 7}${scene.flag}`);
-    await page.getByTestId('year-label').click();
-    await page.getByTestId('year-input').fill(scene.year);
-    await page.getByTestId('year-input').press('Enter');
-    await page.waitForFunction(() => !document.querySelector('[role="status"]')?.textContent?.includes('loading'), { timeout: 90000 });
+    await typeYear(page, scene.year);
+    if (!(await mapReady(page, net))) throw new Error(`${scene.name}: the map never came in`);
     await page.waitForTimeout(6000);
     const expectedLabel = scene.mode === 'units';
     // "How we know this" explains the settlement model only while it is drawn.
@@ -50,7 +43,7 @@ try {
   }
 } finally {
   fs.writeFileSync(path.join(out, 'browser.json'), JSON.stringify({ results, errors, warnings }, null, 2));
-  await browser.close();
+  await close();
 }
 if (errors.length || warnings.length) throw new Error(`Browser reported ${errors.length} errors and ${warnings.length} relevant warnings; see browser.json`);
 console.log(`Captured ${results.length} real-data scenes with no browser errors`);

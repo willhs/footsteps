@@ -172,7 +172,7 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
 - `footsteps-web/lib/loadOnce.ts`: how a fetched and decoded file is kept. `once` (one file) and `loads` (by key, optional
   limit) share a load in flight, keep the answer and forget a failure; `recent` is the limit on its own (the close-up keeps
   4 era images as pixels). `lib/dataImage.ts` reads images that carry numbers, byte for byte; a test fails on the decode
-  options written anywhere else. `node scripts/verify-fetch-cache.mjs` checks retry and memory in a real browser.
+  options written anywhere else. `pnpm check:browser --only fetch-cache` checks retry and memory in a real browser ([browser checks](ops/browser-checks.md)).
 
 - `components/footsteps/FootstepsViz.tsx`: the map page. It puts together the canvas, the layers (`mapLayers.ts`, in draw order) and what is
   shown over them (`mapOverlays.tsx`, `mapControls.tsx`), and names none of them (`lib/guards/mapParts.test.ts`). What the page knows each

@@ -144,7 +144,7 @@ It comes from the group as drawn, corrections included, not from the anthropolog
 disagree with the map about which people are there. The analog is only as near as the settlement model's pool: regional mixes rank
 distance and way of life, so farmers near Ulaanbaatar can be drawn from the Garo of north-east India.
 
-Browser check, three example people: `pnpm --dir footsteps-web build && node footsteps-web/scripts/verify-their-group.mjs /abs/evidence`.
+Browser check, three example people: `pnpm --dir footsteps-web check:browser --build --only their-group` ([browser checks](browser-checks.md)).
 
 ## Trials: who they knew, and how they lived (2026-12-06)
 

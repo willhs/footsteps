@@ -22,7 +22,7 @@
 // Profiles: desktop = no throttling; fast4g = 9 Mbps down, 1.5 Mbps up, 150 ms RTT, 4x CPU slowdown (DevTools' Fast 4G
 // network with Lighthouse's mobile CPU factor); phone = fast4g on a mid-range phone's screen and memory (390x844 at 3x, touch,
 // 4 GB). CPU slowdown does not reach web workers. Medians (and the lowest and highest run) are printed as a markdown table.
-import { chromium } from '@playwright/test';
+import { launch, HEADLESS_SHELL } from './browser.mjs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,7 +33,6 @@ import { serveStatic } from './static-server.mjs';
 import { dataRoots, findDataRoot, VIEWPORT } from './visual-lib.mjs';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 const FAST_4G = { downloadThroughput: (9_000_000 / 8), uploadThroughput: (1_500_000 / 8), latency: 150, cpu: 4 };
 const PROFILES = {
   desktop: {},
@@ -241,7 +240,7 @@ else {
   builds.push({ label: opts.label ?? (opts.compare ? 'new' : 'local'), ...(await startServer(opts.app ?? path.join(WEB, 'out'), certificate?.tls)) });
 }
 const { base } = builds.at(-1);
-const browser = await chromium.launch({ headless: !flags.has('headed'), args: [...GPU_ARGS, ...(certificate ? [certificate.trust] : [])] });
+const browser = await launch({ ...HEADLESS_SHELL, headless: !flags.has('headed'), args: certificate ? [certificate.trust] : [] });
 const timeout = Number(opts.timeout);
 const until = opts.until ?? 'people';
 if (!(until in MARKS)) throw new Error(`Unknown --until ${until}: people or groups`);

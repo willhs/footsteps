@@ -60,7 +60,7 @@ holds only page defaults and shared colours and sizes (`--ov-*`): use those rath
 - `?mode=units|grid` is a debug override and shows the mode button.
 - A file the app fetches, decodes and keeps goes through `lib/loadOnce.ts` (`once`, `loads`, `recent`): shared, retried after a
   failure, limited if asked. Never catch inside the load (the fallback would be kept). An image that carries numbers is read
-  with `lib/dataImage.ts`. `node scripts/verify-fetch-cache.mjs` checks a failed fetch recovers and close-up memory stays bounded.
+  with `lib/dataImage.ts`. `pnpm check:browser --only fetch-cache` checks a failed fetch recovers and close-up memory stays bounded.
 - One owner per layer rule, held by ESLint: every image on the map is a `layers/ViewBitmapLayer.ts` (a plain `BitmapLayer` vanishes on the globe), how a layer sits against the ground is a name from `layers/stacking.ts`, and time between two data years is `hooks/usePairProgress.ts`. When a note about the year shows: `lib/datedNotes.ts`.
 - A change that must not move a pixel: `node scripts/map-layers.mjs` compares every layer, input and pixel of 20 views between two builds.
 - Close-up 3D (default; `?close3d=0` keeps the map flat): from zoom 8 in the flat map, seen from straight above (it never tilts by itself; a right-drag tilts it), `layers/Close3DLayer.ts`
@@ -77,9 +77,9 @@ holds only page defaults and shared colours and sizes (`--ov-*`): use those rath
 - First visit ([docs/ops/first-visit.md](../docs/ops/first-visit.md)): the opening view (`OPENING`, `lib/constants.ts`), one-line hints
   (`lib/hints.ts`, `?hints=0`), `/about` (rows in `lib/datasets.ts`; **every `docs/ops/*.md` needs a `datasets:` frontmatter line**,
   tested), the share card (`scripts/share-card.mjs`). Whose a year's counts are, and what kind of claim: `lib/provenance.ts` (`yearSource`, `provenance`; never "HYDE" past 1900).
-  `node scripts/verify-first-visit.mjs <dir>` drives it.
+  `pnpm check:browser --only first-visit` drives it.
 - URL flags: [docs/ops/flags.md](../docs/ops/flags.md) lists every query parameter the app reads (default, what it does, its ops doc, reviewed or not), pinned by `lib/flags.test.ts` against the source (add a flag to `scripts/flags-lib.mjs` `FLAGS` and that page, or the test fails).
-  `node scripts/verify-flags.mjs` loads six scenes with no flags, each flag alone, and every opt-in flag together (~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
+  `pnpm check:browser --only flags` loads six scenes with no flags, each flag alone, and every opt-in flag together (~25 min) and fails on console or page errors, failed requests that are not known-optional data, or a blank map. Run it after `pnpm build` when you add a flag or touch layer setup.
 - Terrain colour close in: `layers/TerrainDetailLayer.ts` draws the 500 m photo pyramid (`/terrain/detail/{z}/{x}/{y}.webp`, z3–8,
   a manifest says which tiles exist) recoloured by the two era images on the GPU (`recolour` in `lib/terrainDetail.ts`, GLSL twin
   `RECOLOUR_GLSL`: change one, change the other); `Close3DLayer` loads the covering tile per ground tile for its vertex colours.
@@ -105,7 +105,7 @@ holds only page defaults and shared colours and sizes (`--ov-*`): use those rath
   ones before them and the `MODERN_YEARS` after (1950–2025).
 - The place card is on by default while hovering (`?hover=0` hides it) (`overlays/PlaceCard.tsx`, facts from `hooks/usePlaceFacts.ts`): people and how they lived, habitat, climate and more under the cursor. A click keeps the same card open.
   With no pointer that can hover (`useHoverPoint`'s `touch`), a tap shows it, or the dwelling or other-human mark tapped, inside the details panel
-  (`cardColumn.ts` `tapped`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `node scripts/verify-phone-layout.mjs` drives them.
+  (`cardColumn.ts` `tapped`). Anything new that is hover-only needs the same. A `title=` explanation shows on tap by itself (`components/ui/TouchTitles.tsx`; add the `ov-tip` class so touch users see it is there). Small screens, 44 px targets and the sheet layout (on by default, `?sheet=0` off, `components/ui/PhoneSheet.tsx`): `docs/ops/mobile.md`; `pnpm check:browser --only phone-layout` drives them.
   When no one is in view (zoom ≥ 4, flat map, data loaded) the column says so (`lib/emptyView.ts`: people per cell in the view box, other-human bands), checked 400 ms after the view settles.
   Nothing follows the cursor: the left column shows one thing at a time (a hovered other-human site/band, else the place card), above the time bar.
   `cardColumn.ts` decides which card shows and `overlays/CardColumn.tsx` draws it; only that file may import a card (`lib/guards/cardColumn.test.ts`).
@@ -156,7 +156,13 @@ pnpm exec tsc --noEmit
 pnpm test --runInBand    # no `--`: it becomes a jest pattern, "No tests found"
 pnpm build               # writes out/
 pnpm e2e                 # Playwright; see playwright.config.ts
+pnpm check:browser       # the browser checks this branch's changes need; --list only prints them
 ```
+
+**Browser checks** ([docs/ops/browser-checks.md](../docs/ops/browser-checks.md)): run `pnpm check:browser --build` after changing
+what the app draws or loads. It picks from `scripts/checks/` by the changed paths and names the picture and measurement
+scripts (`scripts/*.mjs`) to run by hand. NOT RUN is not a pass: say which. Every script is listed in `scripts/registry.mjs`;
+add new ones there.
 
 For local data, copy `../data/tiles/grid/humans_*.webp` into `public/grid/`.
 Missing files prevent population rendering. Serve `out/` with a static server for

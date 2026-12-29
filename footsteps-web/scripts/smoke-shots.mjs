@@ -3,7 +3,7 @@
 // Serves `out/` with the real data (as ice-shots.mjs does) and shoots each scene with the flag off and on. A night scene sets `?utc=` (the sun
 // clock, lib/solarClock.ts), which the time-of-day dial follows, so the ground is dark and the fires read. `?still=1` keeps the shots the same each run;
 // `--still 0` lets the smoke move (a second shot a few seconds later shows it drift).
-import { chromium } from '@playwright/test';
+import { launch, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +32,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const dataRoot = findDataRoot(WEB, arg('data') ?? process.env.FOOTSTEPS_DATA);
 if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid');
 const { server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(dataRoot)]);
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 const errors = [];
 
 try {
@@ -43,12 +43,7 @@ try {
       const page = await context.newPage();
       page.on('pageerror', (e) => errors.push(`${scene.id}: ${e.message}`));
       page.on('console', (m) => { if (m.type() === 'error') errors.push(`${scene.id}: ${m.text()}`); });
-      let inflight = 0;
-      let lastEnd = Date.now();
-      page.on('request', () => inflight++);
-      const done = () => { inflight = Math.max(0, inflight - 1); lastEnd = Date.now(); };
-      page.on('requestfinished', done);
-      page.on('requestfailed', done);
+      const net = watchNetwork(page);
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(process.env.ZOOM || scene.zoom), utc: String(scene.utc), hover: '0' });
       if (still) q.set('still', '1');
       for (const [k, v] of Object.entries(flagQuery('smoke', on))) q.set(k, v);
@@ -70,7 +65,7 @@ try {
         return false;
       }, on, { timeout: on ? 240_000 : 120_000 }).catch(() => console.warn(on ? 'no hearths' : 'no people drawn', scene.id));
       const started = Date.now();
-      while (Date.now() - started < 90_000 && (inflight > 0 || Date.now() - lastEnd < 3000)) await page.waitForTimeout(250);
+      while (Date.now() - started < 90_000 && (net.inflight > 0 || Date.now() - net.lastEnd < 3000)) await page.waitForTimeout(250);
       await page.waitForTimeout(3000);
       const file = path.join(outDir, `${scene.id}_${on ? 'on' : 'off'}.png`);
       await page.screenshot({ path: file });

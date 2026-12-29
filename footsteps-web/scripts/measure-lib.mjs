@@ -5,14 +5,6 @@
 // A number is only comparable with another taken on the same machine at a similar load, so every run carries its load.
 import os from 'node:os';
 
-export const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
-
-/**
- * Full Chromium, also when headless. Playwright's default headless shell gave a blank page 21-28 frames a second on this
- * Mac (docs/ops/mobile.md "The 12 fps was the harness"), so its frame rates measure itself.
- */
-export const BROWSER_CHANNEL = 'chromium';
-
 /** Frames a second on a blank page: when this is low, the browser or the machine sets the rate, not the app. */
 export async function blankFps(browser) {
   const page = await browser.newPage();

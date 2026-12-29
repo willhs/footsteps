@@ -1,27 +1,15 @@
-// Real browser proof for households + the hover-only regional tint (the settlement model). Production data is proxied.
-// node scripts/verify-households.mjs http://localhost:4444 /absolute/evidence/path
-// Headless by default (measured 2026-11-21: headless Chrome gets 60 rAF/s and the Metal GPU); HEADED=1 shows the window.
-import { chromium } from '@playwright/test';
+// Real browser proof for households + the hover-only regional tint (the settlement model). Real data.
+//   pnpm check:browser --only households      (ONLY=name filters scenes; --data-from URL for data this machine lacks)
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { typeYear } from '../browser.mjs';
+import { context } from './context.mjs';
 
-const [base, out] = process.argv.slice(2);
-if (!base || !out) throw new Error('Expected base URL and evidence directory');
-fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED,
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const { newPage, base, out } = context();
 // On a busy machine the page can take well over Playwright's 30 s default to answer a click, fill or screenshot.
-page.setDefaultTimeout(150000);
-const errors = [];
-page.on('pageerror', (error) => errors.push(error.message));
+const { page, errors, close } = await newPage({ viewport: { width: 1440, height: 900 }, timeout: 150000 });
 page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-// Data that is not in git stays on production; forward those routes only.
-await page.route(/\/(grid|habitat|fauna|food|terrain|evidence|prehistory)\//, async (route) => {
-  const url = new URL(route.request().url());
-  await route.fulfill({ response: await route.fetch({ url: `https://footsteps.willhs.me${url.pathname}${url.search}` }) });
-});
 
 async function fps(ms = 3000) {
   return page.evaluate((span) => new Promise((resolve) => {
@@ -53,9 +41,7 @@ try {
     const label = scene.name;
     const start = errors.length;
     await page.goto(`${base}/?mode=units&lat=${scene.lat}&lon=${scene.lon}&zoom=${scene.zoom}${scene.q}`);
-    await page.getByTestId('year-label').click();
-    await page.getByTestId('year-input').fill(scene.year);
-    await page.getByTestId('year-input').press('Enter');
+    await typeYear(page, scene.year);
     // The year's groups are in once the map's count is above zero; "no loading status" was true before they were.
     await page.waitForFunction(() => Number(document.querySelector('[data-marks]')?.dataset.marks) > 0, undefined, { timeout: 300000 });
     await page.waitForTimeout(8000);
@@ -78,7 +64,7 @@ try {
   }
 } finally {
   fs.writeFileSync(path.join(out, 'households.json'), JSON.stringify({ results, errors }, null, 2));
-  await browser.close();
+  await close();
 }
 console.log(JSON.stringify(results.map(({ scene, regionLine, saysHouseholds, fps }) => ({ scene, regionLine, saysHouseholds, fps })), null, 1));
 if (errors.length) throw new Error(`Browser reported ${errors.length} errors; see households.json`);

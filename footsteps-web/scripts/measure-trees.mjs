@@ -1,5 +1,5 @@
 // Invoked by measure-view.mjs --trees <evidence-dir>. Own static server, independent FOOTSTEPS_DATA required.
-import { chromium } from '@playwright/test';
+import { launch, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { flagQuery } from './flag-query.mjs';
@@ -9,7 +9,7 @@ const out = path.resolve(process.argv.filter(a => !a.startsWith('--'))[2] ?? 'tr
 if (!process.env.FOOTSTEPS_DATA) throw new Error('Set FOOTSTEPS_DATA to approved independent assets');
 fs.mkdirSync(out, {recursive:true});
 const {server,base} = await serveStatic(['out', ...dataRoots(process.env.FOOTSTEPS_DATA)]);
-const browser = await chromium.launch({headless:true,args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
+const browser = await launch({ ...HEADLESS_SHELL, headless: true });
 const results = [];
 const scenes = [
   {id:'alps-13',lat:46.12,lon:8.3,zoom:13,year:-1000},

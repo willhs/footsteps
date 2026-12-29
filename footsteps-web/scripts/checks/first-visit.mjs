@@ -1,27 +1,17 @@
-#!/usr/bin/env node
 // A first visit, driven as a visitor would, on a built site with real data (docs/ops/first-visit.md):
 // the opening view, the hints going once used and staying gone, the About page, the share card, the count wording past
-// HYDE, and explained only while it shows. Exits 1 on any failed check or page error.
+// HYDE, and explained only while it shows. Fails on any failed check or page error.
 //
-//   pnpm build && node scripts/verify-first-visit.mjs <out-dir>        screenshots and report.json go to <out-dir>
-import { chromium } from '@playwright/test';
+//   pnpm check:browser --only first-visit
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { serveStatic } from './static-server.mjs';
-import { connectDeck, pickPerson } from './page-deck.mjs';
-import { DEVICES, cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
-
-const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
+import { mapReady } from '../browser.mjs';
+import { DEVICES } from '../visual-lib.mjs';
+import { context } from './context.mjs';
+const { newPage, base, out } = context();
 const SETTLE_MS = 5000; // after the loading flag, for textures and the notes' masks
 const WAIT_MS = 180_000; // the 2000 CE map draws millions of groups: slow on a busy machine
-const out = path.resolve(process.argv[2] ?? path.join(WEB, 'visual-out', 'first-visit'));
-fs.mkdirSync(out, { recursive: true });
-
-const { server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(findDataRoot(WEB))]);
-const browser = await chromium.launch({ args: GPU_ARGS });
 const results = [];
 const pageErrors = [];
 
@@ -30,19 +20,20 @@ function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
 }
 
+/** The network watcher of each page, for the ready wait. */
+const watched = new WeakMap();
+
 async function visitor(device = 'desktop') {
   const { pickMargin, ...options } = DEVICES[device];
-  const context = await browser.newContext(options);
-  await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), () => {});
-  const page = await context.newPage();
-  page.setDefaultTimeout(WAIT_MS);
+  const { context, page, net } = await newPage({ ...options, timeout: WAIT_MS });
+  watched.set(page, net);
   page.on('pageerror', (e) => pageErrors.push(e.message));
   return { context, page, pickMargin };
 }
 
 async function open(page, query = '') {
   await page.goto(`${base}/${query}`);
-  await page.waitForSelector('main[data-loading="false"] canvas');
+  if (!(await mapReady(page, watched.get(page), { timeout: WAIT_MS }))) throw new Error(`the map never came in: ${query || '/'}`);
   await page.waitForTimeout(SETTLE_MS);
 }
 
@@ -129,7 +120,7 @@ try {
   const wanted = ['og:title', 'og:description', 'og:image', 'og:url', 'twitter:card', 'twitter:image', 'description'];
   check('title, description, Open Graph and Twitter tags are in the HTML', wanted.every(meta) && /<title>Footsteps of Time<\/title>/.test(html), wanted.filter((k) => !meta(k)).join(' '));
   const card = new URL(meta('og:image') ?? 'https://x/missing').pathname;
-  const size = await sharp(path.join(WEB, 'out', card)).metadata();
+  const size = await sharp(Buffer.from(await (await fetch(`${base}${card}`)).arrayBuffer())).metadata();
   check('the card image the tags name is 1200 × 630', size.width === 1200 && size.height === 630, `${card} ${size.width}×${size.height}`);
 
   // ---- counts past HYDE are not called HYDE's -----------------------------------------------------------------------
@@ -191,10 +182,8 @@ try {
 
   check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 } finally {
-  await browser.close();
-  server.close();
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(results, null, 2));
 }
 const failed = results.filter((r) => !r.ok).length;
-console.log(`${results.length - failed}/${results.length} passed; evidence in ${out}`);
-process.exit(failed ? 1 : 0);
+console.log(`${results.length - failed}/${results.length} passed`);
+if (failed) throw new Error(`${failed} first-visit check(s) failed`);

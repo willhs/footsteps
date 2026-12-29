@@ -1,14 +1,14 @@
 // Real local habitat/population and generated food export; no substituted API responses.
-// node footsteps-web/scripts/verify-food.mjs http://localhost:4444 /absolute/evidence
-import { chromium } from '@playwright/test';
-import { flagQuery } from './flag-query.mjs';
+//   pnpm check:browser --only food
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-const [base, out] = process.argv.slice(2);
-fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+import { typeYear } from '../browser.mjs';
+import { flagQuery } from '../flag-query.mjs';
+import { context } from './context.mjs';
+const { newPage, base, out, NotRun } = context();
+if (!(await fetch(`${base}/food/food.json`)).ok) throw new NotRun('no food table (public/food/food.json) on this site: pass --data-from or --base');
+const { page, close } = await newPage({ viewport: { width: 1440, height: 1100 } });
 const results = [];
 const requests = [];
 page.on('request', (r) => { if (r.url().includes('/food/')) requests.push(r.url()); });
@@ -21,9 +21,7 @@ try {
   ]) {
     requests.length = 0;
     await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=${scene.mode}&close3d=0&${new URLSearchParams(flagQuery('food', scene.name !== 'default'))}`);
-    await page.getByTestId('year-label').click();
-    await page.getByTestId('year-input').fill(scene.year);
-    await page.getByTestId('year-input').press('Enter');
+    await typeYear(page, scene.year);
     await page.mouse.move(720, 550);
     const card = page.getByRole('tooltip');
     await card.waitFor();
@@ -47,5 +45,5 @@ try {
   }
 } finally {
   fs.writeFileSync(path.join(out, 'food-browser.json'), JSON.stringify(results, null, 2));
-  await browser.close();
+  await close();
 }

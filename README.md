@@ -50,19 +50,11 @@ direction of the scrub, and after a wait the drawn time glides to the slider (`h
 cross-fades whole years over 300 ms, keeping at most two on the GPU. Years are decoded in two Web Workers
 (one for whole years, one for the cells in view), so a scrub does not wait on a whole-year build.
 
-To verify transitions with the real data, serve all 30 generated images from
-`footsteps-web/public/grid/` (for example, symlink it to `data/tiles/grid/`). With
-the app running on port 4444, run from `footsteps-web/`:
-
-```bash
-CROSSFADE_EVIDENCE=/absolute/path/outside/git node scripts/verify-year-crossfade.mjs
-```
-
-This drives every year and rapid reversals, checks continuous opacity and the
-two-snapshot limit, switches rendering modes, checks actual population pixels,
-and captures screenshots and frame timings (median under 20 ms, p95 under 125 ms; slow frames cluster in years with 3M+ units). It opens
-Chromium by default; set `HEADLESS=true` for CI. Set `CROSSFADE_VIDEO=true` to also
-record video; leave it off for timing measurements to avoid capture overhead.
+To verify transitions in a browser with the real data, run `pnpm build && pnpm smooth` in `footsteps-web/`
+([docs/ops/smoothness.md](docs/ops/smoothness.md)): it drags the time bar and fails on sudden colour changes, dark dips and
+heavy stutter. The cross-fade's own rules are pinned by `useYearCrossfade.test.ts`, `useUnitMorph.test.ts` and
+`usePairProgress.test.ts`. Which browser checks a change needs: `pnpm check:browser --list`
+([docs/ops/browser-checks.md](docs/ops/browser-checks.md)).
 
 ## Raw data and processing
 

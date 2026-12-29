@@ -2,21 +2,20 @@
 // same view at ?hour=10.5 (daylight) and ?hour=22 (night) and compares the mean brightness of the centre of the screenshot.
 // Night must be clearly darker than day, day must keep its colours (not near-black, not grey), and no WebGL / shader error may
 // show in the console. Then it turns the dial by hand (keyboard) in Units and checks the map darkens again.
-//   pnpm build && node scripts/verify-time-of-day.mjs [--out DIR] [--data DIR] [--looks id,id] [--ratio 0.85]
-// Serves `out/` with the real data (as scripts/visual.mjs does). Exit 1 on any failure. docs/ops/routine.md says when to run it.
-import { chromium } from '@playwright/test';
+//   pnpm check:browser --only time-of-day [-- --looks id,id --ratio 0.85]
+// Real data. docs/ops/routine.md says when to run it.
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
-import { fileURLToPath } from 'node:url';
-import { serveStatic } from './static-server.mjs';
-import { VIEWPORT, cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
+import { mapReady } from '../browser.mjs';
+import { VIEWPORT } from '../visual-lib.mjs';
+import { context } from './context.mjs';
 
-const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { newPage, base, out: outDir, args: argv } = context();
 const DAY = 10.5;
 const NIGHT = 22;
 /** Night's mean brightness must be under this share of day's. */
-const NIGHT_MAX_RATIO = Number(process.argv.includes('--ratio') ? process.argv[process.argv.indexOf('--ratio') + 1] : 0.85);
+const NIGHT_MAX_RATIO = Number(argv.includes('--ratio') ? argv[argv.indexOf('--ratio') + 1] : 0.85);
 /** Day must keep its colour: mean brightness above this (0-255) and a channel spread above SPREAD_MIN. */
 const DAY_MIN_LUMA = 25;
 const SPREAD_MIN = 2;
@@ -29,16 +28,8 @@ const LOOKS = [
   { id: 'closeup', year: 100, lat: 40.72, lon: 14.22, zoom: 14, query: { mode: 'units' } },
 ];
 
-const argv = process.argv.slice(2);
 const arg = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : undefined; };
-const outDir = path.resolve(arg('out') ?? path.join(WEB, 'time-of-day-shots'));
 const wanted = arg('looks')?.split(',');
-fs.mkdirSync(outDir, { recursive: true });
-
-const dataRoot = findDataRoot(WEB, arg('data') ?? process.env.FOOTSTEPS_DATA);
-if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid');
-const { server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(dataRoot)]);
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const failures = [];
 const BAD_LOG = /shader|webgl|glsl|compile|program/i;
 
@@ -59,24 +50,14 @@ async function measure(png, region) {
 }
 
 async function shoot(look, hour, name, turn) {
-  const context = await browser.newContext({ viewport: VIEWPORT });
-  await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), () => {});
-  const page = await context.newPage();
+  const { page, net, close } = await newPage({ viewport: VIEWPORT });
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && BAD_LOG.test(m.text())) errors.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
-  let inflight = 0;
-  let lastEnd = Date.now();
-  page.on('request', () => inflight++);
-  const done = () => { inflight = Math.max(0, inflight - 1); lastEnd = Date.now(); };
-  page.on('requestfinished', done);
-  page.on('requestfailed', done);
   const q = new URLSearchParams({ year: String(look.year), lat: String(look.lat), lon: String(look.lon), zoom: String(look.zoom), still: '1', terrain_tiles: '0', spread: '0', ...look.query });
   if (hour != null) q.set('hour', String(hour));
   await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });
-  await page.waitForSelector('main[data-loading="false"]', { timeout: 120_000 }).catch(() => {});
-  const started = Date.now();
-  while (Date.now() - started < 60_000 && (inflight > 0 || Date.now() - lastEnd < 2500)) await page.waitForTimeout(250);
+  await mapReady(page, net, { quietMs: 2500, timeout: 120_000 });
   await page.waitForTimeout(2000);
   if (turn) {
     // Turn the dial by hand: focus it and press Page Down/Up (an hour each) until it is `turn` hours on.
@@ -91,7 +72,7 @@ async function shoot(look, hour, name, turn) {
   }
   const file = path.join(outDir, `${name}.png`);
   const png = await page.screenshot({ path: file });
-  await context.close();
+  await close();
   return { ...(await measure(png, look.crop)), errors, file };
 }
 
@@ -122,11 +103,7 @@ try {
     check('units hand-turned no shader errors', turned.errors.length === 0, turned.errors.slice(0, 3).join(' | ') || 'console clean');
   }
 } finally {
-  await browser.close();
-  server.close();
+  fs.writeFileSync(path.join(outDir, 'report.json'), `${JSON.stringify(failures, null, 2)}\n`);
 }
-if (failures.length) {
-  console.log(`\n${failures.length} check(s) failed`);
-  process.exit(1);
-}
+if (failures.length) throw new Error(`${failures.length} time-of-day check(s) failed`);
 console.log('\nall checks passed');

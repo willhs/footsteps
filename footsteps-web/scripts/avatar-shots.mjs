@@ -13,7 +13,7 @@
 //   - map fps with the card open vs closed (deck.gl's own frame counter and the page's rAF rate, 4 s each);
 //   - offscreen pause: frames the canvas draws while the card is moved out of view (should be 0).
 // Writes <out>/<scene>-{off,on}.png (the card), <out>/<scene>-on-page.png, and <out>/avatar-report.json + .md.
-import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,7 +22,6 @@ import { serveStatic } from './static-server.mjs';
 import { cacheElevationTiles, dataRoots, findDataRoot } from './visual-lib.mjs';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 const VIEWPORT = { width: 1280, height: 800 };
 
 const SCENES = [
@@ -49,7 +48,7 @@ if (!base) {
 const url = (s, q) => `${base.replace(/\/$/, '')}/?${new URLSearchParams({ year: String(s.year), ...q })}`;
 
 const card = '[aria-label="What we know here"]';
-const browser = await chromium.launch({ headless: !process.env.HEADED, args: GPU_ARGS });
+const browser = await launch();
 
 async function connectDeck(page) {
   await page.waitForFunction(

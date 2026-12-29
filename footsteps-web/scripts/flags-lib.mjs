@@ -1,4 +1,4 @@
-// Pure parts of the flag sweep (scripts/verify-flags.mjs, docs/ops/flags.md): the flag registry, the scene table, the variants
+// Pure parts of the flag sweep (scripts/checks/flags.mjs, docs/ops/flags.md): the flag registry, the scene table, the variants
 // built from them, and the verdict on one load. No browser here, so lib/flags.test.ts can pin them.
 //
 // The data shape:

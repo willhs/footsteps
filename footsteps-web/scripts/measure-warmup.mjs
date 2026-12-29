@@ -9,9 +9,9 @@
 //   (from a Chrome trace: the DevTools timeline's RunTask, as `toplevel` alone misses most of a worker's long builds);
 //   frames and long tasks. The page is left alone, as by a reader looking at the globe.
 // With `--seconds` of 60 or more it also gives the frame rate of the first and the last 30 s: while warming, and after.
-import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import fs from 'node:fs';
-import { BROWSER_CHANNEL, GPU_ARGS, PROFILES, blankFps, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
+import { PROFILES, blankFps, installRecorder, loadPerCore, median, windowStats } from './measure-lib.mjs';
 
 const MARK = 'footsteps:first-people';
 const PART_S = 30;
@@ -128,7 +128,7 @@ async function run(browser, profile) {
 }
 
 const KEYS = ['load', 'firstPeopleS', 'bytesBefore', 'bytesAfter', 'peopleBytesAfter', 'peopleImagesAfter', 'lastPeopleImageS', 'failedAfter', 'workerBusyMs', 'mainBusyMs', 'fps', 'p95FrameMs', 'maxFrameMs', 'longTasks', 'longTaskTotalMs', 'longestTaskMs', 'first30Fps', 'last30Fps'];
-const browser = await chromium.launch({ headless: !headed, channel: BROWSER_CHANNEL, args: GPU_ARGS });
+const browser = await launch({ headless: !headed });
 const result = { date: new Date().toISOString(), base: opts.base, query: opts.query, seconds, headed, profiles: {} };
 try {
   result.blankFps = await blankFps(browser);

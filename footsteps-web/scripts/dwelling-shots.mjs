@@ -1,7 +1,7 @@
 // Proof shots for the `?dwellings=` options (lib/dwellingLook.ts): the same village with shelters off, as today, and with each option,
 // plus the share of pixels each changes against "off". Real data, the exported site in out/ (run `pnpm build` first) or `--base URL`.
 //   node scripts/dwelling-shots.mjs --out DIR [--base URL] [--scenes a,b] [--variants a,b]
-import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,7 +100,7 @@ async function sheet(scene, variants) {
     .composite(parts).png().toFile(path.join(outDir, `sheet-${scene}.png`));
 }
 
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 const results = [];
 try {
   for (const s of pick(SCENES, values.scenes)) {

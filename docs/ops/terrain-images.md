@@ -130,16 +130,13 @@ To capture the requested Alps/coast scenes (20,000 BCE and 1500 CE at zoom 6/8/1
 an exposed Channel shelf, all people modes, and scrub timings on a real GPU:
 
 ```bash
-# Serve a production export first; data can also be supplied locally.
-DATA_ORIGIN=https://footsteps.willhs.me node footsteps-web/scripts/verify-terrain.mjs \
-  http://localhost:4600 /absolute/path/to/evidence/terrain
+# In footsteps-web/. --data-from fetches the data this checkout lacks; leave it off with local data.
+pnpm check:browser --build --only terrain --data-from https://footsteps.willhs.me
 ```
 
-`DATA_ORIGIN` is a verification-only browser route for fresh checkouts. Production
-still serves era/population data from the same origin. The script asserts that
-scrubbing issues zero further DEM requests and records browser errors.
+The check asserts that scrubbing issues zero further DEM requests and records browser errors.
 Set `BASELINE_ORIGIN=https://footsteps.willhs.me` to record the same scrub against
-the deployed version. Timings use a headed Chromium with Metal, not software
+the deployed version. Timings use Chromium on the graphics card (`HEADED=1` to watch), not software
 rendering. Shader and other runtime errors fail the run.
 
 ## Detail tiles: the colour pyramid (2026-11-21)

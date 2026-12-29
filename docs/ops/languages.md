@@ -14,7 +14,7 @@ where this page says `?langs=deep`, it means on) (see [Cited expansions](#cited-
 
 Code: `footstep-generator/anthropology/languages.py` (builds the block), `deploy/budgie/api/atlas_measured.py` (`languages` field) and `atlas_record.py` (`LANGUAGES_FROM`),
 `footsteps-web/lib/languages.ts` + `hooks/useLanguages.ts` (the card line). Tests: `footstep-generator/tests/test_languages.py`,
-`footsteps-web/lib/hoverCard.test.ts`. Browser check: `footsteps-web/scripts/verify-languages.mjs`.
+`footsteps-web/lib/hoverCard.test.ts`. Browser check: `pnpm check:browser --only languages --api <day API>` ([browser checks](browser-checks.md)).
 
 ```bash
 poetry run python footstep-generator/anthropology/languages.py fetch   # 2 files (1.7 MB) -> data/raw/glottolog/5.4/, sha256-checked
@@ -104,7 +104,7 @@ and the table is never fetched.
 Code: `footstep-generator/anthropology/languages_expansions.yaml` (the table, rules in its header) → `languages_expansions.py` (validates, writes
 `footsteps-web/public/languages/expansions.json`) → `footsteps-web/lib/languageExpansions.ts` (lookup and words) + `hooks/useLanguageExpansions.ts`.
 Tests: `footstep-generator/tests/test_languages_expansions.py`, `footsteps-web/lib/languageExpansions.test.ts`. Browser check:
-`footsteps-web/scripts/verify-language-expansions.mjs <app-url> <out-dir> [data-url]` (a dev server's missing data is forwarded to production).
+`pnpm check:browser --only language-expansions` (`--data-from https://footsteps.willhs.me` for data this machine lacks).
 
 ```bash
 poetry run python footstep-generator/anthropology/languages_expansions.py   # 30 rows -> public/languages/expansions.json (6,499 bytes)
@@ -161,7 +161,7 @@ Athabaskan, Trans-New Guinea) say nothing, which is not the same as nothing happ
 ## Found while building it
 
 - `build.py`'s Seshat filter used `anth.FIRST_YEAR` (now -100,000 BCE), so a full rebuild added Seshat snapshots for Kansai at 14,000-13,000 BCE that nothing reads. It now uses `anth.HYDE_FIRST`, and a full rebuild reproduces the committed atlas exactly apart from this job's additions.
-- Port 4444 may be taken on this machine; `verify-languages.mjs` takes the base URL, so run the dev server on another port.
+- Port 4444 may be taken on this machine; the browser check takes `--base`, so a dev server can run on another port.
 
 ## Production confirmation (2026-11-21)
 

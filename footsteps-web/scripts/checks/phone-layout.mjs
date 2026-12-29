@@ -1,22 +1,17 @@
-#!/usr/bin/env node
 // The phone layout (docs/ops/mobile.md), driven as a finger would: the sheet and `?sheet=0` upright and on its side, the explanations that were
-// hover-only, and the North and Tilt buttons. Headless Chromium dressed as a phone, real data; not a real phone.
+// hover-only, and the North and Tilt buttons. Chromium dressed as a phone, real data; not a real phone.
 //
-//   pnpm build && node scripts/verify-phone-layout.mjs [--out DIR] [--base URL] [--data DIR]
+//   pnpm check:browser --only phone-layout
 //
-// Writes screenshots and report.json to <out> (default phone-out/layout, not in git); exits 1 when a check fails.
-import { chromium } from '@playwright/test';
+// Writes screenshots and report.json; fails when a check fails.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { serveStatic } from './static-server.mjs';
-import { connectDeck, gesture, pickPerson } from './page-deck.mjs';
-import { DEVICES, DRAWN, cacheElevationTiles, dataRoots, findDataRoot, sceneUrl } from './visual-lib.mjs';
+import { mapReady, watchNetwork } from '../browser.mjs';
+import { connectDeck, gesture, pickPerson } from '../page-deck.mjs';
+import { DEVICES, DRAWN, cacheElevationTiles, sceneUrl } from '../visual-lib.mjs';
+import { context } from './context.mjs';
 
-const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) => (a.startsWith('--') ? [...pairs, [a.slice(2), all[i + 1]]] : pairs), []));
-const out = path.resolve(args.out ?? path.join(WEB, 'phone-out', 'layout'));
-fs.mkdirSync(out, { recursive: true });
+const { browser, web: WEB, base, out } = context();
 
 const UPRIGHT = DEVICES.phone;
 const SIDEWAYS = { ...DEVICES.phone, viewport: { width: 844, height: 390 } };
@@ -28,21 +23,11 @@ const WAIT_MS = 300_000;
 const TAP_RETRY_MS = 5000;
 const TAP_ATTEMPTS = 12;
 
-let server = null;
-let base = args.base;
-if (!base) {
-  const dataRoot = findDataRoot(WEB, args.data ?? process.env.FOOTSTEPS_DATA);
-  if (!dataRoot) throw new Error('No real data: pass --data DIR (a folder holding data/tiles) or set FOOTSTEPS_DATA.');
-  ({ server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(dataRoot)]));
-}
-
 const report = { checks: [] };
 const check = (name, ok, detail) => {
   report.checks.push({ name, ok: Boolean(ok), detail });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail === undefined ? '' : ` · ${JSON.stringify(detail)}`}`);
 };
-
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
 async function open(device, scene, query = {}) {
   const context = await browser.newContext(device);
@@ -50,9 +35,9 @@ async function open(device, scene, query = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => errors.push(`tile failed: ${url}`));
+  const net = watchNetwork(page);
   await page.goto(sceneUrl(base, { ...scene, query }), { waitUntil: 'commit' });
-  await page.waitForFunction((drawn) => !!document.querySelector(drawn), DRAWN, { timeout: WAIT_MS, polling: 200 });
-  await page.waitForFunction(() => document.querySelector('main')?.getAttribute('data-loading') === 'false', undefined, { timeout: WAIT_MS });
+  if (!(await mapReady(page, net, { also: [DRAWN], timeout: WAIT_MS }))) throw new Error(`the map never came in: ${JSON.stringify(scene)}`);
   await connectDeck(page);
   await page.waitForTimeout(2500);
   const cdp = await context.newCDPSession(page);
@@ -123,7 +108,8 @@ async function dragHandle(cdp, page, dy) {
   const y = box.y + box.height / 2;
   await gesture(cdp, page, (t) => [[x, y + dy * t]], 8);
 }
-const snapOf = (page) => page.getByTestId('phone-sheet').getAttribute('data-snap');
+/** The sheet's height, or 'none' when there is no sheet: asking a missing one would hang and end the run. */
+const snapOf = async (page) => ((await page.getByTestId('phone-sheet').count()) ? page.getByTestId('phone-sheet').getAttribute('data-snap') : 'none');
 
 try {
   // Upright, as it is now and with the sheet.
@@ -278,10 +264,8 @@ try {
     await context.close();
   }
 } finally {
-  await browser.close();
-  server?.close();
   fs.writeFileSync(path.join(out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
 }
 const failed = report.checks.filter((c) => !c.ok).length;
-console.log(`\n${report.checks.length - failed}/${report.checks.length} checks pass · ${out}`);
-process.exit(failed ? 1 : 0);
+console.log(`\n${report.checks.length - failed}/${report.checks.length} checks pass`);
+if (failed) throw new Error(`${failed} phone-layout check(s) failed`);

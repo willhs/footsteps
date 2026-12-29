@@ -1,20 +1,19 @@
-// The hover card's language line, on real data: the real atlas served by deploy/budgie/api/day_api.py
-// (the dev server has no /api, so /api/anthropology is forwarded to it; nothing is substituted).
+// The hover card's language line, on real data: the real atlas, from the site at --base or --data-from, or served by
+// deploy/budgie/api/day_api.py and passed as --api (nothing is substituted).
 //   DAY_DB=/tmp/days.db poetry run python deploy/budgie/api/day_api.py        # :8000
-//   pnpm --dir footsteps-web dev                                              # :4444
-//   node footsteps-web/scripts/verify-languages.mjs http://localhost:4444 /absolute/evidence [http://127.0.0.1:8000]
-import { chromium } from '@playwright/test';
+//   pnpm check:browser --only languages --api http://127.0.0.1:8000
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-const [base, out, api = 'http://127.0.0.1:8000'] = process.argv.slice(2);
-fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+import { typeYear } from '../browser.mjs';
+import { context } from './context.mjs';
+const { newPage, base, api, out } = context();
+const { page, close } = await newPage({ viewport: { width: 1440, height: 1100 } });
 const calls = [];
 await page.route('**/api/anthropology*', async (route) => {
   const url = new URL(route.request().url());
   calls.push(url.search);
+  if (!api) return route.continue();
   const res = await fetch(`${api}${url.pathname}${url.search}`);
   await route.fulfill({ status: res.status, contentType: 'application/json', body: await res.text() });
 });
@@ -30,9 +29,7 @@ try {
   ]) {
     calls.length = 0;
     await page.goto(`${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=5&mode=units&close3d=0`);
-    await page.getByTestId('year-label').click();
-    await page.getByTestId('year-input').fill(scene.year);
-    await page.getByTestId('year-input').press('Enter');
+    await typeYear(page, scene.year);
     await page.mouse.move(720, 550);
     const card = page.getByRole('tooltip');
     await card.waitFor();
@@ -54,5 +51,5 @@ try {
   }
 } finally {
   fs.writeFileSync(path.join(out, 'languages-browser.json'), JSON.stringify(results, null, 2));
-  await browser.close();
+  await close();
 }

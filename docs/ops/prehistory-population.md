@@ -75,8 +75,8 @@ with the regenerated files (`curl .../grid/humans_-40000.webp?v=N | cmp - data/t
 The bare URLs stay cached at the edge until they expire (a day) or are purged in Cloudflare
 (Caching → Configuration → Custom Purge → URL, at most 30 per request); only an old tab or a script still asks for them.
 `scripts/smoke.sh` asks with the same version.
-Run `scripts/smoke.sh https://footsteps.willhs.me` and the browser arrival check
-(`node footsteps-web/scripts/verify-prehistory-arrivals.mjs <base-url> <evidence-dir>`).
+Run `scripts/smoke.sh https://footsteps.willhs.me`. Arrival dates in the images are pinned by
+`footstep-generator/tests/test_prehistory_population.py`, and that a browser decodes them by `pnpm check:browser --only webp-decode`.
 
 **Published 2026-12-06 (Steady d357b4fd).** Prod's images dated from 28 Nov 21:47 NZDT, before the Philippines row (`91eb9cf`,
 23:44): 48 of 90 years differed from a build of main (every step 58,000-11,000 BCE). Rebuilt from main (`prehistory_population.py --verify`,

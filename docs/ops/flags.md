@@ -108,14 +108,14 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 
 ## The flag sweep
 
-`node scripts/verify-flags.mjs` (in `footsteps-web/`, after `pnpm build`) loads six scenes and, in each, every variant, in real headless Chromium
+`pnpm check:browser --only flags` (in `footsteps-web/`, after `pnpm build`; [browser checks](browser-checks.md)) loads six scenes and, in each, every variant, in real headless Chromium
 on the real GPU with real data (the GPU flags, static server, data lookup and elevation-tile cache of `pnpm visual`, `docs/ops/visual-regression.md`):
 
 - **Scenes** (`SCENES`): globe 1900; Rome 1000 BCE zoom 9; Nile 3000 BCE close-up 3D (zoom 9.5); UK 50,000 BCE zoom 7; Sahara 6000 BCE zoom 8; Croatia 50,000 BCE zoom 10.
 - **Variants** (`variants()`): no flags; each opt-in flag alone; each off switch alone; `mode=units|grid`; every opt-in flag together (alone, and with `mode=grid`); every off switch together. 27 variants x 6 scenes = 162 loads, about 25 minutes with `--jobs 3`.
 - **Per load** it settles (nothing in flight for a second, `main[data-loading]` off, two frames), moves the mouse over the map (the hover card is its own code path), settles again, and **fails** on a console error, a page error, a failed request that is not known-optional data, a page with no canvas, a blank middle of the picture (one flat fill: under 3 colours at 16 levels per channel or a brightness range under 10; smooth terrain such as the Sahara at zoom 8 passes), or a page that never settles.
-- **Known-optional requests** (`KNOWN_OPTIONAL` in `flags-lib.mjs`, each with its reason) are listed in `flags-out/report.md` but do not fail: the day API (runs on budgie, not in the static server), the `?terrain_tiles=1` photo pyramid, the `?pastwater=1` Earth frames and the `?spread=1` adjusted grids (data not built on every machine; the app falls back to the ordinary image), the favicon and outside elevation tiles. So on a machine without that data the flag was exercised on its fallback path. `--strict` makes them failures: use it with `--base <prod url>`, or on a machine that has the data.
-- `--list` prints scenes and variants; `--scenes a,b --variants x,y` runs a slice; `--shots` keeps a picture of every load (a failure always keeps one); `--still` adds `?still=1`; `--out DIR` (default `flags-out/`, not in git).
+- **Known-optional requests** (`KNOWN_OPTIONAL` in `flags-lib.mjs`, each with its reason) are listed in `check-out/flags/report.md` but do not fail: the day API (runs on budgie, not in the static server), the `?terrain_tiles=1` photo pyramid, the `?pastwater=1` Earth frames and the `?spread=1` adjusted grids (data not built on every machine; the app falls back to the ordinary image), the favicon and outside elevation tiles. So on a machine without that data the flag was exercised on its fallback path. `--strict` makes them failures: use it with `--base <prod url>`, or on a machine that has the data.
+- After `--`: `--scenes a,b --variants x,y` runs a slice (an unknown name prints the known ones); `--shots` keeps a picture of every load (a failure always keeps one); `--still` adds `?still=1`; `--jobs N`. `--base URL` and `--out DIR` (default `check-out/`, not in git) go before it.
 
 Run it before changing how a flag is read, when adding a flag or an overlay, and after anything that touches layer setup. It is not in CI (no GPU, no data).
 

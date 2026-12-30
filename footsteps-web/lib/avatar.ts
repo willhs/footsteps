@@ -33,9 +33,6 @@ export const SKIN_DEEP = [92, 58, 40];
 export const HAIR = ['#1b1410', '#2a1d15', '#3b2a1e', '#5a3d26', '#7a5a35', '#a07a4a'];
 export const GREY_HAIR = ['#bdb6ac', '#8f8a83'];
 
-/** Metal is drawn after this year: torcs, pins and the farmer's blade (a chosen date, no source read). */
-export const METAL_AFTER = -2500;
-
 export type Palette = { garment: string; trim: string; accent: string };
 export type Clothing = Palette & { fur: boolean };
 

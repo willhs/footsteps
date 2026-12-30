@@ -1,11 +1,11 @@
 // Every region and year the time bar can show, walked for the things drawn on and round people: what they wear, what is on their
-// feet, what their homes are covered with, the land worked round them and the metal on and by them. The places are one for each region and each thing the choosers go by there
-// (climate, tent country, what had arrived). Nothing may be of a material, or named for one, before that had arrived.
+// feet, what their homes are covered with, the land worked round them and their metal ornaments. The places are one for each
+// region and each thing the choosers go by there (climate, tent country, what had arrived). Nothing may be of a material, or named
+// for one, before that had arrived. The 2D portrait's farmer's blade is not walked: nothing opened dates it (task 0054's report).
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import { landPatches } from '@/components/footsteps/layers/fields';
 import { KIND_OF_WAY, UnitKind } from '@/components/footsteps/layers/units';
-import { Tool } from '@/components/footsteps/overlays/Portrait';
 import dwellings from '@/public/dwellings.json';
 import { avatarSpec } from './avatarSpec';
 import { portraitLooks } from './avatar';
@@ -35,10 +35,9 @@ const SHOE_NEED: Need = 'old-world';
 /** First dates the app already had for the whole world (lib/footwear.ts, lib/dwellings.ts `SNOW_HOUSES`), said again here. */
 const FOOTWEAR_FIRST = { [FOOT.wraps]: -38_050, [FOOT.sandals]: -8550, [FOOT.shoes]: 1 } as Record<number, number>;
 const SNOW_HOUSE_FIRST = -500;
-/** The app's chosen date for metal (lib/avatar.ts `METAL_AFTER`), said again here, and the colours it draws metal in. */
+/** The app's chosen date for metal ornaments (lib/avatarSpec.ts `METAL_AFTER`), said again here, and the colours it draws them in. */
 const METAL_FIRST = -2499;
-const METAL_COLOURS = /#b5862e|#c9a14a|#9a6a3a|#a87b3c/i;
-const PORTRAIT_ROLES = ['hunter', 'fisher', 'gatherer', 'toolmaker', 'fire-keeper', 'farmer', 'herder', 'potter', 'weaver', 'builder'];
+const METAL_COLOURS = /#b5862e|#c9a14a|#9a6a3a/i;
 
 /** A made-up food table: a crop and a herd animal reach each 5° cell in an era that differs from cell to cell, so a field
  * or a pasture drawn from anything not yet there shows. The real table is built from data/ and is not in git. */
@@ -127,17 +126,8 @@ function walkLand(year: number, { cell, lon, lat }: LatticePoint, tooEarly: (wha
   }
 }
 
-/** The metal on a figure and in a portrait's hand. */
+/** The metal ornaments on a figure. */
 function walkMetal(year: number, { lon, lat }: LatticePoint, since: (what: string, first: number | undefined) => void) {
-  for (const role of PORTRAIT_ROLES)
-    for (const roll of [0.1, 0.9]) {
-      // The drawing as data: its colours are all this reads, so nothing needs rendering.
-      const svg = JSON.stringify(Tool({ role, year, r: () => roll }));
-      if (METAL_COLOURS.test(svg)) {
-        drawn.add('a metal blade');
-        since(`the ${role}'s bronze blade`, METAL_FIRST);
-      }
-    }
   const rec = { fields: { hair_adornment: { source: 'dplace', value: { styles: [], ornaments: ['bronze torc', 'pin'], body_paint: 'none recorded' } } } } as unknown as AtlasRecord;
   for (let id = 1; id <= 6; id++) {
     const person = { id, position: [lon, lat], age: 30, female: id % 2 === 0, role: 'farmer', groupKind: UnitKind.Village } as unknown as Parameters<typeof avatarSpec>[0];
@@ -218,8 +208,8 @@ describe('the things drawn, every region and year', () => {
     expect([...drawn]).toEqual(expect.arrayContaining([...Object.keys(MATERIAL_NEEDS), 'hide', 'fibre', 'thatch', 'mud']));
   });
 
-  it('draws the land and the metal the rules are about', () => {
-    expect([...drawn]).toEqual(expect.arrayContaining(['a crop', 'field', 'garden', 'pasture', 'corral', 'a metal blade', 'a metal ornament']));
+  it('draws the land and the metal ornaments the rules are about', () => {
+    expect([...drawn]).toEqual(expect.arrayContaining(['a crop', 'field', 'garden', 'pasture', 'corral', 'a metal ornament']));
   });
 
   it('shows no clothes, homes, shoes, fields or metal of anything before it had arrived', () => {

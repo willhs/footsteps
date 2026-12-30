@@ -25,11 +25,6 @@ export const proofs = {
     edit: ['footsteps-web/components/footsteps/layers/fieldCrops.ts', 'roll >= FALLOW_SHARE && pastured', 'roll >= FALLOW_SHARE'],
     expect: ['before a herd animal'],
   },
-  'blade-undated': {
-    mistake: "bronze in a farmer's hand before there was metal",
-    edit: ['footsteps-web/components/footsteps/overlays/Portrait.tsx', ' || year <= METAL_AFTER', ''],
-    expect: ["bronze blade"],
-  },
   'ornament-metal-undated': {
     mistake: 'torcs and pins in metal before there was metal',
     edit: ['footsteps-web/lib/avatarSpec.ts', 'year > METAL_AFTER && ', ''],

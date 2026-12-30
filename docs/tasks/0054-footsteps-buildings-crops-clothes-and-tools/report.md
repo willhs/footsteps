@@ -8,7 +8,7 @@ date: 2026-12-31
 
 ## What changed
 
-Five things were plainly too early and had a source that could be checked (the table). Each now shows only once it was there, and until then
+Five things were plainly too early and had a source that could be checked. Each now shows only once it was there, and until then
 people get what they had instead, the same every time.
 
 | Drawn | Now needs | Until then | Source of the date |
@@ -22,9 +22,6 @@ people get what they had instead, the same every time.
 New Zealand and the far Pacific islands have no large land animal to take a hide from, so the stand-in there is woven plant
 fibre (a general reading, not from a source opened here). Only the stand-in: a forager's row that already drew hide there is
 as it was.
-
-A sixth, without a source of its own: the farmer in the 2D portrait no longer holds a bronze blade before 2500 BCE, the date
-the app already chose for metal torcs and pins (`METAL_AFTER`, no source read). Before it, the blade is stone.
 
 Where the claim tables never date an animal in an Old World cell (Tibet, for one), nothing changed: a gap is not proof. From 1800
 nothing is held back, because the tables round a first animal up to the next century.
@@ -111,7 +108,7 @@ person's card opens, not while the map draws. First-load JavaScript went from 49
 | Spindle | from 7000 BCE | a rounded modelling choice | everywhere |
 | Footwear | footwear 38,050 BCE, sandals 8550 BCE, stitched shoes 1 CE | cited in `lib/footwear.ts` | |
 | Clothes | rows by region, era and way of life; materials as above | cited per row in `lib/wardrobe` | **cotton** (Africa from 6000 BCE, the Americas from 4000 BCE), dyed colours |
-| Metal | ornaments and the 2D portrait's farmer's blade after 2500 BCE; the smith | a chosen date, no source read | where metal had not reached by then (one date for the whole world); the figure's bronze accent after 1500 BCE; metalworking |
+| Metal | torcs and pins after 2500 BCE; the smith | a chosen date, no source read | **a farmer's bronze blade in the 2D portrait in any year**; where metal had not reached by 2500 BCE (one date for the whole world); the figure's bronze accent after 1500 BCE; metalworking |
 | Boats, wheels, carts, town walls, lamps, orchards | not drawn | | |
 
 ### Why the rest was left
@@ -122,12 +119,23 @@ datasets on GitHub were opened for dates and turned out not to give first dates:
 societies only, and Seshat's metal columns code military technology (the Aztecs read "copper absent"). So pottery outside East Asia,
 roof tiles, cotton and metal stay as they were.
 
+Leads for later, seen only as search results on 31/12/2026 and **not opened**, so nothing rests on them: pottery
+([Antiquity, spread across Afro-Eurasia](https://www.cambridge.org/core/journals/antiquity/article/modelling-the-diffusion-of-pottery-technologies-across-afroeurasia-emerging-insights-and-future-research/1085C3DD5DADB0E15056C2A31AAABF81)),
+roof tiles ([Scientific Reports, Qiaocun](https://www.nature.com/articles/s41598-023-35299-x)), cotton
+([Tel Tsaf](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9772618/)) and metal
+([The Rise of Metallurgy in Eurasia](https://discovery.ucl.ac.uk/10134153/8/Radivojevic_Ch52_The%20Rise%20of%20Metallurgy%20in%20Eurasia.pdf)).
+
+The portrait's blade is the plainest of these: a farmer can hold bronze at 10,000 BCE. The only metal date in the app, 2500 BCE
+for torcs and pins, has no source, and using it would also take away blades that may be right earlier than that (the Near East
+and Egypt in 3000 BCE). It waits for a source that dates metal by region.
+
 ## Tests
 
-- `lib/thingEras.test.ts` walks every region and every year on the time bar: clothes, homes and footwear. It holds its own list
-  of what each material needs, and of the first dates for footwear and snow houses. Jobs, tools and animals are walked by
-  0053's `lib/routineEras.test.ts`.
-- `lib/thingEras.proof.mjs` takes one date away at a time (wool, linen, goat hair, children's sandals), and the walk fails each
-  time: `node footsteps-web/scripts/prove-guards.mjs wool-undated`.
+- `lib/thingEras.test.ts` walks every region and every year on the time bar: clothes, homes, footwear, fields, gardens,
+  pasture, corrals and metal ornaments. It holds its own list of what each material needs, and of the first dates for footwear,
+  snow houses and metal ornaments. The fields are walked over a made-up crop and animal table, as the real one is not in git.
+  Jobs, tools and animals are walked by 0053's `lib/routineEras.test.ts`.
+- `lib/thingEras.proof.mjs` takes one date away at a time (wool, linen, goat hair, children's sandals, crops, pasture, metal
+  ornaments), and the walk fails each time: `node footsteps-web/scripts/prove-guards.mjs wool-undated`.
 - `lib/roleFacts.test.ts` pins places either side of the rules.
 - One pinned snapshot moved on purpose: the 20,000 BCE row of `lib/routine.pin.test.ts`, for the children's sandals.

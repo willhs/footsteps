@@ -9,6 +9,11 @@ export const proofs = {
     ],
     expect: ['herder milker the role needs milk', 'andes'],
   },
+  'goat-on-any-herd': {
+    mistake: 'a goat pictured beside a herder wherever any herd animal had arrived, goat or not',
+    edit: ['footsteps-web/components/footsteps/layers/peopleGen.ts', "had.has('goat')", "had.has('herds')"],
+    expect: ['card icon herder', 'needs goat'],
+  },
   'tack-unguarded': {
     mistake: 'tack mended in a camp with no animal to ride or harness',
     edit: ['footsteps-web/lib/routine.ts', 'return (p.noMount && WITHOUT_MOUNT[word]) || word;', 'return word;'],

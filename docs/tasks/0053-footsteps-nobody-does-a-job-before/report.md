@@ -19,7 +19,7 @@ one list, `footsteps-web/lib/roleFacts.ts`, says what each role needs and where 
 |---|---|---|
 | farmer | a crop | `lib/waysOfLife.ts` `arrivedAt` (the food model's dated claims) |
 | herder | a herd animal | the same |
-| shepherd | a flock animal: any herd animal but the llama and reindeer | `keptAt`, the same claims |
+| shepherd | sheep (drawn beside the role) | `keptAt`: sheep claims; where a cell has none, goat, then cattle claims |
 | milker | an animal people milk: any herd animal but the llama | `keptAt`; D-PLACE (below) |
 | potter | pottery | `lib/avatarWork.ts` `potteryFrom`, by region |
 | every other role | nothing dated | |
@@ -38,8 +38,12 @@ data was not rebuilt, and the card atlas and its gate file are unchanged.
 
 - **Tack.** A camp with no animal to ride or harness (horse, donkey, camel, reindeer) now says "mending ropes", not "mending tack".
 - **The weaver's picture.** Before 7000 BCE the drawn (SVG) portrait held a spindle; it now holds a basket. The 3D figure already did.
-- **The herder's card icon.** It was a goat everywhere. Where no flock animal had arrived (llama or reindeer country) it is
-  now a paw print.
+- **The herder's card icon.** It was a goat everywhere. It is now a goat only where one had arrived, and a paw print elsewhere.
+- **Which claims date a sheep or a goat.** Each uses its own animal's claims. A cell with none uses the other's, then the cattle
+  claims: South India, New Zealand and South-East Asia have no sheep or goat claim, and that gap is not evidence of none.
+  Horses, donkeys and camels never count, so a place with only those (Japan, Korea, southern Siberia in these tables) has no
+  shepherd and no goat. So the Sahara and Egypt get both from 5000 BCE, not with the earlier cattle, and the North American
+  plains from 1800, not with the horse in 1700.
 - **Tools, trips and the day plan.** Walked by the test below; nothing else was early.
 
 ## Who changed
@@ -49,12 +53,12 @@ for each way of life the map allows there: 19,197,720 made-up people. These are 
 
 | Way of life | Role | Before | After |
 |---|---|---|---|
-| herding camp | herder | 515,183 | 535,916 |
+| herding camp | herder | 515,183 | 554,959 |
 | herding camp | milker | 171,655 | 166,857 |
-| herding camp | shepherd | 172,880 | 156,945 |
+| herding camp | shepherd | 172,880 | 137,902 |
 | every other | every other role | unchanged | unchanged |
 
-20,733 people changed role. A second comparison, person by person and field by field, put all four kinds of group on a 9°
+39,776 people changed role. A second comparison, person by person and field by field, put all four kinds of group on a 9°
 lattice (18,576,000 people, land or not): only roles differ, apart from the two new flags, and only herders, shepherds and
 milkers have a new one.
 
@@ -63,17 +67,25 @@ milkers have a new one.
 | Andes | milker → herder | 4,278 | 4000 BCE | 1500 |
 | Andes | shepherd → herder | 3,454 | 4000 BCE | 1500 |
 | Americas | milker → herder | 520 | 0 | 1500 |
-| Americas | shepherd → herder | 906 | 0 | 2025 |
+| Americas | shepherd → herder | 1,485 | 0 | 2025 |
 | Arctic | shepherd → herder | 10,660 | 0 | 2025 |
-| Other (north-east Siberia) | shepherd → herder | 915 | 1000 | 2025 |
+| Steppe | shepherd → herder | 6,154 | 4000 BCE | 2025 |
+| East Asia | shepherd → herder | 3,844 | 1000 BCE | 2025 |
+| Africa | shepherd → herder | 1,940 | 6000 BCE | 2025 |
+| Nile | shepherd → herder | 14 | 6000 BCE | 6000 BCE |
+| Mesoamerica | shepherd → herder | 2 | 1500 | 1500 |
+| Other (mostly Siberia) | shepherd → herder | 7,425 | 1000 BCE | 2025 |
 
-The rows that run to 2025 are places north of 58° N where reindeer are the only herd animal in the tables.
+Rows that run to 2025 are cells with no sheep, goat or cattle claim: Alaska and the Arctic (reindeer), Japan, Korea, Manchuria,
+southern Siberia and part of central Africa (horses or other pack animals). Real flocks or cattle are kept in some of these
+today; the tables do not say so.
 
 One case is outside that sample. The map classes groups by data year while roles read the year on the slider, so between two
 data years a camp can be on screen a little before its herds' date. Its herders, shepherds and milkers are then gatherers.
 
 Not in those counts: 591,060 people of the sample are in a camp that now mends ropes where it mended tack; 467 of 434,789
-weavers lived before 7000 BCE, so their drawn portrait changed; and the herder's icon was not counted.
+weavers lived before 7000 BCE, so their drawn portrait changed; and 162,506 of 705,705 herders show a paw print where they
+showed a goat.
 
 ## One place, before and after
 
@@ -92,7 +104,8 @@ and nothing seen only in a search result was used.
 |---|---|
 | smith, and bronze on the farmer's drawn blade and on ornaments | Towns can have a smith before their region worked metal, most likely in the Americas. `METAL_AFTER` is already labelled a chosen date. |
 | milker | An animal to milk being kept does not show when milking began there. |
-| shepherd | Places with goats or cattle but perhaps no sheep still have shepherds. The sheep claims alone have large gaps (South India, West Africa and New Zealand have none), so they could not say a place had no sheep. |
+| sheep and goats | Where a cell has neither claim (South India, New Zealand, South-East Asia), the shepherd's sheep and the herder's goat are dated by the cattle claims. No source for either animal there. Where only one is claimed (much of West Africa has goats only), it dates both pictures. |
+| horse-only places | Japan, Korea and southern Siberia now have no shepherd at all, because no claim there names sheep, goats or cattle. Milkers stay where horses are claimed (mare's milk), undated like other milking. |
 | fisher's harpoon | Older than every group on the map in most places, not checked. |
 | baskets (forager, gatherer, child, builder) | The same. |
 
@@ -116,11 +129,13 @@ doi:10.1038/nature11186 (milking); Aldenderfer et al., PNAS, doi:10.1073/pnas.07
   list cannot quietly pass. `lib/roleFacts.test.ts` checks places either side of each rule.
 - With the milker row removed, the walk fails: "has a row in the list of roles" reports `milker`, and llama herders are
   milkers again (`andes -4000: herder milker the role needs milk`). `lib/routineEras.proof.mjs` keeps that broken example
-  and one for the tack: `node footsteps-web/scripts/prove-guards.mjs role-row-dropped tack-unguarded`.
+  one for the tack and one for the goat:
+  `node footsteps-web/scripts/prove-guards.mjs role-row-dropped tack-unguarded goat-on-any-herd`.
 - **Speed.** `peopleForGroups` timed in plain Node, one version per process, main and the change alternating, 40,000 people in
   400 groups, 16 cores, load 6 to 9. The change against main, median: Near East camps and villages -3.0%, Andes -0.7%,
   Europe -13.4%; main against itself: +1.8%, -1.8%, -2.7%. So it is not slower; the negative figures are within the scatter of
   repeated runs, not a speed-up claimed. The first of the two such runs (load 9 to 17) was noisier: Near East median +14.0%
   with main against itself at -9.8%, and every 10th percentile within 4.3% of main. Runs that read the change from its
   worktree directory were thrown out, as a copy of the same code beside main's matched main.
+  These runs came before the sheep and goat dates were split, which adds one grid lookup per group and none per person.
 - First-load JavaScript stays within its budget.

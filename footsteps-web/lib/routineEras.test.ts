@@ -51,7 +51,7 @@ function placesIn(year: number) {
     const can = arrivedAt(p.lon, p.lat, year);
     const kept = keptAt(p.lon, p.lat, year);
     const town = way(p.cell, p.lon, p.lat, 100_000, 1, 0) === WayOfLife.Urban;
-    const key = `${REGION_OF.get(p)} ${can.crops} ${can.herds} ${kept.flock} ${kept.milk} ${kept.mount} ${town} ${SETTLED.has(p)}`;
+    const key = `${REGION_OF.get(p)} ${can.crops} ${can.herds} ${kept.flock} ${kept.goat} ${kept.milk} ${kept.mount} ${town} ${SETTLED.has(p)}`;
     if (!mixes.has(key)) mixes.set(key, p);
   }
   return [...mixes.values()];
@@ -79,6 +79,7 @@ const MET: Record<Need, (p: Person, year: number) => boolean> = {
 // What each role, tool and word implies. Said again here on purpose, not read from `ROLES`: a row dropped from that list, or a
 // guard dropped from the code that hands out tools and words, must fail this walk.
 const ROLE_NEEDS: Record<string, Need> = { potter: 'pottery', farmer: 'crops', herder: 'herds', shepherd: 'flock', milker: 'milk' };
+const ICON_NEEDS: Partial<Record<string, Need>> = { herder: 'goat', shepherd: 'flock' }; // a goat, a sheep
 const TOOL_NEEDS: Partial<Record<Tool, Need>> = { pot: 'pottery', spindle: 'spindle', crook: 'herds', sickle: 'crops', quern: 'crops' };
 const WORD_NEEDS: Record<string, Need> = {
   milking: 'milk', 'making cheese': 'milk', 'shaping clay': 'pottery', 'firing pots': 'pottery', 'filling the water jars': 'pottery',
@@ -123,8 +124,9 @@ beforeAll(() => {
           if (need && !MET[need](p, year)) early.add(`${region} ${year}: ${wayWord(p.groupKind)} ${p.role} ${what} needs ${need}`);
         };
         check('the role', ROLE_NEEDS[p.role]);
-        // The goat beside "Herder" on the card.
-        if (p.role === 'herder' && personCard(p).facts[0].icon === 'herder') check('goat on the card', 'flock');
+        // The animal pictured beside the role on the card.
+        const pictured = personCard(p).facts[0].icon;
+        check(`card icon ${pictured}`, ICON_NEEDS[pictured]);
         for (const trip of tripsOf(p)) check(`trip ${trip}`, TRIPS[trip].needs);
         for (const tool of toolsOf(p, year)) check(`tool ${tool}`, TOOL_NEEDS[tool]);
         for (const word of wordsOf(p)) check(`"${word}"`, WORD_NEEDS[word]);

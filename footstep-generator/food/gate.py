@@ -18,9 +18,9 @@ run-length encoded as `<count><character>` pairs (`360.` is a row with neither).
 `herdAnimals.json` is HERD_IDS, sorted: which of the food table's animals count as a herd, for the app's 5° question. A file of its
 own, because domesticatesGate.json is hashed into the person cards' atlas (world_corrections.tables_digest).
 
-`livestockGate.json` is the same kind of grid for narrower questions about the animals (`LIVESTOCK`: any animal that can make up
-a shepherd's flock, any animal people milk, any animal people ride or harness), which the app asks before it calls someone a
-shepherd or a milker, or has them mend tack (`lib/roleFacts.ts`). A file of its own for the same reason.
+`livestockGate.json` is the same kind of grid for narrower questions about the animals (`LIVESTOCK`: a shepherd's flock, a goat, any animal
+people milk, any animal people ride or harness), which the app asks before it calls someone a shepherd or a milker, draws a goat,
+or has them mend tack (`lib/roleFacts.ts`). A file of its own for the same reason.
 """
 
 from __future__ import annotations
@@ -42,12 +42,22 @@ HERD_OUT = OUT.with_name("herdAnimals.json")
 # Animals kept in herds on grazing land. Not dogs (companions), pigs, guinea pigs or poultry, which are kept round the house.
 HERD_IDS = {"sheep", "goat", "cattle", "zebu", "horse", "donkey", "dromedary", "bactrian", "llama", "water_buffalo", "reindeer"}
 LIVESTOCK_OUT = OUT.with_name("livestockGate.json")
-# `flock`: what a shepherd can be tending. Not the sheep claims alone: they are too coarse to say a place had none (South India,
-# West Africa and New Zealand have no sheep claim), so only a place whose herd animals are llamas or reindeer has no shepherd.
+# Each question is a list of animal sets, best first: a cell is dated by the first set with any claim there, so a later claim of
+# the animal pictured is never overruled by an earlier one of another.
+# `flock`: a shepherd, drawn with a sheep. `goat`: the goat drawn beside "Herder" on the card. Each is dated by its own animal's
+# claims; where a cell has none of those, by the other's, then by the cattle claims (the tables are too coarse to say a place had
+# none: South India, New Zealand and South-East Asia have no sheep or goat claim). Never horses, donkeys or camels, which make
+# nobody a shepherd or a goat.
 # `milk`: herd animals people milk. Not llamas: D-PLACE's Ethnographic Atlas has the Inca keeping camelids (EA040) with milking
 # "absence or near absence" (EA041), https://github.com/D-PLACE/dplace-dataset-ea (cldf/data.csv, read 2026-12-30).
 # `mount`: animals ridden, loaded or harnessed, so there is tack to mend.
-LIVESTOCK = {"flock": HERD_IDS - {"llama", "reindeer"}, "milk": HERD_IDS - {"llama"}, "mount": {"horse", "donkey", "dromedary", "bactrian", "reindeer"}}
+CATTLE = {"cattle", "zebu", "water_buffalo"}
+LIVESTOCK = {
+    "flock": ({"sheep"}, {"goat"}, CATTLE),
+    "goat": ({"goat"}, {"sheep"}, CATTLE),
+    "milk": (HERD_IDS - {"llama"},),
+    "mount": ({"horse", "donkey", "dromedary", "bactrian", "reindeer"},),
+}
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"
 NONE = "."
 
@@ -80,15 +90,16 @@ def first_era(taxa: list[Taxon], lon0: float, lat0: float) -> int | None:
     return cell_era(oldest_first(taxa), lon0, lat0)
 
 
-def grid(taxa: list[Taxon]) -> list[str]:
-    boxes = oldest_first(taxa)
+def grid(taxa: list[Taxon], *fallbacks: list[Taxon]) -> list[str]:
+    """Each cell's first era for `taxa`; a cell none of whose claims hold them takes the first of `fallbacks` that does."""
+    groups = [oldest_first(t) for t in (taxa, *fallbacks)]
     rows = []
     for r in range(180):
         lat0 = 89 - r
-        near = in_row(boxes, lat0)
+        near = [in_row(boxes, lat0) for boxes in groups]
         row = []
         for c in range(360):
-            i = cell_era(near, -180 + c, lat0)
+            i = next((e for boxes in near if (e := cell_era(boxes, -180 + c, lat0)) is not None), None)
             row.append(NONE if i is None else LETTERS[i])
         rows.append(rle("".join(row)))
     return rows
@@ -126,7 +137,7 @@ def build() -> dict:
 
 
 def build_livestock() -> dict:
-    return {"version": 1, "eras": ERAS, **{key: grid([t for t in ANIMALS if t.id in ids]) for key, ids in LIVESTOCK.items()}}
+    return {"version": 1, "eras": ERAS, **{key: grid(*([t for t in ANIMALS if t.id in ids] for ids in sets)) for key, sets in LIVESTOCK.items()}}
 
 
 def herd_list() -> str:

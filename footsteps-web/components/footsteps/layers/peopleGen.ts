@@ -53,8 +53,8 @@ export type Person = {
   member: number;
   /** A camp only: no animal to ride or harness had reached it, so no tack to mend (lib/routineFacts.ts `WITHOUT_MOUNT`). */
   noMount?: true;
-  /** Only llamas or reindeer, or no herd animal, had reached it: a herder's card shows no goat (layers/personCard.ts). */
-  noFlock?: true;
+  /** No goat had reached it (lib/waysOfLife.ts `keptAt`): a herder's card shows none (layers/personCard.ts). */
+  noGoat?: true;
   /** Another kind of human (lib/otherHumans.ts); unset for Homo sapiens. Their band is a guess. */
   kindOfHuman?: OtherHuman['id'];
 };
@@ -315,7 +315,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
   const had = hadAt(homeLon, homeLat, year, wayWord(g.kind));
   const roles = rolesHere(g.kind, had);
   const noMount = g.kind === UnitKind.Camp && !had.has('mount') ? true : undefined;
-  const noFlock = had.has('flock') ? undefined : true;
+  const noGoat = had.has('goat') ? undefined : true;
   // camp/village spread in metres → degrees (longitude scaled by latitude)
   const spread = g.kind === UnitKind.Village ? 520 : 260; // camps are as tight as bands
   const mPerDegLat = 111_320;
@@ -405,7 +405,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
     };
     // Set only where true, and never by a spread: each spread copies the whole person.
     if (noMount) person.noMount = noMount;
-    if (noFlock) person.noFlock = noFlock;
+    if (noGoat) person.noGoat = noGoat;
     yield person;
   }
 }

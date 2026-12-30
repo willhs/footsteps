@@ -58,7 +58,7 @@ export const ICON_GLYPHS = {
   band: '🔥',
   fisher: '🎣',
   herder: '🐐',
-  // A herder where only llamas or reindeer are kept: no goat.
+  // A herder where no goat had arrived (lib/waysOfLife.ts `keptAt`).
   'herd-animal': '🐾',
   shepherd: '🐑',
   milker: '🥛',

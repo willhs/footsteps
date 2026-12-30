@@ -7,7 +7,7 @@ import { SPINDLE_FROM, potteryFrom } from './avatarWork';
 import { regionOf } from './wardrobe/regions';
 import { arrivedAt, keptAt, type WayWord } from './waysOfLife';
 
-export type Need = 'crops' | 'herds' | 'flock' | 'milk' | 'mount' | 'pottery' | 'spindle';
+export type Need = 'crops' | 'herds' | 'flock' | 'goat' | 'milk' | 'mount' | 'pottery' | 'spindle';
 
 type NeedSpec = {
   had: (lon: number, lat: number, year: number) => boolean;
@@ -22,8 +22,10 @@ export const NEEDS: Record<Need, NeedSpec> = {
   herds: { had: (lon, lat, year) => arrivedAt(lon, lat, year).herds, from: `waysOfLife.ts arrivedAt: ${FOOD_CLAIMS}` },
   flock: {
     had: (lon, lat, year) => keptAt(lon, lat, year).flock,
-    from: `waysOfLife.ts keptAt: ${FOOD_CLAIMS}, for every herd animal but the llama and reindeer (the sheep claims alone have gaps)`,
+    from: `waysOfLife.ts keptAt: ${FOOD_CLAIMS}, for sheep; where they have no sheep claim, goats, then cattle`,
   },
+  // Not a role's need: the goat drawn beside "Herder" (layers/personCard.ts).
+  goat: { had: (lon, lat, year) => keptAt(lon, lat, year).goat, from: `waysOfLife.ts keptAt: ${FOOD_CLAIMS}, for goats; where they have no goat claim, sheep, then cattle` },
   milk: {
     had: (lon, lat, year) => keptAt(lon, lat, year).milk,
     from: `waysOfLife.ts keptAt: ${FOOD_CLAIMS}, for every herd animal but the llama (D-PLACE Ethnographic Atlas EA041: the Inca did not milk their camelids)`,
@@ -46,7 +48,7 @@ export const ROLES: Readonly<Record<string, RoleFact>> = {
   'fire-keeper': {},
   fisher: { unsourced: 'the harpoon in hand' },
   herder: { needs: ['herds'] },
-  shepherd: { needs: ['flock'], unsourced: 'where sheep themselves had not arrived but goats or cattle had' },
+  shepherd: { needs: ['flock'], unsourced: 'sheep, where the claim tables have none and goats or cattle date the flock' },
   milker: { needs: ['milk'], unsourced: 'when milking began, where an animal to milk was already kept' },
   weaver: {},
   tanner: {},

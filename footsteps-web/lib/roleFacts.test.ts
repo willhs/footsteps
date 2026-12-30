@@ -38,7 +38,7 @@ describe('a camp of llama herders', () => {
   });
 });
 
-it('shows no goat on a herder’s card until there is a flock animal', () => {
+it('shows no goat on a herder’s card until there is a goat', () => {
   const icon = (place: readonly [number, number], year: number) =>
     personCard(camp(place, year).find((p) => p.role === 'herder')!).facts[0].icon;
   expect(icon(TITICACA, 1000)).toBe('herd-animal');
@@ -51,6 +51,20 @@ it('gives a camp read before any herd animal had arrived gatherers, not herders'
   const early = roles(camp(TITICACA, -8000));
   expect(early).toContain('gatherer');
   for (const herding of ['herder', 'shepherd', 'milker']) expect(early).not.toContain(herding);
+});
+
+// Sheep and goats came after the horses or cattle there; Japan has a claim for horses only.
+it.each([
+  ['the Sahara', [30, 18], -6000, -5000],
+  ['Egypt', [31, 29], -6000, -5000],
+  ['the North American plains', [-100, 40], 1700, 1800],
+  ['Japan', [138, 36], 500, null],
+] as const)('shows no sheep or goat in %s before its date', (_, place, early, later) => {
+  const pictured = (year: number) => new Set(camp(place, year).map((p) => personCard(p).facts[0].icon));
+  expect(pictured(early)).toContain('herd-animal');
+  expect(pictured(early)).not.toContain('herder');
+  expect(pictured(early)).not.toContain('shepherd');
+  if (later !== null) expect([...pictured(later)]).toEqual(expect.arrayContaining(['herder', 'shepherd']));
 });
 
 it('keeps the shepherds and milkers of a camp where sheep were early', () => {

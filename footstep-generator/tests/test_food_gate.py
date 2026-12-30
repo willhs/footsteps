@@ -38,8 +38,23 @@ def test_the_andes_had_herds_but_nothing_to_milk_ride_or_shepherd_before_europea
     lake_titicaca = (-70, -16)
     herds = [t for t in gate.ANIMALS if t.id in gate.HERD_IDS]
     assert _era(herds, *lake_titicaca) < 0  # llamas
-    for key in ("flock", "milk", "mount"):
-        assert _era([t for t in gate.ANIMALS if t.id in gate.LIVESTOCK[key]], *lake_titicaca) >= 1500, key
+    for key in ("flock", "goat", "milk", "mount"):
+        assert _livestock_era(key, *lake_titicaca) >= 1500, key
+
+
+def test_no_sheep_or_goat_is_dated_by_a_horse_or_by_cattle_that_came_first():
+    for lon, lat, year in [(30, 18, -5000), (31, 29, -5000), (-100, 40, 1800)]:  # Sahara, Egypt, the North American plains
+        assert (_livestock_era("flock", lon, lat), _livestock_era("goat", lon, lat)) == (year, year)
+    japan = (138, 36)  # horses alone
+    assert (_livestock_era("flock", *japan), _livestock_era("goat", *japan)) == (None, None)
+    south_india = (77, 14)  # cattle claims, no sheep or goat claim: the gap the fallback is for
+    assert (_livestock_era("flock", *south_india), _livestock_era("goat", *south_india)) == (-2000, -2000)
+
+
+def _livestock_era(key, lon, lat):
+    row = gate.unrle(json.loads(gate.LIVESTOCK_OUT.read_text())[key][89 - int(lat // 1)])
+    letter = row[int(lon // 1) + 180]
+    return None if letter == gate.NONE else gate.ERAS[gate.LETTERS.index(letter)]
 
 
 def test_first_era_examples():

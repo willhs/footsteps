@@ -21,7 +21,7 @@ export function samePerson(a: Person, b: Person): boolean {
     a.role === b.role &&
     // What their card and day may name: a kept copy would show a goat or tack from another year.
     a.noMount === b.noMount &&
-    a.noFlock === b.noFlock &&
+    a.noGoat === b.noGoat &&
     a.groupKind === b.groupKind &&
     a.groupPeople === b.groupPeople &&
     a.footwear === b.footwear &&

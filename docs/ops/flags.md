@@ -3,13 +3,14 @@ id: ops-flags
 datasets: [hyde, paleomist, natural-earth, quaternius]
 type: ops
 purpose: "Inventory of every URL flag the app reads (default, what it does, its ops doc, reviewed or not) and the flag sweep that loads them on and off across six scenes"
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # URL flags
 
 Every query parameter the app reads is defined in the browser-safe `footsteps-web/lib/flagRegistry.js` `FLAGS` registry (also re-exported by `scripts/flags-lib.mjs`), and `lib/flags.test.ts` fails if the code reads a parameter that is not in the registry or
-not in this page (or the reverse). **Adding a flag: add it to `FLAGS` with a `decideBy` date, add a row here, then run the sweep.** A proof-shot script that shoots a look on and off asks `scripts/flag-query.mjs` `flagQuery(name, on)` for the parameter
+not in this page (or the reverse). **Adding a flag: add it to `FLAGS` with a `decideBy` date, add a row here, then run the sweep.** Its row in `FLAGS` also says which part of the page's
+record holds it (`record`) and its switch in "What to draw" (`menu`); nothing else lists it (`lib/guards/flagLists.test.ts`). A proof-shot script that shoots a look on and off asks `scripts/flag-query.mjs` `flagQuery(name, on)` for the parameter
 (an off switch needs `=0` to turn off; leaving it out means on). No flag changes a default
 by being listed; "Reviewed" is whether Will has looked at the look on prod.
 
@@ -33,7 +34,7 @@ The close-up no longer tilts by itself as you zoom (with or without the sky); a 
 together (`lib/flagChoices.ts` `QUICK_SWITCHES`), then "All options", every feature of `MENU_FLAGS` one by one. Choices are remembered in this browser (localStorage `footsteps.flags.v1`). Remembered choices are written into
 the URL by a script in the page head before anything reads it, so each feature keeps reading its own parameter; a parameter already in the
 URL wins. Other humans, trees, fields, herds, wild herds, smoke, weather and sound change at once; the rest read their
-flag once at load, so a change waits for "Reload to apply" (the view and year are kept). A new opt-in flag goes in `MENU_FLAGS` too (`lib/flagChoices.test.ts` checks it matches the registry).
+flag once at load, so a change waits for "Reload to apply" (the view and year are kept). A flag is in the menu when its `FLAGS` row has a `menu`; the order of rows is the order of the menu.
 
 Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`, `zoom` also reads `z`.
 
@@ -149,7 +150,8 @@ the existing live Other humans toggle still uses React state. Pure helpers accep
 explicit search string for tests and non-page inputs. "What to draw" derives its
 switch values and defaults from the same registry.
 The globe (`mapState/usePage.ts`) reads its flags as one record (`lib/pageFlags.ts` `readPageFlags`), set once after mount by
-`components/footsteps/hooks/usePageFlags.ts`; the first render uses `FIRST_RENDER_FLAGS`.
+`components/footsteps/hooks/usePageFlags.ts`; the first render uses `FIRST_RENDER_FLAGS`. Both are built from the rows with a `record`
+(`lib/flags.ts` `recordOf`), as are the close-up's flags (`lib/closeUp.ts`). A close-up flag still needs its rule in `closeUpRules`: when it shows is a decision.
 
 `lib/flagSnapshot.test.ts` checks every registry entry, switch values, aliases,
 repeated and empty parameters, one parse per page, and saved-choice/head/app ordering.

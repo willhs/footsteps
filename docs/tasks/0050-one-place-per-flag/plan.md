@@ -108,5 +108,50 @@ flags.closeUp.herds; map.page.flags.knew;
 
 ## Phase 4: Wrap
 
-- [ ] Redo `?herds=1` (`6eabc8d5`) on paper
-- [ ] Guides, `ops/flags.md`, log and index fragments; `manager test`; commit
+- [x] Redo `?herds=1` (`6eabc8d5`) on paper
+- [x] Guides, `ops/flags.md`, log and index fragments; `manager test`; commit
+
+## Results
+
+### One past change, redone on paper
+
+Domestic herds behind `?herds=1` (`6eabc8d5`, 20 December, 26 files). Its new files, its drawing code and its other docs are the same both ways.
+
+| Where the flag had to be written | Then | Now |
+|---|---|---|
+| `lib/flagRegistry.js` | its row | its row, with `record` and `menu` |
+| `docs/ops/flags.md` | its row | its row |
+| `lib/closeUp.ts` | type, all-off value, and its rule (2 places) | its rule (2 places) |
+| `lib/pageFlags.ts` | reading | |
+| `lib/flagChoices.ts` | menu words | |
+| `lib/flagContract.test.ts` | contract row | |
+| **Files for the flag** | **6** | **3** |
+| **Places** | **9** | **4** |
+| **Files in the whole change** | **26** | **23** |
+
+The commit that added three flags at once (`0470c449`: follow a day, wild herds, sound) edited 7 flag files; it would now edit the same 3.
+A flag that is not the close-up's needs 2: its row and its doc row. Taking the `herds` row out as a trial, the compiler named two places
+in the app, its rule and the menu's "Animals" switch, and two tests.
+
+### The same answers
+
+- **Old against new:** 4,309 addresses, 16 live changes and 600 page heads (with and without remembered choices), the menu and the first-render
+  values: identical.
+- **In a browser,** both builds in a made-up world: 20 views from the globe to street level, flags among them; 351 layers, every input and every
+  pixel the same (`scripts/map-layers.mjs --made-up`).
+- **The check** fails on the three old files (`prove-guards.mjs flags-listed-again`). A live switch without a `record` does not compile.
+
+### Size
+
+| | Before | After |
+|---|---|---|
+| Script in every page's head | 15,035 characters | 6,845 |
+| Home page HTML | 40,985 bytes | 23,893 |
+| First load JavaScript | 495 kB | 494 kB |
+| App code changed | | 47 lines fewer |
+
+The words of every flag were being sent in each page's head, twice (once as HTML, once in Next's own data).
+
+### Not checked
+
+Real population data, a real graphics card and a phone. The flag sweep (`pnpm check:browser --only flags`) needs both of the first two.

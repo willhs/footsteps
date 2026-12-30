@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-30] update | A URL flag is one row
+
+Thirty days of history showed URL flags as the one shared part that the December clean-ups had not reached: each flag's name was typed again in
+up to six lists. The page's record of flags, the close-up's flags, the "What to draw" menu and the live switches now come from the flag's row in
+`footsteps-web/lib/flagRegistry.js`. Nothing on screen changes. The script in every page's head is 6.8 KB, was 15.0 KB: it carried every flag's
+description. `lib/guards/flagLists.test.ts` fails if a file lists the flags again. How it was chosen, and a past feature redone:
+[plan](tasks/0050-one-place-per-flag/plan.md).
+
 ## [2026-12-30] update | What people do through the day is one table, and villages without herd animals have no herders
 
 The routine's facts (who does what, when, what must have arrived first, and on whose say) are typed rows in

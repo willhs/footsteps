@@ -223,7 +223,7 @@ Terrain and habitat images are the ones still not done (bug F).
 
 - **Same output:** with everything drawn, the label and hover text are identical for every on/off mix of the eight flags the note reads.
 - **Listed fixes:** the label no longer names trees below zoom 11, fields below the people's zoom (11.5) or before 10,000 BCE, or fields and herds with `?settlements=0` or `?mode=grid`.
-- **Differs from the plan:** no ESLint rule on `flags()` (about a dozen files would need an exception, and the bug was not which file read a flag). The two flag lists stay literal: the compiler keeps them in step, and the flag inventory test finds flags by their literal names.
+- **Differs from the plan:** no ESLint rule on `flags()` (about a dozen files would need an exception, and the bug was not which file read a flag). The two flag lists stay literal: the compiler keeps them in step, and the flag inventory test finds flags by their literal names. (Changed on 30 December: both lists now come from the flag's registry row, [task 0050](../../tasks/0050-one-place-per-flag/plan.md).)
 - **Still open:** the label knows the view, not the place. With `?herds=1` it names herds where no herd animal had arrived.
 
 **Problem.** `closeUpRules` decides what is drawn. The label is built separately from the raw flags, so the two can disagree. The label is how the map keeps its promise to say what is imagined.

@@ -19,7 +19,7 @@ purpose: "Where to add a map layer, a control or panel, a card fact or a piece o
 | Shared state | a field of the part it belongs to in `mapState/` | `soundChosen` |
 | Anything else over the map | a row of `mapOverlays.tsx` | `frame rate` |
 
-Paths are under `footsteps-web/components/footsteps/`. A flag is still `lib/flagRegistry.js`, `lib/pageFlags.ts` and `lib/flagChoices.ts`
+Paths are under `footsteps-web/components/footsteps/`. A flag is one row of `lib/flagRegistry.js`
 ([flags](../ops/flags.md)).
 
 ## What a row is given

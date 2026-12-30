@@ -29,11 +29,11 @@ Measure which one module costs the most future edits, give it a deeper and simpl
 
 ## Success criteria
 
-- [ ] The choice rests on measured history and names the two runners-up ([plan](plan.md))
-- [ ] Every address, live switch and page head gives the same answers before and after
-- [ ] The existing snapshot, claims and Python-port tests pass
-- [ ] A check fails when a flag is listed by hand again
-- [ ] One past change redone, files counted
+- [x] The choice rests on measured history and names the two runners-up ([plan](plan.md))
+- [x] Every address, live switch and page head gives the same answers before and after
+- [x] The existing snapshot, claims and Python-port tests pass
+- [x] A check fails when a flag is listed by hand again
+- [x] One past change redone, files counted
 
 ## References
 

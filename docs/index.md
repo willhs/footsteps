@@ -161,6 +161,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md`](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md) ([spec](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/task.md)) — why 119 edits went through `FootstepsViz.tsx`, the lists and state parts that replaced it, and two past features redone
 - [`tasks/0048-footsteps-22-verify-scripts-become-one/task.md`](tasks/0048-footsteps-22-verify-scripts-become-one/task.md) ([report](tasks/0048-footsteps-22-verify-scripts-become-one/report.md)) — the browser scripts become one command; every script gone through, with time and lines before and after
 - [`tasks/0049-footsteps-routine-ts-one-table-of/task.md`](tasks/0049-footsteps-routine-ts-one-table-of/task.md) ([report](tasks/0049-footsteps-routine-ts-one-table-of/report.md)) — the daily routine as one table of facts, walked for every era; herders without herds and potters before pottery fixed, doubts for Will
+- [`tasks/0050-one-place-per-flag/plan.md`](tasks/0050-one-place-per-flag/plan.md) ([spec](tasks/0050-one-place-per-flag/task.md)) — which part of the code makes every change hardest, measured from 30 days of history; URL flags become one row each, with a past feature redone
 
 ## Design
 

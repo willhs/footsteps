@@ -19,8 +19,9 @@ run-length encoded as `<count><character>` pairs (`360.` is a row with neither).
 own, because domesticatesGate.json is hashed into the person cards' atlas (world_corrections.tables_digest).
 
 `livestockGate.json` is the same kind of grid for narrower questions about the animals (`LIVESTOCK`: a shepherd's flock, a goat, any animal
-people milk, any animal people ride or harness), which the app asks before it calls someone a shepherd or a milker, draws a goat,
-or has them mend tack (`lib/roleFacts.ts`). A file of its own for the same reason.
+people milk, any animal people ride or harness, any animal that dates wool), which the app asks before it calls someone a shepherd
+or a milker, draws a goat, has them mend tack, or draws wool, felt or goat-hair cloth (`lib/roleFacts.ts`). A file of its own for
+the same reason.
 """
 
 from __future__ import annotations
@@ -51,12 +52,15 @@ LIVESTOCK_OUT = OUT.with_name("livestockGate.json")
 # `milk`: herd animals people milk. Not llamas: D-PLACE's Ethnographic Atlas has the Inca keeping camelids (EA040) with milking
 # "absence or near absence" (EA041), https://github.com/D-PLACE/dplace-dataset-ea (cldf/data.csv, read 2026-12-30).
 # `mount`: animals ridden, loaded or harnessed, so there is tack to mend.
+# `wool`: woven wool and felt in clothes and tents. Sheep and llamas; where a cell has neither claim, goats, then cattle, then the
+# pack animals, so that a gap in the sheep claims (Japan, Korea, southern Siberia) does not take away wool that may be right.
 CATTLE = {"cattle", "zebu", "water_buffalo"}
 LIVESTOCK = {
     "flock": ({"sheep"}, {"goat"}, CATTLE),
     "goat": ({"goat"}, {"sheep"}, CATTLE),
     "milk": (HERD_IDS - {"llama"},),
     "mount": ({"horse", "donkey", "dromedary", "bactrian", "reindeer"},),
+    "wool": ({"sheep", "llama"}, {"goat"}, CATTLE, {"horse", "donkey", "dromedary", "bactrian"}),
 }
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"
 NONE = "."

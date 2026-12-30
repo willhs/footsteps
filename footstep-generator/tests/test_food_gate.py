@@ -51,6 +51,13 @@ def test_no_sheep_or_goat_is_dated_by_a_horse_or_by_cattle_that_came_first():
     assert (_livestock_era("flock", *south_india), _livestock_era("goat", *south_india)) == (-2000, -2000)
 
 
+def test_wool_is_dated_by_llamas_and_sheep_and_a_gap_in_the_sheep_claims_by_the_pack_animals():
+    lake_titicaca, central_mexico, japan = (-70, -16), (-99, 19), (138, 36)
+    assert _livestock_era("wool", *lake_titicaca) == -4000  # llamas, millennia before any sheep
+    assert _livestock_era("wool", *central_mexico) == 1600
+    assert _livestock_era("wool", *japan) == 0  # horses alone: better than saying there was never wool
+
+
 def _livestock_era(key, lon, lat):
     row = gate.unrle(json.loads(gate.LIVESTOCK_OUT.read_text())[key][89 - int(lat // 1)])
     letter = row[int(lon // 1) + 180]

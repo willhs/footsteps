@@ -29,6 +29,15 @@ const MATERIAL_RULES: [RegExp, Material][] = [
   [/grass|fibre|fiber|plant|bast|reed/i, 'fibre'],
 ];
 
+const named = new Map<string, readonly Material[]>();
+
+/** Every material some words name, e.g. both of "Linen shirt under a long wool coat". Kept: every figure asks it of its label. */
+export function materialsNamed(words: string): readonly Material[] {
+  let found = named.get(words);
+  if (!found) named.set(words, (found = MATERIAL_RULES.filter(([re]) => re.test(words)).map(([, material]) => material)));
+  return found;
+}
+
 /** The atlas's garments as outfit pieces (empty when no phrase maps), and its first material the table knows. */
 export function atlasPieces(garments: string[], materials: string[]): { pieces: Partial<Omit<Outfit, 'label' | 'material'>>; material: Material | null } {
   const pieces: Partial<Omit<Outfit, 'label' | 'material'>> = {};

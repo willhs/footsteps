@@ -1,9 +1,13 @@
-// The list of roles at places either side of its rules; lib/routineEras.test.ts walks every region and year against it.
+// The list of roles, and of the materials drawn, at places either side of its rules. lib/routineEras.test.ts and
+// lib/thingEras.test.ts walk every region and year against it.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { peopleForGroups, type Person } from '@/components/footsteps/layers/peopleGen';
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { personCard } from '@/components/footsteps/layers/personCard';
+import { describeShelter, shelterSpec } from './dwellings';
+import { FOOT, footwearFor } from './footwear';
 import { describeState } from './routine';
+import { wardrobeFor } from './wardrobe/choose';
 
 const TITICACA = [-69.5, -16] as const;
 const ZAGROS = [46.5, 34] as const;
@@ -74,4 +78,52 @@ it('keeps the shepherds and milkers of a camp where sheep were early', () => {
 it('keeps the shepherds where the sheep claims have a gap: no claim is not no sheep', () => {
   // South India and New Zealand have no sheep claim, and plenty of sheep.
   for (const place of [[77, 14], [172, -43.6]] as const) expect(roles(camp(place, 1900))).toContain('shepherd');
+});
+
+/** The materials the people of a place wear in a year, over every outfit their row has. */
+const clothes = ([lon, lat]: readonly [number, number], year: number, way: 'farmer' | 'town' = 'farmer') =>
+  new Set(
+    Array.from({ length: 24 }, (_, i) => (i + 0.5) / 24).flatMap((roll) =>
+      [true, false].map((female) => wardrobeFor({ year, lon, lat, way, female, age: 30, otherHuman: false, roll }).outfit.material),
+    ),
+  );
+
+it.each([
+  ['farmer in Mongolia', 'wool', [103, 47], 'farmer', -4000, -2000],
+  ['farmer in New Zealand', 'wool', [172, -42], 'farmer', 1500, 1850],
+  ['town dweller in New Zealand', 'linen', [172, -42], 'town', 1500, 1850],
+] as const)('dresses no %s in %s before its date', (_, cloth, place, way, early, later) => {
+  expect(clothes(place, early, way).size).toBeGreaterThan(0);
+  expect(clothes(place, early, way)).not.toContain(cloth);
+  expect(clothes(place, later, way)).toContain(cloth);
+});
+
+it('dresses no farmer in Japan in wool before any animal it could come from', () => {
+  // The claim tables have horses alone there, late.
+  expect(clothes([138, 36], -3000)).not.toContain('wool');
+});
+
+it('leaves the linen of the Nile and the camelid wool of Cusco as they were', () => {
+  expect([...clothes([32.6, 26.1], -3000)]).toEqual(['linen']);
+  expect(clothes([-72, -13.5], -2000)).toContain('wool');
+});
+
+it.each([
+  ['goat-hair tent in the Sahara', [10, 22], 'hair', -6000, -5000, /goats/],
+  ['felt yurt in Mongolia', [103, 47], 'felt', -4000, -3000, /wool/],
+] as const)('pitches no %s before its animals, and says why', (_, [lon, lat], cover, early, later, why) => {
+  const tent = (year: number) => shelterSpec(null, { lon, lat, year, kind: UnitKind.Camp });
+  expect(tent(early)).toMatchObject({ shape: 'cone', material: 'hides', instead: cover });
+  expect(describeShelter(tent(early), null, null).evidence).toMatch(why);
+  expect(tent(later).material).toBe(cover);
+  expect(describeShelter(tent(later), null, null).evidence).not.toMatch(why);
+});
+
+it('puts no stitched shoes on a warm-country farmer in the Americas before Europeans', () => {
+  const shoes = (lon: number, lat: number, year: number) =>
+    new Set(Array.from({ length: 24 }, (_, i) => footwearFor({ year, lon, lat, kind: UnitKind.Village, age: 30, roll: (i + 0.5) / 24 })));
+  expect(shoes(-99, 19, 1000)).not.toContain(FOOT.shoes);
+  expect(shoes(-99, 19, 1000)).toContain(FOOT.sandals);
+  expect(shoes(-99, 19, 1800)).toContain(FOOT.shoes);
+  expect(shoes(12.5, 36, 1000)).toContain(FOOT.shoes);
 });

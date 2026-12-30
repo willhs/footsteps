@@ -1,10 +1,11 @@
 // Which outfit a person wears: the table's best row for them (table.ts), then the anthropology atlas over it (atlas.ts).
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
-import { atlasOver } from './atlas';
+import { canHave } from '../roleFacts';
+import { atlasOver, materialsNamed } from './atlas';
 import { FIGURES, SCORE } from './figures';
 import { climateOf, regionOf } from './regions';
 import { LAST_RESORT, WARDROBE } from './table';
-import type { HairDo, Ornament, Outfit, Piece, WardrobeRow, Way } from './types';
+import { P, type Climate, type HairDo, type Material, type Ornament, type Outfit, type Piece, type WardrobeRow, type Way } from './types';
 
 export type WardrobeQuery = {
   year: number;
@@ -56,17 +57,46 @@ export type Dress = {
   palette: string[] | null;
 };
 
+/** What anyone could make anywhere, where a row has nothing that had reached them. */
+const ANYWHERE: Record<Climate, Piece> = {
+  hot: P('fibre', 'Woven plant-fibre tunic', { top: 'short', bottom: 'knee' }),
+  mild: P('hide', 'Hide tunic', { top: 'short', bottom: 'knee' }),
+  cold: P('hide', 'Hide coat and leggings', { top: 'long', bottom: 'trousers' }),
+};
+
+/** Whether what an outfit is made of, and every material it is named for, had reached them (lib/roleFacts.ts). */
+function couldWear(outfit: Piece | Outfit, q: WardrobeQuery): boolean {
+  const has = (m: Material) => canHave(m, q.lon, q.lat, q.year);
+  return has(outfit.material) && materialsNamed(outfit.label).every(has);
+}
+
+/** In place of an outfit they could not wear: one of the same row's that they could make, or else what anyone could. The same
+ * for the same person every time. */
+function standIn(pool: readonly Piece[], q: WardrobeQuery): Outfit {
+  const others = pool.filter((p) => couldWear(p, q));
+  // The part of the roll that did not go into picking the first outfit, so the others are picked evenly.
+  const again = (q.roll * pool.length) % 1;
+  return full(others.length ? others[Math.floor(again * others.length)] : ANYWHERE[climateOf(q.lat, q.year)]);
+}
+
+/** Small children in the warmth wore little (a general reading: SRC.general). */
+function asWorn(outfit: Outfit, q: WardrobeQuery): Outfit {
+  const little = q.age < FIGURES.smallChildAge.value && climateOf(q.lat, q.year) !== 'cold' && !q.otherHuman;
+  return little ? { ...outfit, top: 'none', bottom: 'loin', over: 'none', head: 'none', label: 'Little or nothing (a small child)' } : outfit;
+}
+
 /** What a person wears, with the row it came from. Same query, same record: same dress. */
 export function wardrobeFor(q: WardrobeQuery, rec: AtlasRecord | null = null): Dress {
   const row = rowFor(q);
   const sex = q.female ? 'f' : 'm';
   const mine = row.outfits.filter((o) => !o.sex || o.sex === sex);
   const pool = mine.length ? mine : row.outfits;
-  let outfit = full(pool[Math.floor(q.roll * pool.length) % pool.length]);
-  outfit = atlasOver(outfit, row, rec);
-  // Small children in the warmth wore little (a general reading: SRC.general).
-  if (q.age < FIGURES.smallChildAge.value && climateOf(q.lat, q.year) !== 'cold' && !q.otherHuman)
-    outfit = { ...outfit, top: 'none', bottom: 'loin', over: 'none', head: 'none', label: 'Little or nothing (a small child)' };
+  const picked = full(pool[Math.floor(q.roll * pool.length) % pool.length]);
+  const over = atlasOver(picked, row, rec);
+  // Clothing the atlas has from a real source is evidence of its own; the dates hold the table and the atlas's model.
+  const sourced = over !== picked && rec?.fields.clothing?.source !== 'model';
+  const drawn = asWorn(over, q);
+  const outfit = sourced || couldWear(drawn, q) ? drawn : asWorn(standIn(pool, q), q);
   return {
     outfit,
     row,

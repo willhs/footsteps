@@ -9,6 +9,7 @@ import { KIND_OF_WAY, UnitKind, wayWord } from '@/components/footsteps/layers/un
 import catalogue from '@/public/settlements.json';
 import { routineWork, workFor, type Tool, type WorkQuery } from './avatarWork';
 import { PEOPLE_YEARS } from './constants';
+import { CELLS_ACROSS, cellAt, EVERY_REGION, LATTICE, REGION_OF, type LatticePoint } from './eras.testkit';
 import { farmerSettledCell } from './farmerIslands';
 import { NEEDS, ROLES, type Need as Had } from './roleFacts';
 import { describeState, epochHour, oddsFor, planDay, stageOf, stateAt, type DayPlan, type State } from './routine';
@@ -18,35 +19,14 @@ import { regionOf } from './wardrobe/regions';
 import type { Region } from './wardrobe/types';
 import { arrivedAt, keptAt, waysIn, WayOfLife, type WayOfLifeValue } from './waysOfLife';
 
-const CELLS_ACROSS = 4320; // HYDE's 5′ grid, as the map draws every year
-const CELL_DEG = 360 / CELLS_ACROSS;
-
-/** A point as the map holds it: the centre of its 5′ cell. */
-function cellAt(lon: number, lat: number) {
-  const row = Math.floor((90 - lat) / CELL_DEG);
-  const col = Math.floor((lon + 180) / CELL_DEG);
-  return { cell: row * CELLS_ACROSS + col, lon: -180 + (col + 0.5) * CELL_DEG, lat: 90 - (row + 0.5) * CELL_DEG };
-}
-
-/** A lattice over the inhabited world, and Rapa Nui, whose farmer-settled cells the lattice steps over. */
-const LATTICE = [
-  ...Array.from({ length: 120 }, (_, i) => -178.5 + i * 3).flatMap((lon) => Array.from({ length: 44 }, (_, j) => cellAt(lon, -55.5 + j * 3))),
-  cellAt(-109.35, -27.12),
-  // The Arctic, past the lattice's north edge.
-  cellAt(70, 67.5),
-];
 const SETTLED = new Set(LATTICE.filter((p) => farmerSettledCell(p.cell, CELLS_ACROSS)));
-const REGION_OF = new Map(LATTICE.map((p) => [p, regionOf(p.lat, p.lon)]));
-const EVERY_REGION: Region[] = [
-  'arctic', 'nile', 'near-east', 'mediterranean', 'steppe', 'europe', 'south-asia', 'east-asia', 'mesoamerica', 'andes', 'americas', 'africa', 'oceania', 'other',
-];
 
 const hadCrops = (lon: number, lat: number, year: number) => arrivedAt(lon, lat, year).crops || farmerSettledCell(cellAt(lon, lat).cell, CELLS_ACROSS);
 
 /** One place for each region and mix of what had arrived that a year has. */
 function placesIn(year: number) {
   const way = waysIn(year, CELLS_ACROSS);
-  const mixes = new Map<string, (typeof LATTICE)[number]>();
+  const mixes = new Map<string, LatticePoint>();
   for (const p of LATTICE) {
     const can = arrivedAt(p.lon, p.lat, year);
     const kept = keptAt(p.lon, p.lat, year);
@@ -62,7 +42,7 @@ const CELL_PEOPLE = [1, 149, 600, 40_000];
 const SHARES = [0, 0.005, 0.02, 0.1];
 
 /** The people the map would draw at a place in a year, for every way of life it could class a cell there as. */
-function peopleAt(year: number, { cell, lon, lat }: (typeof LATTICE)[number]): Person[] {
+function peopleAt(year: number, { cell, lon, lat }: LatticePoint): Person[] {
   const way = waysIn(year, CELLS_ACROSS);
   const ways = new Set<WayOfLifeValue>(CELL_PEOPLE.flatMap((n) => SHARES.flatMap((c) => SHARES.map((g) => way(cell, lon, lat, n, c, g)))));
   return [...ways].flatMap((w) => peopleForGroups([0, 1, 2].map((i) => ({ lon: lon + i * 0.002, lat, kind: KIND_OF_WAY[w], people: 60 })), year));

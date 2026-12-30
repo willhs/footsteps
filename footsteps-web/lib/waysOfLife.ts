@@ -169,17 +169,19 @@ export function arrivedAt(lon: number, lat: number, year: number): { crops: bool
 }
 
 /** `livestockGate.json` (footstep-generator/food/gate.py `LIVESTOCK`): the same kind of grid for narrower questions. */
-type Livestock = { eras: number[]; flock: string[]; goat: string[]; milk: string[]; mount: string[] };
-let decodedLivestock: Record<'flock' | 'goat' | 'milk' | 'mount', Uint8Array> | null = null;
+type Kept = 'flock' | 'goat' | 'milk' | 'mount' | 'wool';
+type Livestock = { eras: number[] } & Record<Kept, string[]>;
+let decodedLivestock: Record<Kept, Uint8Array> | null = null;
 
-/** Whether an animal for a shepherd's flock, a goat, one people milk, and one people ride or harness had reached the 1° cell
- * holding a point by a year. Narrower than `arrivedAt`'s herds: llamas are a herd, but give none of the four. */
-export function keptAt(lon: number, lat: number, year: number): { flock: boolean; goat: boolean; milk: boolean; mount: boolean } {
-  const { eras, flock, goat, milk, mount } = livestock as Livestock;
-  const t = (decodedLivestock ??= { flock: decode(flock), goat: decode(goat), milk: decode(milk), mount: decode(mount) });
+/** Whether an animal for a shepherd's flock, a goat, one people milk, one people ride or harness, and one that dates wool had
+ * reached the 1° cell holding a point by a year. Narrower than `arrivedAt`'s herds: llamas are a herd, but give only wool. */
+export function keptAt(lon: number, lat: number, year: number): Record<Kept, boolean> {
+  const { eras, flock, goat, milk, mount, wool } = livestock as Livestock;
+  const t = (decodedLivestock ??= { flock: decode(flock), goat: decode(goat), milk: decode(milk), mount: decode(mount), wool: decode(wool) });
   const era = eraIndex(eras, year);
   const i = cellIndex(lon, lat);
-  return { flock: era >= 0 && t.flock[i] <= era, goat: era >= 0 && t.goat[i] <= era, milk: era >= 0 && t.milk[i] <= era, mount: era >= 0 && t.mount[i] <= era };
+  const by = (grid: Uint8Array) => era >= 0 && grid[i] <= era;
+  return { flock: by(t.flock), goat: by(t.goat), milk: by(t.milk), mount: by(t.mount), wool: by(t.wool) };
 }
 
 /** The way of life of each populated cell of a whole-world grid `width` cells wide in a year: `cell` its id, `lon`/`lat` its centre,

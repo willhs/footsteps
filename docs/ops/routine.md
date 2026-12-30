@@ -22,7 +22,8 @@ century people, and the slider's year has no date, so the routine runs on **toda
 
 The facts (who does what, when, what must have arrived first, and on whose say) are typed rows in
 `lib/routineFacts.ts`; `lib/routine.ts` only picks from them. A `DayPlan` is a sleep window (`wake`, `bed`) and at most one `away` spell (`from`..`to`), which is
-either `{kind: 'play'}` or `{kind: 'trip', trip, dist, bearing}`. `stateAt(plan, localHour)` gives a `State`:
+either `{kind: 'play'}` or `{kind: 'trip', trip, dist, bearing}`. Who may have which role at all is `lib/roleFacts.ts`
+(a camp with no animal to ride or harness mends ropes, not tack: `WITHOUT_MOUNT`). `stateAt(plan, localHour)` gives a `State`:
 
 | State | Looks like (gait style) |
 |---|---|

@@ -179,7 +179,7 @@ fisher a harpoon, fire-keeper a torch; toolmaker knaps (hammerstone and core); h
 milker carries a pot; weaver spins (spindle and distaff); tanner scrapes a hide; potter shapes a pot; farmer reaps with a
 sickle, grinds on a quern or digs; builder carries a basket; elder holds a staff or knaps; child carries a small basket or
 idles. Era gates: no pot before pottery (16,000 BCE in East Asia, 9500 BCE in Africa, 7000 BCE elsewhere: a basket
-instead), no spindle before 7000 BCE.
+instead), no spindle before 7000 BCE (a basket in the SVG portrait too). Who may have which role: `lib/roleFacts.ts`.
 
 Each loop is a pack clip plus keyframed bone turns (`workPose`, about figure axes, applied after the clip as the stoop and
 glances are): knapping and pot-shaping crouch (`crouch`), grinding and scraping kneel (`work`), spinning, herding (a wave

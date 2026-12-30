@@ -284,6 +284,10 @@ export const DAYS_BY_WAY: Record<WayWord, WayDays> = {
 
 // --- words ------------------------------------------------------------------------------------------
 
+/** What is said instead where no animal to ride or harness had reached the camp (lib/roleFacts.ts `mount`), in the same place in
+ * the list, so nobody else's words move. */
+export const WITHOUT_MOUNT: Readonly<Record<string, string>> = { 'mending tack': 'mending ropes' };
+
 /** What people of each way call home: asleep in the …, and about 2 km from …. */
 export const HOME_WORDS: Record<WayWord, { in: string; from: string }> = {
   forager: { in: 'camp', from: 'camp' },

@@ -30,6 +30,18 @@ def test_committed_herd_list_is_what_the_generator_writes():
     assert gate.HERD_OUT.read_text() == gate.herd_list()
 
 
+def test_committed_livestock_gate_is_what_the_tables_give():
+    assert json.loads(gate.LIVESTOCK_OUT.read_text()) == gate.build_livestock()
+
+
+def test_the_andes_had_herds_but_nothing_to_milk_ride_or_shepherd_before_europeans():
+    lake_titicaca = (-70, -16)
+    herds = [t for t in gate.ANIMALS if t.id in gate.HERD_IDS]
+    assert _era(herds, *lake_titicaca) < 0  # llamas
+    for key in ("flock", "milk", "mount"):
+        assert _era([t for t in gate.ANIMALS if t.id in gate.LIVESTOCK[key]], *lake_titicaca) >= 1500, key
+
+
 def test_first_era_examples():
     crops = [t for t in gate.CROPS if t.kind == "crop"]
     herds = [t for t in gate.ANIMALS if t.id in gate.HERD_IDS]

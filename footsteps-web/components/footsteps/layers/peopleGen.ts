@@ -12,9 +12,8 @@ import { footwearFor } from '@/lib/footwear';
 import { gaitSeed } from '@/lib/gait';
 import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
 import { rng } from '@/lib/rng';
-import { arrivedAt } from '@/lib/waysOfLife';
-import { potteryFrom } from '@/lib/avatarWork';
-import { regionOf } from '@/lib/wardrobe/regions';
+import { hadAt, roleFor, type Need } from '@/lib/roleFacts';
+import { wayWord } from './units';
 import { HOUSEHOLD_RADIUS_M, HOUSEHOLD_SPACING_M, ROUND_THE_HEARTH_M, ashoreHousehold, hearthOf, householdsOf, offsetByMetres, stands, type Household, type Wet } from './households';
 import type { OtherHuman } from '@/lib/otherHumans';
 import { NO_SOCIETY } from '@/lib/dwellings';
@@ -52,6 +51,10 @@ export type Person = {
    * Together they say who this is across zooms and pans, which `id` and `position` do not (lib/nameBook.ts). */
   home: [number, number];
   member: number;
+  /** A camp only: no animal to ride or harness had reached it, so no tack to mend (lib/routineFacts.ts `WITHOUT_MOUNT`). */
+  noMount?: true;
+  /** Only llamas or reindeer, or no herd animal, had reached it: a herder's card shows no goat (layers/personCard.ts). */
+  noFlock?: true;
   /** Another kind of human (lib/otherHumans.ts); unset for Homo sapiens. Their band is a guess. */
   kindOfHuman?: OtherHuman['id'];
 };
@@ -115,19 +118,22 @@ const TOWN_ROLES = [
   'labourer',
 ];
 
-/** `roll` is a uniform draw, always taken so the stream does not depend on age. A village where no herd animal had arrived
- * (`herds` false) has no herder: that draw farms. Camps exist only where herds had (lib/waysOfLife.ts `classifyCell`).
- * Before pottery (`pots` false, lib/avatarWork.ts `potteryFrom`) there is no potter: a village's draw farms, a town's
- * is an artisan. */
-function role(age: number, kind: number, roll: number, herds: boolean, pots: boolean) {
+/** The list a group's grown people draw their role from: its kind's, with each role that needs something its place did not yet
+ * have (`had`) swapped in place for another (lib/roleFacts.ts `roleFor`), so everyone else keeps the role they drew. Worked out
+ * once a group, not once a person. */
+function rolesHere(kind: number, had: ReadonlySet<Need>): readonly string[] {
+  const roles =
+    kind === UnitKind.Band ? BAND_ROLES : kind === UnitKind.Camp ? CAMP_ROLES : kind === UnitKind.Glow ? TOWN_ROLES : VILLAGE_ROLES;
+  const way = wayWord(kind);
+  return roles.map((drawn) => roleFor(drawn, way, had));
+}
+
+/** `roll` is a uniform draw, always taken so the stream does not depend on age. */
+function role(age: number, roll: number, roles: readonly string[]) {
   if (isInfant(age)) return 'young child';
   if (isChild(age)) return 'child';
   if (isElder(age)) return 'elder';
-  const roles =
-    kind === UnitKind.Band ? BAND_ROLES : kind === UnitKind.Camp ? CAMP_ROLES : kind === UnitKind.Glow ? TOWN_ROLES : VILLAGE_ROLES;
-  const drawn = roles[Math.floor(roll * roles.length)];
-  if (drawn === 'potter' && !pots) return kind === UnitKind.Glow ? 'artisan' : 'farmer';
-  return kind === UnitKind.Village && drawn === 'herder' && !herds ? 'farmer' : drawn;
+  return roles[Math.floor(roll * roles.length)];
 }
 
 export const groupSeed = (lon: number, lat: number) =>
@@ -306,8 +312,10 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
   const ageStructure = g.ageStructure ?? ageStructureFor(g.kind, g.lon, g.lat, year);
   // Read at the group's own spot, not where its river siting stood it.
   const [homeLon, homeLat] = g.home ?? [g.lon, g.lat];
-  const { herds } = arrivedAt(homeLon, homeLat, year);
-  const pots = year >= potteryFrom(regionOf(homeLat, homeLon));
+  const had = hadAt(homeLon, homeLat, year, wayWord(g.kind));
+  const roles = rolesHere(g.kind, had);
+  const noMount = g.kind === UnitKind.Camp && !had.has('mount') ? true : undefined;
+  const noFlock = had.has('flock') ? undefined : true;
   // camp/village spread in metres → degrees (longitude scaled by latitude)
   const spread = g.kind === UnitKind.Village ? 520 : 260; // camps are as tight as bands
   const mPerDegLat = 111_320;
@@ -374,7 +382,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
     const elder = isElder(age);
     // Households and doorsteps are dry already; this catches the loose hearth clusters (other humans).
     const position = banks.ashore(g.lon + x / mPerDegLon, g.lat + y / mPerDegLat);
-    yield {
+    const person: Person = {
       id: firstId + i,
       home: g.home ?? [g.lon, g.lat],
       member: i,
@@ -383,7 +391,7 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
       age,
       ageStructure,
       female,
-      role: role(age, g.kind, roleRoll, herds, pots),
+      role: role(age, roleRoll, roles),
       groupKind: g.kind,
       // As drawn: a thin cell's few people stand for a whole typical group, so the card never says "Band of 1". A town's is real.
       groupPeople: nominalPeople(g.kind, g.people),
@@ -395,5 +403,9 @@ function* generate(g: GroupInView, firstId: number, year: number, layout: CampLa
       // Its own stream, so adding it left everyone's place, age and role as they were.
       footwear: footwearFor({ year, lat: g.lat, lon: g.lon, kind: g.kind, age, roll: rng(groupSeed(g.lon, g.lat) + i * 104729 + 1)() }),
     };
+    // Set only where true, and never by a spread: each spread copies the whole person.
+    if (noMount) person.noMount = noMount;
+    if (noFlock) person.noFlock = noFlock;
+    yield person;
   }
 }

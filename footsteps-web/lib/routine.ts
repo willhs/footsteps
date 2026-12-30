@@ -46,6 +46,7 @@ import {
   WAKE_BEFORE_SUNRISE_H,
   WAKE_SPREAD_H,
   WELL_SHARE,
+  WITHOUT_MOUNT,
   type DayOdds,
   type Stage,
   type TripKind,
@@ -68,6 +69,8 @@ export type RoutineSubject = {
   position: readonly [number, number];
   /** A town person's lane (lib/townPlan.ts `laneHomeOf`): their trips run along it. */
   lane?: LaneHome;
+  /** No animal to ride or harness had reached their camp. */
+  noMount?: true;
 };
 
 /** Time away from the hearth. Trips and play both fill the plan's `from`..`to` window. */
@@ -286,7 +289,8 @@ export function planAttributes(plan: DayPlan): { day: [number, number, number, n
 function hearthWord(p: RoutineSubject, way: WayWord, localHour: number): string {
   const list = isInfant(p.age) ? HEARTH_WORDS.infant : isElder(p.age) ? HEARTH_WORDS.elder : (HEARTH_WORDS.byRole[p.role] ?? []).concat(HEARTH_WORDS.byWay[way]);
   const slot = Math.floor(localHour * 2);
-  return list[hashSeed(p.gait, slot, 3) % list.length];
+  const word = list[hashSeed(p.gait, slot, 3) % list.length];
+  return (p.noMount && WITHOUT_MOUNT[word]) || word;
 }
 
 /** Is a town trip's end the market (in along their lane past the square's edge)? */

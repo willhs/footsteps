@@ -121,7 +121,7 @@ export function personCard(p: Person, routineMs?: number, groups?: GroupTable | 
   const people = headCount(p.groupPeople);
   const kind = p.kindOfHuman ? OTHER_HUMANS.find((h) => h.id === p.kindOfHuman) : undefined;
   const facts: CardFact[] = [
-    { icon: ROLE_ICON[p.role] ?? DEFAULT_ROLE_ICON, text: capitalise(p.role), label: 'Role' },
+    { icon: p.role === 'herder' && p.noFlock ? 'herd-animal' : (ROLE_ICON[p.role] ?? DEFAULT_ROLE_ICON), text: capitalise(p.role), label: 'Role' },
     ...(kind ? [{ icon: OTHER_HUMAN_ICON, text: kind.name, label: 'Kind of human' }] : []),
     { icon: GROUP_ICON[mark] ?? GROUP_ICON.band, text: `${kind ? 'Band' : (GROUP_WORD[mark] ?? 'Group')} of ${people}${shownWords(p)}`, label: 'Group' },
     { icon: FOOTWEAR_ICON[p.footwear] ?? FOOTWEAR_ICON[0], text: capitalise(shoes), label: 'Footwear' },

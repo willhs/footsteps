@@ -1,18 +1,22 @@
-// Every era, hour and kind of person the map can show, walked. The eras are the years with a people image; the places are one for
-// each mix of what had arrived by then; the ways of life are what the map's own classing (`waysIn`) gives there; the people are
-// those `peopleForGroups` draws. A day does not read the year, so each distinct kind of person met is then walked hour by hour.
+// Every region, era, hour and kind of person the map can show, walked. The eras are the years with a people image; the places are one
+// for each region and each mix of what had arrived there by then; the ways of life are what the map's own classing (`waysIn`) gives
+// there; the people are those `peopleForGroups` draws. Nobody may have a role, a tool, an animal or a word for what they are about
+// before what it needs had arrived. A day does not read the year, so each distinct kind of person met is then walked hour by hour.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { peopleForGroups, type Person } from '@/components/footsteps/layers/peopleGen';
+import { personCard } from '@/components/footsteps/layers/personCard';
 import { KIND_OF_WAY, UnitKind, wayWord } from '@/components/footsteps/layers/units';
 import catalogue from '@/public/settlements.json';
-import { potteryFrom } from './avatarWork';
+import { routineWork, workFor, type Tool, type WorkQuery } from './avatarWork';
 import { PEOPLE_YEARS } from './constants';
 import { farmerSettledCell } from './farmerIslands';
-import { describeState, epochHour, oddsFor, planDay, stageOf, stateAt, type DayPlan } from './routine';
-import { DAYS_BY_WAY, TRIPS, type Need, type TripKind } from './routineFacts';
+import { NEEDS, ROLES, type Need as Had } from './roleFacts';
+import { describeState, epochHour, oddsFor, planDay, stageOf, stateAt, type DayPlan, type State } from './routine';
+import { DAYS_BY_WAY, TRIPS, type TripKind } from './routineFacts';
 import { cityPopulation, type HistoricalCity } from './settlements';
 import { regionOf } from './wardrobe/regions';
-import { arrivedAt, waysIn, WayOfLife, type WayOfLifeValue } from './waysOfLife';
+import type { Region } from './wardrobe/types';
+import { arrivedAt, keptAt, waysIn, WayOfLife, type WayOfLifeValue } from './waysOfLife';
 
 const CELLS_ACROSS = 4320; // HYDE's 5′ grid, as the map draws every year
 const CELL_DEG = 360 / CELLS_ACROSS;
@@ -28,19 +32,26 @@ function cellAt(lon: number, lat: number) {
 const LATTICE = [
   ...Array.from({ length: 120 }, (_, i) => -178.5 + i * 3).flatMap((lon) => Array.from({ length: 44 }, (_, j) => cellAt(lon, -55.5 + j * 3))),
   cellAt(-109.35, -27.12),
+  // The Arctic, past the lattice's north edge.
+  cellAt(70, 67.5),
 ];
 const SETTLED = new Set(LATTICE.filter((p) => farmerSettledCell(p.cell, CELLS_ACROSS)));
+const REGION_OF = new Map(LATTICE.map((p) => [p, regionOf(p.lat, p.lon)]));
+const EVERY_REGION: Region[] = [
+  'arctic', 'nile', 'near-east', 'mediterranean', 'steppe', 'europe', 'south-asia', 'east-asia', 'mesoamerica', 'andes', 'americas', 'africa', 'oceania', 'other',
+];
 
 const hadCrops = (lon: number, lat: number, year: number) => arrivedAt(lon, lat, year).crops || farmerSettledCell(cellAt(lon, lat).cell, CELLS_ACROSS);
 
-/** One place for each mix of crops, herds, towns and farmer settlers that a year has. */
+/** One place for each region and mix of what had arrived that a year has. */
 function placesIn(year: number) {
   const way = waysIn(year, CELLS_ACROSS);
   const mixes = new Map<string, (typeof LATTICE)[number]>();
   for (const p of LATTICE) {
     const can = arrivedAt(p.lon, p.lat, year);
+    const kept = keptAt(p.lon, p.lat, year);
     const town = way(p.cell, p.lon, p.lat, 100_000, 1, 0) === WayOfLife.Urban;
-    const key = `${can.crops} ${can.herds} ${town} ${SETTLED.has(p)}`;
+    const key = `${REGION_OF.get(p)} ${can.crops} ${can.herds} ${kept.flock} ${kept.milk} ${kept.mount} ${town} ${SETTLED.has(p)}`;
     if (!mixes.has(key)) mixes.set(key, p);
   }
   return [...mixes.values()];
@@ -57,42 +68,75 @@ function peopleAt(year: number, { cell, lon, lat }: (typeof LATTICE)[number]): P
   return [...ways].flatMap((w) => peopleForGroups([0, 1, 2].map((i) => ({ lon: lon + i * 0.002, lat, kind: KIND_OF_WAY[w], people: 60 })), year));
 }
 
-/** What a place must have had for a trip to be made there. */
-const MET: Record<Need | 'pottery', (p: Person, year: number) => boolean> = {
-  pottery: (p, year) => year >= potteryFrom(regionOf(p.home[1], p.home[0])),
+/** What a place must have had. */
+type Need = Had | 'town';
+const MET: Record<Need, (p: Person, year: number) => boolean> = {
+  ...(Object.fromEntries(Object.entries(NEEDS).map(([need, { had }]) => [need, (p: Person, year: number) => had(p.home[0], p.home[1], year)])) as Record<Had, never>),
   crops: (p, year) => hadCrops(p.home[0], p.home[1], year),
-  herds: (p, year) => arrivedAt(p.home[0], p.home[1], year).herds,
   town: (p) => p.groupKind === UnitKind.Glow,
 };
-/** Roles that are a kind of work, and what that work needs. */
-const ROLE_NEEDS: Record<string, Need | 'pottery'> = { potter: 'pottery', farmer: 'crops', herder: 'herds', shepherd: 'herds', milker: 'herds' };
+
+// What each role, tool and word implies. Said again here on purpose, not read from `ROLES`: a row dropped from that list, or a
+// guard dropped from the code that hands out tools and words, must fail this walk.
+const ROLE_NEEDS: Record<string, Need> = { potter: 'pottery', farmer: 'crops', herder: 'herds', shepherd: 'flock', milker: 'milk' };
+const TOOL_NEEDS: Partial<Record<Tool, Need>> = { pot: 'pottery', spindle: 'spindle', crook: 'herds', sickle: 'crops', quern: 'crops' };
+const WORD_NEEDS: Record<string, Need> = {
+  milking: 'milk', 'making cheese': 'milk', 'shaping clay': 'pottery', 'firing pots': 'pottery', 'filling the water jars': 'pottery',
+  'grinding grain': 'crops', 'mending tack': 'mount',
+};
 
 const isGrown = (p: Person) => stageOf(p.age) === 'adult' || stageOf(p.age) === 'elder';
 const tripsOf = (p: Person): TripKind[] => (isGrown(p) ? oddsFor(wayWord(p.groupKind), p.role, p.female, stageOf(p.age)).map(([trip]) => trip) : []);
+
+/** Every tool the 3D figure can put in their hand: at the hearth, and on each trip their day could take. */
+function toolsOf(p: Person, year: number): Tool[] {
+  const trips: State[] = tripsOf(p).map((trip) => ({ activity: 'trip', trip, leg: 'there', distance: 0, legSeconds: 0, dist: 0, bearing: 0 }));
+  return [0, 0.5, 0.9].flatMap((roll) => {
+    const q: WorkQuery = { role: p.role, year, region: regionOf(p.position[1], p.position[0]), female: p.female, roll };
+    return [workFor(q).tool, ...trips.map((state) => routineWork(state, q).tool)];
+  });
+}
+
+/** Every word the person card can give for what they are about at home, half hour by half hour. */
+const wordsOf = (p: Person): string[] => Array.from({ length: 48 }, (_, slot) => describeState(p, { activity: 'hearth' }, slot / 2).replace(/ in the \w+$/, ''));
 
 /** The walk of every era, once: what appeared too early, and one person of each kind met. */
 const early = new Set<string>();
 const kinds = new Map<string, Person>();
 const eraKinds = new Map<number, Set<number>>();
+const regions = new Set<Region>();
 beforeAll(() => {
   for (const year of PEOPLE_YEARS) {
     const seen = new Set<number>();
     for (const place of placesIn(year)) {
+      const region = REGION_OF.get(place)!;
+      regions.add(region);
+      // Tools and words follow from who the person is, the year and the place, so each such kind is read once a place.
+      const read = new Set<string>();
       for (const p of peopleAt(year, place)) {
         seen.add(p.groupKind);
-        kinds.set(`${wayWord(p.groupKind)} ${p.role} ${p.female ? 'f' : 'm'} ${stageOf(p.age)}`, p);
-        const needs = [ROLE_NEEDS[p.role], ...tripsOf(p).map((trip) => TRIPS[trip].needs)];
-        for (const need of needs) {
-          if (need && !MET[need](p, year)) early.add(`${year} ${wayWord(p.groupKind)} ${p.role}: needs ${need}`);
-        }
+        const kind = `${wayWord(p.groupKind)} ${p.role} ${p.female ? 'f' : 'm'} ${stageOf(p.age)}`;
+        kinds.set(kind, p);
+        if (read.has(kind)) continue;
+        read.add(kind);
+        const check = (what: string, need: Need | undefined) => {
+          if (need && !MET[need](p, year)) early.add(`${region} ${year}: ${wayWord(p.groupKind)} ${p.role} ${what} needs ${need}`);
+        };
+        check('the role', ROLE_NEEDS[p.role]);
+        // The goat beside "Herder" on the card.
+        if (p.role === 'herder' && personCard(p).facts[0].icon === 'herder') check('goat on the card', 'flock');
+        for (const trip of tripsOf(p)) check(`trip ${trip}`, TRIPS[trip].needs);
+        for (const tool of toolsOf(p, year)) check(`tool ${tool}`, TOOL_NEEDS[tool]);
+        for (const word of wordsOf(p)) check(`"${word}"`, WORD_NEEDS[word]);
       }
     }
     eraKinds.set(year, seen);
   }
-}, 120_000);
+}, 240_000);
 
 describe('every era', () => {
-  it('is walked with the people it can show: bands alone in the deep past, every way of life later', () => {
+  it('is walked in every region, with the people it can show: bands alone in the deep past, every way of life later', () => {
+    expect([...regions].sort()).toEqual([...EVERY_REGION].sort());
     expect([...eraKinds.get(-100_000)!]).toEqual([UnitKind.Band]);
     expect([...eraKinds.get(1500)!].sort()).toEqual([UnitKind.Band, UnitKind.Village, UnitKind.Glow, UnitKind.Camp].sort());
     const roles = (way: string) => [...new Set([...kinds.keys()].filter((k) => k.startsWith(`${way} `)).map((k) => k.split(' ')[1]))];
@@ -102,8 +146,13 @@ describe('every era', () => {
     expect(roles('town')).toEqual(expect.arrayContaining(['farmer', 'trader', 'artisan', 'potter', 'weaver', 'smith', 'porter', 'water-carrier', 'labourer']));
   });
 
-  it('shows no work or trip before what it needs has arrived', () => {
-    expect([...early]).toEqual([]);
+  it('has a row in the list of roles for every role anyone is given', () => {
+    const drawn = new Set([...kinds.values()].map((p) => p.role));
+    expect([...drawn].filter((role) => !ROLES[role])).toEqual([]);
+  });
+
+  it('shows no role, tool, animal or trip before what it needs has arrived', () => {
+    expect([...early].slice(0, 20)).toEqual([]);
   });
 
   it('has farmed food round its named cities, but for the seven known', () => {

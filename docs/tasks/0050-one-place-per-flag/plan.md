@@ -93,7 +93,7 @@ flags.closeUp.herds; map.page.flags.knew;
 
 ## Phase 1: Slim the page head
 
-- [ ] The head script is given only what the parser reads (`name`, `kind`, `on`, `aliases`), so words in the registry cost visitors nothing
+- [x] The head script is given only what the parser reads (`name`, `kind`, `on`, `aliases`), so words in the registry cost visitors nothing
 
 ## Phase 2: One row
 

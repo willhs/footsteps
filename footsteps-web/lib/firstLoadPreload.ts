@@ -1,8 +1,7 @@
 // The images the first view waits for, started with the HTML instead of after the scripts (docs/ops/first-load.md).
 // app/layout.tsx inlines `firstLoadUrls`, and `bracketIn` and `drawnYears` (lib/time.ts) in the page head as
 // source text, so all must be self-contained: no imports or outside names inside them. What they need is passed in.
-import { FLAGS } from './flagRegistry';
-import { flags, parseFlags, type FlagSnapshot } from './flags';
+import { flags, PARSED_FLAGS, parseFlags, type FlagSnapshot } from './flags';
 import { DEFAULT_TIME, PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
 import { dataTemplate } from './dataFiles';
 import { ADJUSTED_SPREAD_YEARS, HYDE_MIN } from './provenance';
@@ -115,5 +114,5 @@ export function preloadsArrived(): Promise<void> {
  * Not on /about, which shares the head but draws no map.
  */
 export function preloadScript(): string {
-  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(FLAGS)});if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},{bracket:${bracketIn.toString()},drawn:${drawnYears.toString()}},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
+  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(PARSED_FLAGS)});if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},{bracket:${bracketIn.toString()},drawn:${drawnYears.toString()}},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
 }

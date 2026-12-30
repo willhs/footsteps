@@ -11,15 +11,26 @@ export type FlagSnapshot = {
   value(name: FlagName | Alias): string | null;
 };
 
+/** What the parser reads of a flag. */
+type Parsed = { name: string; kind: Definition['kind']; on?: string; aliases?: readonly string[] };
+
+/** The registry as the page-head script needs it, without the words: they would be sent with every page. */
+export const PARSED_FLAGS: readonly Parsed[] = FLAGS.map((flag) => ({
+  name: flag.name,
+  kind: flag.kind,
+  ...('on' in flag && { on: flag.on }),
+  ...('aliases' in flag && { aliases: flag.aliases }),
+}));
+
 /** Self-contained because the preload head script inlines it before the application loads. */
-export function parseFlags(search: string, registry: readonly Definition[] = FLAGS): FlagSnapshot {
+export function parseFlags(search: string, registry: readonly Parsed[] = PARSED_FLAGS): FlagSnapshot {
   const params = new URLSearchParams(search);
   const values: Record<string, string | null> = {};
   const enabled: Record<string, boolean> = {};
   for (const flag of registry) {
     values[flag.name] = params.get(flag.name);
-    if ('aliases' in flag) for (const alias of flag.aliases) values[alias] = params.get(alias);
-    if ('on' in flag) enabled[flag.name] = flag.kind === 'off-switch'
+    for (const alias of flag.aliases ?? []) values[alias] = params.get(alias);
+    if (flag.on !== undefined) enabled[flag.name] = flag.kind === 'off-switch'
       ? values[flag.name] !== flag.on
       : values[flag.name] === flag.on;
   }

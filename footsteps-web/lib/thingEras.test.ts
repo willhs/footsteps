@@ -1,19 +1,25 @@
 // Every region and year the time bar can show, walked for the things drawn on and round people: what they wear, what is on their
-// feet and what their homes are covered with. The places are one for each region and each thing the choosers go by there
+// feet, what their homes are covered with, the land worked round them and the metal on and by them. The places are one for each region and each thing the choosers go by there
 // (climate, tent country, what had arrived). Nothing may be of a material, or named for one, before that had arrived.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
+import { landPatches } from '@/components/footsteps/layers/fields';
 import { KIND_OF_WAY, UnitKind } from '@/components/footsteps/layers/units';
+import { Tool } from '@/components/footsteps/overlays/Portrait';
 import dwellings from '@/public/dwellings.json';
+import { avatarSpec } from './avatarSpec';
+import { portraitLooks } from './avatar';
 import { PEOPLE_YEARS } from './constants';
 import { clothTent, describeShelter, parseDwellings, shelterSpec, snowHousesAt, type DwellingCodes, type DwellingFile, type MaterialId } from './dwellings';
-import { EVERY_REGION, LATTICE, REGION_OF, type LatticePoint } from './eras.testkit';
+import { CELLS_ACROSS, EVERY_REGION, LATTICE, REGION_OF, type LatticePoint } from './eras.testkit';
+import { farmerSettledCell } from './farmerIslands';
+import { cropsAround, type FoodData } from './food';
 import { FOOT, FOOTWEAR, footwearFor } from './footwear';
 import { beyondOldWorld, NEEDS, type Need } from './roleFacts';
 import { wardrobeFor } from './wardrobe/choose';
 import { climateOf } from './wardrobe/regions';
 import type { Material, Region } from './wardrobe/types';
-import { keptAt } from './waysOfLife';
+import { arrivedAt, herdsAround, keptAt, waysIn } from './waysOfLife';
 
 // What each material, and each word for one, implies. Said again here on purpose, not read from roleFacts.ts: a material dropped
 // from its list, or a chooser that no longer asks, must fail this walk.
@@ -29,6 +35,37 @@ const SHOE_NEED: Need = 'old-world';
 /** First dates the app already had for the whole world (lib/footwear.ts, lib/dwellings.ts `SNOW_HOUSES`), said again here. */
 const FOOTWEAR_FIRST = { [FOOT.wraps]: -38_050, [FOOT.sandals]: -8550, [FOOT.shoes]: 1 } as Record<number, number>;
 const SNOW_HOUSE_FIRST = -500;
+/** The app's chosen date for metal (lib/avatar.ts `METAL_AFTER`), said again here, and the colours it draws metal in. */
+const METAL_FIRST = -2499;
+const METAL_COLOURS = /#b5862e|#c9a14a|#9a6a3a|#a87b3c/i;
+const PORTRAIT_ROLES = ['hunter', 'fisher', 'gatherer', 'toolmaker', 'fire-keeper', 'farmer', 'herder', 'potter', 'weaver', 'builder'];
+
+/** A made-up food table: a crop and a herd animal reach each 5° cell in an era that differs from cell to cell, so a field
+ * or a pasture drawn from anything not yet there shows. The real table is built from data/ and is not in git. */
+const FOOD_ERAS = [-10_000, -8000, -6000, -4000, -2000, 0, 1000, 1500, 1800];
+const food: FoodData = {
+  version: 1,
+  eras: FOOD_ERAS,
+  taxa: [
+    { id: 'wheat', name: 'wheat', kind: 'crop' },
+    { id: 'maize', name: 'maize', kind: 'crop' },
+    { id: 'sheep', name: 'sheep', kind: 'animal' },
+  ],
+  cells: Object.fromEntries(
+    Array.from({ length: 36 }, (_, i) => -90 + i * 5).flatMap((lat) =>
+      Array.from({ length: 72 }, (_, j) => -180 + j * 5).map((lon) => {
+        const n = Math.abs(lat * 7 + lon * 3);
+        const at = (k: number): [number, 'low', false] => [(n + k) % FOOD_ERAS.length, 'low', false];
+        return [`${lat},${lon}`, { wheat: at(0), maize: at(3), sheep: at(5) }];
+      }),
+    ),
+  ),
+  biomes: {},
+};
+const hasArrived = (id: string, lon: number, lat: number, year: number) => {
+  const cell = food.cells[`${Math.floor(lat / 5) * 5},${Math.floor(lon / 5) * 5}`];
+  return FOOD_ERAS[cell[id][0]] <= year;
+};
 
 const WAYS = ['forager', 'farmer', 'herder', 'town'] as const;
 const KINDS = Object.values(KIND_OF_WAY);
@@ -62,6 +99,55 @@ function placesIn(year: number): LatticePoint[] {
   return [...mixes.values()];
 }
 
+/** The land worked round a group of every way of life the map could class a place as (hooks/useLand.ts hands it these). */
+function walkLand(year: number, { cell, lon, lat }: LatticePoint, tooEarly: (what: string, why: string) => void) {
+  const way = waysIn(year, CELLS_ACROSS);
+  const kinds = new Set([1, 600, 40_000].flatMap((n) => [0, 0.1].flatMap((c) => [0, 0.1].map((g) => KIND_OF_WAY[way(cell, lon, lat, n, c, g)]))));
+  const crops = cropsAround(food, lon, lat, year);
+  for (const id of crops) {
+    drawn.add('a crop');
+    if (!hasArrived(id, lon, lat, year)) tooEarly(`a field of ${id}`, 'is not there yet');
+  }
+  const herds = herdsAround(food, lon, lat, year);
+  for (const kind of kinds) {
+    const group = { lon, lat, kind, people: 150, crop: 0.1, grazing: 0.1, cellShare: 1 };
+    const patches = landPatches(kind === UnitKind.Glow ? [] : [group], kind === UnitKind.Glow ? [group] : [], {
+      crops: () => crops,
+      herds: () => herds,
+    });
+    for (const p of patches) {
+      if (!('kind' in p)) continue;
+      drawn.add(p.kind);
+      if ((p.kind === 'field' || p.kind === 'garden') && !(arrivedAt(lon, lat, year).crops || farmerSettledCell(cell, CELLS_ACROSS)))
+        tooEarly(`a ${p.kind}`, 'before farming');
+      if (p.kind === 'corral' && !arrivedAt(lon, lat, year).herds) tooEarly('a corral', 'before herding');
+      // A village's pasture strips follow the food table's herds; a camp's grazed ground is herding itself.
+      if (p.kind === 'pasture' && !herds) tooEarly('a pasture', 'before a herd animal');
+    }
+  }
+}
+
+/** The metal on a figure and in a portrait's hand. */
+function walkMetal(year: number, { lon, lat }: LatticePoint, since: (what: string, first: number | undefined) => void) {
+  for (const role of PORTRAIT_ROLES)
+    for (const roll of [0.1, 0.9]) {
+      // The drawing as data: its colours are all this reads, so nothing needs rendering.
+      const svg = JSON.stringify(Tool({ role, year, r: () => roll }));
+      if (METAL_COLOURS.test(svg)) {
+        drawn.add('a metal blade');
+        since(`the ${role}'s bronze blade`, METAL_FIRST);
+      }
+    }
+  const rec = { fields: { hair_adornment: { source: 'dplace', value: { styles: [], ornaments: ['bronze torc', 'pin'], body_paint: 'none recorded' } } } } as unknown as AtlasRecord;
+  for (let id = 1; id <= 6; id++) {
+    const person = { id, position: [lon, lat], age: 30, female: id % 2 === 0, role: 'farmer', groupKind: UnitKind.Village } as unknown as Parameters<typeof avatarSpec>[0];
+    if (METAL_COLOURS.test(avatarSpec(person, portraitLooks(person, year, lat, rec), { year, rec }).accent)) {
+      drawn.add('a metal ornament');
+      since('a metal torc or pin', METAL_FIRST);
+    }
+  }
+}
+
 /** The walk of every year, once: the first thing of each sort in each region that came too early. */
 const early = new Map<string, string>();
 const regions = new Set<Region>();
@@ -91,6 +177,9 @@ beforeAll(() => {
         drawn.add(m);
         check(`${m} ${what}`, MATERIAL_NEEDS[m]);
       };
+
+      walkLand(year, place, tooEarly);
+      walkMetal(year, place, since);
 
       for (const way of WAYS)
         for (const female of [true, false])
@@ -129,7 +218,11 @@ describe('the things drawn, every region and year', () => {
     expect([...drawn]).toEqual(expect.arrayContaining([...Object.keys(MATERIAL_NEEDS), 'hide', 'fibre', 'thatch', 'mud']));
   });
 
-  it('shows no clothes, homes or shoes of anything before it had arrived', () => {
+  it('draws the land and the metal the rules are about', () => {
+    expect([...drawn]).toEqual(expect.arrayContaining(['a crop', 'field', 'garden', 'pasture', 'corral', 'a metal blade', 'a metal ornament']));
+  });
+
+  it('shows no clothes, homes, shoes, fields or metal of anything before it had arrived', () => {
     expect([...early.values()].slice(0, 20)).toEqual([]);
   });
 });

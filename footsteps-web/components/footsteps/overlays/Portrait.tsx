@@ -9,7 +9,7 @@
 import type { Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
 import { useAnthropology } from '../hooks/useAnthropology';
-import { portraitLooks } from '@/lib/avatar';
+import { METAL_AFTER, portraitLooks } from '@/lib/avatar';
 import { SPINDLE_FROM } from '@/lib/avatarWork';
 import { aboutAge } from '@/lib/estimate';
 
@@ -19,7 +19,7 @@ export { hairStylesFrom, saysNone } from '@/lib/avatar';
 const Basket = () => <g data-tool="basket"><path d="M90 118 q14 -10 28 0 l-4 22 h-20 z" fill="#a8844f" stroke="#6e5230" /><path d="M93 124 h22 M95 131 h18" stroke="#6e5230" /></g>;
 
 /** A small object in hand that says what they do. */
-function Tool({ role, year, r }: { role: string; year: number; r: () => number }) {
+export function Tool({ role, year, r }: { role: string; year: number; r: () => number }) {
   const wood = '#6e4b2a';
   const stone = '#8d8a84';
   switch (role) {
@@ -35,7 +35,8 @@ function Tool({ role, year, r }: { role: string; year: number; r: () => number }
     case 'fire-keeper':
       return <g><path d="M100 140 q4 -18 8 -24 q4 10 0 24 z" fill="#e0782a" /><path d="M102 140 q3 -10 5 -14 q2 6 0 14 z" fill="#f4c04e" /></g>;
     case 'farmer':
-      return <g><line x1="104" y1="60" x2="98" y2="150" stroke={wood} strokeWidth="3" /><path d="M96 56 q12 -4 16 8" stroke={r() < 0.5 ? stone : '#a87b3c'} strokeWidth="4" fill="none" /></g>;
+      // Stone or bronze by chance, but no metal before there is any (the roll is taken either way).
+      return <g><line x1="104" y1="60" x2="98" y2="150" stroke={wood} strokeWidth="3" /><path d="M96 56 q12 -4 16 8" stroke={r() < 0.5 || year <= METAL_AFTER ? stone : '#a87b3c'} strokeWidth="4" fill="none" /></g>;
     case 'herder':
     case 'elder':
       return <g><path d="M104 150 L104 52 q0 -10 -8 -10" stroke={wood} strokeWidth="3" fill="none" /></g>;

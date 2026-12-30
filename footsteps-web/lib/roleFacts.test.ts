@@ -98,6 +98,13 @@ it.each([
   expect(clothes(place, later, way)).toContain(cloth);
 });
 
+it.each([
+  ['north New Zealand', [175, -37]],
+  ['south New Zealand', [171, -44]],
+] as const)('dresses farmers and town people in %s in plant fibre before wool and linen, never hides', (_, place) => {
+  for (const way of ['farmer', 'town'] as const) expect([...clothes(place, 1500, way)]).toEqual(['fibre']);
+});
+
 it('dresses no farmer in Japan in wool before any animal it could come from', () => {
   // The claim tables have horses alone there, late.
   expect(clothes([138, 36], -3000)).not.toContain('wool');

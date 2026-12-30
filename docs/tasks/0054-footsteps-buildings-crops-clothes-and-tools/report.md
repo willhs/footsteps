@@ -8,16 +8,23 @@ date: 2026-12-31
 
 ## What changed
 
-Five things were plainly too early and had a source that could be checked. Each now shows only once it was there, and until then
+Five things were plainly too early and had a source that could be checked (the table). Each now shows only once it was there, and until then
 people get what they had instead, the same every time.
 
 | Drawn | Now needs | Until then | Source of the date |
 |---|---|---|---|
-| Wool and felt clothes, felt tents | an animal for wool to have reached the 1° cell: sheep or llama; with neither claim, goats, then cattle, then horses, donkeys or camels | another outfit from the same row, else hide or plant fibre; a hide tent | the food model's dated claims (`footstep-generator/food`), new `wool` grid in `livestockGate.json` |
+| Wool and felt clothes, felt tents | an animal for wool to have reached the 1° cell: sheep or llama; with neither claim, goats, then cattle, then horses, donkeys or camels | another outfit from the same row, else hide or plant fibre (New Zealand and the far Pacific: never hide); a hide tent | the food model's dated claims (`footstep-generator/food`), new `wool` grid in `livestockGate.json` |
 | Black goat-hair tents | goats | a hide tent | the same claims (`goat` grid, from task 0053) |
 | Linen in the Americas, the Pacific and Australia | the first Old World sheep, goats or cattle there | the same as for wool | flax and its wild parent are Old World plants: Milla 2020, [doi:10.1111/geb.13057](https://doi.org/10.1111/geb.13057), [data file](https://github.com/rubenmilla/Crop_Origins_Phylo) read 31/12/2026; arrival from the food claims |
 | Stitched shoes in warm parts of the same places | the same | sandals | `lib/footwear.ts`, which already limited cold-country stitched shoes to Eurasia |
 | Sandals on warm-country children | 8550 BCE, as for adults | bare feet | the app's own `SANDALS_FROM` (Connolly & Cannon 1999, cited in `lib/footwear.ts`), which children skipped |
+
+New Zealand and the far Pacific islands have no large land animal to take a hide from, so the stand-in there is woven plant
+fibre (a general reading, not from a source opened here). Only the stand-in: a forager's row that already drew hide there is
+as it was.
+
+A sixth, without a source of its own: the farmer in the 2D portrait no longer holds a bronze blade before 2500 BCE, the date
+the app already chose for metal torcs and pins (`METAL_AFTER`, no source read). Before it, the blade is stone.
 
 Where the claim tables never date an animal in an Old World cell (Tibet, for one), nothing changed: a gap is not proof. From 1800
 nothing is held back, because the tables round a first animal up to the next century.
@@ -104,7 +111,7 @@ person's card opens, not while the map draws. First-load JavaScript went from 49
 | Spindle | from 7000 BCE | a rounded modelling choice | everywhere |
 | Footwear | footwear 38,050 BCE, sandals 8550 BCE, stitched shoes 1 CE | cited in `lib/footwear.ts` | |
 | Clothes | rows by region, era and way of life; materials as above | cited per row in `lib/wardrobe` | **cotton** (Africa from 6000 BCE, the Americas from 4000 BCE), dyed colours |
-| Metal | ornaments after 2500 BCE; the smith | a chosen date | **a farmer's bronze blade in the 2D portrait in any year**; metalworking |
+| Metal | ornaments and the 2D portrait's farmer's blade after 2500 BCE; the smith | a chosen date, no source read | where metal had not reached by then (one date for the whole world); the figure's bronze accent after 1500 BCE; metalworking |
 | Boats, wheels, carts, town walls, lamps, orchards | not drawn | | |
 
 ### Why the rest was left

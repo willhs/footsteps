@@ -64,6 +64,12 @@ const ANYWHERE: Record<Climate, Piece> = {
   cold: P('hide', 'Hide coat and leggings', { top: 'long', bottom: 'trousers' }),
 };
 
+/** New Zealand and the far Pacific, east of Australia or beyond 125° W: islands with no large land animal to take a hide from,
+ * where people dressed in plant fibre (a general reading, not from a source opened here). */
+const noHides = (lat: number, lon: number) => (lat < 30 && (lon >= 155 || lon < -125)) || (lat < -20 && lon < -100);
+/** What stands in there, outside the hot belt. */
+const FIBRE_CLOAK = P('fibre', 'Woven plant-fibre tunic and cloak', { top: 'short', bottom: 'knee', over: 'cloak' });
+
 /** Whether what an outfit is made of, and every material it is named for, had reached them (lib/roleFacts.ts). */
 function couldWear(outfit: Piece | Outfit, q: WardrobeQuery): boolean {
   const has = (m: Material) => canHave(m, q.lon, q.lat, q.year);
@@ -73,10 +79,13 @@ function couldWear(outfit: Piece | Outfit, q: WardrobeQuery): boolean {
 /** In place of an outfit they could not wear: one of the same row's that they could make, or else what anyone could. The same
  * for the same person every time. */
 function standIn(pool: readonly Piece[], q: WardrobeQuery): Outfit {
-  const others = pool.filter((p) => couldWear(p, q));
+  const island = noHides(q.lat, q.lon);
+  const climate = climateOf(q.lat, q.year);
+  const others = pool.filter((p) => couldWear(p, q) && !(island && p.material === 'hide'));
   // The part of the roll that did not go into picking the first outfit, so the others are picked evenly.
   const again = (q.roll * pool.length) % 1;
-  return full(others.length ? others[Math.floor(again * others.length)] : ANYWHERE[climateOf(q.lat, q.year)]);
+  const anyone = island && climate !== 'hot' ? FIBRE_CLOAK : ANYWHERE[climate];
+  return full(others.length ? others[Math.floor(again * others.length)] : anyone);
 }
 
 /** Small children in the warmth wore little (a general reading: SRC.general). */

@@ -7,7 +7,7 @@ import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import type { State } from './routine';
 import { ELDER_FROM } from './ageBands';
 import { OTHER_HUMANS } from './otherHumans';
-import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
+import { METAL_AFTER, hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
 import { rng } from './rng';
 import { rowIsFirm } from './wardrobe/atlas';
 import { wardrobeFor, type Dress } from './wardrobe/choose';
@@ -77,9 +77,6 @@ const GROWN_FROM = 18;
 const BEARD_SHARE = 0.4;
 const WORN_SHARE = 0.6;
 const MOST_ORNAMENTS = 2;
-/** Torcs and pins are drawn in metal after this year (a chosen date, no source read). */
-const METAL_AFTER = -2500;
-
 /** Natural colours of the materials that are not dyed here: [garments…], [trims…]. */
 const NATURAL: Partial<Record<Material, [string[], string[]]>> = {
   fur: [['#6b4c33', '#8a6a48', '#5a4434', '#9c8466'], ['#d8c8ae', '#c4ab88']],

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: buildings, crops, clothes and tools in the close-up never appear before they existed there, checked for every region and year"
 tags: [offload]
 steady_task_id: 95a3c1bc-e10a-4dc9-b57e-2179ccb3ada9
-offload: work
+offload: done
 created: 2026-12-31
 updated: 2026-12-31
 size: M

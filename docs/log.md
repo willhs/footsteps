@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-31] update | Wool, linen, goat-hair tents and stitched shoes wait until they were there
+
+Close-up clothes, tents and footwear now check the date rules beside 0053's list (`footsteps-web/lib/roleFacts.ts`): wool and
+felt once an animal for wool had reached the cell, goat-hair tents once goats had, linen and stitched shoes in the Americas, the
+Pacific and Australia once Old World animals had. `lib/thingEras.test.ts` walks every region and year. Pottery outside East Asia,
+roof tiles, cotton and metal have no source that could be opened and are listed in
+[the report](tasks/0054-footsteps-buildings-crops-clothes-and-tools/report.md).
+
 ## [2026-12-31] update | Nobody does a job before it existed: one dated list of roles
 
 `footsteps-web/lib/roleFacts.ts` is now the one list of what people do close in and what had to reach a place first. Shepherds wait for the

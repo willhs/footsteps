@@ -8,6 +8,7 @@ import { describeShelter, shelterSpec } from './dwellings';
 import { FOOT, footwearFor } from './footwear';
 import { describeState } from './routine';
 import { wardrobeFor } from './wardrobe/choose';
+import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 const TITICACA = [-69.5, -16] as const;
 const ZAGROS = [46.5, 34] as const;
@@ -103,6 +104,23 @@ it.each([
   ['south New Zealand', [171, -44]],
 ] as const)('dresses farmers and town people in %s in plant fibre before wool and linen, never hides', (_, place) => {
   for (const way of ['farmer', 'town'] as const) expect([...clothes(place, 1500, way)]).toEqual(['fibre']);
+});
+
+// New Zealand flax is native: the atlas's "flax" there is not Old World linen.
+it.each([
+  ['north New Zealand', 175, -37],
+  ['south New Zealand', 171, -44],
+] as const)("keeps the atlas's flax cloak in %s, but not a linen one", (_, lon, lat) => {
+  const worn = (garment: string, material: string, way: 'forager' | 'farmer' | 'town', female: boolean) => {
+    const rec = { fields: { clothing: { source: 'model', value: { garments: [garment], materials: [material] } } } } as unknown as AtlasRecord;
+    return wardrobeFor({ year: 1500, lon, lat, way, female, age: 30, otherHuman: false, roll: 0.5 }, rec).outfit;
+  };
+  for (const way of ['forager', 'farmer', 'town'] as const)
+    for (const female of [true, false]) {
+      expect(worn('flax cloak', 'flax', way, female).label).toBe('Flax cloak');
+      expect(worn('cloak', 'flax', way, female).label).toBe('Cloak');
+      expect(worn('linen cloak', 'flax linen', way, female).label).not.toMatch(/linen/i);
+    }
 });
 
 it('dresses no farmer in Japan in wool before any animal it could come from', () => {

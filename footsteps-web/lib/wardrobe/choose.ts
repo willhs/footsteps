@@ -70,9 +70,13 @@ const noHides = (lat: number, lon: number) => (lat < 30 && (lon >= 155 || lon < 
 /** What stands in there, outside the hot belt. */
 const FIBRE_CLOAK = P('fibre', 'Woven plant-fibre tunic and cloak', { top: 'short', bottom: 'knee', over: 'cloak' });
 
+/** Flax or hemp with no linen named: a plant that may be the place's own (New Zealand flax is not Old World flax), so it is
+ * not held to linen's date. */
+const namesLocalFibre = (words: string) => /flax|hemp/i.test(words) && !/linen/i.test(words);
+
 /** Whether what an outfit is made of, and every material it is named for, had reached them (lib/roleFacts.ts). */
-function couldWear(outfit: Piece | Outfit, q: WardrobeQuery): boolean {
-  const has = (m: Material) => canHave(m, q.lon, q.lat, q.year);
+function couldWear(outfit: Piece | Outfit, q: WardrobeQuery, localFibre = false): boolean {
+  const has = (m: Material) => (m === 'linen' && localFibre) || canHave(m, q.lon, q.lat, q.year);
   return has(outfit.material) && materialsNamed(outfit.label).every(has);
 }
 
@@ -105,7 +109,9 @@ export function wardrobeFor(q: WardrobeQuery, rec: AtlasRecord | null = null): D
   // Clothing the atlas has from a real source is evidence of its own; the dates hold the table and the atlas's model.
   const sourced = over !== picked && rec?.fields.clothing?.source !== 'model';
   const drawn = asWorn(over, q);
-  const outfit = sourced || couldWear(drawn, q) ? drawn : asWorn(standIn(pool, q), q);
+  // The atlas's own words for what it put on them; the table's "linen" is always the Old World cloth.
+  const localFibre = over !== picked && namesLocalFibre([over.label, ...(rec?.fields.clothing?.value?.materials ?? [])].join(' '));
+  const outfit = sourced || couldWear(drawn, q, localFibre) ? drawn : asWorn(standIn(pool, q), q);
   return {
     outfit,
     row,

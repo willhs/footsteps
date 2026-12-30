@@ -19,6 +19,8 @@ people get what they had instead, the same every time.
 | Stitched shoes in warm parts of the same places | the same | sandals | `lib/footwear.ts`, which already limited cold-country stitched shoes to Eurasia |
 | Sandals on warm-country children | 8550 BCE, as for adults | bare feet | the app's own `SANDALS_FROM` (Connolly & Cannon 1999, cited in `lib/footwear.ts`), which children skipped |
 
+An atlas record that says flax or hemp, and not linen, keeps it: the plant may be the place's own (New Zealand flax).
+
 New Zealand and the far Pacific islands have no large land animal to take a hide from, so the stand-in there is woven plant
 fibre (a general reading, not from a source opened here). Only the stand-in: a forager's row that already drew hide there is
 as it was.

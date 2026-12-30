@@ -1,43 +1,18 @@
 // What the close-up shows for one view and one set of flags: the rules, in one place (docs/ops/close-up-scene.md).
 // Pure; components/footsteps/hooks/useCloseUp.ts reads the flags and builds the layer from these answers.
 import { CLOSE3D_ZOOM } from './close3d';
+import { recordOf, type RecordOf } from './flags';
 import { smoothstep } from './math';
 import { hasLandUse } from './provenance';
 import { viewBlend, type PeopleMode } from '@/components/footsteps/hooks/peopleView';
 import type { Shelter } from '@/components/footsteps/layers/shelters';
 import type { TreeClearing } from './trees';
 
-/** The URL flags the close-up reads (lib/flagRegistry.js). */
-export type CloseUpFlags = Readonly<{
-  close3d: boolean;
-  sky: boolean;
-  shelters: boolean;
-  trees: boolean;
-  fields: boolean;
-  smoke: boolean;
-  ground: boolean;
-  weather: boolean;
-  rivers: boolean;
-  terrain_tiles: boolean;
-  herds: boolean;
-  wild: boolean;
-}>;
+/** The URL flags the close-up reads: `record: 'closeUp'` in lib/flagRegistry.js. */
+export type CloseUpFlags = RecordOf<'closeUp'>;
 
 /** Everything off: the static HTML and the first client render know nothing about the address. */
-export const NO_CLOSE_UP_FLAGS: CloseUpFlags = {
-  close3d: false,
-  sky: false,
-  shelters: false,
-  trees: false,
-  fields: false,
-  smoke: false,
-  ground: false,
-  weather: false,
-  rivers: false,
-  terrain_tiles: false,
-  herds: false,
-  wild: false,
-};
+export const NO_CLOSE_UP_FLAGS: CloseUpFlags = recordOf('closeUp', () => false);
 
 /** The 3D ground is mounted half a zoom before CLOSE3D_ZOOM, so it is there on arrival. */
 export const CLOSE_UP_FROM_ZOOM = CLOSE3D_ZOOM - 0.5;

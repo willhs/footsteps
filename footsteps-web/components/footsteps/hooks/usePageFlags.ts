@@ -4,7 +4,7 @@
 // render both use FIRST_RENDER_FLAGS, or React throws hydration error #418. Flags are only ever read on the client.
 import { useCallback, useEffect, useState } from 'react';
 import { flags } from '@/lib/flags';
-import { FIRST_RENDER_FLAGS, readPageFlags, type PageFlags } from '@/lib/pageFlags';
+import { FIRST_RENDER_FLAGS, pageFlag, readPageFlags, withPageFlag, type PageFlags } from '@/lib/pageFlags';
 import { getViewMode, setViewMode } from '@/lib/viewModeStore';
 import type { LiveFlagName } from '@/lib/flagChoices';
 import type { PeopleMode } from './peopleView';
@@ -25,8 +25,7 @@ export default function usePageFlags(): {
     setViewMode(globe);
   }, []);
   const setLive = useCallback(
-    (name: LiveFlagName, on: boolean) =>
-      setPage((p) => (name === 'humans' || name === 'sound' ? { ...p, [name]: on } : { ...p, closeUp: { ...p.closeUp, [name]: on } })),
+    (name: LiveFlagName, on: boolean) => setPage((p) => withPageFlag(p, name, on)),
     [],
   );
   const setRenderMode = useCallback((next: (mode: PeopleMode) => PeopleMode) => setPage((p) => ({ ...p, renderMode: next(p.renderMode) })), []);
@@ -34,4 +33,4 @@ export default function usePageFlags(): {
 }
 
 /** Whether a live feature is on now. */
-export const liveFlag = (page: PageFlags, name: LiveFlagName): boolean => (name === 'humans' || name === 'sound' ? page[name] : page.closeUp[name]);
+export const liveFlag = (page: PageFlags, name: LiveFlagName): boolean => pageFlag(page, name);

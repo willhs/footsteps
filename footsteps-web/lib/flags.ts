@@ -11,6 +11,19 @@ export type FlagSnapshot = {
   value(name: FlagName | Alias): string | null;
 };
 
+/** The parts of the page's record of flags (lib/pageFlags.ts). */
+type Recorded<Part extends string = string> = Extract<Definition, { record: Part }>;
+type Part = Recorded['record'];
+export type RecordedFlagName = Recorded['name'];
+/** On or off, for every flag of one part. */
+export type RecordOf<P extends Part> = Readonly<Record<Recorded<P>['name'], boolean>>;
+
+/** One part of the page's record, each flag answered by `on`. */
+export function recordOf<P extends Part>(part: P, on: (flag: Recorded<P>) => boolean): RecordOf<P> {
+  const flags = FLAGS.filter((flag): flag is Recorded<P> => 'record' in flag && flag.record === part);
+  return Object.fromEntries(flags.map((flag) => [flag.name, on(flag)])) as RecordOf<P>;
+}
+
 /** What the parser reads of a flag. */
 type Parsed = { name: string; kind: Definition['kind']; on?: string; aliases?: readonly string[] };
 

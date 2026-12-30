@@ -4,6 +4,16 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-31] fix | Three checks that gave agents wrong answers
+
+- `pnpm visual` compared with committed screenshots that had gone stale: all ten scenes failed on an untouched tree. It now
+  builds where the branch left main and compares the two builds; the committed screenshots are gone
+  ([visual-regression.md](ops/visual-regression.md)).
+- The local browser harness served old `data/tiles/grid` images over the published pre-HYDE ones. It now takes `prehistory`
+  first, as deploy does, and says `DATA GAP` for a grid file this machine lacks.
+- `first-load.mjs --flags` reported the smoke layer in the first load when it was split out. Layers are now marked by their
+  quoted `layerName`, and CI's `check:first-load-js` fails if any on-demand marker is in a first-load script.
+
 ## [2026-12-31] update | Wool, linen, goat-hair tents and stitched shoes wait until they were there
 
 Close-up clothes, tents and footwear now check the date rules beside 0053's list (`footsteps-web/lib/roleFacts.ts`): wool and

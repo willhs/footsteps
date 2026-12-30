@@ -25,11 +25,9 @@ export const DEVICES = {
 
 /** pixelmatch's per-pixel colour distance (0 = identical only, 1 = anything): below this two pixels count as equal. */
 export const PIXEL_THRESHOLD = 0.1;
-/** A scene fails when more than this share of its pixels differ. A one-line colour change touches far more than this;
- * the run-to-run noise on an unchanged tree is zero or a handful of pixels. */
+/** A scene differs when more than this share of its pixels differ. A one-line colour change touches far more than this;
+ * the run-to-run noise between two builds of the same code is zero or a handful of pixels. */
 export const MAX_DIFF_RATIO = 0.001;
-/** Baselines are lossy WebP at this quality (docs/ops/visual-regression.md says why lossy is safe). */
-export const WEBP = { quality: 80, effort: 6, smartSubsample: false };
 
 /**
  * Scenes. `wait` = a selector, `drawn` = another, that must match before the scene counts as settled (a note, a card, marks drawn);
@@ -41,8 +39,8 @@ export const WEBP = { quality: 80, effort: 6, smartSubsample: false };
 export const DRAWN = '[data-marks]:not([data-marks="0"])';
 
 /**
- * Default-on looks whose data is not built on the baseline machine, turned off in every scene, so a baseline does not hang on a
- * 404 fallback or change the day someone builds the data: `terrain_tiles` needs `data/tiles/terrain/detail/` (terrain_tiles.py),
+ * Default-on looks whose data is not built on every machine, turned off in every scene, so a scene does not hang on a
+ * 404 fallback: `terrain_tiles` needs `data/tiles/terrain/detail/` (terrain_tiles.py),
  * `spread` needs `data/tiles/grid_adjusted/` (hyde_climate_spread.py). Neither look is covered by `pnpm visual`.
  */
 export const DATA_NOT_BUILT = { terrain_tiles: '0', spread: '0' };
@@ -106,14 +104,16 @@ export function findDataRoot(webDir, override) {
 /**
  * The folders the static server adds behind `out/`, so a build made where the data is not copied in (a fresh worktree) still has real data.
  * Same mapping as scripts/deploy-budgie.sh. `out/` answers first, so a normal build is served exactly as it is.
+ * The first folder with a file wins here; deploy copies `prehistory` over `grid`, so `prehistory` comes first (an old
+ * `data/tiles/grid` still holds pre-10,000 BCE images that prod has replaced).
  */
 export function dataRoots(dataRoot) {
   const tiles = path.join(dataRoot, 'data', 'tiles');
   const pub = path.join(dataRoot, 'footsteps-web', 'public');
   return [
     { prefix: '/grid/adjusted', dir: path.join(tiles, 'grid_adjusted') },
-    { prefix: '/grid', dir: path.join(tiles, 'grid') },
     { prefix: '/grid', dir: path.join(tiles, 'prehistory') },
+    { prefix: '/grid', dir: path.join(tiles, 'grid') },
     { prefix: '/terrain', dir: path.join(tiles, 'terrain') },
     { prefix: '/habitat', dir: path.join(tiles, 'habitat') },
     { prefix: '/fauna', dir: path.join(tiles, 'fauna') },
@@ -122,9 +122,6 @@ export function dataRoots(dataRoot) {
   ];
 }
 
-/** Lossy WebP bytes of a PNG screenshot: what is committed as the baseline. */
-export const toBaseline = (png) => sharp(png).webp(WEBP).toBuffer();
-
 /** RGBA pixels of an encoded image. */
 async function pixels(buf) {
   const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -132,31 +129,26 @@ async function pixels(buf) {
 }
 
 /**
- * Compare a fresh screenshot (PNG bytes) with a committed baseline (WebP bytes, or null when there is none yet).
- * The screenshot goes through the same lossy encode as the baseline first, so both sides carry the same codec noise
- * and only a real change in the picture shows. Returns the verdict plus, on a difference, a `sheet`:
- * expected | actual | diff side by side, as PNG bytes, for the person reading the failure.
+ * Compare two screenshots (PNG bytes) of one scene: the build compared with, then this checkout's. Returns the verdict
+ * plus, on any difference, a `sheet`: before | after | diff side by side, as PNG bytes, for the person reading it.
  */
-export async function compareToBaseline(baseline, actualPng, { threshold = PIXEL_THRESHOLD, maxRatio = MAX_DIFF_RATIO } = {}) {
-  const actualWebp = await toBaseline(actualPng);
-  if (!baseline) return { status: 'new', diffPixels: 0, ratio: 0, limit: 0, actualWebp };
-  const [exp, act] = await Promise.all([pixels(baseline), pixels(actualWebp)]);
-  if (exp.width !== act.width || exp.height !== act.height) {
-    return { status: 'fail', reason: `size ${act.width}x${act.height}, baseline ${exp.width}x${exp.height}`, diffPixels: exp.width * exp.height, ratio: 1, limit: 0, actualWebp };
+export async function compareShots(beforePng, afterPng, { threshold = PIXEL_THRESHOLD, maxRatio = MAX_DIFF_RATIO } = {}) {
+  const [before, after] = await Promise.all([pixels(beforePng), pixels(afterPng)]);
+  const { width, height } = before;
+  if (width !== after.width || height !== after.height) {
+    return { status: 'differs', reason: `size ${after.width}x${after.height}, before ${width}x${height}`, diffPixels: width * height, ratio: 1, limit: 0 };
   }
-  const { width, height } = exp;
   const diff = Buffer.alloc(width * height * 4);
-  const diffPixels = pixelmatch(exp.data, act.data, diff, width, height, { threshold, includeAA: false });
+  const diffPixels = pixelmatch(before.data, after.data, diff, width, height, { threshold, includeAA: false });
   const total = width * height;
   const limit = Math.floor(total * maxRatio);
-  const status = diffPixels > limit ? 'fail' : 'pass';
-  const verdict = { status, diffPixels, ratio: diffPixels / total, limit, actualWebp };
+  const verdict = { status: diffPixels > limit ? 'differs' : 'same', diffPixels, ratio: diffPixels / total, limit };
   if (diffPixels > 0) {
     const raw = { raw: { width, height, channels: 4 } };
-    const [e, a, d] = await Promise.all([exp, act, { data: diff }].map((p) => sharp(p.data, raw).png().toBuffer()));
+    const [b, a, d] = await Promise.all([before, after, { data: diff }].map((p) => sharp(p.data, raw).png().toBuffer()));
     verdict.sheet = await sharp({ create: { width: width * 3 + 20, height, channels: 4, background: '#222' } })
       .composite([
-        { input: e, left: 0, top: 0 },
+        { input: b, left: 0, top: 0 },
         { input: a, left: width + 10, top: 0 },
         { input: d, left: width * 2 + 20, top: 0 },
       ])
@@ -168,10 +160,8 @@ export async function compareToBaseline(baseline, actualPng, { threshold = PIXEL
 
 /** One line per scene for the console and the report. */
 export function describeVerdict(v) {
-  const pct = (v.ratio * 100).toFixed(3);
-  if (v.status === 'new') return 'NEW   no baseline (run with --update)';
-  if (v.status === 'pass') return `PASS  ${v.diffPixels} px differ (${pct}%, limit ${v.limit})`;
-  return `FAIL  ${v.reason ?? `${v.diffPixels} px differ (${pct}%, limit ${v.limit})`}`;
+  const detail = v.reason ?? `${v.diffPixels} px differ (${(v.ratio * 100).toFixed(3)}%, limit ${v.limit})`;
+  return `${{ same: 'SAME   ', differs: 'DIFFERS', failed: 'FAILED ' }[v.status]} ${detail}`;
 }
 
 export const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;

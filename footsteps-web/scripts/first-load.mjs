@@ -23,6 +23,7 @@
 // network with Lighthouse's mobile CPU factor); phone = fast4g on a mid-range phone's screen and memory (390x844 at 3x, touch,
 // 4 GB). CPU slowdown does not reach web workers. Medians (and the lowest and highest run) are printed as a markdown table.
 import { launch, HEADLESS_SHELL } from './browser.mjs';
+import { SWEEP } from './first-load-markers.mjs';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -40,21 +41,6 @@ const PROFILES = {
   phone: { net: FAST_4G, context: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }, memoryGb: 4 },
 };
 const MARKS = { globe: 'footsteps:first-globe', people: 'footsteps:first-people', groups: 'footsteps:first-groups' };
-
-/**
- * Flag sweep: each opt-in feature's code must arrive with its flag (and view) and not on a default visit.
- * `marker` is a string that survives minification in the feature's own chunk (a layerName, a test id, a label).
- */
-const SWEEP = [
-  { id: 'close-up 3D', query: 'year=-3000&lat=25.7&lon=32.6&zoom=9', marker: 'Close3DLayer' },
-  { id: 'shelters', query: 'year=1500&lat=9.0&lon=38.7&zoom=10', marker: 'Close3DLayer' },
-  { id: '3D person', query: 'year=-1000&lat=41.9&lon=12.5&zoom=12.8', marker: 'avatar-3d' },
-  { id: 'sharper terrain', query: 'year=-1000&lat=41.9&lon=12.5&zoom=5', marker: 'TerrainDetailLayer' },
-  { id: 'trees', query: 'year=-3000&lat=25.7&lon=32.6&zoom=9', marker: 'TreeLayer' },
-  { id: 'smoke', query: 'year=-3000&lat=25.7&lon=32.6&zoom=9', marker: 'SmokeLayer' },
-  { id: 'three.js', query: 'year=-1000&lat=41.9&lon=12.5&zoom=12.8', marker: 'WebGLRenderer' },
-  { id: '?bar=old', query: 'bar=old', marker: 'time-overview' },
-];
 
 // ---- arguments ------------------------------------------------------------------------------------
 const argv = process.argv.slice(2);

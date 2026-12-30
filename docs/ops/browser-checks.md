@@ -59,7 +59,7 @@ keep their own rule for when the map is done, because `mapReady`'s would change 
 
 | script | its rule, and why |
 |---|---|
-| `visual` | `mapReady`'s conditions asked once per look, then identical screenshots: the baselines were made this way, and a timeout reports which condition failed |
+| `visual` | `mapReady`'s conditions asked once per look, then identical screenshots: two builds are compared pixel for pixel, and a timeout reports which condition failed |
 | `smoothness` | the picture holds still, checked every 200 ms: journeys are timed against it |
 | `terrain-bench` | only data requests count, plus its era image and elevation tiles: its recorded numbers time exactly this |
 | `measure-fps` | the network and the main thread are both calm, or it says the run was not |

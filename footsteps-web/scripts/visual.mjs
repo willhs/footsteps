@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// Visual regression: fixed scenes, screenshot each, compare with the committed baselines (docs/ops/visual-regression.md).
+// Visual regression: fixed scenes, shot on this checkout's build and on main's, and compared (docs/ops/visual-regression.md).
 //
-//   pnpm visual                       run every scene against e2e/visual/*.webp; exit 1 if any differs or has no baseline
-//   pnpm visual --update              write the baselines for the scenes run (on purpose: see the doc)
+//   pnpm visual                       build both, run every scene; exit 1 if any differs, 2 if there is nothing to compare
+//   pnpm visual --against REF|DIR     compare with another commit, or another build's `out` folder (default: where this branch left main)
 //   pnpm visual --scenes a,b          only these scene ids
-//   pnpm visual --build               `pnpm build` first (the static export is out/; a stale out/ tests stale code)
-//   pnpm visual --base URL            use a server already running instead of serving out/
+//   pnpm visual --no-build            this checkout's `out/` as it is (otherwise it is built first: a stale out/ tests stale code)
 //   pnpm visual --data DIR            a folder holding data/tiles (default: this checkout, or the primary checkout of a worktree)
-//   pnpm visual --headed              show the browser (pixels can differ from headless: baselines are headless)
-//   pnpm visual --out DIR             where actual images, diff sheets and report.md go (default visual-out/, not in git)
+//   pnpm visual --headed              show the browser
+//   pnpm visual --out DIR             where before and after images, diff sheets and report.md go (default visual-out/, not in git)
 //
 // Each scene opens in its own browser context at a URL with `?still=1` (no time-based animation) and counts as settled when
 //   1. no request is in flight and none finished for QUIET_MS, 2. the page's loading flag (`main[data-loading]`) is off,
@@ -21,11 +20,11 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from './static-server.mjs';
 import { connectDeck, pickPerson } from './page-deck.mjs';
-import { DEVICES, SCENES, VIEWPORT, cacheElevationTiles, compareToBaseline, dataRoots, describeVerdict, findDataRoot, kib, sceneUrl } from './visual-lib.mjs';
+import { DEVICES, SCENES, VIEWPORT, cacheElevationTiles, compareShots, dataRoots, describeVerdict, findDataRoot, sceneUrl } from './visual-lib.mjs';
+import { beforeSource, buildCommit } from './visual-before.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
-const BASELINES = path.join(WEB, 'e2e', 'visual');
 const QUIET_MS = 1000;
 const STABLE_MS = 700;
 const STABLE_SHOTS = 3; // this many identical screenshots in a row
@@ -34,46 +33,51 @@ const ACT_RETRY_MS = 5000; // how long one hover, click or tap gets to bring its
 const ACT_ATTEMPTS = 12; // so a minute in all
 
 const argv = process.argv.slice(2);
+if (argv[0] === '--') argv.shift();
 const flags = new Set();
 const values = {};
 for (let i = 0; i < argv.length; i++) {
-  if (!argv[i].startsWith('--')) throw new Error(`Unexpected argument ${argv[i]}`);
   const key = argv[i].slice(2);
-  if (['update', 'build', 'headed'].includes(key)) flags.add(key);
-  else values[key] = argv[++i];
+  if (argv[i] === '--update') throw new Error('There are no baselines to update: pnpm visual compares with a build of main. Commit your change and read its diff sheets.');
+  // `--build` is what it always does now; the word is still taken.
+  if (['--no-build', '--headed', '--build'].includes(argv[i])) flags.add(key);
+  else if (['--against', '--scenes', '--data', '--out'].includes(argv[i]) && argv[i + 1] !== undefined) values[key] = argv[++i];
+  else throw new Error(`Unknown argument ${argv[i]} (see the top of scripts/visual.mjs)`);
 }
-const update = flags.has('update');
 const wanted = values.scenes?.split(',');
 const scenes = SCENES.filter((s) => !wanted || wanted.includes(s.id));
 if (!scenes.length) throw new Error(`No scene matches --scenes ${values.scenes}. Known: ${SCENES.map((s) => s.id).join(', ')}`);
+
+const source = beforeSource(path.resolve(WEB, '..'), values.against);
+if (source.kind === 'none') {
+  console.log(`NOT RUN: ${source.why}.`);
+  process.exit(2);
+}
+const dataRoot = findDataRoot(WEB, values.data ?? process.env.FOOTSTEPS_DATA);
+if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid (pass --data DIR or set FOOTSTEPS_DATA). Stand-in data would prove nothing.');
+
 const outDir = path.resolve(values.out ?? path.join(WEB, 'visual-out'));
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
-fs.mkdirSync(BASELINES, { recursive: true });
-
-if (flags.has('build')) {
-  const b = spawnSync('pnpm', ['build'], { cwd: WEB, stdio: 'inherit' });
-  if (b.status !== 0) throw new Error('pnpm build failed');
-}
-
-let server = null;
-let base = values.base;
-if (!base) {
-  const out = path.join(WEB, 'out');
-  if (!fs.existsSync(path.join(out, 'index.html'))) throw new Error('No out/ to serve: run `pnpm visual --build` (or `pnpm build`), or pass --base URL.');
-  const dataRoot = findDataRoot(WEB, values.data ?? process.env.FOOTSTEPS_DATA);
-  if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid (pass --data DIR or set FOOTSTEPS_DATA). Baselines are made with real data, not stand-ins.');
-  console.log(`serving ${out} + data from ${dataRoot}`);
-  ({ server, base } = await serveStatic([out, ...dataRoots(dataRoot)]));
-}
-
-// The committed baselines were shot with the headless shell: another build draws other pixels.
-const browser = await launch({ ...HEADLESS_SHELL, headless: !flags.has('headed') });
 
 const DEM_CACHE = path.join(WEB, 'visual-cache');
+const out = path.join(WEB, 'out');
+if (!flags.has('no-build') && spawnSync('pnpm', ['build'], { cwd: WEB, stdio: 'inherit' }).status !== 0) throw new Error('pnpm build failed');
+if (!fs.existsSync(path.join(out, 'index.html'))) throw new Error('No out/ to serve: drop --no-build.');
+const beforeOut = source.kind === 'build' ? source.out : buildCommit(path.resolve(WEB, '..'), source.sha, path.join(DEM_CACHE, 'before'));
+const beforeName = source.kind === 'build' ? source.out : source.sha.slice(0, 8);
+
+// Both builds get the same data and elevation tiles, so only the code differs. The data comes before `out/` here: a build of
+// this checkout may carry git-ignored copies (public/grid) that a build from git cannot.
+const before = await serveStatic([...dataRoots(dataRoot), beforeOut]);
+const after = await serveStatic([...dataRoots(dataRoot), out]);
+console.log(`comparing this checkout with ${beforeName}; data from ${dataRoot}`);
+
+// The headless shell, whose pictures hold still from run to run.
+const browser = await launch({ ...HEADLESS_SHELL, headless: !flags.has('headed') });
 
 /** Watch a page's network: a count in flight and when the last request ended. Workers' requests are reported on the page too. */
-function watchRequests(page) {
+function watchRequests(page, base) {
   const net = Object.assign(watchNetwork(page), { externalFailed: [] });
   page.on('requestfailed', (r) => {
     if (!r.url().startsWith(base)) net.externalFailed.push(r.url());
@@ -150,7 +154,7 @@ async function waitForCentreMark(page, scene) {
   await page.waitForFunction(({ x, y }) => !!window.__deck.pickObject({ x, y, radius: 0 })?.object, { x: width / 2, y: height / 2 }, { timeout: SETTLE_TIMEOUT_MS, polling: 500 });
 }
 
-async function openScene(page, net, scene) {
+async function openScene(page, net, base, scene) {
   await page.goto(sceneUrl(base, scene), { waitUntil: 'commit' });
   if (scene.query.mode === 'units') await waitForCentreMark(page, scene);
   if (scene.interact === 'hover') {
@@ -179,66 +183,63 @@ async function openScene(page, net, scene) {
   }
 }
 
+/** One scene on one build, in its own browser context: the settled screenshot and what went wrong on the way. */
+async function shoot(base, scene) {
+  const { pickMargin, ...device } = DEVICES[scene.device ?? 'desktop'];
+  const context = await browser.newContext({ ...device, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const net = watchRequests(page, base);
+  await cacheElevationTiles(context, DEM_CACHE, (url) => net.externalFailed.push(url));
+  try {
+    await openScene(page, net, base, scene);
+    const settled = await settle(page, net, scene);
+    const warnings = [];
+    if (!settled.stable) warnings.push(`never held still for ${SETTLE_TIMEOUT_MS / 1000}s (notReady=${!!settled.notReady}, inflight=${settled.inflight})`);
+    if (net.externalFailed.length) warnings.push(`${net.externalFailed.length} outside request(s) failed, e.g. ${net.externalFailed[0]} (the first run needs the network for elevation tiles)`);
+    return { png: settled.png, warnings, errors };
+  } catch (e) {
+    return { failure: `could not capture: ${String(e.message).split('\n')[0]}`, warnings: [], errors };
+  } finally {
+    await context.close();
+  }
+}
+
 const rows = [];
-let failed = 0;
 try {
   for (const scene of scenes) {
-    const { pickMargin, ...device } = DEVICES[scene.device ?? 'desktop'];
-    const context = await browser.newContext({ ...device, reducedMotion: 'reduce' });
-    const page = await context.newPage();
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    const net = watchRequests(page);
-    await cacheElevationTiles(context, DEM_CACHE, (url) => net.externalFailed.push(url));
-    let row;
-    try {
-      await openScene(page, net, scene);
-      const settled = await settle(page, net, scene);
-      const baselineFile = path.join(BASELINES, `${scene.id}.webp`);
-      const baseline = fs.existsSync(baselineFile) ? fs.readFileSync(baselineFile) : null;
-      const verdict = await compareToBaseline(update ? null : baseline, settled.png);
-      fs.writeFileSync(path.join(outDir, `${scene.id}.actual.png`), settled.png);
-      if (verdict.sheet) fs.writeFileSync(path.join(outDir, `${scene.id}.diff.png`), verdict.sheet);
-      if (update) {
-        fs.writeFileSync(baselineFile, verdict.actualWebp);
-        verdict.status = 'updated';
-      }
-      row = { scene, verdict, settled, errors, bytes: (update ? verdict.actualWebp : baseline)?.length ?? 0 };
-    } catch (e) {
-      row = { scene, verdict: { status: 'fail', reason: `could not capture: ${String(e.message).split('\n')[0]}`, diffPixels: 0, ratio: 0, limit: 0 }, settled: null, errors, bytes: 0 };
-    }
-    await context.close();
-    if (row.verdict.status === 'fail' || row.verdict.status === 'new') failed++;
-    if (row.settled && !row.settled.stable) row.warn = `never held still for ${SETTLE_TIMEOUT_MS / 1000}s (notReady=${!!row.settled.notReady}, inflight=${row.settled.inflight})`;
-    if (net.externalFailed.length) row.warn = `${row.warn ? `${row.warn}; ` : ''}${net.externalFailed.length} outside request(s) failed, e.g. ${net.externalFailed[0]} (the first run needs the network for elevation tiles)`;
-    rows.push(row);
-    const line = row.verdict.status === 'updated' ? `UPDATED  baseline ${kib(row.bytes)}` : describeVerdict(row.verdict);
-    console.log(`${scene.id.padEnd(26)} ${line}${row.settled ? `  (settled in ${(row.settled.ms / 1000).toFixed(1)}s)` : ''}${row.warn ? `\n  WARN ${row.warn}` : ''}${row.errors.length ? `\n  page errors: ${row.errors.slice(0, 2).join(' | ')}` : ''}`);
+    const old = await shoot(before.base, scene);
+    const now = await shoot(after.base, scene);
+    const broken = now.failure ? `this checkout: ${now.failure}` : old.failure ? `${beforeName}: ${old.failure}` : null;
+    const verdict = broken ? { status: 'failed', reason: broken } : await compareShots(old.png, now.png);
+    if (old.png) fs.writeFileSync(path.join(outDir, `${scene.id}.before.png`), old.png);
+    if (now.png) fs.writeFileSync(path.join(outDir, `${scene.id}.after.png`), now.png);
+    if (verdict.sheet) fs.writeFileSync(path.join(outDir, `${scene.id}.diff.png`), verdict.sheet);
+    const warn = [...old.warnings.map((w) => `${beforeName}: ${w}`), ...now.warnings].join('; ');
+    rows.push({ scene, verdict, warn });
+    console.log(`${scene.id.padEnd(26)} ${describeVerdict(verdict)}${warn ? `\n  WARN ${warn}` : ''}${now.errors.length ? `\n  page errors: ${now.errors.slice(0, 2).join(' | ')}` : ''}`);
   }
 } finally {
   await browser.close();
-  server?.close();
+  before.server.close();
+  after.server.close();
 }
 
-// Total size of the committed baselines (all of them, not only the scenes run).
-const baselineFiles = fs.readdirSync(BASELINES).filter((f) => f.endsWith('.webp'));
-const baselineBytes = baselineFiles.reduce((n, f) => n + fs.statSync(path.join(BASELINES, f)).size, 0);
 const report = [
-  `# Visual regression ${update ? '(baselines updated)' : ''}`,
+  '# Visual regression',
   '',
-  `${new Date().toISOString()} · ${base} · viewport ${VIEWPORT.width}x${VIEWPORT.height} (phone ${DEVICES.phone.viewport.width}x${DEVICES.phone.viewport.height}) · ${update ? 'updated' : 'compared'} ${rows.length} scene(s)`,
+  `${new Date().toISOString()} · this checkout against ${beforeName} · viewport ${VIEWPORT.width}x${VIEWPORT.height} (phone ${DEVICES.phone.viewport.width}x${DEVICES.phone.viewport.height}) · ${rows.length} scene(s)`,
   '',
   '| scene | result | detail |',
   '|---|---|---|',
-  ...rows.map((r) => `| ${r.scene.id} | ${r.verdict.status} | ${r.verdict.status === 'updated' ? kib(r.bytes) : describeVerdict(r.verdict)}${r.warn ? ` — ${r.warn}` : ''} |`),
-  '',
-  `Baselines in e2e/visual: ${baselineFiles.length} files, ${kib(baselineBytes)} in total.`,
+  ...rows.map((r) => `| ${r.scene.id} | ${r.verdict.status} | ${describeVerdict(r.verdict)}${r.warn ? ` — ${r.warn}` : ''} |`),
   '',
 ].join('\n');
 fs.writeFileSync(path.join(outDir, 'report.md'), report);
-console.log(`\nbaselines: ${baselineFiles.length} files, ${kib(baselineBytes)} total · report and images in ${path.relative(process.cwd(), outDir) || '.'}`);
-if (failed) {
-  console.log(`${failed} scene(s) differ or have no baseline. Diff sheets (expected | actual | diff) are in ${path.relative(process.cwd(), outDir)}/<scene>.diff.png.`);
-  console.log('If the change is meant, run `pnpm visual --update --scenes <ids>` and commit the new baselines (docs/ops/visual-regression.md).');
+const changed = rows.filter((r) => r.verdict.status !== 'same').length;
+console.log(`\n${rows.length - changed} of ${rows.length} scene(s) same as ${beforeName}. Report and images in ${path.relative(process.cwd(), outDir) || '.'}`);
+if (changed) {
+  console.log(`${changed} differ. Read each <scene>.diff.png (before | after | diff): a bug, fix it; the look you meant, say so in the commit.`);
   process.exit(1);
 }

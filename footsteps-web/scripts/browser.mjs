@@ -18,7 +18,7 @@ const KEEP_DEV_SHM = process.platform === 'linux' ? ['--disable-dev-shm-usage'] 
 /** Full Chromium, also when headless: Playwright's default headless shell draws 21-28 frames a second on a blank page
  * (docs/ops/mobile.md "The 12 fps was the harness"), and Google Chrome is not installed everywhere. */
 const BROWSER_CHANNEL = 'chromium';
-/** For a script whose committed baselines or recorded numbers came from the headless shell: `launch({ ...HEADLESS_SHELL })`. */
+/** For a script that compares pixels or recorded numbers taken with the headless shell: `launch({ ...HEADLESS_SHELL })`. */
 export const HEADLESS_SHELL = { channel: undefined };
 
 /** WebGL renderers that are the CPU pretending to be a graphics card. */

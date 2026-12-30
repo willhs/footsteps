@@ -235,7 +235,7 @@ const FIRST_LOAD = ['app/**', 'lib/firstLoad*.ts', 'lib/lazyModule.ts', `${HOOKS
 const script = (kind, id, run, about, covers) => ({ kind, id, run, about, covers });
 
 export const SCRIPTS = [
-  script('pictures', 'visual', 'pnpm visual', 'Fixed scenes against the committed baselines: run before committing anything that can move pixels', EVERYTHING),
+  script('pictures', 'visual', 'pnpm visual', 'Fixed scenes, this checkout against main: run before committing anything that can move pixels', EVERYTHING),
   script('pictures', 'smoothness', 'pnpm smooth', 'Zooms in and drags the time bar; fails on sudden colour changes, dark dips and stutter', [
     `${HOOKS}/useTerrainLayers.ts`,
     `${HOOKS}/useCloseUpGround.ts`,
@@ -299,6 +299,7 @@ export const SCRIPTS = [
 export const LIBRARIES = [
   'browser',
   'check-browser',
+  'first-load-markers',
   'flag-query',
   'flags-lib',
   'jest',
@@ -311,6 +312,7 @@ export const LIBRARIES = [
   'smoothness-page',
   'static-server',
   'terrain-bench-lib',
+  'visual-before',
   'visual-lib',
 ];
 

@@ -53,7 +53,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/terrain-bench/close-compare.md`](ops/terrain-bench/close-compare.md) — close-up time to detail, before and after task 0009 (headless, interleaved)
 - [`ops/terrain-bench/tiles-compare.md`](ops/terrain-bench/tiles-compare.md) — `?terrain_tiles=1` on vs off at commit 5a31a5a
 - [`ops/terrain-images.md`](ops/terrain-images.md) — sources, method and regeneration of the per-era Earth terrain images
-- [`ops/visual-regression.md`](ops/visual-regression.md) — screenshot regression over ten fixed scenes: running it, updating baselines, why CI skips it
+- [`ops/visual-regression.md`](ops/visual-regression.md) — screenshot regression over ten fixed scenes, this checkout against main: running it, its limits, why CI skips it
 - [`ops/water-distance.md`](ops/water-distance.md) — the baked distance-to-fresh-water image that group placement reads
 - [`ops/ice-sheets.md`](ops/ice-sheets.md) — PaleoMIST 1.0 dated ice-sheet masks (on by default, `?ice=0` off): source, licence, method, regeneration, checks
 - [`ops/avatar.md`](ops/avatar.md) — the 3D person in the card (on by default, `?avatar=0` off): CC0 Quaternius assets and licence, the build script, person → figure, the viewer, how to measure it

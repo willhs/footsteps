@@ -29,3 +29,22 @@ it('fails a page over the budget and names the script', () => {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('/app.js');
 });
+
+/** The same page with `code` added to its one script. */
+function siteWith(code: string): string {
+  const out = site(1);
+  fs.appendFileSync(path.join(out, 'app.js'), `\n${code}`);
+  return out;
+}
+
+it('fails a first load that carries an on-demand layer', () => {
+  const result = run(siteWith('class s extends i{static layerName="SmokeLayer"}'));
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('smoke: "SmokeLayer" is in /app.js');
+});
+
+it('does not take the code that loads a layer for the layer itself', () => {
+  // What the built page holds: the hook is always there, and reads the class from the module it loads on first use.
+  const result = run(siteWith('new s.SmokeLayer({id:"smoke",...d.smoke})'));
+  expect(result.status).toBe(0);
+});

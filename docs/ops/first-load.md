@@ -71,10 +71,11 @@ Rules that keep it so:
   behind it.
 - **JavaScript budget**: CI fails when the scripts `out/index.html` names pass 495 KiB gzipped
   (`scripts/first-load-budget.mjs`; 485.2 KiB on 2026-12-25).
-- `--flags` loads each lazily loaded feature (`SWEEP` in the script: close-up 3D, shelters, the 3D person, sharper terrain,
+- `--flags` loads each lazily loaded feature (`SWEEP` in `scripts/first-load-markers.mjs`: close-up 3D, shelters, the 3D person, sharper terrain,
   trees, smoke, three.js, `?bar=old`) and looks for a string from its own chunk; the default visit must not carry it
   before first people. Sharper terrain needs the pyramid, which is only on prod: copy its `manifest.png?v=2` and
-  `ref.webp` into a folder and pass `--serve-extra /terrain/detail=DIR`.
+  `ref.webp` into a folder and pass `--serve-extra /terrain/detail=DIR`, or take them from prod with
+  `--upstream https://footsteps.willhs.me`.
 - `BUNDLE_REPORT=file.json pnpm build` writes every client chunk's modules and sizes (`next.config.js`), to see what a
   chunk carries.
 
@@ -294,6 +295,8 @@ beacon load and 3 of the 7 passed; 4 failed on the 1950 404 only (plus one 502 f
 repeat). Once the cached 404 had cleared (30 Nov, prod at c4b9b1d) all 7 globe loads passed. No app error or blank map.
 
 ### Visual baselines
+
+History: `pnpm visual` no longer keeps baselines ([visual-regression.md](visual-regression.md)).
 
 Re-baselined on 29 Nov by e9b8a96; then 10 of 11 scenes differed again (0.6-9.7%) because fd11f8c and 9428799 changed the
 past-water and ice notes and the group count. Outside the left column of panels, 0-10 pixels differ (61 in the person

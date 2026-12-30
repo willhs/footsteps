@@ -59,16 +59,27 @@ async function fromUpstream({ base, cache }, url) {
   return file;
 }
 
+/** Grid files already reported missing: each is said once a run, however many servers and pages ask. */
+const gaps = new Set();
+
 export function serveStatic(roots, { tls, upstream, dataDelayMs = 0 } = {}) {
   const list = Array.isArray(roots) ? roots : [roots];
   const gz = new Map();
+  const servesGrid = list.some((root) => root.prefix === '/grid');
   const handle = async (req, res) => {
     let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (urlPath.endsWith('/')) urlPath += 'index.html';
     let file = null;
     for (const root of list) if ((file = resolveIn(root, urlPath))) break;
     if (!file && upstream) file = await fromUpstream(upstream, req.url);
-    if (!file) return void res.writeHead(404).end('not found');
+    if (!file) {
+      // The page only reports a bare 404 and draws nothing, which reads like a fault in the change under test.
+      if (servesGrid && urlPath.startsWith('/grid/') && !gaps.has(urlPath)) {
+        gaps.add(urlPath);
+        console.warn(`DATA GAP ${urlPath} is not in this machine's data/tiles (published apart from git): nothing from it is drawn, so no check here covers it.`);
+      }
+      return void res.writeHead(404).end('not found');
+    }
     if (dataDelayMs && !urlPath.startsWith('/_next/')) await new Promise((r) => setTimeout(r, dataDelayMs));
     const ext = path.extname(file);
     const headers = { 'Content-Type': MIME[ext] ?? 'application/octet-stream', 'Cache-Control': cacheControl(urlPath === '/index.html' ? '/' : urlPath, ext) };

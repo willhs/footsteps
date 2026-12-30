@@ -17,7 +17,7 @@ slowdown does not reach the web workers, the data came from localhost, and Safar
 ```bash
 cd footsteps-web
 pnpm build && node scripts/phone-check.mjs --out /some/dir   # screenshots and report.json; ~4 minutes
-pnpm visual --scenes phone-rome-1000bce-tap                  # the one phone scene held to a baseline
+pnpm visual --scenes phone-rome-1000bce-tap                  # the one phone scene, against main
 pnpm check:browser --only phone-layout --out /some/dir       # the sheet, touch explanations, North and Tilt; ~3 minutes
 ```
 

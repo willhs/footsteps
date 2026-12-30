@@ -4,6 +4,13 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-30] update | Each check keeps its own broken example
+
+The mistakes `footsteps-web/scripts/prove-guards.mjs` puts back now sit beside their checks (`x.proof.mjs`), found by the
+script, so a new check no longer edits it ([how to add one](guides/common-mistakes.md)). All 37 earlier cases are unchanged;
+`cardColumn`, `flagDecideBy` and `spotRules`, which had none, got one each, and a test in `lib/guards/` with none now fails
+the run. Jest is started by its own shim rather than through `pnpm test`.
+
 ## [2026-12-30] update | Each claim check stands alone, and says how to fix what it finds
 
 `footstep-generator/claims_check.py` is now the command and a `CHECKS` table: each of 12 checks, the rule it counts under

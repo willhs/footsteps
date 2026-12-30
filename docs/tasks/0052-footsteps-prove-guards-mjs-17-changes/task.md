@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: prove-guards.mjs (17 changes in ten days): each guard brings its own proof"
 tags: [offload]
 steady_task_id: 7f4b7b45-9023-4842-a59a-b4380ca88978
-offload: work
+offload: done
 created: 2026-12-30
 updated: 2026-12-30
 size: M

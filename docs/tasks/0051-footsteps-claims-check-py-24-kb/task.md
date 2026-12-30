@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: claims_check.py (24 KB): each kind of claim check stands alone, and its errors say how to fix them"
 tags: [offload]
 steady_task_id: 11ccf701-8016-4afb-ad1b-b577c21e37b9
-offload: work
+offload: done
 created: 2026-12-30
 updated: 2026-12-30
 size: M

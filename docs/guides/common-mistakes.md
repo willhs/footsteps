@@ -13,6 +13,34 @@ bugs, grouped by cause, and are a reading of commit messages rather than an exac
 **Proof:** `node footsteps-web/scripts/prove-guards.mjs` copies the tree, puts each past mistake back (from git history, or
 by editing the copy) and shows the check fail. It needs full history, so CI runs the checks but not the proof.
 
+## Adding a check
+
+1. Write it as a test in `footsteps-web/lib/guards/`. A check that belongs to one module or to the Python can sit there
+   instead (`lib/datedNotes.test.ts`, `footstep-generator/tests/test_deploy_wiring.py`).
+2. Keep the mistake it catches beside it, in `x.proof.mjs` next to `x.test.ts`, `x.test.tsx` or `x.py`. The script finds it,
+   so there is no list to add it to:
+
+   ```js
+   // The mistakes fileSize.test.ts must catch (footsteps-web/scripts/prove-guards.mjs).
+   export const proofs = {
+     'big-file': {
+       mistake: 'the wardrobe as one file of 58 KB (split in December 2026)',
+       from: { rev: '72168a9', files: ['footsteps-web/lib/wardrobe.ts'] },
+       expect: ['lib/wardrobe.ts is'],
+     },
+   };
+   ```
+
+   The name is its own across all proof files. `expect` is what the failure must print, so the check fails for that reason.
+   Put the mistake in with one of `from` (these files as they were at a commit), `edit: [file, text there now, the same
+   with the mistake in]`, or `whole: { rev, folder }` (today's check on a folder as it was). For a `.py` check, `only` is
+   pytest's `-k`. Paths start at the repository root.
+3. Run `node footsteps-web/scripts/prove-guards.mjs big-file` (your case's name).
+4. Add the check to the table below.
+
+A test in `lib/guards/` with no case fails the run. Elsewhere the script cannot tell a check from any other test, so it
+proves only those with a proof file.
+
 ## Causes with a check
 
 | Cause | Count | Check (all run in CI) | Proof case |

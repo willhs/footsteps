@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: nobody does a job before it existed: one dated list of what people do, checked for every region and year"
 tags: [offload]
 steady_task_id: 7a54ef3c-da2d-4781-993f-deb6b4a96a5e
-offload: work
+offload: done
 created: 2026-12-30
 updated: 2026-12-30
 size: M

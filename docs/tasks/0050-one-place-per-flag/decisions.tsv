@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-12-30T00:55:24Z	measure	URL flags are the module to fix	12 commits in 30 days edited two or more flag files, and no December refactor touched the lists; the areas with higher counts were rebuilt in the last two weeks	plan.md What the history says	chosen
+2026-12-30T00:55:24Z	design	Put record, firstRender and menu on the registry row and derive the rest	callers keep the same record; the alternatives grow the first load or lose the live switches	plan.md Designs weighed	chosen
+2026-12-30T00:55:24Z	design	Reverse the December choice to keep the close-up lists literal	the compiler catches a miss but the typing remains; the inventory test can look for the use, which proves more	docs/research/architecture-review-2026-12/research.md section 4	chosen
+2026-12-30T00:55:24Z	pin	Recorded old answers before editing	existing tests do not cover every address or both head scripts together	4,309 addresses, 16 live changes, 600 page heads; preload script 15,035 characters	pinned

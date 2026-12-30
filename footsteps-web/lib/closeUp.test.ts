@@ -1,9 +1,8 @@
-import { CLOSE_UP_FROM_ZOOM, closeUpRules, HERD_ZOOM, herdFade, NO_CLOSE_UP_FLAGS, standingOnGround, WILD_ZOOM, wildFade, type CloseUpFlags } from './closeUp';
+import { CLOSE_UP_FROM_ZOOM, closeUpRules, HERD_ZOOM, herdFade, NO_CLOSE_UP_FLAGS, standingOnGround, WILD_ZOOM, wildFade } from './closeUp';
+import { recordOf } from './flags';
 import type { Shelter } from '@/components/footsteps/layers/shelters';
 
-const ALL: CloseUpFlags = {
-  close3d: true, sky: true, shelters: true, trees: true, fields: true, smoke: true, ground: true, weather: true, rivers: true, terrain_tiles: true, herds: true, wild: true,
-};
+const ALL = recordOf('closeUp', () => true);
 const CLOSE = { zoom: 14, globe: false, mode: 'auto', year: 1000 } as const;
 const hut = (width: number) => ({ position: [32.6, 25.7], size: [width, width, 3] }) as unknown as Shelter;
 

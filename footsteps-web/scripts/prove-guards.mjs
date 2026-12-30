@@ -33,6 +33,12 @@ function copy(whole) {
  * `edit`: put the mistake in by hand. `expect`: what the failure must name, so it fails for the right reason.
  */
 const CASES = {
+  'flags-listed-again': {
+    mistake: 'every flag typed again in the page, close-up and menu lists (task 0050)',
+    check: 'footsteps-web/lib/guards/flagLists.test.ts',
+    from: { rev: 'fcb29234', files: ['footsteps-web/lib/pageFlags.ts', 'footsteps-web/lib/closeUp.ts', 'footsteps-web/lib/flagChoices.ts'] },
+    expect: ['lib/pageFlags.ts: ', 'lib/closeUp.ts: ', 'lib/flagChoices.ts: '],
+  },
   'label-silent-layer': {
     mistake: 'rivers and town streets drawn with no label (df642bf)',
     check: 'footsteps-web/lib/guards/closeUpNote.test.tsx',

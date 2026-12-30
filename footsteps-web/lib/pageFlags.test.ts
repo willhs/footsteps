@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { FLAGS } from './flagRegistry';
-import { parseFlags, resetFlags } from './flags';
+import { parseFlags, recordOf, resetFlags } from './flags';
 import { FIRST_RENDER_FLAGS, readPageFlags } from './pageFlags';
 import usePageFlags, { liveFlag } from '@/components/footsteps/hooks/usePageFlags';
 
@@ -14,9 +14,9 @@ const registryDefault = (name: string) => FLAGS.find((f) => f.name === name)?.de
 
 it('reads every boolean flag at its registry default from a bare address', () => {
   const page = readPageFlags(parseFlags(''));
-  for (const name of ['hover','routine', 'pastwater', 'ice', 'spread', 'fps', 'avatar', 'sheet', 'humans', 'tags', 'names', 'theirgroup', 'lived', 'knew', 'follow', 'sound'] as const)
-    expect([name, page[name]]).toEqual([name, registryDefault(name)]);
-  for (const [name, on] of Object.entries(page.closeUp)) expect([name, on]).toEqual([name, registryDefault(name)]);
+  const expected = (part: 'page' | 'closeUp') => recordOf(part, (flag) => registryDefault(flag.name));
+  expect(page).toMatchObject({ ...expected('page'), closeUp: expected('closeUp') });
+  expect([page.hover, page.knew, page.closeUp.sky, page.closeUp.herds]).toEqual([true, false, true, false]);
   expect(page.renderMode).toBe('auto');
   expect(page.debugModes).toBe(false);
   expect(page.pixelRatio).toBe(true);

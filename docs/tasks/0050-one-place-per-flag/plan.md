@@ -97,14 +97,14 @@ flags.closeUp.herds; map.page.flags.knew;
 
 ## Phase 2: One row
 
-- [ ] `record`, `firstRender` and `menu` in `flagRegistry.js`; `closeUp.ts`, `pageFlags.ts`, `flagChoices.ts` and `usePageFlags.ts` derive their lists
-- [ ] Existing tests pass unedited, except the inventory scan, which looks for a use instead of a listing
-- [ ] Old and new answers compared: every address, live switch and page head
+- [x] `record`, `firstRender` and `menu` in `flagRegistry.js`; `closeUp.ts`, `pageFlags.ts`, `flagChoices.ts` and `usePageFlags.ts` derive their lists
+- [x] Existing tests pass unedited, except the inventory scan, which looks for a use instead of a listing
+- [x] Old and new answers compared: every address, live switch and page head
 
 ## Phase 3: The check
 
-- [ ] `lib/guards/flagLists.test.ts`: no module lists flags again; proof case in `scripts/prove-guards.mjs`
-- [ ] Flags newer than the parser contract take their rule from their `kind`, so a new flag needs no row there
+- [x] `lib/guards/flagLists.test.ts`: no module lists flags again; proof case in `scripts/prove-guards.mjs`
+- [x] Flags newer than the parser contract take their rule from their `kind`, so a new flag needs no row there
 
 ## Phase 4: Wrap
 

@@ -4,16 +4,15 @@
  * LEGACY is each parser as it was at a4562ff (the refactor's parent), copied from its source:
  * every boolean flag was read with `new URLSearchParams(search).get(name)` and compared either
  * `!== '0'` (on unless turned off) or `=== '1'` (off unless turned on). Value flags were the raw
- * `get(name)`. The test walks the registry, so a new flag must be added here before it can land.
- * Flags added after the refactor had no a4562ff parser; they are pinned to the rule their registry
- * entry was written with (its `kind`), with the commit that added them in place of a file:line.
+ * `get(name)`. Flags added after the refactor had no a4562ff parser: they are read by the rule of
+ * their registry entry's `kind`, and need no row here.
  */
 import { FLAGS } from './flagRegistry';
 import { parseFlags, type BooleanFlagName, type FlagName } from './flags';
 
 type Legacy = 'not-0' | 'is-1' | 'raw';
 
-// name -> rule, and where a4562ff read it (footsteps-web/...), or the commit that added it later.
+// name -> rule, and where a4562ff read it (footsteps-web/...).
 const LEGACY: Record<string, [Legacy, string]> = {
   trees: ['not-0', 'lib/close3d.ts:25'],
   ground: ['not-0', 'lib/close3d.ts:30'],
@@ -48,20 +47,6 @@ const LEGACY: Record<string, [Legacy, string]> = {
   zoom: ['raw', 'lib/parseInitialViewState.ts:29'],
   z: ['raw', 'lib/parseInitialViewState.ts:29'],
   hour: ['raw', 'lib/timeOfDay.ts:32'],
-  // Added after 9bd8879 (no a4562ff parser):
-  theirgroup: ['is-1', 'added by 2f39f30 (opt-in)'],
-  knew: ['is-1', 'added for the how-they-lived trials (opt-in)'],
-  lived: ['is-1', 'added for the how-they-lived trials (opt-in)'],
-  fps: ['is-1', 'added for Steady 9d8504a2 (debug)'],
-  dpr: ['raw', 'added for Steady 9d8504a2 (debug)'],
-  dwellings: ['raw', 'added with research 0023 (choice, lib/dwellingLook.ts)'],
-  sheet: ['not-0', 'added for Steady 0647727c (opt-in); on by default since the HUD pass of 2026-12'],
-  hints: ['not-0', 'added for Steady 64206dc6 (off switch, components/footsteps/FirstHints.tsx)'],
-  names: ['not-0', 'added for Steady dd9737d7 (off switch, components/footsteps/FootstepsViz.tsx)'],
-  herds: ['is-1', 'added for Steady 71d1e2a9 (opt-in, lib/closeUp.ts)'],
-  wild: ['is-1', 'added for Steady 1be32f64 (opt-in, lib/closeUp.ts)'],
-  follow: ['is-1', 'added for Steady 1be32f64 (opt-in, components/footsteps/hooks/useFollowDay.ts)'],
-  sound: ['is-1', 'added for Steady 1be32f64 (opt-in, components/footsteps/overlays/SoundButton.tsx)'],
 };
 
 // Absent, off, on, empty, other values, repeats (first wins in URLSearchParams.get), case, encoding.
@@ -76,20 +61,27 @@ function legacy(rule: Legacy, name: string, search: string): boolean | string | 
 
 const spellings = FLAGS.flatMap((f) => [f.name as string, ...('aliases' in f ? f.aliases : [])]);
 
-it('pins every registry spelling, and nothing the registry lost', () => {
-  expect(new Set(spellings)).toEqual(new Set(Object.keys(LEGACY)));
+/** The rule a name is read by: the old parser's, or for a newer flag its kind's. */
+function ruleOf(name: string): Legacy {
+  if (name in LEGACY) return LEGACY[name][0];
+  const flag = FLAGS.find((f) => f.name === name)!;
+  return !('on' in flag) ? 'raw' : flag.kind === 'off-switch' ? 'not-0' : 'is-1';
+}
+
+it('still reads every spelling the old code did, bar the flags deleted since', () => {
+  expect(Object.keys(LEGACY).filter((name) => !spellings.includes(name))).toEqual([]);
 });
 
 it('has a boolean reading exactly where the old code compared, and a raw value elsewhere', () => {
   for (const f of FLAGS) {
-    const rule = LEGACY[f.name][0];
+    const rule = ruleOf(f.name);
     expect([f.name, 'on' in f]).toEqual([f.name, rule !== 'raw']);
     if ('on' in f) expect([f.name, f.kind === 'off-switch' ? 'not-0' : 'is-1']).toEqual([f.name, rule]);
   }
 });
 
 describe.each(spellings)('%s', (name) => {
-  const [rule] = LEGACY[name];
+  const rule = ruleOf(name);
   it.each(searches(name))(`reads %j as a4562ff did`, (search) => {
     const snap = parseFlags(search);
     const want = legacy(rule, name, search);

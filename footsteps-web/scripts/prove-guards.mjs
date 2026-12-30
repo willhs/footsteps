@@ -55,8 +55,7 @@ function faults(check, proof) {
   return found;
 }
 
-const template = (check) => `  Add ${check.replace(/\.test\.tsx?$/, PROOF)} beside it:
-    export const proofs = {
+const example = `    export const proofs = {
       'short-name': {
         mistake: 'what went wrong',
         edit: ['path/from/the/repository/root', 'text there now', 'the same with the mistake in'], // or from: { rev, files }
@@ -78,15 +77,17 @@ async function discover() {
       continue;
     }
     const { proofs = {} } = await import(pathToFileURL(path.join(ROOT, file)));
+    // A misspelt or empty export would otherwise drop its cases without a word, wherever the file is.
+    if (!Object.keys(proofs).length) problems.push(`${file} exports no \`proofs\`, so it proves nothing. Write it as:\n${example}`);
+    proven.add(check);
     for (const [name, proof] of Object.entries(proofs)) {
-      proven.add(check);
       problems.push(...faults(check, proof).map((fault) => `${file}: case ${name} ${fault}.`));
       if (cases.has(name)) problems.push(`${file}: the name ${name} is taken by ${cases.get(name).check}'s proof.`);
       cases.set(name, { ...proof, check });
     }
   }
   const unproven = [...there].filter((f) => f.startsWith(GUARDS) && /\.test\.tsx?$/.test(f) && !proven.has(f));
-  problems.push(...unproven.sort().map((check) => `${check} has no broken example, so nothing shows it can fail.\n${template(check)}`));
+  problems.push(...unproven.sort().map((check) => `${check} has no broken example, so nothing shows it can fail.\n  Add ${check.replace(/\.test\.tsx?$/, PROOF)} beside it:\n${example}`));
   return { cases, problems };
 }
 

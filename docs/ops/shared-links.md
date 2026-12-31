@@ -46,6 +46,11 @@ link as sent until the visitor acts.
 So **Back and Forward** step between the addresses opened (a link followed, an address typed, a reload from the menu), each as it
 was left. They never step through camera moves.
 
+**The map is only reached by loading a page.** It reads the address once a load (`lib/flags.ts`), so "Back to the map" on
+`/about` and "Return home" on the not-found page are plain links, not `next/link`: a navigation inside the app would draw the
+map from the first load's reading, and Forward would show another view than the address says. `lib/guards/oneAddress.test.ts`
+fails on `next/link`, `next/router` and `next/navigation`.
+
 ## Saved choices
 
 "What to draw" choices and the globe are remembered in each browser. They apply to the plain address (and to one with only

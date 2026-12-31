@@ -29,6 +29,9 @@ address bar opened the starting view, not the one on screen. Tried on the build 
 - The sun comes with the link. Panning never moves the time-of-day sun, so after crossing the equator the view's latitude no
   longer says whose day it is on; the link then adds `sun=north` or `sun=south`. Review found this: the first version opened
   day where the sender saw night.
+- "Back to the map" on `/about` and "Return home" on the not-found page load the map as a new page. Review found this: they
+  drew the map again inside the app, from the first load's reading of the address, so Back then Forward showed the opening view
+  under the address of the view left.
 - A link stays as sent until the visitor acts. The browser check showed why: near a pole, or zoomed right out, the map moves
   the view on load to fit the screen, and the first version wrote that over the sender's link.
 

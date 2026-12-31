@@ -60,3 +60,26 @@ it.each([
 it('leaves a reload, the path and words about the address alone', () => {
   expect(touches('x.ts', "window.location.reload(); if (location.pathname === '/about') {} // history.back()")).toEqual([]);
 });
+
+// The map reads the address once for each page load (lib/flags.ts). A navigation inside the app would draw it again without
+// one, from the reading of an address since left, so every way to another page is a plain <a> or `openAddress`.
+/** Next's ways to change the page without loading it. */
+const IN_APP = /^next\/(link|router|navigation)$/;
+
+function inApp(file: string, text: string): string[] {
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isStringLiteralLike(node) && IN_APP.test(node.text)) found.push(`${file}: ${node.text}. Link with a plain <a>: the map reads the address once a page load.`);
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
+  return found;
+}
+
+it('reaches the map only by loading a page', () => {
+  expect(['app', 'components', 'lib'].flatMap(sources).flatMap((file) => inApp(file, fs.readFileSync(path.join(WEB, file), 'utf8')))).toEqual([]);
+});
+
+it.each(["import Link from 'next/link';", "import { useRouter } from 'next/navigation';", "const router = require('next/router');"])('sees %s', (code) => {
+  expect(inApp('x.tsx', code)).toHaveLength(1);
+});

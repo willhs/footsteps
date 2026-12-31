@@ -3,7 +3,7 @@
 //   round trip   drag, zoom and change the year: the address follows with no new history entry, and opening it in a fresh browser
 //                gives the same picture and the same address
 //   equator      a sun set in the north and panned south opens as the sender saw it
-//   history      Back and Forward, and "Reload to apply", return to the view as it was left
+//   history      Back and Forward, also after coming from /about, and "Reload to apply" return to the view as it was left
 //   saved        choices saved in a browser change the plain address, not a link to a view
 //   broken       bad addresses open a map: no error screen, no page error, not blank, nothing left loading
 //
@@ -199,6 +199,33 @@ async function history_(size) {
   await it.close();
 }
 
+/** The map reached from /about, then left and returned to: Forward shows what the address says. A way there without a page
+ * load would draw the view the first load read (lib/flags.ts). */
+async function fromAbout(size) {
+  const it = await visitor(size);
+  await it.page.goto(`${base}/about`);
+  await it.page.getByRole('link', { name: /Back to the map/ }).click();
+  await it.page.waitForURL(`${base}/`, { waitUntil: 'commit' });
+  await ready(it);
+  await move(it, size);
+  await typeYear(it.page, '1500 CE');
+  await ready(it);
+  const left = addressOf(it.page);
+  const then = await seen(it.page);
+  await it.page.goBack({ waitUntil: 'commit' });
+  await it.page.waitForURL(/\/about/, { waitUntil: 'commit' });
+  await it.page.goForward({ waitUntil: 'commit' });
+  await it.page.waitForURL(`${base}/${left}`, { waitUntil: 'commit' });
+  await ready(it);
+  const now = await seen(it.page);
+  check(
+    `${size}: from /about, Back and Forward return to the view as it was left`,
+    left.includes('year=1500') && addressOf(it.page) === left && JSON.stringify(now) === JSON.stringify(then),
+    `${addressOf(it.page)}, left at ${JSON.stringify(then)}, got ${JSON.stringify(now)}`,
+  );
+  await it.close();
+}
+
 /** Links to the edges of the map keep their address. Near a pole or zoomed right out, the map holds the centre or zoom to what
  * the screen can show: that is not the visitor moving, so the link stays as it was sent. */
 const EDGES = [
@@ -297,6 +324,7 @@ async function broken(size) {
 for (const size of Object.keys(SIZES)) {
   await roundTrip(size);
   await history_(size);
+  await fromAbout(size);
 }
 await equator();
 await reloadAndGlobe();

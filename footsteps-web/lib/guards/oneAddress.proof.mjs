@@ -9,4 +9,9 @@ export const proofs = {
     ],
     expect: ['● has nothing else touching the address', 'mapState/usePage.ts: window.history.replaceState'],
   },
+  'link-to-the-map-without-a-load': {
+    mistake: 'next/link reached the map without a page load, so Forward showed the first load’s view under another address (task 0055 review)',
+    edit: ['footsteps-web/app/not-found.tsx', 'export default function NotFound() {', "import Link from 'next/link';\n\nexport default function NotFound() {"],
+    expect: ['● reaches the map only by loading a page', 'app/not-found.tsx: next/link'],
+  },
 };

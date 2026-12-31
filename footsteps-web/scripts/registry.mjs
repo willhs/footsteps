@@ -66,6 +66,8 @@ export const CHECKS = [
       `${HOOKS}/useSharedAddress.ts`,
       `${HOOKS}/useGlobeViewState.ts`,
       'components/ui/useFeatureChoices.ts',
+      'app/about/page.tsx',
+      'app/not-found.tsx',
     ],
     needs: ['build'],
   },

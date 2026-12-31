@@ -4,10 +4,11 @@
 // was centred on when it was set (the start view, or wherever the dial was last turned). Panning and zooming then never move the sun or
 // the night side; the dial just reads the local hour at the new centre. It starts in daytime, or at `?hour=`.
 import { useCallback, useEffect, useState } from 'react';
-import parseInitialViewState from '@/lib/parseInitialViewState';
-import { setSolarClockAt, solarClockParams } from '@/lib/solarClock';
-import { sunHours } from '@/lib/sunTime';
-import { DEFAULT_DIAL_HOUR, dialInstant, hourParam, skyPhase, type DialSun } from '@/lib/timeOfDay';
+import { openingHour, readCamera } from '@/lib/address';
+import { flags } from '@/lib/flags';
+import { setSolarClockAt } from '@/lib/solarClock';
+import { localHourAt, sunHours } from '@/lib/sunTime';
+import { dialInstant, skyPhase, type DialSun } from '@/lib/timeOfDay';
 import useSolarClock from './useSolarClock';
 
 /** The light is worked out for the view's centre rounded to a tenth of a degree, so panning does not rebuild it every frame. */
@@ -19,8 +20,8 @@ export default function useSunDial(view: { longitude: number; latitude: number }
   // Null while a URL clock (`?utc=`, `?warp=`) runs, until the dial is first turned.
   const [dialSun, setDialSun] = useState<DialSun | null>(null);
   useEffect(() => {
-    const start = parseInitialViewState();
-    const hour = hourParam() ?? (solarClockParams() ? null : DEFAULT_DIAL_HOUR);
+    const start = readCamera(flags());
+    const hour = openingHour(flags());
     setDialSun(hour === null ? null : { hour, lon: start.longitude, lat: start.latitude });
   }, []);
   useEffect(() => {
@@ -43,5 +44,7 @@ export default function useSunDial(view: { longitude: number; latitude: number }
     shownHour: sunHours(lightLon, now),
     shownPhase: skyPhase(now.getTime(), lightLon, lightLat),
     turnDial,
+    /** The dial's local sun hour at the view's centre, for the address (hooks/useSharedAddress.ts); null while the address runs the clock. */
+    linkHour: dialSun && localHourAt(dialInstant(dialSun.hour, dialSun.lon, dialSun.lat), view.longitude),
   };
 }

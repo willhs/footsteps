@@ -1,3 +1,4 @@
+import { numberIn } from './address';
 import { PRELOAD_TABLES, firstLoadUrls, preloadScript, preloadsArrived } from './firstLoadPreload';
 import { bracket, bracketIn, clampTime, drawnYears, terrainBracket } from './time';
 import { DEFAULT_TIME } from './constants';
@@ -8,7 +9,7 @@ import { landUseUrl } from '@/components/footsteps/hooks/landUseGrid';
 import { adjustedSpreadYear } from './adjustedSpread';
 import { pastWaterTerrainYear } from './pastWater';
 
-const urls = (search: string) => firstLoadUrls(search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears });
+const urls = (search: string) => firstLoadUrls(search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears, number: numberIn });
 
 /** What the app itself waits for at an opening time (usePresenceLayers, gridData, useTerrainLayers), with the adjusted
  * spread and past water on (the default) or off. */
@@ -37,9 +38,9 @@ describe('firstLoadUrls', () => {
   });
 
   it.each(['year=1900', 'year=-50000', 'year=-10000', 'year=123', 'year=-999999', 'year=5000', 'year=&lat=3'])('follows ?%s', (q) => {
-    const asked = Number(new URLSearchParams(q).get('year'));
-    expect(urls(`?${q}`)).toEqual(appFetches(clampTime(asked)));
-    expect(urls(`?${q}&spread=0&pastwater=0`)).toEqual(appFetches(clampTime(asked), { spread: false, pastWater: false }));
+    const asked = new URLSearchParams(q).get('year') || String(DEFAULT_TIME); // a blank year opens the default one
+    expect(urls(`?${q}`)).toEqual(appFetches(clampTime(Number(asked))));
+    expect(urls(`?${q}&spread=0&pastwater=0`)).toEqual(appFetches(clampTime(Number(asked)), { spread: false, pastWater: false }));
   });
 
   it('preloads a modelled year with its cache buster, as the app asks for it', () => {

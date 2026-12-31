@@ -1,6 +1,6 @@
 // Where the map may go, and which changes of view count as the user zooming or panning. Pure rules: the state and the flags' timers
 // are in components/footsteps/hooks/useGlobeViewState.ts.
-import type { ViewState } from './parseInitialViewState';
+import type { ViewState } from './address';
 
 /** A view as deck.gl reports it: a camera that cannot tilt leaves pitch and bearing out. */
 export type ReportedView = Omit<ViewState, 'pitch' | 'bearing'> & Partial<Pick<ViewState, 'pitch' | 'bearing'>>;
@@ -9,7 +9,7 @@ export const ZOOM_FURTHEST = 0.5;
 export const ZOOM_CLOSEST = 20;
 /** Degrees: about where the Web Mercator square ends (85.05). */
 export const LATITUDE_LIMIT = 85;
-const LONGITUDE_LIMIT = 180;
+export const LONGITUDE_LIMIT = 180;
 /** Zoomed out past this, east and west are held in so the globe does not slide off the screen. */
 export const NARROW_BELOW_ZOOM = 2;
 /** The narrower limit, degrees for each level of zoom: it reaches 180 just as `NARROW_BELOW_ZOOM` lifts it. */

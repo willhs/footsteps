@@ -56,6 +56,20 @@ export const CHECKS = [
     needs: ['site', 'data', 'gpu'],
   },
   {
+    id: 'shared-links',
+    about: 'At phone and desktop size: the address follows the map and opens the same picture, Back and Forward, broken links (made-up world, runs on a CPU)',
+    covers: [
+      'lib/address.ts',
+      'lib/flags.ts',
+      'lib/flagChoices.ts',
+      'lib/viewLimits.ts',
+      `${HOOKS}/useSharedAddress.ts`,
+      `${HOOKS}/useGlobeViewState.ts`,
+      'components/ui/useFeatureChoices.ts',
+    ],
+    needs: ['build'],
+  },
+  {
     id: 'close-up-visits',
     about: 'In and out of the 3D close-up: no loop left running, no graphics memory kept (made-up world, runs on a CPU)',
     covers: [

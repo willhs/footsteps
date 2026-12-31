@@ -3,6 +3,7 @@
 // "What to draw": a few switches in plain words, each for one or more features (lib/flagChoices.ts QUICK_SWITCHES), and the whole
 // list of features behind "All options".
 import { Fragment, useState } from 'react';
+import type { SharedView } from '@/lib/address';
 import { MENU_FLAGS, QUICK_SWITCHES, type MenuFlag } from '@/lib/flagChoices';
 import Switch from './Switch';
 import useFeatureChoices, {
@@ -16,12 +17,12 @@ const flagOf = (name: MenuFlag['name']) =>
 
 export default function WhatToDraw({
   live,
-  viewParams,
+  view,
 }: {
   live: LiveFlags;
-  viewParams: () => Record<string, string>;
+  view: () => SharedView;
 }) {
-  const choices = useFeatureChoices(live, viewParams);
+  const choices = useFeatureChoices(live, view);
   const [all, setAll] = useState(false);
   return (
     <div id="what-to-draw">

@@ -5,6 +5,8 @@
  *   (lib/closeUp.ts), 'page' for the rest. Without it, the feature reads the flag itself (lib/flags.ts).
  * `firstRender`: on before the address is read. Only for a flag that only hides something; any other starts off.
  * `menu`: its switch in "What to draw" (lib/flagChoices.ts). Rows are in menu order. `live`: changes without a reload; needs a `record`.
+ * `what`, `doc` and `reviewed` are notes for people: the app's build leaves them out (lib/shims/flagNotesLoader.cjs), so write each
+ * as one quoted string and read none of them in the app.
  */
 export const FLAGS = /** @type {const} */ ([
   // In "What to draw", under Close-up.
@@ -89,6 +91,7 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'lon', kind: 'view', default: 'globe', what: 'Start longitude', doc: 'visual-regression.md', reviewed: 'n/a (view)', aliases: ['lng'] },
   { name: 'zoom', kind: 'view', default: 'globe', what: 'Start zoom', doc: 'visual-regression.md', reviewed: 'n/a (view)', aliases: ['z'] },
   { name: 'hour', kind: 'view', default: '10.5', what: 'Start the time-of-day dial at this local sun hour (e.g. 22)', doc: 'routine.md', reviewed: 'n/a (view)' },
+  { name: 'globe', kind: 'view', default: 'this browser’s choice; off for a link to a view',what: '`1` opens the 3D globe', doc: 'shared-links.md', reviewed: 'n/a (view)' },
 ]);
 
 /** Every name a flag can be spelled as in the URL. */

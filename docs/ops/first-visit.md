@@ -13,7 +13,7 @@ The tour was removed on 2026-11-28 and is not coming back: no steps, no pop-ups,
 ## Opening view
 
 `OPENING` in `footsteps-web/lib/constants.ts` is the one place: the year (also `DEFAULT_TIME`) and the camera, further out on a
-screen narrower than 640 px. A link with `?year`, `?lat`, `?lon` or `?zoom` overrides each on its own.
+screen narrower than 640 px. A link with `?year`, `?lat`, `?lon` or `?zoom` overrides each on its own ([shared links](shared-links.md)).
 
 **Proposed 2026-11-29, for Will to judge** (A is in the code):
 

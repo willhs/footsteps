@@ -196,7 +196,7 @@ exports[`each panel of the controls, on a screen and on a phone: phone 1`] = `
           "isOn": "<function>",
           "set": "<function>",
         },
-        "viewParams": "<function>",
+        "view": "<function>",
       },
       {
         "adjusted": false,
@@ -243,7 +243,7 @@ exports[`each panel of the controls, on a screen and on a phone: phone 1`] = `
           "isOn": "<function>",
           "set": "<function>",
         },
-        "viewParams": "<function>",
+        "view": "<function>",
       },
       {
         "adjusted": false,
@@ -307,7 +307,7 @@ exports[`each panel of the controls, on a screen and on a phone: screen 1`] = `
           "isOn": "<function>",
           "set": "<function>",
         },
-        "viewParams": "<function>",
+        "view": "<function>",
       },
       undefined,
     ],
@@ -325,7 +325,7 @@ exports[`each panel of the controls, on a screen and on a phone: screen 1`] = `
           "isOn": "<function>",
           "set": "<function>",
         },
-        "viewParams": "<function>",
+        "view": "<function>",
       },
       {
         "adjusted": false,

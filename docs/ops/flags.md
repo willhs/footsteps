@@ -3,7 +3,7 @@ id: ops-flags
 datasets: [hyde, paleomist, natural-earth, quaternius]
 type: ops
 purpose: "Inventory of every URL flag the app reads (default, what it does, its ops doc, reviewed or not) and the flag sweep that loads them on and off across six scenes"
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # URL flags
@@ -33,7 +33,7 @@ The close-up no longer tilts by itself as you zoom (with or without the sky); a 
 **What to draw** (map controls, top right; `components/ui/WhatToDraw.tsx`): seven switches, each turning one or a few features on or off
 together (`lib/flagChoices.ts` `QUICK_SWITCHES`), then "All options", every feature of `MENU_FLAGS` one by one. Choices are remembered in this browser (localStorage `footsteps.flags.v1`). Remembered choices are written into
 the URL by a script in the page head before anything reads it, so each feature keeps reading its own parameter; a parameter already in the
-URL wins. Other humans, trees, fields, herds, wild herds, smoke, weather and sound change at once; the rest read their
+URL wins, and a link that names a view gets none of them ([shared links](shared-links.md)). Other humans, trees, fields, herds, wild herds, smoke, weather and sound change at once; the rest read their
 flag once at load, so a change waits for "Reload to apply" (the view and year are kept). A flag is in the menu when its `FLAGS` row has a `menu`; the order of rows is the order of the menu.
 
 Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`, `zoom` also reads `z`.
@@ -106,6 +106,7 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | `?lon` (also `?lng`) | globe | Start longitude | [visual-regression.md](visual-regression.md) | n/a (view) |
 | `?zoom` (also `?z`) | globe | Start zoom | [visual-regression.md](visual-regression.md) | n/a (view) |
 | `?hour` | 10.5 | Start the time-of-day dial at this local sun hour (e.g. 22) | [routine.md](routine.md) | n/a (view) |
+| `?globe` | this browser’s choice; off for a link to a view | `1` opens the 3D globe | [shared-links.md](shared-links.md) | n/a (view) |
 
 ## The flag sweep
 
@@ -137,7 +138,8 @@ end, fixed the same day (`docs/ops/first-load.md` "After first people").
 
 ## Runtime flag snapshot
 
-`lib/flags.ts` owns URL parsing. `flags().enabled(name)` answers boolean switches;
+`lib/flags.ts` owns parsing the query string; `lib/address.ts` owns the browser's address and what a link says of the view
+([shared links](shared-links.md)). `flags().enabled(name)` answers boolean switches;
 `flags().value(name)` preserves raw values (including absent versus empty and aliases)
 for the view and clock helpers to validate. Names and boolean eligibility are derived
 from `FLAGS`. Feature modules do not parse URL parameters.
@@ -145,7 +147,7 @@ from `FLAGS`. Feature modules do not parse URL parameters.
 The head applies saved choices first, then the preload script parses one immutable
 snapshot and stores it on `window.__footstepsFlags`. The app reuses that snapshot;
 if preloading cannot run it is created lazily on the first browser read. SSR uses an
-independent default snapshot. A browser URL change takes effect on reload, as before;
+independent default snapshot. A browser URL change takes effect on reload, as before (so the app rewriting the address as the map moves changes no flag);
 the existing live Other humans toggle still uses React state. Pure helpers accept an
 explicit search string for tests and non-page inputs. "What to draw" derives its
 switch values and defaults from the same registry.

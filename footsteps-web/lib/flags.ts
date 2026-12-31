@@ -1,9 +1,10 @@
+import { addressSearch } from './address';
 import { FLAGS } from './flagRegistry';
 
 type Definition = (typeof FLAGS)[number];
 export type FlagName = Definition['name'];
 export type BooleanFlagName = Extract<Definition, { on: string }>['name'];
-type Alias = Extract<Definition, { aliases: readonly string[] }>['aliases'][number];
+export type Alias = Extract<Definition, { aliases: readonly string[] }>['aliases'][number];
 
 /** Immutable answers for one page address. Raw values retain null, empty and first-value semantics. */
 export type FlagSnapshot = {
@@ -63,7 +64,7 @@ let explicit: { search: string; snapshot: FlagSnapshot } | undefined;
  * Explicit strings support pure view/clock helpers and tests, with a bounded one-entry cache. */
 export function flags(search?: string): FlagSnapshot {
   if (search === undefined && typeof window !== 'undefined') {
-    return window.__footstepsFlags ??= parseFlags(window.location.search);
+    return window.__footstepsFlags ??= parseFlags(addressSearch());
   }
   const query = search ?? '';
   if (explicit?.search !== query) explicit = { search: query, snapshot: parseFlags(query) };

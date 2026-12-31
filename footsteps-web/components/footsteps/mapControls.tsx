@@ -13,6 +13,7 @@ import { useLazy } from '@/lib/lazyModule';
 import { cameraActions } from '@/lib/touchCamera';
 import { PEOPLE_MODES, type PeopleMode } from './hooks/peopleView';
 import { liveFlag } from './hooks/usePageFlags';
+import { sharedView } from './hooks/useSharedAddress';
 import type { MapState } from './mapState/useMapState';
 import { SOUND_BUTTON } from './overlays/aliveLazy';
 import { HOW_WE_KNOW } from './overlays/howWeKnowLazy';
@@ -66,7 +67,6 @@ function DialPanel({ map }: { map: MapState }) {
 }
 
 function DrawPanel({ map: { page, view } }: { map: MapState }) {
-  const { latitude, longitude, zoom } = view.ctx.view;
   return (
     <WhatToDraw
       live={{
@@ -76,12 +76,7 @@ function DrawPanel({ map: { page, view } }: { map: MapState }) {
           page.setLive(name, on);
         },
       }}
-      viewParams={() => ({
-        lat: latitude.toFixed(4),
-        lon: longitude.toFixed(4),
-        zoom: zoom.toFixed(2),
-        year: String(Math.round(page.time)),
-      })}
+      view={() => sharedView(page, view)}
     />
   );
 }

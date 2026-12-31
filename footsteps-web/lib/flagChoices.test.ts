@@ -1,4 +1,5 @@
-import { FLAG_CHOICES_KEY, MENU_FLAGS, applyFlagChoices, flagChoicesScript, readChoices, rememberChoice, withFlag } from './flagChoices';
+import { applyFlagChoices, VIEW_KEYS, withFlag } from './address';
+import { FLAG_CHOICES_KEY, MENU_FLAGS, flagChoicesScript, readChoices, rememberChoice } from './flagChoices';
 import { FLAGS } from './flagRegistry';
 import { flags } from './flags';
 
@@ -38,14 +39,21 @@ describe('flag choices', () => {
 
   it('writes remembered choices into the URL, the URL winning', () => {
     window.localStorage.setItem(FLAG_CHOICES_KEY, JSON.stringify({ sky: false, trees: false, humans: false, plants: true }));
-    window.history.replaceState(null, '', '/?trees=1&year=-1000');
-    applyFlagChoices(MENU_FLAGS.map((f) => [f.name, f.on, Boolean(f.defaultOn)]), FLAG_CHOICES_KEY);
+    window.history.replaceState(null, '', '/?trees=1&mode=grid');
+    applyFlagChoices(MENU_FLAGS.map((f) => [f.name, f.on, Boolean(f.defaultOn)]), FLAG_CHOICES_KEY, VIEW_KEYS);
     const p = new URLSearchParams(window.location.search);
     expect(p.get('sky')).toBe('0');
     expect(p.get('trees')).toBe('1'); // already in the URL
     expect(p.get('plants')).toBe(null); // a removed feature's old choice is ignored
     expect(p.get('humans')).toBe('0');
-    expect(p.get('year')).toBe('-1000');
+    expect(p.get('mode')).toBe('grid');
+  });
+
+  it.each(['year=-1000', 'lat=12', 'lon=7', 'lng=7', 'zoom=9', 'z=9', 'hour=22', 'globe=1'])('leaves a link to a view as written: ?%s', (view) => {
+    window.localStorage.setItem(FLAG_CHOICES_KEY, JSON.stringify({ sky: false, trees: false }));
+    window.history.replaceState(null, '', `/?${view}`);
+    new Function(flagChoicesScript())();
+    expect(window.location.search).toBe(`?${view}`);
   });
 
   it('the inlined script runs on its own', () => {

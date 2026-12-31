@@ -1,9 +1,10 @@
 'use client';
 
+import { readYear } from '@/lib/address';
 import { flags } from '@/lib/flags';
 
 import { useEffect, useState } from 'react';
-import { bracket, clampTime, drawnYears } from '@/lib/time';
+import { bracket, drawnYears } from '@/lib/time';
 import { afterFirstView, firstViewAlsoNeeds, opensOnFirstGroups } from '@/lib/firstLoadMarks';
 import { opensOnGroups, preloadsArrived } from '@/lib/firstLoadPreload';
 import { GROUPS_BUILD_ZOOM, ZOOM } from '@/components/footsteps/hooks/peopleView';
@@ -23,8 +24,7 @@ const TimeNavigator = dynamic(() => import('@/components/ui/TimeNavigator'), { s
 // whole-year builds, with the settlement model's files (3.8 MB), wait until that firelight is on screen.
 function warmOpeningYears() {
   const params = flags();
-  const asked = Number(params.value('year') ?? NaN);
-  const pair = bracket(Number.isFinite(asked) ? clampTime(asked) : DEFAULT_TIME);
+  const pair = bracket(readYear(params));
   const groups = opensOnGroups(params, GROUPS_BUILD_ZOOM);
   if (opensOnGroups(params, ZOOM.unitsIn)) opensOnFirstGroups(); // closer than where they are built: where they are drawn
   const drawn = drawnYears(pair);
@@ -53,8 +53,7 @@ export default function Home() {
   // ?year=-6000 opens at that year (deep links, screenshots).
   useEffect(() => {
     const params = flags();
-    const y = Number(params.value('year') ?? NaN);
-    if (Number.isFinite(y)) setTime(clampTime(y));
+    setTime(readYear(params));
     setStarted(true);
     setOldBar(params.value('bar') === 'old');
   }, []);

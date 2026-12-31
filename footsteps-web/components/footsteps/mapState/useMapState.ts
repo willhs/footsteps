@@ -3,6 +3,7 @@
 // Each part is one hook in one file here, given only the parts it reads, so its arguments say what it depends on. To share a new piece of
 // state, add a field to the part it belongs to. State that only one layer or control needs stays in that layer's or control's own file.
 // Everything runs in the one component that draws the map (FootstepsViz.tsx): a part is a place, not another render.
+import useSharedAddress from '../hooks/useSharedAddress';
 import useCard, { type Card } from './useCard';
 import useNotes, { type Notes } from './useNotes';
 import useOpened, { type Opened } from './useOpened';
@@ -31,6 +32,7 @@ export interface MapState {
 export default function useMapState(time: number): MapState {
   const page = usePage(time);
   const view = useView(page);
+  useSharedAddress(page, view);
   const opened = useOpened(page);
   const people = usePeople(page, view, opened);
   const scene = useScene(page, view, people);

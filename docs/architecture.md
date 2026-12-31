@@ -42,6 +42,9 @@ subsystem gets its entry here, not in the root `AGENTS.md`, which every agent se
 - Moving the map: `footsteps-web/lib/viewLimits.ts` (how far it may go, what counts as a zoom or a pan) and
   `footsteps-web/lib/keyboardPan.ts` (one frame of the WASD pan) are plain functions; `hooks/useGlobeViewState.ts` keeps the
   view, the key listeners and the frame loop.
+- Shared links: `footsteps-web/lib/address.ts` is the only code that reads or writes the page's address: the view a link opens (year, place,
+  zoom, hour, globe), how it is written, the saved choices in the page head. `hooks/useSharedAddress.ts` writes the view over the current
+  history entry once the map rests. See [shared links](ops/shared-links.md).
 - The people on the map (`footsteps-web/components/footsteps/`): `hooks/useGridLayer.ts` puts the looks together and is
   imported only by the map. Each job has its owner: `hooks/useYearGrid.ts` (the year on the page, and what stands in until it
   is in), `hooks/gridLoader.ts` (what is kept, which of two workers is asked, what waits for what), `hooks/gridLane.ts` (asking a

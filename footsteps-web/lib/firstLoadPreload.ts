@@ -1,6 +1,7 @@
 // The images the first view waits for, started with the HTML instead of after the scripts (docs/ops/first-load.md).
 // app/layout.tsx inlines `firstLoadUrls`, and `bracketIn` and `drawnYears` (lib/time.ts) in the page head as
 // source text, so all must be self-contained: no imports or outside names inside them. What they need is passed in.
+import { headSnapshotScript, numberIn } from './address';
 import { flags, PARSED_FLAGS, parseFlags, type FlagSnapshot } from './flags';
 import { DEFAULT_TIME, PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
 import { dataTemplate } from './dataFiles';
@@ -47,13 +48,14 @@ export const PRELOAD_TABLES: PreloadTables = {
 export type PreloadRules = {
   bracket: (years: readonly number[], time: number) => { y0: number; y1: number; f: number };
   drawn: typeof drawnYears;
+  number: typeof numberIn;
 };
 
 /** Whether the address opens on the groups, not the far-out firelight (the opening view, without `?zoom=`, is far out). */
 export function opensOnGroups(q: FlagSnapshot, groupsZoom: number): boolean {
   const mode = q.value('mode');
   if (mode === 'units' || mode === 'grid') return mode === 'units';
-  return Number(q.value('zoom') || q.value('z') || NaN) >= groupsZoom;
+  return numberIn(q.value('zoom') || q.value('z')) >= groupsZoom;
 }
 
 /**
@@ -73,8 +75,8 @@ export function firstLoadUrls(
   const q = readFlags(search);
   const spread = q.enabled('spread');
   const pastWater = q.enabled('pastwater');
-  const asked = Number(q.value('year') ?? NaN); // as app/page.tsx reads it
-  const time = Number.isFinite(asked) ? Math.min(t.timeMax, Math.max(t.timeMin, asked)) : t.defaultTime;
+  const asked = rules.number(q.value('year')); // as lib/address.ts `readYear` reads it
+  const time = Number.isNaN(asked) ? t.defaultTime : Math.min(t.timeMax, Math.max(t.timeMin, asked));
   const people = rules.bracket(t.peopleYears, time);
   const earth = rules.bracket(t.terrainYears, time);
   // The Earth first: it is a tenth of the bytes and the globe waits only for it.
@@ -114,5 +116,5 @@ export function preloadsArrived(): Promise<void> {
  * Not on /about, which shares the head but draws no map.
  */
 export function preloadScript(): string {
-  return `try{window.__footstepsFlags=(${parseFlags.toString()})(location.search,${JSON.stringify(PARSED_FLAGS)});if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},{bracket:${bracketIn.toString()},drawn:${drawnYears.toString()}},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
+  return `try{${headSnapshotScript(parseFlags.toString(), JSON.stringify(PARSED_FLAGS))}if(!/^\\/about/.test(location.pathname))(${firstLoadUrls.toString()})('',${JSON.stringify(PRELOAD_TABLES)},{bracket:${bracketIn.toString()},drawn:${drawnYears.toString()},number:${numberIn.toString()}},function(){return window.__footstepsFlags;}).forEach(function(u){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';if(u.indexOf('/terrain/')===0)l.setAttribute('fetchpriority','high');l.href=u;document.head.appendChild(l)})}catch(e){}`;
 }

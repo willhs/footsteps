@@ -1,4 +1,4 @@
-import { configureSolarClock, onSolarClockChange, resetSolarClock, setSolarClockAt, slideSolarClockTo, solarClockBent, solarClockParams, solarNowMs } from './solarClock';
+import { configureSolarClock, onSolarClockChange, resetSolarClock, setSolarClockAt, slideSolarClockTo, solarClockBent, solarNowMs } from './solarClock';
 
 afterEach(() => {
   resetSolarClock();
@@ -61,11 +61,11 @@ describe('the time-of-day dial on the sun clock', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  it('knows when a URL sets the clock', () => {
-    expect(solarClockParams('?utc=3')).toBe(true);
-    expect(solarClockParams('?warp=60')).toBe(true);
-    expect(solarClockParams('?still=1')).toBe(false);
-    expect(solarClockParams('?year=-5000&hour=22')).toBe(false);
+  it.each(['?utc=1e300', '?warp=1e300', '?utc=-1e300&warp=1e308'])('keeps a real date however far %s asks', (search) => {
+    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 10, 20, 9, 30));
+    configureSolarClock(search);
+    jest.advanceTimersByTime(365 * 86_400_000);
+    expect(Number.isNaN(new Date(solarNowMs()).getTime())).toBe(false);
   });
 });
 

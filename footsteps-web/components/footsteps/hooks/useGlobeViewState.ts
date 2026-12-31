@@ -2,9 +2,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import useDebouncedFlag from '@/components/footsteps/hooks/useDebouncedFlag';
 import { AT_REST, MIN_HOLD_MS, isPanKey, stepPan } from '@/lib/keyboardPan';
-import parseInitialViewState, {
-  type ViewState,
-} from '@/lib/parseInitialViewState';
+import { readCamera, type ViewState } from '@/lib/address';
+import { flags } from '@/lib/flags';
 import { limitView, movementBetween, type ReportedView } from '@/lib/viewLimits';
 
 /** How long the map still counts as zooming or panning after the last movement. */
@@ -13,17 +12,15 @@ const PAN_SETTLE_MS = 600;
 
 /** The map's view, held to its limits (lib/viewLimits.ts), and moved by the WASD keys (lib/keyboardPan.ts). */
 export default function useGlobeViewState() {
-  // The page snapshot's view (the URL's lat/lon/zoom, else the globe). Since 9bd8879 this reads the URL on the first render;
+  // The page snapshot's view (the URL's lat/lon/zoom, else the opening view). Since 9bd8879 this reads the URL on the first render;
   // safe because FootstepsViz mounts only after app/page.tsx's effect (`started`), so it is never in the static HTML.
-  const [viewState, setViewState] = useState<ViewState>(() =>
-    parseInitialViewState(),
-  );
+  const [viewState, setViewState] = useState<ViewState>(() => readCamera(flags()));
   const viewStateRef = useRef<ViewState>(viewState);
 
   // Apply optional QA/deep-link state after hydration. Example:
   // ?lat=28.6&lon=77.2&zoom=8
   useLayoutEffect(() => {
-    const initial = parseInitialViewState();
+    const initial = readCamera(flags());
     viewStateRef.current = initial;
     setViewState(initial);
   }, []);

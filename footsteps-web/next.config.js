@@ -45,6 +45,9 @@ const nextConfig = {
       'tiny-sdf-esm$': TINY_SDF,
     };
 
+    // The flags' notes stay out of what visitors download.
+    config.module.rules.push({ test: /lib[\\/]flagRegistry\.js$/, enforce: 'pre', use: path.resolve(__dirname, 'lib/shims/flagNotesLoader.cjs') });
+
     // BUNDLE_REPORT=file.json: which modules each client chunk carries (scripts/first-load.mjs reads it; docs/ops/first-load.md).
     if (process.env.BUNDLE_REPORT && !isServer) config.plugins.push(new BundleReport(process.env.BUNDLE_REPORT));
     return config;

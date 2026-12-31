@@ -6,6 +6,11 @@ describe('?dpr=', () => {
     expect(pixelRatioFrom('1.5')).toBe(1.5);
   });
 
+  it('holds a ratio that would blank the map to a drawable one', () => {
+    expect(pixelRatioFrom('0.0001')).toBe(0.5);
+    expect(pixelRatioFrom('1000')).toBe(4);
+  });
+
   it("keeps the screen's own ratio when absent or not a positive number", () => {
     for (const value of [null, '', '0', '-1', 'two', 'Infinity']) expect(pixelRatioFrom(value)).toBe(true);
   });

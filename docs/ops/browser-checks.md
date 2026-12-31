@@ -36,7 +36,7 @@ report which checks it was.
 | a graphics card | a Mac, or `--software` to try on the CPU (slow, and frame rates mean nothing) | NOT RUN |
 | the day API | `--api URL` (`deploy/budgie/api/day_api.py`), `--base` or `--data-from` | NOT RUN (`languages` only) |
 
-`close-up-visits` makes its own world and runs on a CPU; `script-sheet` needs neither a build nor data.
+`close-up-visits` and `shared-links` make their own world and run on a CPU; `script-sheet` needs neither a build nor data.
 
 A check can take arguments after `--`, meant for one check at a time:
 

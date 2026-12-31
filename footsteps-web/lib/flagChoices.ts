@@ -1,10 +1,11 @@
+import { applyFlagChoices, VIEW_KEYS } from './address';
 import { FLAGS } from './flagRegistry';
 import type { BooleanFlagName } from './flags';
 
 // Features you can turn on and off from the map controls (components/ui/WhatToDraw.tsx), remembered in this browser.
 // Every feature still reads its URL parameter at load (docs/ops/flags.md), so the choices are applied by writing them into the
-// URL before anything reads it: app/layout.tsx inlines `applyFlagChoices` in the page head as source text, so it must be
-// self-contained (no imports or outside names inside it). A parameter already in the URL wins over a remembered choice.
+// URL before anything reads it: app/layout.tsx inlines `applyFlagChoices` (lib/address.ts) in the page head as source text.
+// A parameter already in the URL wins over a remembered choice, and a link that names a view gets none of them.
 
 /** One feature in the menu: its URL parameter, the value that turns it on, and whether it is on without the parameter. */
 export type MenuFlag = {
@@ -39,13 +40,6 @@ export const QUICK_SWITCHES: readonly { label: string; hint: string; names: read
   { label: 'Sound', hint: 'Wind, water, birds, fires and work, from what is on screen (imagined)', names: ['sound'] },
 ];
 
-/** Set a feature's parameter in a URL: present when it differs from its default, absent otherwise. */
-export function withFlag(url: URL, flag: Pick<MenuFlag, 'name' | 'on' | 'defaultOn'>, on: boolean): URL {
-  if (on !== Boolean(flag.defaultOn)) url.searchParams.set(flag.name, flag.on);
-  else url.searchParams.delete(flag.name);
-  return url;
-}
-
 /** The remembered choices: parameter name → on. Empty when storage is unavailable. */
 export function readChoices(storage: Pick<Storage, 'getItem'> | null): Record<string, boolean> {
   try {
@@ -68,28 +62,8 @@ export function rememberChoice(storage: Pick<Storage, 'getItem' | 'setItem'> | n
   }
 }
 
-/** Write remembered choices into the page URL for parameters it does not already have. Self-contained: inlined in the page head.
- * `flags` is [name, on value, defaultOn] per feature. */
-export function applyFlagChoices(flags: [string, string, boolean][], key: string): void {
-  try {
-    const choices = JSON.parse(window.localStorage.getItem(key) || '{}') || {};
-    const url = new URL(window.location.href);
-    let changed = false;
-    for (const [name, on, defaultOn] of flags) {
-      if (url.searchParams.has(name) || typeof choices[name] !== 'boolean') continue;
-      if (choices[name] !== defaultOn) {
-        url.searchParams.set(name, on);
-        changed = true;
-      }
-    }
-    if (changed) window.history.replaceState(null, '', url.toString());
-  } catch {
-    // No storage, or a URL the browser will not let us rewrite: the page loads with its own parameters.
-  }
-}
-
 /** The page-head script: `applyFlagChoices` with the menu's features. */
 export function flagChoicesScript(): string {
   const flags = MENU_FLAGS.map((f) => [f.name, f.on, Boolean(f.defaultOn)]);
-  return `(${applyFlagChoices.toString()})(${JSON.stringify(flags)},${JSON.stringify(FLAG_CHOICES_KEY)});`;
+  return `(${applyFlagChoices.toString()})(${JSON.stringify(flags)},${JSON.stringify(FLAG_CHOICES_KEY)},${JSON.stringify(VIEW_KEYS)});`;
 }

@@ -6,7 +6,7 @@ import WhatToDraw from './WhatToDraw';
 
 const set = jest.fn();
 const on = new Set<string>(['trees', 'fields', 'humans', 'smoke', 'weather']);
-const menu = () => render(<WhatToDraw live={{ isOn: (name) => on.has(name), set }} viewParams={() => ({ year: '-1000' })} />);
+const menu = () => render(<WhatToDraw live={{ isOn: (name) => on.has(name), set }} view={() => ({ year: -1000, latitude: 30, longitude: 62, zoom: 2.4, hour: 10.5, globe: false })} />);
 const flip = (name: string) => fireEvent.click(screen.getByRole('switch', { name }));
 
 beforeEach(() => {

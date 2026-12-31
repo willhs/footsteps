@@ -4,6 +4,14 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-31] update | Shared links open the view they were copied from
+
+The address only carried what a link arrived with: moving the map or the time bar never changed it, and some bad addresses
+opened the error screen or a blank map. Now one module (`footsteps-web/lib/address.ts`) reads and writes it: the view is
+written over the current history entry once it rests, every bad value falls back on its own, and a link that names a view no
+longer picks up the reader's saved switches or globe ([shared links](ops/shared-links.md),
+[report](tasks/0055-footsteps-a-shared-link-always-opens/report.md)).
+
 ## [2026-12-31] fix | Three checks that gave agents wrong answers
 
 - `pnpm visual` compared with committed screenshots that had gone stale: all ten scenes failed on an untouched tree. It now

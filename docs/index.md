@@ -64,6 +64,7 @@ separate series from `tasks/0001-0003`.
 - [`ops/close-up-alive.md`](ops/close-up-alive.md) — three close-up prototypes to pick from (follow a day, wild herds, sound): links, what is imagined, checks, ideas not built
 - [`ops/core-areas.md`](ops/core-areas.md) — ice age Europe's people gathered into core areas that change with the climate (research 0034)
 - [`ops/browser-checks.md`](ops/browser-checks.md) — one command that picks and runs the browser checks a change needs (`pnpm check:browser`), what NOT RUN means, adding a script
+- [`ops/shared-links.md`](ops/shared-links.md) — what a shared link carries and how finely, what old and broken links open, Back and Forward, and how it is checked
 
 ## Research: question, evidence, verdict (check the status line at the top of each: several recommendations are built)
 
@@ -165,6 +166,7 @@ separate series from `tasks/0001-0003`.
 - [`tasks/0051-footsteps-claims-check-py-24-kb/task.md`](tasks/0051-footsteps-claims-check-py-24-kb/task.md) ([findings](tasks/0051-footsteps-claims-check-py-24-kb/findings.md)) — the claims check split into one module and test file per check, listed in one table, and how old against new was compared
 - [`tasks/0053-footsteps-nobody-does-a-job-before/task.md`](tasks/0053-footsteps-nobody-does-a-job-before/task.md) ([report](tasks/0053-footsteps-nobody-does-a-job-before/report.md)) — nobody does a job before it existed: the one dated list of roles, who changed, and what is still unsourced
 - [`tasks/0054-footsteps-buildings-crops-clothes-and-tools/task.md`](tasks/0054-footsteps-buildings-crops-clothes-and-tools/task.md) ([report](tasks/0054-footsteps-buildings-crops-clothes-and-tools/report.md)) — things in the close-up never appear before they existed there: wool, felt, goat-hair, linen and stitched shoes now dated; pottery, tile, cotton and metal still unsourced
+- [`tasks/0055-footsteps-a-shared-link-always-opens/task.md`](tasks/0055-footsteps-a-shared-link-always-opens/task.md) ([report](tasks/0055-footsteps-a-shared-link-always-opens/report.md)) — a shared link always opens the same view: the address follows the map, broken and old links open something sensible
 
 ## Design
 

@@ -4,7 +4,7 @@ type: spec
 purpose: "Footsteps: a shared link always opens the same view, including old links and broken ones"
 tags: [offload]
 steady_task_id: 89186fe7-69f8-411c-a8ab-331ae225f9bd
-offload: work
+offload: done
 created: 2026-12-31
 updated: 2026-12-31
 size: M

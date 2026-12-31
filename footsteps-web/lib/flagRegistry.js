@@ -91,6 +91,7 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'lon', kind: 'view', default: 'globe', what: 'Start longitude', doc: 'visual-regression.md', reviewed: 'n/a (view)', aliases: ['lng'] },
   { name: 'zoom', kind: 'view', default: 'globe', what: 'Start zoom', doc: 'visual-regression.md', reviewed: 'n/a (view)', aliases: ['z'] },
   { name: 'hour', kind: 'view', default: '10.5', what: 'Start the time-of-day dial at this local sun hour (e.g. 22)', doc: 'routine.md', reviewed: 'n/a (view)' },
+  { name: 'sun', kind: 'view', default: 'the latitude’s hemisphere', what: '`north` or `south`: whose day the time-of-day sun is on, when the view has crossed the equator since the dial was set', doc: 'shared-links.md', reviewed: 'n/a (view)' },
   { name: 'globe', kind: 'view', default: 'this browser’s choice; off for a link to a view',what: '`1` opens the 3D globe', doc: 'shared-links.md', reviewed: 'n/a (view)' },
 ]);
 

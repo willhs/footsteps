@@ -106,6 +106,7 @@ Flags combine: `?ground=1&shelters=1&mode=grid` is valid. `lon` also reads `lng`
 | `?lon` (also `?lng`) | globe | Start longitude | [visual-regression.md](visual-regression.md) | n/a (view) |
 | `?zoom` (also `?z`) | globe | Start zoom | [visual-regression.md](visual-regression.md) | n/a (view) |
 | `?hour` | 10.5 | Start the time-of-day dial at this local sun hour (e.g. 22) | [routine.md](routine.md) | n/a (view) |
+| `?sun` | the latitude’s hemisphere | `north` or `south`: whose day the time-of-day sun is on, when the view has crossed the equator since the dial was set | [shared-links.md](shared-links.md) | n/a (view) |
 | `?globe` | this browser’s choice; off for a link to a view | `1` opens the 3D globe | [shared-links.md](shared-links.md) | n/a (view) |
 
 ## The flag sweep

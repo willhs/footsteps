@@ -13,7 +13,7 @@ function parts(at: At): [Page, View] {
   const { time, latitude, longitude, zoom, hour, globe } = { ...START, ...at };
   return [
     { time, flags: { globe } } as Page,
-    { ctx: { view: { latitude, longitude, zoom } }, sun: { linkHour: hour } } as View,
+    { ctx: { view: { latitude, longitude, zoom } }, sun: { linkHour: hour, linkSun: 'north' } } as View,
   ];
 }
 

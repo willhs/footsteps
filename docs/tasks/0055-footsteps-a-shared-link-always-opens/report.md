@@ -26,6 +26,9 @@ address bar opened the starting view, not the one on screen. Tried on the build 
 - Once the view rests, its place, zoom, year, hour and globe are written over the current history entry. Moving adds no
   entry; Back and Forward step between the addresses opened.
 - Each bad value falls back on its own, so the rest of the link still works.
+- The sun comes with the link. Panning never moves the time-of-day sun, so after crossing the equator the view's latitude no
+  longer says whose day it is on; the link then adds `sun=north` or `sun=south`. Review found this: the first version opened
+  day where the sender saw night.
 - A link stays as sent until the visitor acts. The browser check showed why: near a pole, or zoomed right out, the map moves
   the view on load to fit the screen, and the first version wrote that over the sender's link.
 

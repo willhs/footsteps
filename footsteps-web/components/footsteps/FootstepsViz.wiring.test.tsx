@@ -55,7 +55,7 @@ jest.mock('./views/MapCamera', () => ({
 jest.mock('./hooks/useGlobeViewState', () => () => ({ viewState: { zoom: mockWorld.zoom, longitude: 1, latitude: 2 }, onViewStateChange: mockFixed('moveView', () => {}), isZooming: false, isPanning: true }));
 jest.mock('./hooks/useSunDial', () => (...args: unknown[]) => {
   mockCall('useSunDial', args);
-  return { now: mockFixed('now', new Date(5)), lightLon: 1.1, lightLat: 2.2, shownHour: 10, shownPhase: 'day', linkHour: 10, turnDial: mockFixed('turnDial', () => {}) };
+  return { now: mockFixed('now', new Date(5)), lightLon: 1.1, lightLat: 2.2, shownHour: 10, shownPhase: 'day', linkHour: 10, linkSun: 'north', turnDial: mockFixed('turnDial', () => {}) };
 });
 jest.mock('./hooks/useCloseUp', () => ({
   useCloseUp: (props: { flags: object }) => {

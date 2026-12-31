@@ -7,7 +7,7 @@ import type { MenuFlag } from './flagChoices';
 import type { Alias, FlagName, FlagSnapshot } from './flags';
 import { clockIn } from './solarClock';
 import { clampTime } from './time';
-import { DEFAULT_DIAL_HOUR, wrapHour } from './timeOfDay';
+import { DEFAULT_DIAL_HOUR, sunSide, wrapHour, type SunSide } from './timeOfDay';
 import { limitView, LONGITUDE_LIMIT } from './viewLimits';
 
 export interface ViewState {
@@ -26,6 +26,8 @@ export type SharedView = Readonly<{
   zoom: number;
   /** The local sun hour at the view's centre; null while the address runs the clock (`?utc=`, `?warp=`). */
   hour: number | null;
+  /** The hemisphere whose day the dial's sun is on (lib/timeOfDay.ts); null with `hour`. Panning never moves it. */
+  sun: SunSide | null;
   globe: boolean;
 }>;
 
@@ -86,6 +88,12 @@ export function openingHour(q: FlagSnapshot): number | null {
   return readHour(q) ?? (utc === null && warp === null ? DEFAULT_DIAL_HOUR : null);
 }
 
+/** The hemisphere the dial's sun starts on: `?sun=`, else the one the address's latitude is in. */
+export function openingSunSide(q: FlagSnapshot): SunSide {
+  const said = q.value('sun');
+  return said === 'north' || said === 'south' ? said : sunSide(readCamera(q).latitude);
+}
+
 /** The globe or the flat map: what a link to a view says (`?globe=1`), else what this browser last chose. */
 export function readGlobe(q: FlagSnapshot, saved: boolean): boolean {
   return VIEW_KEYS.some((key) => q.value(key) !== null) ? q.value('globe') === '1' : saved;
@@ -94,7 +102,8 @@ export function readGlobe(q: FlagSnapshot, saved: boolean): boolean {
 /** The whole view an address opens. */
 export function openingView(q: FlagSnapshot, savedGlobe: boolean): SharedView {
   const { latitude, longitude, zoom } = readCamera(q);
-  return { year: readYear(q), latitude, longitude, zoom, hour: openingHour(q), globe: readGlobe(q, savedGlobe) };
+  const hour = openingHour(q);
+  return { year: readYear(q), latitude, longitude, zoom, hour, sun: hour === null ? null : openingSunSide(q), globe: readGlobe(q, savedGlobe) };
 }
 
 // --- writing ---------------------------------------------------------------------------------------------------------
@@ -104,7 +113,7 @@ const rounded = (n: number, decimals: number) => Number(n.toFixed(decimals)) + 0
 
 /** The view as a link says it: within the limits, then rounded. The zoom is rounded first, since it sets how far east or west
  * the map may go. */
-export function linkView({ year, latitude, longitude, zoom, hour, globe }: SharedView): SharedView {
+export function linkView({ year, latitude, longitude, zoom, hour, sun, globe }: SharedView): SharedView {
   const z = rounded(limitView({ latitude, longitude, zoom }).zoom, ZOOM_DECIMALS);
   const at = limitView({ latitude, longitude, zoom: z });
   return {
@@ -114,13 +123,14 @@ export function linkView({ year, latitude, longitude, zoom, hour, globe }: Share
     zoom: z,
     // Folded before rounding, so 23.999 is 0 and the folding's float error is rounded away.
     hour: hour === null ? null : rounded(wrapHour(hour), HOUR_DECIMALS) % HOURS_PER_DAY,
+    sun,
     globe,
   };
 }
 
 /** Put a view in an address. Switches and anything else already there stay. */
 export function writeView(url: URL, view: SharedView): URL {
-  const { year, latitude, longitude, zoom, hour, globe } = linkView(view);
+  const { year, latitude, longitude, zoom, hour, sun, globe } = linkView(view);
   const q = url.searchParams;
   q.delete('lng');
   q.delete('z');
@@ -131,6 +141,9 @@ export function writeView(url: URL, view: SharedView): URL {
   // Mid-morning is what a link without an hour opens at, unless a clock in the address would win over it.
   if (hour === null || (hour === DEFAULT_DIAL_HOUR && !q.has('utc') && !q.has('warp'))) q.delete('hour');
   else q.set('hour', String(hour));
+  // Said only when the latitude written would open the other hemisphere's sun.
+  if (sun === null || sun === sunSide(latitude)) q.delete('sun');
+  else q.set('sun', sun);
   if (globe) q.set('globe', '1');
   else q.delete('globe');
   return url;

@@ -15,7 +15,7 @@ const open = (search: string, savedGlobe = false) => openingView(parseFlags(sear
 const write = (view: SharedView, search = '') => writeView(new URL(SITE + search), view).search;
 
 /** The view a visit without any parameter opens. */
-const OPENS: SharedView = { year: -1000, latitude: 30, longitude: 62, zoom: 2.4, hour: 10.5, globe: false };
+const OPENS: SharedView = { year: -1000, latitude: 30, longitude: 62, zoom: 2.4, hour: 10.5, sun: 'north', globe: false };
 
 // --- the round trip --------------------------------------------------------------------------------------------------
 
@@ -34,6 +34,7 @@ function views(): SharedView[] {
     return {
       year: between(-100_000, 2025),
       hour: between(0, 24),
+      sun: random() < 0.5 ? 'north' : 'south',
       globe: random() < 0.5,
       ...more,
       latitude: at.latitude,
@@ -59,6 +60,7 @@ function expectSame(opened: SharedView, sent: SharedView) {
   expect(apart(opened.longitude, sent.longitude)).toBeLessThanOrEqual(sent.zoom < 2 ? 0.045 : 0.000005 + 1e-9);
   expect(apart(opened.zoom, sent.zoom)).toBeLessThanOrEqual(0.0005 + 1e-9);
   expect(hoursApart(opened.hour!, sent.hour!)).toBeLessThanOrEqual(0.005 + 1e-9);
+  expect(opened.sun).toBe(sent.sun);
   expect(opened.globe).toBe(sent.globe);
 }
 
@@ -76,7 +78,9 @@ it('opens what was written, in every zoom band, either side of year zero, on the
 
 it('writes a view in words like these', () => {
   expect(write(OPENS)).toBe('?year=-1000&lat=30&lon=62&zoom=2.4');
-  expect(write({ year: -0.4, latitude: -0.000001, longitude: 179.9999999, zoom: 14.0004, hour: 21.754, globe: true })).toBe('?year=0&lat=0&lon=180&zoom=14&hour=21.75&globe=1');
+  expect(write({ year: -0.4, latitude: -0.000001, longitude: 179.9999999, zoom: 14.0004, hour: 21.754, sun: 'north', globe: true })).toBe('?year=0&lat=0&lon=180&zoom=14&hour=21.75&globe=1');
+  expect(write({ ...OPENS, latitude: -23.94 })).toBe('?year=-1000&lat=-23.94&lon=62&zoom=2.4&sun=north');
+  expect(write({ ...OPENS, sun: 'south' })).toBe('?year=-1000&lat=30&lon=62&zoom=2.4&sun=south');
   expect(write({ ...OPENS, hour: 10.7699999 })).toBe('?year=-1000&lat=30&lon=62&zoom=2.4&hour=10.77');
   expect(write({ ...OPENS, hour: 23.999 })).toBe('?year=-1000&lat=30&lon=62&zoom=2.4&hour=0');
 });
@@ -100,6 +104,7 @@ it('writes mid-morning when a clock in the address would otherwise win', () => {
   expect(write(OPENS, '?utc=3')).toBe('?utc=3&year=-1000&lat=30&lon=62&zoom=2.4&hour=10.5');
   expect(write({ ...OPENS, hour: null }, '?warp=60')).toBe('?warp=60&year=-1000&lat=30&lon=62&zoom=2.4');
   expect(open('?warp=60').hour).toBeNull();
+  expect(open('?warp=60&sun=south').sun).toBeNull();
 });
 
 // --- links already out there -----------------------------------------------------------------------------------------
@@ -141,7 +146,7 @@ it.each<[string, Partial<SharedView>]>([
   ['?lat=20&lon=0&zoom=1.5', { latitude: 20, longitude: 0, zoom: 1.5 }],
   ['?lat=12&lng=7&z=8', { latitude: 12, longitude: 7, zoom: 8 }],
   ['?lat=50.3&lon=-1.5&zoom=8&bar=old', { latitude: 50.3, longitude: -1.5, zoom: 8 }],
-  ['?year=1500&lat=30.8885&lng=31.131&zoom=17.4&routine=1&utc=10', { year: 1500, latitude: 30.8885, longitude: 31.131, zoom: 17.4, hour: null }],
+  ['?year=1500&lat=30.8885&lng=31.131&zoom=17.4&routine=1&utc=10', { year: 1500, latitude: 30.8885, longitude: 31.131, zoom: 17.4, hour: null, sun: null }],
   ['?year=-1000&lat=41.91&lon=12.508&zoom=16&dwellings=big,roofs', { latitude: 41.91, longitude: 12.508, zoom: 16 }],
   ['?mode=units&lat=41.9&lon=12.5&zoom=7&settlements=0', { latitude: 41.9, longitude: 12.5, zoom: 7 }], // flag removed 2026-12-28
   ['?year=-18000&lat=50.17057&lon=44.32565&zoom=16.8&wild=1&tilt=1&chart=1&tour=1', { year: -18_000, latitude: 50.17057, longitude: 44.32565, zoom: 16.8 }],
@@ -160,11 +165,12 @@ it.each<[string, string, Partial<SharedView>]>([
   ['a year before the time bar', '?year=-99999999', { year: -100_000 }],
   ['a year after it', '?year=3000', { year: 2025 }],
   ['past the north pole', '?lat=200', { latitude: 85 }],
-  ['past the south pole', '?lat=-90', { latitude: -85 }],
+  ['past the south pole', '?lat=-90', { latitude: -85, sun: 'south' }],
   ['once and a half round the world', '?lon=540', { longitude: -180 }],
   ['just over the date line', '?lon=190', { longitude: -170 }],
   ['closer than the map goes', '?zoom=1000', { zoom: 20 }],
   ['further than the map goes', '?zoom=-5', { zoom: 0.5, longitude: 45 }], // the east-west limit at that zoom
+  ['a sun that is no hemisphere', '?lat=-30&sun=up', { latitude: -30, sun: 'south' }],
   ['an hour past midnight', '?hour=25', { hour: 1 }],
   ['repeated keys: the first counts', '?year=100&year=200&zoom=7&zoom=9', { year: 100, zoom: 7 }],
   ['unknown keys', '?utm_source=chat&fbclid=x&Year=5&LAT=1', {}],

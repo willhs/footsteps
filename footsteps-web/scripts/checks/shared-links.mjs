@@ -2,6 +2,7 @@
 //
 //   round trip   drag, zoom and change the year: the address follows with no new history entry, and opening it in a fresh browser
 //                gives the same picture and the same address
+//   equator      a sun set in the north and panned south opens as the sender saw it
 //   history      Back and Forward, and "Reload to apply", return to the view as it was left
 //   saved        choices saved in a browser change the plain address, not a link to a view
 //   broken       bad addresses open a map: no error screen, no page error, not blank, nothing left loading
@@ -151,6 +152,31 @@ async function roundTrip(size) {
   await got.close();
 }
 
+/** The dial's sun keeps the hemisphere it was set in when the view is panned over the equator, so the link must say it. Desktop
+ * only: the gesture differs on a phone, the address does not. */
+async function equator() {
+  const sent = await visitor('desktop');
+  await open(sent, `year=-1000&lat=20&lon=20&zoom=4&hour=18.25&${STILL}`);
+  const latitude = () => Number(new URLSearchParams(addressOf(sent.page)).get('lat'));
+  const { width } = SIZES.desktop.viewport;
+  for (let drag = 0; drag < 6 && latitude() > -20; drag++) {
+    await sent.page.mouse.move(width / 2, 600);
+    await sent.page.mouse.down();
+    await sent.page.mouse.move(width / 2, 100, { steps: 12 });
+    await sent.page.mouse.up();
+    await sent.page.waitForTimeout(SETTLE_MS);
+  }
+  await sent.page.mouse.move(width - 5, 5);
+  await ready(sent);
+  const address = addressOf(sent.page);
+  const got = await visitor('desktop');
+  await open(got, address.slice(1));
+  const share = await apart(await picture(sent.page, 'equator-sent'), await picture(got.page, 'equator-opened'));
+  check('a sun panned over the equator opens as sent', latitude() <= -20 && /sun=north/.test(address) && share <= PIXELS_DIFFERING, `${(share * 100).toFixed(2)} % of pixels differ, ${address}`);
+  await sent.close();
+  await got.close();
+}
+
 async function history_(size) {
   const it = await visitor(size);
   await open(it, `year=-1000&lat=30&lon=20&zoom=4&${STILL}`);
@@ -272,6 +298,7 @@ for (const size of Object.keys(SIZES)) {
   await roundTrip(size);
   await history_(size);
 }
+await equator();
 await reloadAndGlobe();
 await savedChoices();
 for (const size of Object.keys(SIZES)) await edges(size);

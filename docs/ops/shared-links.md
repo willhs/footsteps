@@ -20,6 +20,7 @@ query string by `lib/flags.ts` ([flags](flags.md)).
 | `lat`, `lon` (also `lng`) | the centre | 5 decimals, about a metre | ±85, ±180 |
 | `zoom` (also `z`) | how close | 3 decimals | 0.5 to 20 |
 | `hour` | the local sun hour at the centre | 2 decimals (36 s) | 0 to 24; left out at 10.5 |
+| `sun` | `north` or `south`: the hemisphere whose day the sun is on (22 April or 25 October, at the link's hour) | | left out when it is the latitude's own |
 | `globe` | `1` = the 3D globe | | left out on the flat map |
 | switches, `mode` | [flags](flags.md) | only when not the default | |
 
@@ -48,7 +49,7 @@ was left. They never step through camera moves.
 ## Saved choices
 
 "What to draw" choices and the globe are remembered in each browser. They apply to the plain address (and to one with only
-switches, such as `?herds=1`). **A link that names a view** (any of `year`, `lat`, `lon`, `lng`, `zoom`, `z`, `hour`, `globe`)
+switches, such as `?herds=1`). **A link that names a view** (any of `year`, `lat`, `lon`, `lng`, `zoom`, `z`, `hour`, `sun`, `globe`)
 gets none of them: it opens as written, so two people see the same thing. The saved choices are kept for the next plain visit.
 
 ## Broken links

@@ -48,6 +48,18 @@ export function dialInstant(hour: number, lon: number, lat: number): number {
  * picks the hemisphere's day; it is kept from the first setting, so turning the dial over the other hemisphere moves only the hour. */
 export type DialSun = { hour: number; lon: number; lat: number };
 
+/** Which hemisphere's day the dial's sun is on. A link says it (`?sun=`) when the centre's latitude does not. */
+export type SunSide = 'north' | 'south';
+export const sunSide = (lat: number): SunSide => (lat < 0 ? 'south' : 'north');
+/** A latitude standing for each side: `dialInstant` reads only the sign. */
+export const SIDE_LATITUDE: Readonly<Record<SunSide, number>> = { north: 1, south: -1 };
+
+/** The sun clock's instant for the dial's sun. The UTC hour is folded into the dial's day, so that the same hour named at
+ * another longitude (as a link names it, at its own centre) is the same instant, not one a day earlier or later. */
+export function dialSunInstant({ hour, lon, lat }: DialSun): number {
+  return dialInstant(wrapHour(hour - lon / DEGREES_PER_HOUR), 0, lat);
+}
+
 /** "10:30", 24-hour. */
 export function formatHour(hour: number): string {
   const minutes = Math.round(wrapHour(hour) * 60) % (HOURS_PER_DAY * 60);

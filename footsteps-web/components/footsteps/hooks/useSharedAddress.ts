@@ -16,7 +16,7 @@ const VISITOR_ACTS = ['pointerdown', 'wheel', 'keydown', 'click', 'input'] as co
 /** What a link to this moment would say (lib/address.ts). */
 export function sharedView(page: Page, view: View): SharedView {
   const { latitude, longitude, zoom } = view.ctx.view;
-  return { year: page.time, latitude, longitude, zoom, hour: view.sun.linkHour, globe: page.flags.globe };
+  return { year: page.time, latitude, longitude, zoom, hour: view.sun.linkHour, sun: view.sun.linkSun, globe: page.flags.globe };
 }
 
 /** Two views a link would write the same way give the same words. */

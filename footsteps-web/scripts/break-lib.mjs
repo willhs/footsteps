@@ -5,6 +5,7 @@
 //   Run     = { status, timedOut, output }      one test run: exit status and what it printed
 //   Reach   = { test, statementMap, hit }       the statements of the file one test file runs (Istanbul's coverage)
 //   Verdict = { verdict: 'caught' | 'NOT CAUGHT' | 'timed out' | 'no result', by }
+import { stripVTControlCharacters } from 'node:util';
 
 export const VERDICTS = { caught: 'caught', missed: 'NOT CAUGHT', slow: 'timed out', broken: 'no result' };
 
@@ -101,8 +102,9 @@ export function pythonTests(sources, target, dir) {
 }
 
 /**
- * The environment a test run gets. No colour, which would hide the failing test's name. No compiled Python kept: an edit of
- * the same size made within a second of the last run would be read from the old copy, and reported as not caught.
+ * The environment a test run gets. No colour from Jest, which would hide the failing test's name (pytest reads the same
+ * variable as "colour on": `judgePytest` takes it out). No compiled Python kept: an edit of the same size made within a
+ * second of the last run would be read from the old copy, and reported as not caught.
  */
 export const testEnv = (base) => ({ ...base, FORCE_COLOR: '0', PYTHONDONTWRITEBYTECODE: '1' });
 
@@ -121,7 +123,8 @@ export function judgePytest({ status, timedOut = false, output = '' }) {
   if (timedOut) return { verdict: VERDICTS.slow, by: 'the tests did not finish' };
   if (status === 0) return { verdict: VERDICTS.missed, by: '' };
   if (status !== 1 && status !== 2) return { verdict: VERDICTS.broken, by: `pytest exited ${status}` };
-  return { verdict: VERDICTS.caught, by: /^(?:FAILED|ERROR) (.*)$/m.exec(output)?.[1].replace(/^.*?footstep-generator\//, '') ?? '' };
+  const failed = /^(?:FAILED|ERROR) (.*)$/m.exec(stripVTControlCharacters(output))?.[1];
+  return { verdict: VERDICTS.caught, by: failed?.replace(/^.*?footstep-generator\//, '') ?? '' };
 }
 
 /** 0 every edit caught, 1 one was not, 2 one could not be judged. */

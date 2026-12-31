@@ -59,11 +59,11 @@ Both are the built app on the made-up test world (`scripts/made-up-world.mjs`), 
 - `lib/sharedLinks.test.ts`: round trips of generated views over every zoom band, both sides of year zero, the date line, the
   poles and each flag; every link written in `docs/`; link shapes from scripts and git history; broken input.
 - `pnpm check:browser --only shared-links --build`, at desktop and phone size: the address follows a drag, a zoom and a new
-  year without reloading the page or replacing the map; a fresh browser opens the same picture; Back and Forward; broken
-  links.
-- First load: 489.9 KiB of gzipped JavaScript, from 490.7 (budget 495). The page's HTML is 0.1 KiB bigger (its head script
-  reads the year and zoom as the app does). The notes in the flag registry are now left out of the build, which pays for the
-  new code.
+  year without reloading the page or replacing the map; a fresh browser opens the same picture; Back and Forward, also after
+  coming from `/about`; broken links.
+- First load: 486.7 KiB of gzipped JavaScript, from 492.1 (budget 495). The page's HTML is under 0.1 KiB bigger (its head
+  script reads the year and zoom as the app does). Leaving the flag registry's notes out of the build pays for the new code,
+  and dropping `next/link` takes off a few KiB more. Load time was not measured.
 
 ## Not done
 

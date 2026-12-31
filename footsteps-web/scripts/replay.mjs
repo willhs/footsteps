@@ -34,6 +34,8 @@ const stop = (message) => {
   console.error(message);
   process.exit(2);
 };
+// Anything that goes wrong is "could not compare": Node's own exit 1 would read as "some answers differ".
+process.on('uncaughtException', (error) => stop(error?.message ?? String(error)));
 
 const named = [];
 const values = {};

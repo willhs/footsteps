@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { gather, installModules, nodeApp } from '../scripts/app-modules.mjs';
-import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, reaching } from '../scripts/break-lib.mjs';
+import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, reaching } from '../scripts/break-lib.mjs';
 import { parseArgs, places, plain, report } from '../scripts/replay-lib.mjs';
 import { judge } from '../scripts/speed-lib.mjs';
 import { removeTree, workingCopy } from '../scripts/trees.mjs';
@@ -61,6 +61,18 @@ describe('break', () => {
     expect(judgeJest({ status: null, timedOut: true }).verdict).toBe('timed out');
     expect(judgePytest({ status: 1, output: 'FAILED footstep-generator/tests/test_a.py::test_b - x' }).by).toBe('tests/test_a.py::test_b - x');
     expect(judgePytest({ status: 5 }).verdict).toBe('no result');
+  });
+
+  it('finds the Python files that reach a module through others', () => {
+    const sources = {
+      'gen/glyphs/sounds.py': '',
+      'gen/glyphs/scripts.py': 'from .sounds import find\n',
+      'gen/tool.py': 'from glyphs import (\n    check,\n    scripts,\n)\n',
+      'gen/tests/test_tool.py': 'import tool\n',
+      'gen/tests/test_run.py': "subprocess.run([sys.executable, ROOT / 'tool.py'])\n",
+      'gen/tests/test_other.py': 'import json  # sounds\n',
+    };
+    expect(pythonImporters(sources, 'gen/glyphs/sounds.py').sort()).toEqual(['gen/glyphs/scripts.py', 'gen/tests/test_run.py', 'gen/tests/test_tool.py', 'gen/tool.py']);
   });
 
   it('exits 0 only when every edit was caught', () => {
@@ -127,6 +139,19 @@ describe('replay', () => {
     expect(plain(new Map([['b', 2], ['a', 1]]))).toEqual(plain(new Map([['a', 1], ['b', 2]])));
     expect(plain({ b: new Set([2, 1]), a: NaN })).toEqual({ a: 'NaN', b: { '[Set]': [1, 2] } });
     expect(plain(1.23456, 3)).toBe(1.23);
+  });
+
+  it('keeps a comma inside a string or a nested list in its argument', () => {
+    expect(parseArgs('"a,b",[1,[2,3]],{"c":[4],"d":"]"},year').fill({ year: 5 })).toEqual(['a,b', [1, [2, 3]], { c: [4], d: ']' }, 5]);
+    expect(() => parseArgs('year,farmer')).toThrow('neither');
+  });
+
+  it.each([
+    ['two dates', new Date(0), new Date(1)],
+    ['two buffers', new Uint8Array([1]).buffer, new Uint8Array([2]).buffer],
+    ['a member held twice and once', new Set([{ a: 1 }, { a: 1 }]), new Set([{ a: 1 }])],
+  ])('tells apart %s', (_, before, now) => {
+    expect(report([{}], [plain(before)], [plain(now)], 1).differ).toBe(1);
   });
 
   it('says what a Set gained and lost, not which position changed', () => {

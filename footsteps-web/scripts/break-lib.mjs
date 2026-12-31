@@ -58,6 +58,37 @@ export function reaching(reaches, [first, last]) {
   return reaches.filter((r) => ids.some((id) => r.hit.includes(id))).map((r) => r.test);
 }
 
+/**
+ * The names a Python file may load another file by: every word of its import statements, a name given to `import_module`
+ * and the like, and a script it quotes (`'x.py'`). More than it really imports, which only means more tests run.
+ */
+function pythonNames(source) {
+  const joined = source.replace(/\\\n/g, ' ');
+  const imports = joined.match(/^[ \t]*(?:from[ \t]+[\w.]+[ \t]+import[ \t]*(?:\([^)]*\)|[^\n]*)|import[ \t][^\n]*)/gm) ?? [];
+  const words = imports.flatMap((line) => line.replace(/#.*$/gm, '').match(/\w+/g) ?? []);
+  const scripts = [...joined.matchAll(/(\w+)\.py['"]/g)].map(([, name]) => name);
+  const called = [...joined.matchAll(/(?:import_module|__import__|importorskip)\(\s*['"]([\w.]+)['"]/g)].flatMap(([, name]) => name.split('.'));
+  return new Set([...words, ...scripts, ...called]);
+}
+
+/** The name a Python file is imported by: a package's `__init__.py` goes by its folder. */
+const moduleName = (file) => {
+  const parts = file.replace(/\.py$/, '').split('/');
+  return parts.at(-1) === '__init__' ? (parts.at(-2) ?? '__init__') : parts.at(-1);
+};
+
+/** The files of `sources` ({ path: text }) that load `target`, directly or through others of them. */
+export function pythonImporters(sources, target) {
+  const uses = Object.entries(sources).map(([file, source]) => [file, pythonNames(source)]);
+  const found = new Set([target]);
+  for (const reached of found) {
+    const name = moduleName(reached);
+    for (const [file, names] of uses) if (names.has(name)) found.add(file);
+  }
+  found.delete(target);
+  return [...found];
+}
+
 /** What a Jest run says about an edit. A test file that no longer loads counts: the edit was noticed (it is parsed first). */
 export function judgeJest({ status, timedOut = false, output = '' }) {
   if (timedOut) return { verdict: VERDICTS.slow, by: 'the tests did not finish' };

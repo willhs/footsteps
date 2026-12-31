@@ -10,7 +10,8 @@
 // run ends. It still has to be committed: the answer is then about code that can be named.
 // TypeScript and JavaScript are tested by the Jest files that import them, directly or not: the unbroken run notes which
 // lines each one runs, and an edit is tried on those that run it, the ones importing the file first. Python is tested by
-// the pytest files that name its module.
+// every pytest file that imports or names the module, directly or through other modules, whichever lines it runs; when
+// none does, by every pytest file (minutes).
 // Exit 0: every edit caught. 1: one was not. 2: nothing could be judged.
 import { spawn, execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { resolveApp } from './app-modules.mjs';
-import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, reaching } from './break-lib.mjs';
+import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, reaching } from './break-lib.mjs';
 import { git, onStop, removeTree, workingCopy } from './trees.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -157,9 +158,12 @@ const jest = 'node_modules/.bin/jest';
 async function testFiles() {
   if (named.length) return named.map((t) => repoPath(t));
   if (python) {
-    const module = path.basename(file, '.py') === '__init__' ? path.basename(path.dirname(file)) : path.basename(file, '.py');
-    const imports = new RegExp(`\\b${module}\\b`);
-    return fs.readdirSync(path.join(REPO, PY_TESTS)).filter((f) => /^test_.*\.py$/.test(f) && imports.test(fs.readFileSync(path.join(REPO, PY_TESTS, f), 'utf8'))).map((f) => `${PY_TESTS}/${f}`);
+    const tracked = git(copy, 'ls-files', '-z', '--', '*.py').split('\0').filter((f) => f && fs.existsSync(inCopy(f)));
+    const sources = Object.fromEntries(tracked.map((f) => [f, fs.readFileSync(inCopy(f), 'utf8')]));
+    const isTest = (f) => f.startsWith(`${PY_TESTS}/test_`);
+    const reaching = pythonImporters(sources, file).filter(isTest);
+    // Nothing loads it that can be seen, so nothing can be ruled out: every test file judges it.
+    return reaching.length ? reaching : tracked.filter(isTest);
   }
   const listed = await run(jest, ['--listTests', '--findRelatedTests', inCopy(file)], webCopy);
   return listed.output.split('\n').filter((line) => line.startsWith(copy)).map((line) => path.relative(copy, line));
@@ -196,10 +200,7 @@ function groupsFor(edit, tests, reaches) {
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
 
 const tests = await testFiles();
-if (!tests.length) {
-  console.log(`No test imports ${file}: all ${edits.length} edits would go uncaught. (--tests FILE names a test that reads it another way.)`);
-  process.exit(1);
-}
+if (!tests.length) stop(`No test imports ${file}, so none was run and no edit is judged. --tests FILE names a test that reads it another way.`);
 let started = Date.now();
 const noting = python || named.length ? [] : ['--coverage', `--collectCoverageFrom=${file.slice(WEB.length + 1)}`, '--coverageReporters=none'];
 const unbroken = await testRun(tests, { stopEarly: false, extra: noting });

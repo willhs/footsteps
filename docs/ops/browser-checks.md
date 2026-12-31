@@ -19,8 +19,10 @@ node scripts/speed.mjs groups groups-again --against a310e3c                    
 ```
 
 - **Break** tries each edit (`--edits FILE.json` for many) in a throwaway copy, so the file is never written; it must be
-  committed. It runs the tests that run the edited lines and says `caught` or `NOT CAUGHT`. A check that reads source as text
-  is not found that way: name it with `--tests`.
+  committed. It says `caught` or `NOT CAUGHT`. For TypeScript it runs the tests that run the edited lines. For Python it
+  cannot tell lines apart: it runs every pytest file that imports or names the module, directly or through other modules,
+  and every pytest file (minutes) when none does. A check that reads source as text is not found that way: name it with
+  `--tests`.
 - **Replay** calls a function on main (`--against REF` for another commit) and on this checkout over every year the app draws
   and a 10° grid, as `--args` says (`year`, `lat`, `lon` or a constant). For anything else, such as a function that takes an
   object, `--case FILE.mjs` (the shape is at the top of the script). Python is not replayed.

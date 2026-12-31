@@ -16,9 +16,37 @@ export function places(over, { years, step }) {
   return DIMENSIONS.filter((d) => over.includes(d)).reduce((all, d) => all.flatMap((place) => values[d].map((v) => ({ ...place, [d]: v }))), [{}]);
 }
 
+/** Cut at the commas that are not inside a string, a list or an object. */
+function splitArgs(spec) {
+  const tokens = [''];
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < spec.length; i++) {
+    const c = spec[i];
+    if (c === ',' && !quoted && !depth) {
+      tokens.push('');
+      continue;
+    }
+    tokens[tokens.length - 1] += c;
+    if (quoted && c === '\\') tokens[tokens.length - 1] += spec[++i] ?? '';
+    else if (c === '"') quoted = !quoted;
+    else if (!quoted && (c === '[' || c === '{')) depth++;
+    else if (!quoted && (c === ']' || c === '}')) depth--;
+  }
+  return tokens.map((t) => t.trim());
+}
+
+const constant = (token) => {
+  try {
+    return JSON.parse(token);
+  } catch {
+    throw new Error(`--args: ${token || '(nothing)'} is neither ${DIMENSIONS.join(', ')} nor a JSON constant`);
+  }
+};
+
 /** `lat,lon,year,5000,"x"`: which dimension, or which constant, goes in each argument. */
 export function parseArgs(spec) {
-  const args = spec.split(/,(?![^[{]*[\]}])/).map((token) => (DIMENSIONS.includes(token) ? { dimension: token } : { value: JSON.parse(token) }));
+  const args = splitArgs(spec).map((token) => (DIMENSIONS.includes(token) ? { dimension: token } : { value: constant(token) }));
   return { over: args.flatMap((a) => (a.dimension ? [a.dimension] : [])), fill: (place) => args.map((a) => (a.dimension ? place[a.dimension] : a.value)) };
 }
 
@@ -32,6 +60,15 @@ export function plain(value, digits, seen = new Set()) {
   if (typeof value === 'function') return '[function]';
   if (typeof value === 'bigint' || typeof value === 'symbol') return String(value);
   if (value === null || typeof value !== 'object') return value;
+  // These keep what they hold out of their keys, and would all read as {}.
+  const tag = Object.prototype.toString.call(value).slice(8, -1);
+  if (tag === 'Date') return { '[Date]': String(value.getTime()) };
+  if (tag === 'RegExp' || tag === 'URL') return { [`[${tag}]`]: String(value) };
+  if (tag === 'Error') return { '[Error]': String(value) };
+  if (tag === 'ArrayBuffer' || tag === 'SharedArrayBuffer' || tag === 'DataView') {
+    const bytes = tag === 'DataView' ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(value);
+    return { [`[${tag}]`]: Array.from(bytes) };
+  }
   if (seen.has(value)) return '[circular]';
   seen.add(value);
   const inner = (v) => plain(v, digits, seen);
@@ -54,9 +91,15 @@ export function firstDifference(before, now, at = '') {
   // A Set or a Map has no positions: say which members (or entries) only one side holds.
   for (const kind of ['[Set]', '[Map]']) {
     if (!(kind in before) || !(kind in now)) continue;
+    // Counted: two members that look alike are two members.
     const only = (from, other) => {
-      const held = new Set(other[kind].map((v) => JSON.stringify(v)));
-      return from[kind].filter((v) => !held.has(JSON.stringify(v)));
+      const held = new Map();
+      for (const v of other[kind]) held.set(JSON.stringify(v), (held.get(JSON.stringify(v)) ?? 0) + 1);
+      return from[kind].filter((v) => {
+        const left = held.get(JSON.stringify(v)) ?? 0;
+        held.set(JSON.stringify(v), left - 1);
+        return left <= 0;
+      });
     };
     const [gone, added] = [only(before, now), only(now, before)];
     return gone.length || added.length ? { at: `${at}${kind}`, before: gone, now: added } : null;

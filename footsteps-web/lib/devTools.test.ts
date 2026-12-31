@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { gather, installModules, nodeApp } from '../scripts/app-modules.mjs';
-import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, pythonTests, reaching } from '../scripts/break-lib.mjs';
+import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, pythonTests, reaching, testEnv } from '../scripts/break-lib.mjs';
 import { parseArgs, places, plain, report } from '../scripts/replay-lib.mjs';
 import { judge } from '../scripts/speed-lib.mjs';
 import { pythonSources, removeTree, workingCopy } from '../scripts/trees.mjs';
@@ -73,6 +73,25 @@ describe('break', () => {
       'gen/tests/test_other.py': 'import json  # sounds\n',
     };
     expect(pythonImporters(sources, 'gen/glyphs/sounds.py').sort()).toEqual(['gen/glyphs/scripts.py', 'gen/tests/test_run.py', 'gen/tests/test_tool.py', 'gen/tool.py']);
+  });
+
+  // Python trusts its compiled copy of a module while the size and the whole second of the source are unchanged.
+  it('runs Python so that an edit of the same size, in the same second, is still seen', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-py-'));
+    const SAME_SECOND = new Date('2000-01-01T00:00:00Z');
+    const base = { ...process.env };
+    delete base.PYTHONDONTWRITEBYTECODE;
+    delete base.PYTHONPYCACHEPREFIX;
+    const imported = (value: number) => {
+      fs.writeFileSync(path.join(dir, 'm.py'), `V = ${value}\n`);
+      fs.utimesSync(path.join(dir, 'm.py'), SAME_SECOND, SAME_SECOND);
+      return execFileSync('python3', ['-c', 'import m; print(m.V)'], { cwd: dir, env: testEnv(base), encoding: 'utf8' }).trim();
+    };
+    try {
+      expect([imported(1), imported(2)]).toEqual(['1', '2']);
+    } finally {
+      removeTree(dir);
+    }
   });
 
   it('exits 0 only when every edit was caught', () => {

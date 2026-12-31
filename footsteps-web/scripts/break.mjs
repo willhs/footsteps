@@ -20,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { resolveApp } from './app-modules.mjs';
-import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonTests, reaching } from './break-lib.mjs';
+import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonTests, reaching, testEnv } from './break-lib.mjs';
 import { git, onStop, pythonSources, removeTree, workingCopy } from './trees.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -137,7 +137,7 @@ function run(command, args, cwd, timeoutS) {
   return new Promise((done) => {
     let output = '';
     let timedOut = false;
-    child = spawn(command, args, { cwd, detached: true, env: { ...process.env, FORCE_COLOR: '0' } });
+    child = spawn(command, args, { cwd, detached: true, env: testEnv(process.env) });
     const keep = (chunk) => (output = `${output}${chunk}`.slice(-200_000));
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);

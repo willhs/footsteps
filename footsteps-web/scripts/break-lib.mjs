@@ -100,6 +100,9 @@ export function pythonTests(sources, target, dir) {
   return { tests: tests.sort(), seen: loading.length > 0 };
 }
 
+/** The environment a test run gets: `base` without colour, which would hide the failing test's name. */
+export const testEnv = (base) => ({ ...base, FORCE_COLOR: '0' });
+
 /** What a Jest run says about an edit. A test file that no longer loads counts: the edit was noticed (it is parsed first). */
 export function judgeJest({ status, timedOut = false, output = '' }) {
   if (timedOut) return { verdict: VERDICTS.slow, by: 'the tests did not finish' };

@@ -4,7 +4,7 @@
 //
 // The data shape:
 //   Check  = { id, about, covers, needs }   scripts/checks/<id>.mjs, run by check-browser.mjs in its one browser
-//   Script = { id, about, covers, kind, run }   pictures, measurements and files made: run by hand with `run`
+//   Script = { id, about, covers, kind, run }   pictures, measurements, files made and code checked: run by hand with `run`
 //   covers = patterns from footsteps-web/ ('..' reaches the rest of the repository): '*' within a folder, '**' across them
 //   needs  = what a check cannot run without:
 //              'site'    a site to open: out/ on disk, or --base URL
@@ -305,7 +305,16 @@ export const SCRIPTS = [
   script('measure', 'measure-view', 'node scripts/measure-view.mjs --serve DIR', 'Frame rate and long tasks over pan, zoom and scrub (--trees DIR: tree placement)', [`${LAYERS}/TreeLayer.ts`, `${HOOKS}/useGridLayer.ts`, 'lib/trees.ts']),
   script('measure', 'measure-ground', 'node scripts/measure-ground.mjs URL DIR', 'Ground surface detail off and on: pictures and frame times', [`${LAYERS}/groundDetail.ts`]),
   script('measure', 'terrain-bench', 'node scripts/terrain-bench.mjs', 'Time to detail, frame rate and texel size over fixed camera paths', [`${HOOKS}/useTerrainLayers.ts`, `${LAYERS}/Terrain*.ts`, 'lib/terrainDetail.ts', 'lib/demTiles.ts']),
-  script('measure', 'time-people', 'node scripts/time-people.mjs', 'How long close-up people take to rebuild after a pan (Node only)', [`${LAYERS}/peopleGen.ts`, `${HOOKS}/useStreetScene.ts`]),
+  script('measure', 'speed', 'node scripts/speed.mjs', 'Is this branch faster or slower than main: the settlement model and close-up people, timed in Chromium', [
+    `${LAYERS}/peopleGen.ts`,
+    `${LAYERS}/settlement*.ts`,
+    `${LAYERS}/site*.ts`,
+    `${HOOKS}/correctWorld.ts`,
+    `${HOOKS}/gridData.ts`,
+    `${HOOKS}/useStreetScene.ts`,
+  ]),
+  script('code', 'replay', 'node scripts/replay.mjs MODULE FUNCTION --args year,lat,lon', 'Where a function’s answers differ from main’s, over places and years (no browser)', []),
+  script('code', 'break', "node scripts/break.mjs FILE --edit 'now' 'broken'", 'Which deliberate mistakes in a file no test catches (no browser)', []),
   script('file', 'share-card', 'node scripts/share-card.mjs', 'Rewrites public/share-card.jpg from the opening view', ['lib/share.ts', 'lib/constants.ts']),
   script('file', 'tree-atlas', 'node scripts/tree-atlas.mjs', 'Rewrites public/trees/atlas.webp', ['lib/trees.ts', 'scripts/tree-atlas.mjs']),
   script('file', 'prove-guards', 'node scripts/prove-guards.mjs', 'Shows each codebase-wide check catches its past mistake (no browser)', []),
@@ -313,6 +322,8 @@ export const SCRIPTS = [
 
 /** Modules other scripts import, and `pnpm test`'s own runner: nothing to run here. */
 export const LIBRARIES = [
+  'app-modules',
+  'break-lib',
   'browser',
   'check-browser',
   'first-load-markers',
@@ -324,10 +335,14 @@ export const LIBRARIES = [
   'measure-trees',
   'page-deck',
   'registry',
+  'replay-lib',
   'smoothness-lib',
   'smoothness-page',
+  'speed-cases',
+  'speed-lib',
   'static-server',
   'terrain-bench-lib',
+  'trees',
   'visual-before',
   'visual-lib',
 ];

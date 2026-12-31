@@ -316,7 +316,7 @@ describe('towns', () => {
 
 });
 
-// Timed by scripts/time-people.mjs (not here: Jest runs this code several times slower than a browser does).
+// Timed by scripts/speed.mjs (not here: Jest runs this code several times slower than a browser does).
 describe('a rebuild after a pan (PeopleCache)', () => {
   type Groups = Parameters<typeof peopleForMorph>[0];
   const villages: Groups = Array.from({ length: 4 }, (_, k) => ({ lon: 31 + k * 0.05, lat: 30, kind: UnitKind.Village, from: 100, to: 300 }));

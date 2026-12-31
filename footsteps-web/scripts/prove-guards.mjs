@@ -15,13 +15,11 @@
 //   }
 import { execFile, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { removeTree, workingCopy } from './trees.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TREE = ['footsteps-web', 'footstep-generator', 'scripts', 'deploy'];
-const SKIP = /(^|\/)(node_modules|\.next|out|data|__pycache__|test-results|visual-out)$/;
 const COLOUR = /\x1b\[[0-9;]*m/g;
 /** The folder of codebase-wide checks: a test here with no case fails the run. */
 const GUARDS = 'footsteps-web/lib/guards/';
@@ -34,14 +32,8 @@ const git = (...args) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 1 << 
 
 /** A copy of the code: today's, or with `whole` a folder as it was at a commit. */
 function copy(whole) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-'));
-  for (const folder of TREE) {
-    if (whole?.folder === folder) continue;
-    fs.cpSync(path.join(ROOT, folder), path.join(dir, folder), { recursive: true, filter: (from) => !SKIP.test(path.relative(ROOT, from)) });
-  }
+  const dir = workingCopy(ROOT, { without: whole?.folder });
   if (whole) execFileSync('tar', ['-x', '-C', dir], { input: git('archive', whole.rev, whole.folder) });
-  fs.rmSync(path.join(dir, 'footsteps-web/node_modules'), { recursive: true, force: true });
-  fs.symlinkSync(path.join(ROOT, 'footsteps-web/node_modules'), path.join(dir, 'footsteps-web/node_modules'));
   return dir;
 }
 
@@ -114,7 +106,7 @@ async function run({ check, whole, from, edit, only, expect }) {
     const unsaid = expect.filter((text) => !output.includes(text));
     return unsaid.length ? `it failed, but not for this reason (no ${unsaid.join(', ')}):\n${output.slice(-3000)}` : null;
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeTree(dir);
   }
 }
 
@@ -127,8 +119,8 @@ if (problems.length) {
 }
 const names = asked.length ? asked : [...cases.keys()];
 let unproven = 0;
-/** Cases run at once, each in its own copy of the code. */
-const AT_ONCE = 4;
+/** Cases run at once, each in its own copy of the code. A Manager job says how many cores are its own. */
+const AT_ONCE = Number(process.env.MANAGER_JOB_CORES) || 4;
 const queue = [...names];
 const work = async () => {
   for (let name = queue.shift(); name; name = queue.shift()) {

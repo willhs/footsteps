@@ -2,11 +2,37 @@
 id: ops-browser-checks
 datasets: []
 type: ops
-purpose: "The one command that picks and runs the browser checks a change needs, what NOT RUN means, and how to add a check or a script"
-updated: 2026-12-29
+purpose: "The one command that picks and runs the browser checks a change needs, what NOT RUN means, how to add a check or a script, and the tools for breaking, replaying and timing code"
+updated: 2026-12-31
 ---
 
 # Browser checks
+
+## Break, replay, time
+
+Use these instead of writing a throwaway script. In `footsteps-web/`, each a real past change (d7a3045, a310e3c):
+
+```bash
+node scripts/break.mjs lib/footwear.ts --edit " && NEEDS['old-world'].had(lon, lat, year) ?" ' ?'   # which mistakes no test catches
+node scripts/replay.mjs lib/roleFacts.ts hadAt --args 'lon,lat,year,"farmer"' --against d7a3045~1    # where answers differ
+node scripts/speed.mjs groups groups-again --against a310e3c                                         # faster or slower, in Chromium
+```
+
+- **Break** tries each edit (`--edits FILE.json` for many) in a throwaway copy, so the file is never written; it must be
+  committed. It runs the tests that run the edited lines and says `caught` or `NOT CAUGHT`. A check that reads source as text
+  is not found that way: name it with `--tests`.
+- **Replay** calls a function on main (`--against REF` for another commit) and on this checkout over every year the app draws
+  and a 10° grid, as `--args` says (`year`, `lat`, `lon` or a constant). For anything else, such as a function that takes an
+  object, `--case FILE.mjs` (the shape is at the top of the script). Python is not replayed.
+- **Speed** times the settlement model, the cell corrections and close-up people through the app's own entry points, so the
+  app picks its own numbers. A difference is called only when all six pairs of pages agree; else it says `no clear difference`. It does not
+  time drawing: for frame rates, `measure-fps` and `measure-view`. A case whose code and data did not change is skipped.
+
+How long: a small file's edit takes seconds; a file that half the suite runs (`lib/climate.ts`) takes as long as that
+suite for each edit nobody catches. Speed's six cases took 3 to 5 minutes on a machine loaded past its cores; name the
+cases you changed.
+
+## The checks a change needs
 
 One command picks the checks a change needs and runs them one after another in one browser. In `footsteps-web/`:
 

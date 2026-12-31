@@ -100,8 +100,11 @@ export function pythonTests(sources, target, dir) {
   return { tests: tests.sort(), seen: loading.length > 0 };
 }
 
-/** The environment a test run gets: `base` without colour, which would hide the failing test's name. */
-export const testEnv = (base) => ({ ...base, FORCE_COLOR: '0' });
+/**
+ * The environment a test run gets. No colour, which would hide the failing test's name. No compiled Python kept: an edit of
+ * the same size made within a second of the last run would be read from the old copy, and reported as not caught.
+ */
+export const testEnv = (base) => ({ ...base, FORCE_COLOR: '0', PYTHONDONTWRITEBYTECODE: '1' });
 
 /** What a Jest run says about an edit. A test file that no longer loads counts: the edit was noticed (it is parsed first). */
 export function judgeJest({ status, timedOut = false, output = '' }) {

@@ -75,6 +75,12 @@ describe('break', () => {
     expect(pythonImporters(sources, 'gen/glyphs/sounds.py').sort()).toEqual(['gen/glyphs/scripts.py', 'gen/tests/test_run.py', 'gen/tests/test_tool.py', 'gen/tool.py']);
   });
 
+  it('names the failing pytest test when pytest has coloured its output', () => {
+    // As pytest prints it when FORCE_COLOR is set, even to 0.
+    const output = '\x1b[31mFAILED\x1b[0m footstep-generator/tests/test_a.py::\x1b[1mtest_b\x1b[0m - assert 0\n';
+    expect(judgePytest({ status: 1, output }).by).toBe('tests/test_a.py::test_b - assert 0');
+  });
+
   // Python trusts its compiled copy of a module while the size and the whole second of the source are unchanged.
   it('runs Python so that an edit of the same size, in the same second, is still seen', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-py-'));

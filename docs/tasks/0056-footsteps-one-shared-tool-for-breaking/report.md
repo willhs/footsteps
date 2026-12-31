@@ -16,7 +16,7 @@ Nothing on main broke a file on request, replayed old against new, or compared s
 
 | Existing | Now |
 |---|---|
-| `prove-guards.mjs`: replays recorded mistakes in a copy of the tree | Shares the copy (`trees.mjs`) with break. All 50 cases still caught |
+| `prove-guards.mjs`: replays recorded mistakes in a copy of the tree | Shares the copy (`trees.mjs`) with break. All 52 cases still caught |
 | `time-people.mjs`: close-up people, timed in Node | Removed. `speed.mjs` has its scenes (`people`, `people-pan`, `towns`), timed in Chromium |
 | `visual-before.mjs`: which commit to compare with | Used by replay and speed, so `--against` means the same everywhere |
 | `browser.mjs`, `static-server.mjs` | Used by speed |

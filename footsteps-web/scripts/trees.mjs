@@ -13,6 +13,9 @@ export const git = (repo, ...args) => execFileSync('git', args, { cwd: repo, max
 
 const tempDir = (name) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), name)));
 
+/** What a checkout holds: committed, edited and new files, nothing ignored. A deleted file is still listed. */
+const filesOf = (repo, ...paths) => git(repo, 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...paths).split('\0').filter(Boolean);
+
 function link(repo, copy, inside) {
   const from = path.join(repo, inside);
   if (!fs.existsSync(from)) return;
@@ -29,8 +32,8 @@ export function workingCopy(repo, { without } = {}) {
     // A clone that borrows the objects: `git ls-files` and `git show` answer in the copy as they do here.
     git(repo, 'clone', '--quiet', '--shared', '--no-checkout', repo, copy);
     git(copy, 'reset', '--quiet', git(repo, 'rev-parse', 'HEAD').trim());
-    for (const file of git(repo, 'ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0')) {
-      if (!file || (without && file.startsWith(`${without}/`))) continue;
+    for (const file of filesOf(repo)) {
+      if (without && file.startsWith(`${without}/`)) continue;
       const from = path.join(repo, file);
       const stat = fs.lstatSync(from, { throwIfNoEntry: false });
       // Only files and links: a sandbox leaves devices standing at some untracked names.
@@ -44,9 +47,9 @@ export function workingCopy(repo, { without } = {}) {
   });
 }
 
-/** The Python files of a tree, as `{ path: text }`. */
+/** The Python files of a tree, new and uncommitted ones too, as `{ path: text }`. */
 export function pythonSources(tree) {
-  const files = git(tree, 'ls-files', '-z', '--', '*.py').split('\0').filter((file) => file && fs.existsSync(path.join(tree, file)));
+  const files = filesOf(tree, '*.py').filter((file) => fs.existsSync(path.join(tree, file)));
   return Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(tree, file), 'utf8')]));
 }
 

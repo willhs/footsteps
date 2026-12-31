@@ -44,6 +44,12 @@ export function workingCopy(repo, { without } = {}) {
   });
 }
 
+/** The Python files of a tree, as `{ path: text }`. */
+export function pythonSources(tree) {
+  const files = git(tree, 'ls-files', '-z', '--', '*.py').split('\0').filter((file) => file && fs.existsSync(path.join(tree, file)));
+  return Object.fromEntries(files.map((file) => [file, fs.readFileSync(path.join(tree, file), 'utf8')]));
+}
+
 /** The web app as it was at a commit, in a new folder, with this checkout's installed packages. */
 export function commitTree(repo, sha) {
   return filled('commit-', (copy) => {

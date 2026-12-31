@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { gather, installModules, nodeApp } from '../scripts/app-modules.mjs';
-import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, reaching } from '../scripts/break-lib.mjs';
+import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, pythonTests, reaching } from '../scripts/break-lib.mjs';
 import { parseArgs, places, plain, report } from '../scripts/replay-lib.mjs';
 import { judge } from '../scripts/speed-lib.mjs';
-import { removeTree, workingCopy } from '../scripts/trees.mjs';
+import { pythonSources, removeTree, workingCopy } from '../scripts/trees.mjs';
 
 const WEB = path.resolve(__dirname, '..');
 
@@ -94,8 +94,13 @@ describe('the throwaway copy', () => {
     write('.gitignore', 'ignored.txt\n');
     write('kept.txt', 'committed');
     write('gone.txt', 'committed');
+    write('pkg.py', '');
+    write('lonely.py', '');
+    fs.mkdirSync(path.join(repo, 'tests'));
+    write('tests/test_old.py', 'import json\n');
     git('add', '.');
     git('commit', '--quiet', '-m', 'first');
+    write('tests/test_new.py', 'import pkg\n');
     write('kept.txt', 'edited, not committed');
     write('new.txt', 'new');
     write('ignored.txt', 'ignored');
@@ -115,6 +120,12 @@ describe('the throwaway copy', () => {
   it('can be written without the checkout changing', () => {
     fs.writeFileSync(path.join(copy, 'kept.txt'), 'broken on purpose');
     expect(fs.readFileSync(path.join(repo, 'kept.txt'), 'utf8')).toBe('edited, not committed');
+  });
+
+  it('judges a Python edit with the pytest files not committed yet too', () => {
+    const sources = pythonSources(copy);
+    expect(pythonTests(sources, 'pkg.py', 'tests')).toEqual({ tests: ['tests/test_new.py'], seen: true });
+    expect(pythonTests(sources, 'lonely.py', 'tests')).toEqual({ tests: ['tests/test_new.py', 'tests/test_old.py'], seen: false });
   });
 });
 

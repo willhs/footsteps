@@ -89,6 +89,17 @@ export function pythonImporters(sources, target) {
   return [...found];
 }
 
+/**
+ * The pytest files in `dir` that judge an edit to `target`: those that load it, or, when none can be seen to, every one,
+ * since nothing can then be ruled out. `seen` says which.
+ */
+export function pythonTests(sources, target, dir) {
+  const isTest = (file) => file.startsWith(`${dir}/test_`);
+  const loading = pythonImporters(sources, target).filter(isTest);
+  const tests = loading.length ? loading : Object.keys(sources).filter(isTest);
+  return { tests: tests.sort(), seen: loading.length > 0 };
+}
+
 /** What a Jest run says about an edit. A test file that no longer loads counts: the edit was noticed (it is parsed first). */
 export function judgeJest({ status, timedOut = false, output = '' }) {
   if (timedOut) return { verdict: VERDICTS.slow, by: 'the tests did not finish' };

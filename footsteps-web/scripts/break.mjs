@@ -20,8 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { resolveApp } from './app-modules.mjs';
-import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, reaching } from './break-lib.mjs';
-import { git, onStop, removeTree, workingCopy } from './trees.mjs';
+import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonTests, reaching } from './break-lib.mjs';
+import { git, onStop, pythonSources, removeTree, workingCopy } from './trees.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const WEB = 'footsteps-web';
@@ -155,15 +155,15 @@ function run(command, args, cwd, timeoutS) {
 
 const jest = 'node_modules/.bin/jest';
 
+/** No pytest file can be seen to load the target, so they all run. */
+let unseen = false;
+
 async function testFiles() {
   if (named.length) return named.map((t) => repoPath(t));
   if (python) {
-    const tracked = git(copy, 'ls-files', '-z', '--', '*.py').split('\0').filter((f) => f && fs.existsSync(inCopy(f)));
-    const sources = Object.fromEntries(tracked.map((f) => [f, fs.readFileSync(inCopy(f), 'utf8')]));
-    const isTest = (f) => f.startsWith(`${PY_TESTS}/test_`);
-    const reaching = pythonImporters(sources, file).filter(isTest);
-    // Nothing loads it that can be seen, so nothing can be ruled out: every test file judges it.
-    return reaching.length ? reaching : tracked.filter(isTest);
+    const { tests, seen } = pythonTests(pythonSources(copy), file, PY_TESTS);
+    unseen = !seen;
+    return tests;
   }
   const listed = await run(jest, ['--listTests', '--findRelatedTests', inCopy(file)], webCopy);
   return listed.output.split('\n').filter((line) => line.startsWith(copy)).map((line) => path.relative(copy, line));
@@ -204,11 +204,12 @@ if (!tests.length) stop(`No test imports ${file}, so none was run and no edit is
 let started = Date.now();
 const noting = python || named.length ? [] : ['--coverage', `--collectCoverageFrom=${file.slice(WEB.length + 1)}`, '--coverageReporters=none'];
 const unbroken = await testRun(tests, { stopEarly: false, extra: noting });
+const chosen = unseen ? `no pytest file imports or names it, so all ${tests.length} run` : `${tests.length} test file(s) cover it`;
 if (unbroken.status !== 0) {
-  stop(`${tests.length} test files cover ${file}, and they fail with nothing edited, so they cannot judge an edit:\n${unbroken.output.slice(-4000)}`);
+  stop(`${file}: ${chosen}, and they fail with nothing edited, so they cannot judge an edit:\n${unbroken.output.slice(-4000)}`);
 }
 const timeoutS = limit || Math.max(MIN_TIMEOUT_S, Math.ceil((3 * (Date.now() - started)) / 1000));
-console.log(`${file}: ${tests.length} test file(s) cover it, and pass with nothing edited (${seconds(started)}).`);
+console.log(`${file}: ${chosen}, and pass with nothing edited (${seconds(started)}).`);
 const reaches = python ? [] : fs.readdirSync(hits).map((f) => JSON.parse(fs.readFileSync(path.join(hits, f), 'utf8')));
 
 const verdicts = [];

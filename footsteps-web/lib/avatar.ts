@@ -12,23 +12,14 @@
 // catches it). Anything new draws from its own generator (`avatarSpec` in lib/avatarSpec.ts, kept apart so it loads only
 // with the 3D viewer, never in the first load).
 
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
+import { isChild, isElder } from './ageBands';
+import { rng } from './rng';
 
 // Matches UnitKind.Band in components/footsteps/layers/units.ts (not imported: that module pulls in the layer code).
 const BAND = 0;
 
-/** A small, fast, seeded generator (mulberry32): the same seed gives the same numbers in every browser. */
-export function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 export const pick = <T,>(r: () => number, xs: T[]) => xs[Math.floor(r() * xs.length)];
 const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 
@@ -121,8 +112,8 @@ export type Looks = {
 /** Skin, hair, clothing and hair style for a person. Same person, year, place and record: same looks. */
 export function portraitLooks(person: Person, year: number, lat: number, rec: AtlasRecord | null): Looks {
   const r = rng(personSeed(person));
-  const child = person.age < 13;
-  const elder = person.age >= 55;
+  const child = isChild(person.age);
+  const elder = isElder(person.age);
 
   // skin: wide random spread, centre nudged deeper toward the tropics
   const latPull = 1 - Math.min(1, Math.abs(lat) / 60); // 1 at equator, 0 at 60°

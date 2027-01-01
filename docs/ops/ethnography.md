@@ -49,11 +49,11 @@ Egyptians 1400 BCE, Hebrews, Indo-Iranian, Romans). They say `historical account
   the atlas README already notes. The export is a derived work, so it is **CC BY-NC-SA 4.0**; fine for this
   non-commercial site, keep the attribution (the file carries it).
 - **The atlas already did part of this.** `footstep-generator/anthropology/build.py` decodes the Ethnographic Atlas and
-  `deploy/budgie/api/atlas.py` picks, per 5° cell, the nearest society of the cell's way of life within 2,500 km, for
+  `deploy/budgie/api/atlas_measured.py` picks, per 5° cell, the nearest society of the cell's way of life within 2,500 km, for
   dwelling, diet and settlement. It has no similarity score, no climate or biome matching, no SCCS or Binford, and ten
-  variables. `ethnography.py` imports its zip reader and Ethnographic Atlas way-of-life rule (`build.way_class`) so the
-  two cannot drift (a test checks every society the atlas uses has the same way of life here), and `build.fetch` now
-  takes a download table. It does not touch the atlas data, the API or the app.
+  variables. `ethnography.py` imports its zip reader and Ethnographic Atlas way-of-life rule (`atlas_build/fill.py`,
+  `way_class`) so the two cannot drift (a test checks every society the atlas uses has the same way of life here), and
+  its `fetch` (`atlas_build/read.py`) takes a download table. It does not touch the atlas data, the API or the app.
 
 ## Sources
 
@@ -114,7 +114,7 @@ The second number is among the 425 societies the settlement model draws groups f
 |---|---|---|---|---|---|---|---|---|---|
 | societies | 548 / 94 | 42 / 24 | 83 / 45 | 187 / 63 | 58 / 21 | 51 / 20 | 320 / 114 | 115 / 44 | 1,404 / 425 |
 | Groups | 544 / 94 | 42 / 24 | 83 / 45 | 186 / 63 | 43 / 21 | 50 / 20 | 316 / 114 | 113 / 44 | 1,377 / 425 |
-| Belief | 289 / 66 | 39 / 24 | 62 / 37 | 104 / 47 | 11 / 9 | 31 / 17 | 164 / 74 | 75 / 36 | 775 / 310 |
+| Belief | 353 / 70 | 40 / 24 | 76 / 45 | 132 / 53 | 13 / 10 | 44 / 18 | 205 / 82 | 93 / 39 | 956 / 341 |
 | Trade | 44 / 19 | 6 / 3 | 23 / 17 | 34 / 18 | 3 / 2 | 11 / 8 | 33 / 15 | 32 / 18 | 186 / 100 |
 | Conflict | 38 / 18 | 6 / 3 | 22 / 16 | 29 / 17 | 3 / 2 | 11 / 8 | 33 / 15 | 31 / 18 | 173 / 97 |
 
@@ -122,12 +122,13 @@ The second number is among the 425 societies the settlement model draws groups f
   community size 355, Binford camp size 154. A card still needs "not recorded".
 - **Belief: not on its own.** 73% of drawn societies, but it is one coarse code (a high god, and whether it cared about morals). Shown as
   "their belief" it would read as far more than that. Thinnest in Australasia (9 of 21). Needs another source (Pulotu, Seshat) first.
+  Since 2026-12-09 the row is two codes (EA112 trance and possession added: 341 of 425), worded as the codes, never as "their belief".
 - **Trade: no.** 100 of 425 (24%): three cards in four would say "not recorded". Europe 3, Australasia 2.
 - **Conflict: no.** 97 of 425 (23%), the same shape. Borrowing a neighbour's code would put war on people nobody recorded it for.
 
 ## Their group on the person card
 
-`?theirgroup=1`, off until reviewed (Features menu "Their group"). A block on the clicked person's card (not the small featured card):
+`?theirgroup=1`, off until reviewed ("What to draw", All options, "Their group"). A block on the clicked person's card (not the small featured card):
 
 - **Household and group** here ("Household of 5 in a band of 21"): imagined and modelled (`layers/households.ts`, the settlement model). The
   line is left out when the card's head count is below the household size: thin cells show "Band of 2" while a band of 30 is drawn.
@@ -135,7 +136,7 @@ The second number is among the 425 societies the settlement model draws groups f
   size when most gathered, else Atlas community size), moves a year (Binford), where couples lived (EA012), authority above the
   community (EA033). A missing value says "not recorded" (moves are left out instead).
 - Labelled "Modelled · the ethnographic present is not the past"; the full caveat and the method are behind the card's ⓘ.
-- No block for other kinds of human, or with `?settlements=0` (no analog). No map geometry or borders. No work by sex.
+- No block for other kinds of human (no analog). No map geometry or borders. No work by sex.
 
 The analog travels `Units.society` → `buildUnitMorph` → `MorphGroupInView.society` → `Person.society`, an index into `dwellings.json`'s
 order; `lib/theirGroup.ts` looks the society up by id in `public/groups.json` (29 KB, fetched when a person is first opened).
@@ -143,7 +144,36 @@ It comes from the group as drawn, corrections included, not from the anthropolog
 disagree with the map about which people are there. The analog is only as near as the settlement model's pool: regional mixes rank
 distance and way of life, so farmers near Ulaanbaatar can be drawn from the Garo of north-east India.
 
-Browser check, three example people: `pnpm --dir footsteps-web build && node footsteps-web/scripts/verify-their-group.mjs /abs/evidence`.
+Browser check, three example people: `pnpm --dir footsteps-web check:browser --build --only their-group` ([browser checks](browser-checks.md)).
+
+## Trials: who they knew, and how they lived (2026-12-06)
+
+Two small trials of showing more about how people lived without cluttering the map. Both off until Will reviews them.
+
+- **Who they knew** (`?knew=1`, `lib/whoTheyKnew.ts`, `layers/knewRings.ts`): click a forager band, or one of its people, and two faint,
+  neutral rings appear round it: the nearest ~165 foragers (a gathering of several groups, usually a year or more apart) and the nearest
+  ~840 (their wider world). Only forager cells are counted (Hamilton's levels are forager levels). The search reaches as far east-west as
+  north-south at any latitude. One ring where both sizes are reached at the same distance.
+  The sizes are Hamilton et al. 2007, Table 1 (doi:10.1098/rspb.2007.0564): geometric means over 339 recorded hunter-gatherer societies.
+  Hill et al. 2014 (doi:10.1371/journal.pone.0102806) is behind the ⓘ: adults of different bands met often, so the wider world was people
+  they could meet. Membership is a modelling choice (nearest foragers in the year's grid, outward from the click), so a ring is a distance,
+  not a border. Rings past 600 km are left out. Foragers only. Nothing on the map until you click; the card names each ring.
+  The hover card's "Regional group" line (`lib/regionalGroup.ts`) still counts square blocks, so its number can differ.
+- **How they lived** (`?lived=1`, `lib/howTheyLived.ts`): belief, conflict and trade as one short row each (✨ ⚔️ 🔁), inside the person
+  card's "Their group" block under its one "Recorded for the X" line (alone, the block is headed "How they lived"). Replaced the first
+  trial's icon row (2026-12-09), which hid each line behind a tap and repeated "Recorded for" under Their group. Only the analog
+  society's own codes; a row with nothing recorded is left out, never borrowed. `groups.json` columns 11-18:
+  - Belief: EA034 high gods (after Swanson 1960, doi:10.3998/mpub.6484) and EA112 trance and spirit possession (Bourguignon 1973;
+    the book is not in OpenAlex, only a review of it, so unverified here). Never worded as "their belief".
+    EA034 code 1 ("absent or not reported") counts as nothing recorded: no words, no row.
+  - Conflict: SCCS893 attacked by outsiders, SCCS892 attacking others, SCCS891 fighting within; continual, frequent, infrequent, said as
+    "constantly", "often", "rarely" (Ember & Ember 1992, doi:10.1177/0022002792036002002).
+  - Trade: SCCS1 food from trade (Murdock & Morrow 1970, doi:10.2307/3773028), SCCS1733 and SCCS1734 markets at home and beyond
+    (D-PLACE codebook; source paper not checked).
+  - Rows among the 425 drawn societies: belief 305 (high god 176 without code 1, trance 239), conflict 97, trade 99. Conflict and trade
+    stay rare: three cards in four have neither.
+  - EA112 was added with `ethnography.py refresh EA`, which re-reads one dataset's variables into the committed export (only that zip
+    needed; it refuses a zip from another commit than the export pins), then `settlements.py --dwellings`.
 
 ## How analogs are ranked
 
@@ -184,11 +214,11 @@ of life is not in the sample near a place, the best score is low and the warning
 
 ## In the day prompt
 
-`deploy/budgie/api/grounding.py` + `day_api.prompt()` (prompt version 4). The request is first reduced to a `day_api.Day`
+`deploy/budgie/api/grounding.py` + `day_prompt.prompt()` (prompt version 4). The request is first reduced to a `page_requests.Day`
 (`parse_day`: each field from a closed set or range, counts to two significant figures, age as a band, year and place floored
 so they stay in the same atlas era and cell, the confidence note chosen by the server). The prompt is written from that and
 the cache key covers every field of it. A new field the prompt should see goes on `Day`; a new role the page draws goes in
-`day_api.ROLES` (a test compares the two). For a click, the atlas record gives the cell, era and way of life
+`page_requests.ROLES` (a test compares the two). For a click, the atlas record gives the cell, era and way of life
 (HYDE rule; "mixed" is farming); `Atlas.environment` gives the climate (modelled years: Krapp biome and Beyer temperature and rain, so an
 ice-age cell is matched on its ice-age climate; HYDE years: only the present-day TEOW biome). The ranking runs at the cell centre, so one cell
 and era always get the same societies, which keeps the day cache valid.
@@ -199,15 +229,16 @@ and era always get the same societies, which keeps the day cache valid.
   the uncertainty note that the analog is a later record, and not to copy named customs or events. The day stays labelled speculative.
 - `typical_adult_time_use`: measured hours from [time_use.yaml](../../footstep-generator/anthropology/time_use.yaml) (research 0005), for foraging
   and farming only, with the study range, scope and sources. Herding, fishing and cities have no figure, so the key is left out and the model is
-  told to give no hours. `recalled` figures and `sex_note` never reach the API (`time_use.py` filters them). The farming row is from Agta
+  told to give no hours. Only `read` and `secondary` figures and no `sex_note` reach the API (`time_use.py` filters them; `recalled` and `unverified` ones stay in the yaml). The Agta figures
+  are shares of daylight time in the paper, turned into hours by the yaml's named `daylight_hours` (12.0, computed for ~17°N, not from the paper). The farming row is from Agta
   foragers who took up farming and says so.
 - **No work is assigned by sex.** Neither source passes a sex difference to the prompt (the export's `sex_*` variables are not in
   `grounding.TRAIT_KEYS`, which a test checks; the YAML's `sex_note` is dropped), and the system prompt forbids it.
-- **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (2,000, estimated at 4 characters a token). Typical prompts are
+- **Token budget.** The facts (user message) are held to `PROMPT_TOKEN_BUDGET` (`limits.py`: 2,000, estimated at 4 characters a token). Typical prompts are
   900-1,100 tokens; the largest modelled-era cells reach about 2,150 with three societies, so `fit_budget` drops the lowest-ranked society
   (keeping at least one) until it fits. A test samples 300 cells and eras.
-- Deploy: push to `main` (the API image is built by `.github/workflows/deploy-budgie.yml`). The Dockerfile copies `analogs.py`, `grounding.py`, `ethnography.json.gz` and `time_use.json`
-  (a test checks the list). Old cached days are not served (`PROMPT_VERSION` 4).
+- Deploy: push to `main` (the API image is built by `.github/workflows/deploy-budgie.yml`). The Dockerfile copies every `.py` beside it, `ethnography.json.gz` and `time_use.json`
+  (a test starts the server from only what it copies). Old cached days are not served (`PROMPT_VERSION` 4).
 
 ## Limits
 

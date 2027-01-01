@@ -1,6 +1,6 @@
 """Terrain for placing groups: how far below today's sea each 2.5' pixel is, how steep it is, whether it is a lake.
 
-A year-independent model input for `?settlements=1` (research 0012, part 2). The app picks a year's sea level and asks, for any
+A year-independent model input for the settlement model (research 0012, part 2). The app picks a year's sea level and asks, for any
 point, "is this sea?" (depth below today's sea > the year's drop) and "is this flat?" (slope class). See docs/ops/site-terrain.md.
 
 Inputs
@@ -35,6 +35,8 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+import image_tiles
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -280,6 +282,7 @@ def write(rgb: np.ndarray, out: Path = OUT) -> Path:
         },
     }
     (out / f"{NAME}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    image_tiles.cut(path)
     return path
 
 

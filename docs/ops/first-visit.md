@@ -13,7 +13,7 @@ The tour was removed on 2026-11-28 and is not coming back: no steps, no pop-ups,
 ## Opening view
 
 `OPENING` in `footsteps-web/lib/constants.ts` is the one place: the year (also `DEFAULT_TIME`) and the camera, further out on a
-screen narrower than 640 px. A link with `?year`, `?lat`, `?lon` or `?zoom` overrides each on its own.
+screen narrower than 640 px. A link with `?year`, `?lat`, `?lon` or `?zoom` overrides each on its own ([shared links](shared-links.md)).
 
 **Proposed 2026-11-29, for Will to judge** (A is in the code):
 
@@ -39,7 +39,7 @@ stays gone in that browser (localStorage `footsteps.hints.v1`; clear it to see t
 
 ## About page
 
-`app/about/page.tsx`, a static page at `/about`, opened in a new tab by the "?" in the map controls. The five lines and the
+`app/about/page.tsx`, a static page at `/about`, opened in a new tab by "All sources" under the "?" in the map controls. The five lines and the
 measured / modelled / imagined table are in `lib/aboutText.ts`; the table is `docs/philosophy/vision.md`'s and
 `lib/datasets.test.ts` fails if they differ.
 
@@ -69,16 +69,16 @@ resolves only after the file is on `main`.
 
 ## Counts past 1900
 
-`lib/countSource.ts` says whose a data year's head counts are (pre-HYDE model, HYDE, the rough 1950–1970 blend, GHS-POP from
-1980) and holds the words for each. The cell and person cards, the legend note, the empty-view note, the `?explain=1` panel and
-the day API's confidence note (`deploy/budgie/api/day_api.py`) follow it.
+`lib/provenance.ts` says whose a data year's head counts are (`yearSource`: pre-HYDE model, HYDE, the adjusted spread, the rough
+1950–1970 blend, GHS-POP from 1980) and holds the words for each (`provenance`). The place and person cards, the empty-view note, the "How we know this" panel and
+the day API's confidence note (`deploy/budgie/api/page_requests.py`) follow it.
 
 ## Check
 
 ```bash
-cd footsteps-web && pnpm build && node scripts/verify-first-visit.mjs <out-dir>
+cd footsteps-web && pnpm check:browser --build --only first-visit
 node scripts/first-load.mjs     # the opening view is what it measures
 ```
 
-`verify-first-visit.mjs` drives the opening view, the hints, the "?" and `/about`, the card tags, the 2000 CE wording, the status
-notes and a phone; it writes screenshots and `report.json`.
+The `first-visit` check drives the opening view, the hints, the "?" and `/about`, the card tags, the 2000 CE wording, what "How we know
+this" says and a phone; it writes screenshots and `report.json`.

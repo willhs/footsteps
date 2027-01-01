@@ -16,11 +16,20 @@ ROOT = Path(__file__).resolve().parents[2]
 API = ROOT / "deploy" / "budgie" / "api"
 sys.path.insert(0, str(API))
 import atlas  # noqa: E402
+import atlas_modelled  # noqa: E402
+import atlas_record  # noqa: E402
+import budget  # noqa: E402
 import day_api  # noqa: E402
+import day_prompt  # noqa: E402
+import gapfill  # noqa: E402
+import openrouter  # noqa: E402
+import page_requests  # noqa: E402
+import store  # noqa: E402
+from tests import whole_answers  # noqa: E402
 
 REAL = atlas.Atlas.load(API / "anthropology.json.gz")
 DEEP = REAL.data["deep"]
-DEEP_SOURCES = {atlas.PREHISTORY, atlas.CULTURES, atlas.BIOME_PREY, atlas.KRAPP, atlas.BEYER, atlas.PHYLACINE}
+DEEP_SOURCES = {atlas_record.PREHISTORY, atlas_record.CULTURES, atlas_record.BIOME_PREY, atlas_record.KRAPP, atlas_record.BEYER, atlas_record.PHYLACINE}
 TABLE = yaml.safe_load((ROOT / "footstep-generator" / "anthropology" / "deep_past.yaml").read_text())
 ARRIVALS = yaml.safe_load((ROOT / "footstep-generator" / "prehistory" / "arrivals.yaml").read_text())
 
@@ -34,16 +43,16 @@ def at(lat: float, lon: float, year: int) -> dict:
 # --- eras -----------------------------------------------------------------------------------
 
 def test_deep_eras_are_the_90_modelled_1000_year_steps_just_before_hyde():
-    assert atlas.DEEP_ERAS[0] == -100000 and atlas.DEEP_ERAS[-1] == -11000 and len(atlas.DEEP_ERAS) == 90
-    assert atlas.DEEP_ERAS[-1] + 1000 == atlas.HYDE_FIRST == atlas.ERAS[0]
-    assert atlas.FIRST_YEAR == -100000 and atlas.LAST_YEAR == 1900
+    assert atlas_record.DEEP_ERAS[0] == -100000 and atlas_record.DEEP_ERAS[-1] == -11000 and len(atlas_record.DEEP_ERAS) == 90
+    assert atlas_record.DEEP_ERAS[-1] + 1000 == atlas_record.HYDE_FIRST == atlas_record.ERAS[0]
+    assert atlas_record.FIRST_YEAR == -100000 and atlas_record.LAST_YEAR == 1900
 
 
 @pytest.mark.parametrize("era, young, old, ka", [(-11000, 11.951, 12.95, 12), (-44000, 44.951, 45.95, 45),
                                                  (-100000, 100.951, 101.95, 101)])
 def test_era_window_and_climate_step(era, young, old, ka):
-    assert atlas.era_window_ka(era) == pytest.approx((young, old))
-    assert atlas.ka_of_era(era) == ka
+    assert atlas_record.era_window_ka(era) == pytest.approx((young, old))
+    assert atlas_record.ka_of_era(era) == ka
     assert young < ka < old  # the step lies inside the era
 
 
@@ -52,14 +61,14 @@ def test_era_window_and_climate_step(era, young, old, ka):
 @pytest.mark.parametrize("window, status", [((60.0, 61.0), "absent"), ((44.0, 45.0), "established"),
                                             ((44.5, 45.5), "arriving"), ((30.0, 31.0), "established")])
 def test_sapiens_status_follows_the_central_arrival_date(window, status):
-    assert atlas.sapiens_status({"central": 45}, window) == status
+    assert atlas_modelled.sapiens_status({"central": 45}, window) == status
 
 
 def test_neanderthals_are_present_in_europe_before_40_ka_and_gone_after():
     region = next(r for r in DEEP["regions"] if r["id"] == "europe_west")
-    before = atlas.hominins_here(DEEP, region, 46, 2, atlas.era_window_ka(-60000))
-    ending = atlas.hominins_here(DEEP, region, 46, 2, atlas.era_window_ka(-39000))
-    after = atlas.hominins_here(DEEP, region, 46, 2, atlas.era_window_ka(-30000))
+    before = atlas_modelled.hominins_here(DEEP, region, 46, 2, atlas_record.era_window_ka(-60000))
+    ending = atlas_modelled.hominins_here(DEEP, region, 46, 2, atlas_record.era_window_ka(-39000))
+    after = atlas_modelled.hominins_here(DEEP, region, 46, 2, atlas_record.era_window_ka(-30000))
     assert [o["name"] for o in before["others"]] == ["Neanderthals"] and before["others"][0]["status"] == "present"
     assert before["sapiens"]["status"] == "absent"
     assert ending["others"][0]["status"] == "dying out" and ending["sapiens"]["status"] == "established"
@@ -74,11 +83,11 @@ def test_culture_choice_prefers_most_overlap_then_the_smaller_box_and_only_the_n
         {"id": "short", "makers": ["H. sapiens"], "bbox": [[0, 0, 5, 5]], "from_ka_bp": 30.5, "to_ka_bp": 20},
         {"id": "theirs", "makers": ["Neanderthals"], "bbox": [[0, 0, 5, 5]], "from_ka_bp": 40, "to_ka_bp": 20},
     ]
-    assert [c["id"] for c in atlas.rank_cultures(cultures, 3, 3, window, "H. sapiens")] == ["small", "wide", "short"]
-    assert atlas.pick_culture(cultures, 3, 3, window, "Neanderthals")["id"] == "theirs"
-    assert atlas.pick_culture(cultures, 30, 30, window, "H. sapiens")["id"] == "wide"
-    assert atlas.pick_culture(cultures, 50, 50, window, "H. sapiens") is None
-    assert atlas.pick_culture(cultures, 3, 3, (10.0, 11.0), "H. sapiens") is None  # ended
+    assert [c["id"] for c in atlas_modelled.rank_cultures(cultures, 3, 3, window, "H. sapiens")] == ["small", "wide", "short"]
+    assert atlas_modelled.pick_culture(cultures, 3, 3, window, "Neanderthals")["id"] == "theirs"
+    assert atlas_modelled.pick_culture(cultures, 30, 30, window, "H. sapiens")["id"] == "wide"
+    assert atlas_modelled.pick_culture(cultures, 50, 50, window, "H. sapiens") is None
+    assert atlas_modelled.pick_culture(cultures, 3, 3, (10.0, 11.0), "H. sapiens") is None  # ended
 
 
 # --- the table ------------------------------------------------------------------------------
@@ -136,27 +145,27 @@ def test_every_deep_cell_and_era_is_a_sourced_foraging_record_with_no_model_text
     farming = re.compile(r"\b(farm|crop|cattle|sheep|metal|bronze|iron)", re.I)
     for key in DEEP["cells"]:
         south, west = (int(v) for v in key.split(","))
-        for era in atlas.DEEP_ERAS[::7] + [atlas.DEEP_ERAS[-1]]:
+        for era in atlas_record.DEEP_ERAS[::7] + [atlas_record.DEEP_ERAS[-1]]:
             record = REAL.record(south + 2.5, west + 2.5, era)
             assert record["evidence"] == "modelled" and record["confidence"]["value"] == "low"
-            assert set(record["fields"]) == set(atlas.FIELDS)
+            assert set(record["fields"]) == set(atlas_record.FIELDS)
             for name, f in [*record["fields"].items(), ("confidence", record["confidence"])]:
-                assert (f["value"] is None) == (f["source"] == atlas.NONE), name
-                assert f["source"] != atlas.MODEL, name  # model text only ever comes from the gap-fill cache
-                if f["source"] not in (atlas.NONE, "derived"):
+                assert (f["value"] is None) == (f["source"] == atlas_record.NONE), name
+                assert f["source"] != atlas_record.MODEL, name  # model text only ever comes from the gap-fill cache
+                if f["source"] not in (atlas_record.NONE, "derived"):
                     assert set(f["source"].split("; ")) <= DEEP_SOURCES, (name, f["source"])
                     assert f["note"], name
             way = record["fields"]["subsistence"]["value"]["way"]
             assert way in ("foraging", "uninhabited")
-            assert record["fields"]["settlement"]["value"]["type"] in atlas.SETTLEMENT
-            assert record["fields"]["polity"]["source"] == atlas.NONE
+            assert record["fields"]["settlement"]["value"]["type"] in atlas_record.SETTLEMENT
+            assert record["fields"]["polity"]["source"] == atlas_record.NONE
             assert not farming.search(json.dumps(record["fields"]["technology"]["value"] or []))
 
 
 def test_people_the_model_draws_are_foragers_wherever_the_arrival_table_says_absent():
     for key, cell in DEEP["cells"].items():
         south, west = (int(v) for v in key.split(","))
-        for i, era in enumerate(atlas.DEEP_ERAS):
+        for i, era in enumerate(atlas_record.DEEP_ERAS):
             if cell["people"][i] > 0:
                 fields = at(south + 2.5, west + 2.5, era)["fields"]
                 assert fields["subsistence"]["value"]["way"] == "foraging", (key, era)
@@ -167,15 +176,34 @@ def test_people_the_model_draws_are_foragers_wherever_the_arrival_table_says_abs
     assert azores["fields"]["subsistence"]["value"]["way"] == "foraging" and "artefact" in azores["fields"]["hominins"]["note"]
 
 
+def test_a_cell_the_map_empties_reads_uninhabited_even_where_humans_had_arrived():
+    """The way of life follows the corrected head count, not the arrival table alone."""
+    emptied = 0
+    for key, cell in DEEP["cells"].items():
+        south, west = (int(v) for v in key.split(","))
+        for era in atlas_record.DEEP_ERAS[::5]:
+            if cell["people"][atlas_record.DEEP_ERAS.index(era)] > 0:
+                continue
+            fields = at(south + 2.5, west + 2.5, era)["fields"]
+            assert fields["subsistence"]["value"]["way"] == "uninhabited", (key, era)
+            assert fields["settlement"]["value"]["type"] == "uninhabited", (key, era)
+            emptied += fields["hominins"]["value"]["sapiens"]["status"] != "absent"
+    assert emptied > 0  # some of them are places the arrival table says people had reached
+    britain = at(52.5, -2.5, -20000)["fields"]  # an ice-age abandonment: people had arrived, the map draws nobody
+    assert britain["hominins"]["value"]["sapiens"]["status"] != "absent"
+    assert britain["subsistence"]["value"]["way"] == "uninhabited" and britain["settlement"]["value"]["people_in_cell"] == 0
+    assert "reads as uninhabited" in britain["hominins"]["note"]
+
+
 def test_europe_before_and_after_sapiens_arrive():
     before = at(47.5, 2.5, -60000)["fields"]
     assert before["hominins"]["value"]["sapiens"]["status"] == "absent"
     assert [o["name"] for o in before["hominins"]["value"]["others"]] == ["Neanderthals"]
     assert before["hominins"]["value"]["others"][0]["culture"] == "Mousterian (Neanderthal)"
-    assert before["technology"]["source"] == atlas.NONE  # no sapiens toolkit for a Neanderthal-only era
+    assert before["technology"]["source"] == atlas_record.NONE  # no sapiens toolkit for a Neanderthal-only era
     after = at(47.5, 2.5, -30000)["fields"]
     assert after["hominins"]["value"]["sapiens"]["status"] == "established" and after["hominins"]["value"]["others"] == []
-    assert after["technology"]["value"][0].startswith("Gravettian") and after["technology"]["source"] == atlas.CULTURES
+    assert after["technology"]["value"][0].startswith("Gravettian") and after["technology"]["source"] == atlas_record.CULTURES
     assert "checked against its source" in after["technology"]["note"] or "Could not verify" in after["technology"]["note"]
     assert "memory" not in after["technology"]["note"]
 
@@ -188,7 +216,7 @@ def test_europe_before_and_after_sapiens_arrive():
 ])
 def test_known_places_get_their_technocomplex(lat, lon, year, culture):
     tech = at(lat, lon, year)["fields"]["technology"]
-    assert tech["source"] == atlas.CULTURES and culture in tech["value"][0], tech["value"]
+    assert tech["source"] == atlas_record.CULTURES and culture in tech["value"][0], tech["value"]
 
 
 def test_clovis_appears_beside_the_pre_clovis_best_fit_in_its_era():
@@ -201,13 +229,13 @@ def test_fields_from_the_toolkit_carry_the_toolkit_shape_the_portrait_reads():
     assert set(f["dwelling"]["value"]) == {"phrase", "material"}
     assert f["hair_adornment"]["value"]["ornaments"] and f["hair_adornment"]["value"]["styles"] == []
     assert all({"role", "items"} <= set(t) for t in f["tools_by_role"]["value"])
-    assert f["clothing"]["source"] == atlas.NONE and f["skin_hair"]["source"] == atlas.NONE  # model gap-fill only
+    assert f["clothing"]["source"] == atlas_record.NONE and f["skin_hair"]["source"] == atlas_record.NONE  # model gap-fill only
 
 
 def test_climate_comes_from_beyer_and_krapp_and_is_colder_in_the_ice_age():
     glacial = at(47.5, 2.5, -22000)["fields"]["climate"]
     warm = at(47.5, 2.5, -11000)["fields"]["climate"]
-    assert glacial["source"] == f"{atlas.KRAPP}; {atlas.BEYER}"
+    assert glacial["source"] == f"{atlas_record.KRAPP}; {atlas_record.BEYER}"
     def temp(f: dict) -> float:
         m = re.search(r"annual mean (-?\d+) °C", f["value"])
         assert m, f["value"]
@@ -221,7 +249,7 @@ def test_climate_comes_from_beyer_and_krapp_and_is_colder_in_the_ice_age():
 
 def test_prey_lists_big_game_from_the_fauna_ranges_and_the_biome():
     sib = at(62.5, 107.5, -25000)["fields"]["prey"]
-    assert sib["source"] == f"{atlas.PHYLACINE}; {atlas.BIOME_PREY}"
+    assert sib["source"] == f"{atlas_record.PHYLACINE}; {atlas_record.BIOME_PREY}"
     names = {g["name"] for g in sib["value"]["large_game"]}
     assert "Woolly mammoth" in names and all(g["kg"] > 0 for g in sib["value"]["large_game"])
     assert sib["value"]["biome_game"] and "Modelled" in sib["note"]
@@ -232,8 +260,8 @@ def test_prey_lists_big_game_from_the_fauna_ranges_and_the_biome():
 def test_hyde_era_records_are_unchanged_apart_from_the_evidence_label():
     record = at(32.5, 44.4, -2500)
     assert record["evidence"] == "measured" and record["atlas_version"] == REAL.version
-    assert record["fields"]["subsistence"]["source"] == atlas.HYDE
-    assert record["fields"]["hominins"]["source"] == atlas.NONE and record["fields"]["prey"]["source"] == atlas.NONE
+    assert record["fields"]["subsistence"]["source"] == atlas_record.HYDE
+    assert record["fields"]["hominins"]["source"] == atlas_record.NONE and record["fields"]["prey"]["source"] == atlas_record.NONE
 
 
 def test_an_atlas_without_the_deep_section_has_no_deep_records():
@@ -245,22 +273,49 @@ def test_an_atlas_without_the_deep_section_has_no_deep_records():
 
 def test_gapfill_prompt_for_a_modelled_era_forbids_farming_and_marks_the_facts_modelled():
     record = at(47.5, 2.5, -30000)
-    text = atlas.gapfill_prompt(record)
+    text = gapfill.prompt(record)
     assert "hunter-gatherer" in text and "MODELLED" in text
     assert "clothing" in text and "skin_hair" in text and "diet" in text
-    assert "hunter-gatherer" not in atlas.gapfill_prompt(at(32.5, 44.4, -2500))
+    assert "hunter-gatherer" not in gapfill.prompt(at(32.5, 44.4, -2500))
 
 
-def test_deep_gapfill_cache_key_is_separate_from_hyde_and_versioned():
-    assert day_api.gapfill_key(at(47.5, 2.5, -30000)) == f"v{REAL.version}.d{DEEP['version']}:45,0:-30000"
-    assert day_api.gapfill_key(at(32.5, 44.4, -2500)) == f"v{REAL.version}:30,40:-3000"
+def with_value(record: dict, name: str, value) -> dict:
+    return {**record, "fields": {**record["fields"], name: atlas_record.field(value, "test")}}
+
+
+@pytest.mark.parametrize("name, part, new", [
+    ("subsistence", "way", "urban"), ("settlement", "type", "city"),
+    ("climate", None, "Deserts"), ("polity", None, {"name": "Elsewhere"}),
+])
+def test_gapfill_key_changes_when_a_fact_the_answer_depends_on_changes(name, part, new):
+    record = at(32.5, 44.4, -2500)
+    old = record["fields"][name]["value"]
+    changed = with_value(record, name, {**old, part: new} if part else new)
+    assert gapfill.cache_key(changed) != gapfill.cache_key(record)
+
+
+def test_gapfill_key_survives_a_refresh_of_the_counts_and_land_shares():
+    record = at(32.5, 44.4, -2500)
+    fields = record["fields"]
+    refreshed = with_value(record, "subsistence", {**fields["subsistence"]["value"], "cropland_share": 0.9})
+    refreshed["fields"]["subsistence"]["source"] = fields["subsistence"]["source"]
+    refreshed["fields"]["settlement"] = {**fields["settlement"], "value": {
+        **fields["settlement"]["value"], "people_in_cell": 7, "people_per_km2": 7, "lived_density_per_km2": 7}}
+    assert gapfill.cache_key(refreshed) == gapfill.cache_key(record)
+
+
+def test_gapfill_key_changes_when_the_prompt_changes(monkeypatch):
+    records = [at(32.5, 44.4, -2500), at(47.5, 2.5, -30000)]
+    before = [gapfill.cache_key(r) for r in records]
+    monkeypatch.setattr(gapfill, "SYSTEM", gapfill.SYSTEM + " Be brief.")
+    assert all(gapfill.cache_key(r) != key for r, key in zip(records, before))
 
 
 @pytest.fixture
 def server(tmp_path, monkeypatch):
-    monkeypatch.setattr(day_api, "DB_PATH", str(tmp_path / "days.db"))
-    monkeypatch.setattr(day_api, "_ip_hits", {})
-    monkeypatch.setenv(day_api.KEY_ENV, "test")
+    monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "days.db"))
+    monkeypatch.setattr(budget, "_ip_hits", {})
+    monkeypatch.setenv(openrouter.KEY_ENV, "test")
     calls = []
 
     def fake_model(system, user, _schema, name):
@@ -270,9 +325,9 @@ def server(tmp_path, monkeypatch):
                     "hair_adornment": {"styles": ["loose"], "ornaments": [], "body_paint": ""}, "tools_by_role": [],
                     "diet": ["reindeer"], "skin_hair": {"skin_palette": ["#c68642"], "hair_palette": ["#1b1b1b"], "note": ""},
                     "climate": "cold", "technology": []}, "test/haiku"
-        return {"summary": "Imagined: s", "schedule": [], "grounded_in": [], "uncertainty": "u"}, "test/haiku"
+        return whole_answers.day("Imagined: s"), "test/haiku"
 
-    monkeypatch.setattr(day_api, "call_model", fake_model)
+    monkeypatch.setattr(openrouter, "call_model", fake_model)
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), day_api.Handler)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_port}", calls
@@ -295,9 +350,9 @@ def test_anthropology_endpoint_serves_modelled_eras_and_gapfills_them_once(serve
     with urllib.request.urlopen(f"{base}/api/anthropology?lat=47.5&lon=2.5&year=-30000") as res:
         first = json.load(res)
     assert first["gapfill"] == "generated" and first["evidence"] == "modelled"
-    assert first["fields"]["clothing"]["source"] == atlas.MODEL
-    assert first["fields"]["technology"]["source"] == atlas.CULTURES  # data wins over the model
-    assert atlas.PREHISTORY in first["sources"] and atlas.CULTURES in first["sources"]
+    assert first["fields"]["clothing"]["source"] == atlas_record.MODEL
+    assert first["fields"]["technology"]["source"] == atlas_record.CULTURES  # data wins over the model
+    assert atlas_record.PREHISTORY in first["sources"] and atlas_record.CULTURES in first["sources"]
     with urllib.request.urlopen(f"{base}/api/anthropology?lat=46&lon=3&year=-29500") as res:
         again = json.load(res)
     assert again["gapfill"] == "cached" and len(calls) == 1
@@ -322,7 +377,7 @@ def test_day_before_hyde_is_grounded_in_the_modelled_record_and_labelled_specula
     assert facts["head_counts"].startswith("modelled, not measured")
     assert facts["group"].startswith("a foraging band")  # never "a village" before farming
     assert "people_in_this_~55km_block" in facts and "people_in_this_~10km_cell" not in facts
-    assert facts["what_we_know_about_this_region_and_era"]["technology"]["source"] == atlas.CULTURES
+    assert facts["what_we_know_about_this_region_and_era"]["technology"]["source"] == atlas_record.CULTURES
 
 
 def test_day_in_hyde_years_keeps_its_prompt_and_cache_key(server):
@@ -336,15 +391,26 @@ def test_day_in_hyde_years_keeps_its_prompt_and_cache_key(server):
 
 
 def key_for(year: int) -> str:
-    return day_api.cache_key(day_api.parse_day(request_for(year)))
+    return day_prompt.cache_key(page_requests.parse_day(request_for(year)))
+
+
+def test_day_cache_key_changes_when_the_atlas_facts_behind_the_prompt_change():
+    day = page_requests.parse_day(request_for(-2500, lat=32.5, lon=44.4))
+    record = at(32.5, 44.4, -2500)
+    before = day_prompt.cache_key(day, record)
+    sub = record["fields"]["subsistence"]
+    regrazed = {**record, "fields": {**record["fields"], "subsistence": {**sub, "value": {**sub["value"], "grazing_share": 0.5}}}}
+    assert regrazed["fields"]["subsistence"]["value"]["way"] == sub["value"]["way"]
+    assert day_prompt.cache_key(day, regrazed) != before  # a corrected fact with the same way of life must not serve the old day
+    assert day_prompt.cache_key(day, at(32.5, 44.4, -2500)) == before  # an unchanged cell keeps its cached day
 
 
 def test_day_cache_keys_for_deep_years_carry_their_own_prompt_version(monkeypatch):
     before = key_for(-30000)
-    monkeypatch.setattr(day_api, "DEEP_PROMPT_VERSION", day_api.DEEP_PROMPT_VERSION + 1)
+    monkeypatch.setattr(day_prompt, "DEEP_PROMPT_VERSION", day_prompt.DEEP_PROMPT_VERSION + 1)
     assert key_for(-30000) != before
     hyde = key_for(-2500)
-    monkeypatch.setattr(day_api, "DEEP_PROMPT_VERSION", day_api.DEEP_PROMPT_VERSION + 1)
+    monkeypatch.setattr(day_prompt, "DEEP_PROMPT_VERSION", day_prompt.DEEP_PROMPT_VERSION + 1)
     assert key_for(-2500) == hyde  # HYDE-era days stay cached
 
 
@@ -402,7 +468,7 @@ def test_region_index_takes_the_first_box_holding_the_point_else_the_nearest():
 
 
 def test_committed_deep_section_has_one_row_per_era_in_every_cell():
-    n = len(atlas.DEEP_ERAS)
+    n = len(atlas_record.DEEP_ERAS)
     for cell in DEEP["cells"].values():
         assert all(len(cell[k]) == n for k in ("temp", "rain", "biome", "ice", "people"))
         assert 0 <= cell["region"] < len(DEEP["regions"]) and cell["land_km2"] > 0

@@ -127,12 +127,6 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 2 * EARTH_R_KM * math.asin(math.sqrt(min(1.0, a)))
 
 
-def cell_centre(key: str, cell_deg: int = 5) -> tuple[float, float]:
-    """'-20,20' (the atlas's south-west corner key) -> the cell's centre (lat, lon)."""
-    south, west = (int(v) for v in key.split(","))
-    return south + cell_deg / 2, west + cell_deg / 2
-
-
 def year_label(year: int) -> str:
     return f"{-year} BCE" if year < 0 else f"{year} CE"
 

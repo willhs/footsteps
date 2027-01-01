@@ -1,4 +1,3 @@
-import { flags } from '@/lib/flags';
 // The time-of-day dial: the hour of the day the map shows, chosen by the viewer, in place of the old Day/night switch that
 // followed the real clock. Turning it sets the local sun time at the view's centre, and that fixes one sun for the whole Earth:
 // panning and zooming afterwards never move the sun or the night side, the dial just reads the local hour at the new centre.
@@ -9,7 +8,7 @@ import { flags } from '@/lib/flags';
 // mid latitudes, and still a dark night up to about 65° (at midsummer the far north never gets dark, so night could not be
 // shown there). Who sleeps and who walks out at that hour is the routine's model.
 
-import { solarAltitude, sunPosition } from './sunTime';
+import { localHourAt, solarAltitude, sunPosition } from './sunTime';
 import type { IconName } from './icons';
 
 const HOUR_MS = 3_600_000;
@@ -27,14 +26,6 @@ export const DIAL_PAGE_HOURS = 1;
 /** The dial's days, UTC midnight: late spring, the sun's declination about +12° (north) and -12° (south) (lib/sunTime.ts `sunPosition`). */
 const NORTH_DIAL_DAY_UTC_MS = Date.UTC(2024, 3, 22);
 const SOUTH_DIAL_DAY_UTC_MS = Date.UTC(2024, 9, 25);
-
-/** `?hour=21.5` opens the map at that local sun hour (for links to a night scene); without it the dial starts at DEFAULT_DIAL_HOUR. */
-export function hourParam(search?: string): number | null {
-  const raw = flags(search).value('hour');
-  if (raw === null || raw.trim() === '') return null;
-  const hour = Number(raw);
-  return Number.isFinite(hour) ? wrapHour(hour) : null;
-}
 
 /** An hour folded into [0, 24). */
 export function wrapHour(hour: number): number {
@@ -57,6 +48,18 @@ export function dialInstant(hour: number, lon: number, lat: number): number {
  * picks the hemisphere's day; it is kept from the first setting, so turning the dial over the other hemisphere moves only the hour. */
 export type DialSun = { hour: number; lon: number; lat: number };
 
+/** Which hemisphere's day the dial's sun is on. A link says it (`?sun=`) when the centre's latitude does not. */
+export type SunSide = 'north' | 'south';
+export const sunSide = (lat: number): SunSide => (lat < 0 ? 'south' : 'north');
+/** A latitude standing for each side: `dialInstant` reads only the sign. */
+export const SIDE_LATITUDE: Readonly<Record<SunSide, number>> = { north: 1, south: -1 };
+
+/** The sun clock's instant for the dial's sun. The UTC hour is folded into the dial's day, so that the same hour named at
+ * another longitude (as a link names it, at its own centre) is the same instant, not one a day earlier or later. */
+export function dialSunInstant({ hour, lon, lat }: DialSun): number {
+  return dialInstant(wrapHour(hour - lon / DEGREES_PER_HOUR), 0, lat);
+}
+
 /** "10:30", 24-hour. */
 export function formatHour(hour: number): string {
   const minutes = Math.round(wrapHour(hour) * 60) % (HOURS_PER_DAY * 60);
@@ -73,10 +76,7 @@ export function skyPhase(ms: number, lon: number, lat: number): SkyPhase {
   const altitude = solarAltitude(lon, lat, sunPosition(new Date(ms)));
   if (altitude >= 0) return 'day';
   if (altitude < TWILIGHT_SINE) return 'night';
-  return localSunHour(ms, lon) < 12 ? 'dawn' : 'dusk';
+  return localHourAt(ms, lon) < 12 ? 'dawn' : 'dusk';
 }
-
-/** Local sun hour (0 to 24) at a longitude at a sun-clock instant. */
-const localSunHour = (ms: number, lon: number) => wrapHour(ms / HOUR_MS + lon / DEGREES_PER_HOUR);
 
 export const SKY_PHASE_ICON: Record<SkyPhase, IconName> = { night: 'night', dawn: 'dawn', day: 'day', dusk: 'dusk' };

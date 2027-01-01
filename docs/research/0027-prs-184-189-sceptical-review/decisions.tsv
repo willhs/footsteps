@@ -1,0 +1,11 @@
+what	why	evidence	result
+Playbook: investigation, size L	Deliverable is a review note plus filed tasks, not a code change	task.md	research note, no plan.md
+Number 0027 from manager_reserve_doc_number	Parallel timeline-audit job could collide	reserve result: 0027	reserved
+One reviewer subagent per PR (#184-188), #189 inline	Six independent reviews; #189 is a 15-line docs diff	agent reports	5 reports
+Re-check each headline finding myself before filing	Subagents' errors come back in the same confident tone	howTheyLived.ts:13-18,64; day_api.py:469; build.py:57; data-drift.yml:41-52; lib/evidence.ts:39	all confirmed
+Dropped reviewer claim that #188 ice link needs ?ice=1	ice is on by default	lib/flagRegistry.js:20	claim dropped
+Grouped findings into 7 Steady tasks by touched files	Fewer, chainable jobs; touches set so overlapping jobs queue	task ids in note table	7 tasks filed
+Open-PR fixes filed as tasks to apply on top of the PR	Task says no GitHub comments; PR comments kept as text in the note	note sections #187, #188	text only
+Did not file Samoa-as-foragers or #189 religion-row follow-up	First is a general HYDE island-cropland question, second depends on #187 merging	note	mentioned, not filed
+Note lands via Manager on the job branch, not a separate claude/ PR branch	Workspace rules forbid creating branches; daemon lands the docs-only note	CLAUDE.md workspace rules	assumption stated
+#188 scrub rerun on a real GPU (What to judge #1)	Headless Chromium has no GPU, so frame diffs could not judge scrub smoothness	node evidence/pr188/scrub-gpu.cjs (headed Chromium, ANGLE Metal M5 Pro, Nile 1000->1650 CE, 2 runs per build) -> evidence/pr188/scrub-gpu-headed.json; commit 89d8f63	Pacing same in both builds (>33ms frames prod 6/6, preview 5/6, none >50ms); whether the crossfade looks smoother is [HUMAN]: Will drags it by eye

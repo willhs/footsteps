@@ -1,0 +1,33 @@
+/* The one surface for everything floating over the map. Utilities on the element override it. */
+@layer components {
+  .ov-panel {
+    background: var(--ov-surface);
+    -webkit-backdrop-filter: var(--ov-blur);
+    backdrop-filter: var(--ov-blur);
+    border: 1px solid var(--ov-border);
+    border-radius: var(--ov-radius);
+    box-shadow: var(--ov-shadow);
+    color: var(--ov-text-2);
+    font-family: var(--ov-font);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 14px 16px;
+  }
+  .ov-panel-strong {
+    background: var(--ov-surface-strong);
+  }
+  /* Quiet scrollbars inside panels */
+  .ov-panel {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ov-scroll-thumb) transparent;
+  }
+  .ov-panel::-webkit-scrollbar {
+    width: 8px;
+  }
+  .ov-panel::-webkit-scrollbar-thumb {
+    background: var(--ov-scroll-thumb);
+    border-radius: var(--ov-radius-sm);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}

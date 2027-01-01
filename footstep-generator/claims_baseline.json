@@ -1,0 +1,15 @@
+{
+  "contradiction": [
+    "footstep-generator/anthropology/deep_past.yaml | africa_msa",
+    "footstep-generator/other_humans/bands.yaml | denisovans, range 2"
+  ],
+  "no-source": [
+    "footstep-generator/anthropology/time_use.yaml | daylight_hours",
+    "footstep-generator/other_humans/bands.yaml | denisovans",
+    "footstep-generator/other_humans/bands.yaml | floresiensis",
+    "footstep-generator/other_humans/bands.yaml | luzonensis"
+  ],
+  "reference": [
+    "footstep-generator/other_humans/bands.yaml | luzonensis"
+  ]
+}

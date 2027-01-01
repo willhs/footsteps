@@ -49,6 +49,23 @@ test('the palette keeps the channels the unit shader reads', () => {
   expect(g(WayOfLife.Farmer)).toBeGreaterThanOrEqual(0.8);
 });
 
+describe('classifyCell on an island first settled by farmers', () => {
+  const settled = (people: number, crop = 0, grazing = 0, canHerd = false) =>
+    classifyCell(people, crop, grazing, false, canHerd, true, true);
+
+  it('never reads foragers, however thin, and counts the settlers\' crops as arrived', () => {
+    expect(settled(1)).toBe(WayOfLife.Farmer);
+    expect(settled(SETTLED_MIN_CELL * 2)).toBe(WayOfLife.Farmer);
+    expect(settled(URBAN_MIN_CELL)).toBe(WayOfLife.Urban);
+  });
+
+  it('keeps herders where HYDE grazes a thinly peopled cell and herd animals had arrived', () => {
+    expect(settled(40, 0, 0.3, true)).toBe(WayOfLife.Herder);
+    expect(settled(40, 0, 0.03, true)).toBe(WayOfLife.Herder);
+    expect(settled(40, 0, 0.3)).toBe(WayOfLife.Farmer); // no herd animal yet: the grazing is not read
+  });
+});
+
 describe('classifyCell with the domesticates gate', () => {
   it('does not read land use as farming or herding before a crop or herd animal arrived', () => {
     expect(classifyCell(200, 0.3, 0, false, false)).toBe(WayOfLife.Forager);

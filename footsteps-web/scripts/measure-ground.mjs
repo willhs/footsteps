@@ -7,7 +7,7 @@
 // Frame limits are lifted (--disable-gpu-vsync, --disable-frame-rate-limit) so a faster shader shows as a higher fps rather
 // than 60 either way. Headed by default: headless Chromium throttles requestAnimationFrame. Needs `pnpm dev` or a static
 // build served (`python3 -m http.server -d out 4600`) with the data under public/ (grid, terrain, habitat).
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork, HEADLESS_SHELL } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { flagQuery } from './flag-query.mjs';
@@ -27,11 +27,13 @@ const SCENES = [
 ].filter((s) => !opt('scene') || s.name === opt('scene'));
 const ZOOMS = opt('zoom') ? [Number(opt('zoom'))] : [10, 12];
 
-const browser = await chromium.launch({
+const browser = await launch({
+  ...HEADLESS_SHELL,
   headless: !headed,
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'],
+  args: ['--disable-gpu-vsync', '--disable-frame-rate-limit'],
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const net = watchNetwork(page);
 page.on('pageerror', (e) => console.log('pageerror', e.message));
 page.on('console', (m) => m.type() === 'error' && console.log('console.error', m.text().slice(0, 300)));
 
@@ -72,7 +74,7 @@ for (const scene of SCENES) {
     for (const after of [false, true]) {
       const url = `${base}/?lat=${scene.lat}&lon=${scene.lon}&zoom=${zoom}&year=${scene.year}&${new URLSearchParams(flagQuery('ground', after))}`;
       await page.goto(url);
-      await page.waitForLoadState('networkidle').catch(() => {});
+      await mapReady(page, net);
       await page.waitForTimeout(Number(process.env.SETTLE ?? 6000));
       const file = path.join(outDir, `${scene.name}-z${zoom}-${after ? 'after' : 'before'}.png`);
       await page.screenshot({ path: file });

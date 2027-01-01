@@ -43,6 +43,9 @@ class Basis(str, Enum):
     FRONT = "front"
 
 
+D, H, F = Basis.DATED, Basis.HISTORIC, Basis.FRONT  # shorthand for the claim tables
+
+
 Confidence = Literal["high", "medium", "low"]
 
 # The reason an unchecked claim gets when it gives none. A DATED claim has no default: it names a
@@ -148,12 +151,23 @@ class Taxon:
         if a is None:
             return None
         best = [c for c in self.claims if c.ka == a and c.holds(lon, lat)]
-        order = {"high": 2, "medium": 1, "low": 0}
-        return max((c.confidence for c in best), key=order.__getitem__)
+        order: dict[Confidence, int] = {"high": 2, "medium": 1, "low": 0}
+        surest: Confidence = max((c.confidence for c in best), key=order.__getitem__)
+        return surest
 
 
 def era_bp(year: int) -> int:
     return BP_ZERO - year
+
+
+def first_era(arrival_ka: float | None) -> int | None:
+    """Index of the first era whose snapshot year is at or after `arrival_ka` (None: arrives after the last era)."""
+    if arrival_ka is None:
+        return None
+    for i, year in enumerate(ERAS):
+        if arrival_ka * 1000 >= era_bp(year):
+            return i
+    return None
 
 
 def era_index(year: float) -> int:

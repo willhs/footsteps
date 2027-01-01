@@ -2,6 +2,8 @@ import { COORDINATE_SYSTEM, CompositeLayer, type UpdateParameters } from '@deck.
 import { TileLayer } from '@deck.gl/geo-layers';
 import type { BitmapLayer, BitmapLayerProps } from '@deck.gl/layers';
 import ViewBitmapLayer from './ViewBitmapLayer';
+import { dataTemplate } from '@/lib/dataFiles';
+import { fetchDataBitmap } from '@/lib/dataImage';
 import {
   DETAIL_MAX_ZOOM,
   DETAIL_MIN_ZOOM,
@@ -115,12 +117,8 @@ class DetailBitmapLayer extends ViewBitmapLayer<TileProps> {
   }
 }
 
-async function loadTile(url: string, signal?: AbortSignal): Promise<ImageBitmap> {
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error(`detail tile: HTTP ${r.status}`);
-  // Straight alpha: the photo's colour under alpha 0 (today's sea) is used on a modern-level sea.
-  return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-}
+// Data bitmaps keep straight alpha: the photo's colour under alpha 0 (today's sea) is used on a modern-level sea.
+const loadTile = (url: string, signal?: AbortSignal) => fetchDataBitmap(url, 'detail tile', signal);
 
 /**
  * The terrain colour pyramid over the era backdrop (docs/ops/terrain-images.md "Detail tiles"): z3-8 tiles of the
@@ -159,7 +157,7 @@ export default class TerrainDetailLayer extends CompositeLayer<TerrainDetailProp
     const zoomOffset = detailZoomOffset(this.context.viewport.zoom);
     this.state.zoomOffset = zoomOffset;
     return new TileLayer<ImageBitmap | null>(this.getSubLayerProps({ id: 'tiles' }), {
-      data: '/terrain/detail/{z}/{x}/{y}.webp',
+      data: dataTemplate('terrainDetail', 'tile'),
       tileSize: 256,
       zoomOffset,
       minZoom: DETAIL_MIN_ZOOM,

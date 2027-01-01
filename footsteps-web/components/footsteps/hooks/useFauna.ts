@@ -3,26 +3,18 @@
 import { useEffect, useState } from 'react';
 import { blockKey, blockUrl, faunaCell, presentAt, speciesUrl, type FaunaBlock, type Species } from '@/lib/fauna';
 import { habitatStep } from '@/lib/habitat';
+import { loads } from '@/lib/loadOnce';
 
 type Row = [string, number, Species['role'], number];
 
-const files = new Map<string, Promise<unknown>>();
+const files = loads<string, unknown>();
 /** One fetch per file for the life of the page; a failure is dropped so the next hover retries. */
 function loadJson<T>(url: string): Promise<T> {
-  let p = files.get(url);
-  if (!p) {
-    p = fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-        return r.json();
-      })
-      .catch((error) => {
-        files.delete(url);
-        throw error;
-      });
-    files.set(url, p);
-  }
-  return p as Promise<T>;
+  return files.get(url, async () => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    return response.json();
+  }) as Promise<T>;
 }
 
 /**

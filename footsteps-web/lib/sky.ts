@@ -2,6 +2,9 @@
 // The sun clock (lib/sunTime.ts, lib/solarClock.ts: `?utc=`, `?warp=`) says where the sun is over the view; this turns that into the
 // light the close-up ground is drawn with (layers/skyLight.ts) and the sky behind it. All of it is imagined presentation: the relief
 // and the sea level are measured or modelled, the colour of the light and the haze are not data.
+import { metersPerPixel } from './close3d';
+import { CLOSE_UP_FROM_ZOOM } from './closeUp';
+import { smoothstep } from './math';
 import { solarAltitude, sunPosition, type SunPosition } from './sunTime';
 
 export type Rgb01 = [number, number, number];
@@ -23,6 +26,14 @@ export type SceneLight = {
   /** 0..1 strength of the light's reflection on water. */
   glint: number;
 };
+
+/** Zoom at which the close-up's haze, and what moves on its water, are fully in. */
+const CLOSE_UP_LOOK_ZOOM = 11.5;
+
+/** 0..1: how far the close-up's haze and the ripples, glint and foam on its water are in. The 3D ground replaces the flat map in one step (at
+ * CLOSE_UP_FROM_ZOOM), so there the air is still clear and the sea still. The sea's colour is the flat map's at every zoom
+ * (layers/skyLight.ts FLAT_SEA). Before 2026-12-25 the whole sea flashed from near-black to pale blue in that one step. */
+export const closeUpLook = (zoom: number): number => smoothstep(CLOSE_UP_FROM_ZOOM, CLOSE_UP_LOOK_ZOOM, zoom);
 
 /** Unit vector from a place toward the sun, east-north-up (mean solar position, like the rest of the sun clock). */
 export function sunVector(lon: number, lat: number, sun: SunPosition): Rgb01 {
@@ -113,6 +124,32 @@ export function overlayTint(light: Pick<SceneLight, 'sun' | 'direct' | 'ambient'
 /** deck.gl's default field of view for a map view (altitude 1.5), in degrees. */
 const FOVY = (2 * Math.atan(0.5 / 1.5) * 180) / Math.PI;
 
+/** A tilt steep enough that the horizon, and the sky above it, are in frame
+ * (at lib/close3d.ts CLOSE3D_PITCH the top of the screen looks 16.6° below the horizon). */
+export const SKY_PITCH = 74;
+/** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame. */
+export const SKY_MAX_PITCH = 80;
+
+/** deck.gl's default far-plane multiplier for a MapView. */
+const DECK_FAR_MULTIPLIER = 1.01;
+/** How far the sky view draws, in camera distances (deck.gl stops at 10 once the horizon is in frame). Past this the haze
+ * (layers/skyLight.ts, ramped to the far plane) has turned the ground the sky's colour anyway. Measured 2026-11-24 at
+ * 1728 x 1080 @2x on prod with `?sky=1`: 14 fps panning at zoom 12 with deck.gl's 10. */
+export const SKY_FAR_DISTANCES = 5;
+
+/**
+ * deck.gl's `farZMultiplier` that puts the far plane at most `distances` camera distances away at this pitch
+ * (math.gl's getProjectionParameters: far = min(furthest × multiplier, 10 camera distances)). Never above deck.gl's default,
+ * so a view that does not reach that far is unchanged. The far plane also culls tiles, so fewer are fetched and drawn.
+ */
+export function farMultiplier(pitch: number, distances = SKY_FAR_DISTANCES): number {
+  const rad = Math.PI / 180;
+  const above = (FOVY / 2) * rad;
+  const angle = Math.min(Math.PI - 0.01, Math.max(0.01, Math.PI / 2 - pitch * rad - above));
+  const furthest = (Math.sin(pitch * rad) * Math.sin(above)) / Math.sin(angle) + 1;
+  return Math.min(DECK_FAR_MULTIPLIER, distances / furthest);
+}
+
 /** How far down the screen (0 top, 1 bottom) the horizon is for a camera pitch in degrees; below 0 when it is off the top. */
 export function horizonRow(pitch: number): number {
   const half = Math.tan(((FOVY / 2) * Math.PI) / 180);
@@ -131,15 +168,23 @@ export function skyBackdrop(light: SceneLight, pitch: number): string {
 
 /** Metres the camera stands from the view centre (deck.gl: 1.5 viewport heights in pixels at the centre's scale). */
 export function cameraDistanceM(zoom: number, lat: number, heightPx: number): number {
-  return 1.5 * heightPx * ((40_075_016 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom));
+  return 1.5 * heightPx * metersPerPixel(zoom, lat);
 }
 
 /** Drawn metres to lift the whole camera (deck.gl viewState `position[2]`) with `?sky=1`, so the view centre sits on the ground and the
  * camera never ends up inside a mountain. deck.gl measures the camera from sea level: at the sky tilt and zoom 13 it is ~2.4 km above
  * sea level, under the Alps' drawn summits. `hCentre`, `hCamera`: ground heights (m, measured) at the view centre and under the camera;
  * `exaggeration`: how much taller relief is drawn (lib/close3d.ts EXAGGERATION). Never below 0: lowland views are not lowered. */
+/** The camera keeps at least this much air above the ground under it (metres, drawn), for the coarse heights it is judged from... */
+export const CAMERA_CLEARANCE_M = 80;
+/** ...but close in never more than this share of its own height above the view centre. At zoom 20 the camera is only ~100 m up, so a fixed
+ * 80 m lifted it far above the ground it looks at, which shrank the whole view (and every pixel-sized mark, like the name tags) to about half. */
+export const MAX_CLEARANCE_SHARE = 0.5;
+/** Far out, the clearance grows with the camera's height. */
+export const CLEARANCE_SHARE = 0.25;
+
 export function cameraLift(hCentre: number, hCamera: number, distM: number, pitch: number, exaggeration: number): number {
   const above = distM * Math.cos((pitch * Math.PI) / 180); // camera height above the centre
-  const clearance = Math.max(80, 0.25 * above);
+  const clearance = Math.max(CLEARANCE_SHARE * above, Math.min(CAMERA_CLEARANCE_M, MAX_CLEARANCE_SHARE * above));
   return Math.max(0, hCentre * exaggeration, hCamera * exaggeration + clearance - above);
 }

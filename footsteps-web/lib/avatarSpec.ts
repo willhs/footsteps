@@ -1,14 +1,21 @@
 // The 3D figure for a person (`?avatar=3d`, docs/ops/avatar.md): body, build, clothes, hair, ornaments, tool and work,
-// from the same looks the SVG portrait draws (lib/avatar.ts `portraitLooks`), the wardrobe table (lib/wardrobe.ts) and
+// from the same looks the SVG portrait draws (lib/avatar.ts `portraitLooks`), the wardrobe (lib/wardrobe/) and
 // the role's work (lib/avatarWork.ts). Only the lazy-loaded viewer imports this, so it stays out of the first load.
 
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 import type { State } from './routine';
+import { ELDER_FROM } from './ageBands';
 import { OTHER_HUMANS } from './otherHumans';
-import { hairStylesFrom, personSeed, pick, rng, saysNone, type HairStyle, type Looks } from './avatar';
-import { pieceFiles, regionOf, rowIsFirm, wardrobeFor, type HairDo, type Material, type Ornament, type Outfit, type Way } from './wardrobe';
+import { hairStylesFrom, personSeed, pick, saysNone, type HairStyle, type Looks } from './avatar';
+import { rng } from './rng';
+import { rowIsFirm } from './wardrobe/atlas';
+import { wardrobeFor, type Dress } from './wardrobe/choose';
+import { pieceFiles } from './wardrobe/pieces';
+import { regionOf } from './wardrobe/regions';
+import type { HairDo, Material, Ornament, Outfit } from './wardrobe/types';
 import { LOOPS, routineWork, workFor, type Loop, type Tool } from './avatarWork';
+import { wayWord } from '@/components/footsteps/layers/units';
 
 /** The hair meshes in public/avatar/ (footstep-generator/avatar/build.mjs `HAIR`). */
 export type HairMesh = 'long' | 'buns' | 'parted' | 'buzzed' | 'buzzed_female';
@@ -42,7 +49,7 @@ export type AvatarSpec = {
   trim: string;
   /** Beads, pins and torcs. */
   accent: string;
-  /** What they wear (lib/wardrobe.ts) and the piece files it needs (`piece_<name>_<body>.glb`). */
+  /** What they wear (lib/wardrobe/) and the piece files it needs (`piece_<name>_<body>.glb`). */
   outfit: Outfit;
   pieces: string[];
   /** The wardrobe row it came from, for the card and tests. */
@@ -64,6 +71,14 @@ export type AvatarSpec = {
 /** Standing height in cm for a child of `age`, close to the WHO medians (86 cm at 2, 116 at 6, 150 at 12). */
 const childCm = (age: number) => 77 + 6.1 * Math.max(0, age);
 const ADULT_CM = 170;
+/** From this age a body is full height, and a man may have a beard. */
+const GROWN_FROM = 18;
+/** Chosen shares, not findings: men with a beard, and people who wear an ornament or paint that their place has. */
+const BEARD_SHARE = 0.4;
+const WORN_SHARE = 0.6;
+const MOST_ORNAMENTS = 2;
+/** Torcs and pins are drawn in metal after this year (a chosen date, no source read). */
+const METAL_AFTER = -2500;
 
 /** Natural colours of the materials that are not dyed here: [garments…], [trims…]. */
 const NATURAL: Partial<Record<Material, [string[], string[]]>> = {
@@ -87,6 +102,9 @@ const ORNAMENT_RULES: [RegExp, Ornament][] = [
   [/headband|diadem|fillet|circlet|band/i, 'headband'],
 ];
 
+/** The item a random number in [0, 1) lands on. */
+const at = <T,>(xs: T[], roll: number): T => xs[Math.floor(roll * xs.length)];
+
 export type SpecContext = {
   year: number;
   rec?: AtlasRecord | null;
@@ -94,109 +112,170 @@ export type SpecContext = {
   state?: State | null;
 };
 
-const WAY: Record<number, Way> = { 0: 'forager', 1: 'farmer', 2: 'herder' };
+/**
+ * Every random draw of a figure, in the order they are taken from its one generator. **Do not reorder, add or remove one in the
+ * middle:** each draw takes the generator's next number, so every part after it would change on every figure. A new draw goes last.
+ * `beard`, `hair` and `accent` are drawn only where the choice is open, and `ornament` once for each one on offer.
+ * The steps ask by name; avatarSpec.test.ts checks that they ask in this order, and avatarSpec.pin.test.ts the figures.
+ */
+export const DRAW_ORDER = ['beard', 'phase', 'turnSeed', 'outfit', 'garment', 'trim', 'hair', 'ornament', 'paint', 'accent', 'work', 'workSeed'] as const;
+export type DrawName = (typeof DRAW_ORDER)[number];
+/** The next random number in [0, 1), and what it is for. */
+export type Draw = (what: DrawName) => number;
+
+/** Sets the figure's generator apart from the SVG portrait's, which starts from the same person's seed. */
+const FIGURE_SEED = 0x5bd1e995;
+const SEED_RANGE = 2 ** 31;
+const seedFrom = (roll: number) => Math.floor(roll * SEED_RANGE);
 
 /** The 3D figure for a person. Deterministic: its draws come from its own generator, so the SVG's are untouched. */
-export function avatarSpec(person: Person, looks: Looks, { year, rec = null, state = null }: SpecContext): AvatarSpec {
-  const r = rng(personSeed(person) ^ 0x5bd1e995);
-  const [lon, lat] = person.position;
-  const ageBand: AgeBand = looks.child ? 'child' : looks.elder ? 'elder' : 'adult';
-  const grown = Math.min(1, childCm(person.age) / ADULT_CM);
-  const height = person.age < 18 ? grown : looks.elder ? 0.98 : 1;
-  const headScale = 1 + 0.6 * (1 - grown);
-  const stoop = looks.elder ? Math.min(0.4, 0.2 + 0.006 * (person.age - 55)) : 0;
-  const beard = !person.female && person.age >= 18 && r() < 0.4;
-  const phase = r();
-  const turnSeed = Math.floor(r() * 2 ** 31);
-  const other = person.kindOfHuman ? (OTHER_HUMANS.find((h) => h.id === person.kindOfHuman)?.name ?? person.kindOfHuman) : null;
+export function avatarSpec(person: Person, looks: Looks, context: SpecContext): AvatarSpec {
+  const r = rng(personSeed(person) ^ FIGURE_SEED);
+  return figureFrom(() => r(), person, looks, context);
+}
 
-  // What they wear.
+/** The figure, step by step. The steps draw, so their order here is `DRAW_ORDER`. */
+export function figureFrom(draw: Draw, person: Person, looks: Looks, { year, rec = null, state = null }: SpecContext): AvatarSpec {
+  const [lon, lat] = person.position;
+  const build = bodyAndHeight(person, looks);
+  const beard = hasBeard(draw, person);
+  const phase = draw('phase');
+  const turnSeed = seedFrom(draw('turnSeed'));
   const dress = wardrobeFor(
-    { year, lat, lon, way: WAY[person.groupKind] ?? 'forager', female: person.female, age: person.age, otherHuman: !!person.kindOfHuman, roll: r() },
+    { year, lat, lon, way: wayWord(person.groupKind), female: person.female, age: person.age, otherHuman: !!person.kindOfHuman, roll: draw('outfit') },
     rec,
   );
-  const { outfit } = dress;
-  const body = person.female && !looks.child ? 'female' : 'male';
-
-  // Colours: natural materials keep their own; cloth takes the atlas palette, else the row's, else the era's (as the SVG).
-  const natural = NATURAL[outfit.material];
-  const atlasPalette = (rec?.fields.clothing?.value?.palette ?? []).some((x) => /^#[0-9a-f]{6}$/i.test(x));
-  let garment = looks.cloth.garment;
-  let trim = looks.cloth.trim;
-  const gPick = r();
-  const tPick = r();
-  if (natural) {
-    garment = natural[0][Math.floor(gPick * natural[0].length)];
-    trim = natural[1][Math.floor(tPick * natural[1].length)];
-  } else if (!atlasPalette && dress.palette) {
-    const p = dress.palette;
-    garment = p[Math.floor(gPick * p.length)];
-    const others = p.filter((c) => c !== garment);
-    trim = others[Math.floor(tPick * others.length)];
-  }
-
-  // Hair: the atlas's styles where it has a say (as for clothes), else the row's.
-  const adorn = rec?.fields.hair_adornment;
-  const atlasSays = !!adorn?.value && !(adorn.source === 'model' && rowIsFirm(dress.row));
-  const atlasStyles = atlasSays ? hairStylesFrom(adorn!.value!.styles ?? []) : [];
-  let hairDo: HairDo = atlasStyles.length ? FROM_STYLE[looks.hairStyle] : pick(r, dress.hair);
-  if (outfit.head === 'headcloth') hairDo = 'covered';
-  if (outfit.head === 'hood' && hairDo === 'covered') hairDo = 'cropped';
-  const cropped: HairMesh = person.female ? 'buzzed_female' : 'parted';
-  const shortUnder: HairMesh = person.female ? 'buzzed_female' : 'buzzed';
-  const covers = outfit.head === 'hood' || outfit.head === 'cap';
-  const hair: HairMesh = covers
-    ? shortUnder
-    : hairDo === 'loose'
-      ? 'long'
-      : hairDo === 'tied' || hairDo === 'covered'
-        ? 'buns'
-        : hairDo === 'braids' || hairDo === 'topknot'
-          ? shortUnder
-          : cropped;
-  const hairExtra = covers ? null : hairDo === 'braids' ? 'braids' : hairDo === 'topknot' ? 'topknot' : null;
-
-  // Ornaments and paint: the atlas where it says, else the row's, each worn by most but not all.
-  const named = atlasSays ? (adorn!.value!.ornaments ?? []).map((o) => ORNAMENT_RULES.find(([re]) => re.test(o))?.[1]).filter((o): o is Ornament => !!o) : [];
-  const pool = [...new Set(named.length ? named : dress.ornaments)];
-  const ornaments = pool.filter(() => r() < 0.6).slice(0, 2);
-  const paintRoll = r();
-  const paint = atlasSays && adorn?.value ? !saysNone(adorn.value.body_paint) && paintRoll < 0.6 : looks.paint ?? paintRoll < dress.paint;
-  const accent = ornaments.some((o) => o === 'torc' || o === 'pin') && year > -2500 ? pick(r, METAL) : ornaments.includes('shell-beads') ? pick(r, SHELL) : looks.cloth.accent;
-
-  // Tool and work.
-  const workQuery = { role: person.role, year, region: regionOf(lat, lon), female: person.female, roll: r() };
-  const work = state ? routineWork(state, workQuery) : workFor(workQuery);
-  const workSeed = Math.floor(r() * 2 ** 31);
-
+  const adorn = atlasAdornment(rec, dress);
+  const colours = clothColours(draw, dress, looks, rec);
+  const hair = hairFor(draw, dress, looks, adorn, person.female);
+  const ornaments = ornamentsAndPaint(draw, dress, looks, adorn, year);
+  const work = workNow(draw, person, year, state);
   return {
-    body,
-    ageBand,
-    height,
-    headScale,
-    stoop,
-    idleSpeed: looks.elder ? 0.8 : looks.child ? 1.1 : 1,
-    hair,
-    hairIsWrap: hairDo === 'covered',
-    hairExtra,
+    ...build,
+    ...colours,
+    ...hair,
+    ...ornaments,
+    ...work,
     beard,
     skin: looks.skin,
     hairColour: looks.hair,
-    garment,
-    trim,
-    accent,
-    outfit,
-    pieces: pieceFiles(outfit),
+    outfit: dress.outfit,
+    pieces: pieceFiles(dress.outfit),
     wardrobeRow: dress.row.id,
-    ornaments,
-    paint,
-    tool: work.tool,
-    loop: work.loop,
     phase,
     turnSeed,
-    workSeed,
-    otherHuman: other,
+    otherHuman: otherHumanName(person),
   };
+}
+
+/** The base body, its size and how it stands: by age and sex alone, nothing drawn. */
+export function bodyAndHeight(person: Person, looks: Pick<Looks, 'child' | 'elder'>): Pick<AvatarSpec, 'body' | 'ageBand' | 'height' | 'headScale' | 'stoop' | 'idleSpeed'> {
+  const grown = Math.min(1, childCm(person.age) / ADULT_CM);
+  return {
+    body: person.female && !looks.child ? 'female' : 'male',
+    ageBand: looks.child ? 'child' : looks.elder ? 'elder' : 'adult',
+    height: person.age < GROWN_FROM ? grown : looks.elder ? 0.98 : 1,
+    headScale: 1 + 0.6 * (1 - grown),
+    stoop: looks.elder ? Math.min(0.4, 0.2 + 0.006 * (person.age - ELDER_FROM)) : 0,
+    idleSpeed: looks.elder ? 0.8 : looks.child ? 1.1 : 1,
+  };
+}
+
+/** Some grown men have one. */
+export const hasBeard = (draw: Draw, person: Person): boolean => !person.female && person.age >= GROWN_FROM && draw('beard') < BEARD_SHARE;
+
+const otherHumanName = ({ kindOfHuman }: Person): string | null =>
+  kindOfHuman ? (OTHER_HUMANS.find((h) => h.id === kindOfHuman)?.name ?? kindOfHuman) : null;
+
+/** Natural materials keep their own colours; cloth takes the atlas palette, else the row's, else the era's (as the SVG). */
+export function clothColours(draw: Draw, dress: Pick<Dress, 'outfit' | 'palette'>, looks: Pick<Looks, 'cloth'>, rec: AtlasRecord | null): Pick<AvatarSpec, 'garment' | 'trim'> {
+  // Both are drawn whether or not they are used, so what someone wears does not move the draws after these.
+  const garmentRoll = draw('garment');
+  const trimRoll = draw('trim');
+  const natural = NATURAL[dress.outfit.material];
+  if (natural) return { garment: at(natural[0], garmentRoll), trim: at(natural[1], trimRoll) };
+  const atlasPalette = (rec?.fields.clothing?.value?.palette ?? []).some((x) => /^#[0-9a-f]{6}$/i.test(x));
+  if (atlasPalette || !dress.palette) return { garment: looks.cloth.garment, trim: looks.cloth.trim };
+  const garment = at(dress.palette, garmentRoll);
+  return { garment, trim: at(dress.palette.filter((c) => c !== garment), trimRoll) };
+}
+
+type Adornment = NonNullable<NonNullable<AtlasRecord['fields']['hair_adornment']>['value']>;
+
+/** The atlas's hair and ornaments where it has a say (as for clothes): null when its model meets a firm row. */
+export function atlasAdornment(rec: AtlasRecord | null, dress: Pick<Dress, 'row'>): Adornment | null {
+  const adorn = rec?.fields.hair_adornment;
+  if (!adorn?.value || (adorn.source === 'model' && rowIsFirm(dress.row))) return null;
+  return adorn.value;
+}
+
+/** The hair-do is the atlas's where it names styles, else the row's; what is on the head then has the last word. */
+export function hairFor(
+  draw: Draw,
+  dress: Pick<Dress, 'outfit' | 'hair'>,
+  looks: Pick<Looks, 'hairStyle'>,
+  adorn: Adornment | null,
+  female: boolean,
+): Pick<AvatarSpec, 'hair' | 'hairIsWrap' | 'hairExtra'> {
+  const { head } = dress.outfit;
+  const atlasNames = hairStylesFrom(adorn?.styles ?? []).length > 0;
+  let hairDo = atlasNames ? FROM_STYLE[looks.hairStyle] : pick(() => draw('hair'), dress.hair);
+  if (head === 'headcloth') hairDo = 'covered';
+  // A hood or cap is what covers the head, so the hair under it is hair, never a cloth.
+  if (head === 'hood' || head === 'cap') return { hair: shortUnder(female), hairIsWrap: false, hairExtra: null };
+  const hairIsWrap = hairDo === 'covered';
+  return { hair: hairMesh(hairDo, female), hairIsWrap, hairExtra: hairDo === 'braids' || hairDo === 'topknot' ? hairDo : null };
+}
+
+/** The close-cut mesh worn under a hood, a cap, braids or a topknot. */
+const shortUnder = (female: boolean): HairMesh => (female ? 'buzzed_female' : 'buzzed');
+
+function hairMesh(hairDo: HairDo, female: boolean): HairMesh {
+  switch (hairDo) {
+    case 'loose':
+      return 'long';
+    case 'tied':
+    case 'covered':
+      return 'buns';
+    case 'braids':
+    case 'topknot':
+      return shortUnder(female);
+    case 'cropped':
+      return female ? 'buzzed_female' : 'parted';
+  }
+}
+
+/** Ornaments and paint: the atlas's where it says, else the row's, each worn by most but not all. */
+export function ornamentsAndPaint(
+  draw: Draw,
+  dress: Pick<Dress, 'ornaments' | 'paint'>,
+  looks: Pick<Looks, 'cloth'>,
+  adorn: Adornment | null,
+  year: number,
+): Pick<AvatarSpec, 'ornaments' | 'paint' | 'accent'> {
+  const named = (adorn?.ornaments ?? []).flatMap((o) => ORNAMENT_RULES.find(([re]) => re.test(o))?.[1] ?? []);
+  const pool = [...new Set(named.length ? named : dress.ornaments)];
+  // Everything on offer is drawn for before the first two are kept.
+  const ornaments = pool.filter(() => draw('ornament') < WORN_SHARE).slice(0, MOST_ORNAMENTS);
+  const paintRoll = draw('paint');
+  // Not `looks.paint`: that is the atlas's word whether or not it has a say over the row.
+  const paint = adorn ? !saysNone(adorn.body_paint) && paintRoll < WORN_SHARE : paintRoll < dress.paint;
+  return { ornaments, paint, accent: accentFor(draw, ornaments, looks, year) };
+}
+
+/** Metal for torcs and pins once there is metal, shell for shell beads, else the era's accent. */
+function accentFor(draw: Draw, ornaments: Ornament[], looks: Pick<Looks, 'cloth'>, year: number): string {
+  if (year > METAL_AFTER && ornaments.some((o) => o === 'torc' || o === 'pin')) return at(METAL, draw('accent'));
+  if (ornaments.includes('shell-beads')) return at(SHELL, draw('accent'));
+  return looks.cloth.accent;
+}
+
+/** Tool and loop: the routine's where there is a state, else the role's usual work. */
+export function workNow(draw: Draw, person: Person, year: number, state: State | null): Pick<AvatarSpec, 'tool' | 'loop' | 'workSeed'> {
+  const [lon, lat] = person.position;
+  const query = { role: person.role, year, region: regionOf(lat, lon), female: person.female, roll: draw('work') };
+  const { tool, loop } = state ? routineWork(state, query) : workFor(query);
+  return { tool, loop, workSeed: seedFrom(draw('workSeed')) };
 }
 
 /** The card's caption: what they wear and what they are doing. */

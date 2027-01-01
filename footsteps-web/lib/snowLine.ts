@@ -131,9 +131,3 @@ export function smoothSnowLine(ground: Pick<Ground, 'tempAt'>, heightOf: CellHei
     return weight > 1e-6 ? sum / weight : snowLine(null, lat);
   };
 }
-
-/** Forget loaded cell heights (tests). */
-export function resetCellHeights(): void {
-  means.clear();
-  loading.clear();
-}

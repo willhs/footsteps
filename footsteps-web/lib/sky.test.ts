@@ -1,5 +1,6 @@
-import { cameraDistanceM, cameraLift, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
-import { CLOSE3D_PITCH, SKY_PITCH } from './close3d';
+import { SKY_FAR_DISTANCES, SKY_PITCH, cameraDistanceM, cameraLift, closeUpLook, farMultiplier, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
+import { CLOSE3D_PITCH } from './close3d';
+import { CLOSE_UP_FROM_ZOOM } from './closeUp';
 import { sunPosition } from './sunTime';
 
 // 21 June 2024 (the still day): the Nile at Luxor, local sun time = UTC + 2:10.
@@ -75,6 +76,16 @@ test('the camera is lifted above the ground it looks at, never into a mountain, 
   expect(cameraLift(500, 3000, dist, SKY_PITCH, 1.6) + above).toBeGreaterThan(3000 * 1.6 + 80);
 });
 
+test('at the closest zoom the camera is not lifted far above the ground it looks at (it shrank the view to half)', () => {
+  const ZOOM_MAX = 20;
+  const dist = cameraDistanceM(ZOOM_MAX, -24, 900);
+  const ground = 1000;
+  // Top-down, the same ground under the camera and at the centre: the camera stays at its own height above it, not 80 m more.
+  expect(cameraLift(0, ground, dist, 0, 1.6)).toBeLessThanOrEqual(ground * 1.6);
+  // It still keeps clear of ground under it.
+  expect(cameraLift(0, ground, dist, 0, 1.6) + dist).toBeGreaterThan(ground * 1.6 + 0.4 * dist);
+});
+
 test('things on the ground keep their daylight colour by day and dim and cool at night, like the ground under them', () => {
   const noon = sceneLight(LON, LAT, at(12));
   const night = sceneLight(LON, LAT, at(0));
@@ -83,4 +94,25 @@ test('things on the ground keep their daylight colour by day and dim and cool at
   for (const v of n) expect(v).toBeLessThan(0.35);
   expect(n[2]).toBeGreaterThan(n[0]); // moonlight is blue
   for (const v of overlayTint({ sun: [0, 0, 1], direct: [5, 5, 5], ambient: [1, 1, 1] })) expect(v).toBe(1);
+});
+
+describe('farMultiplier', () => {
+  it('leaves a view that does not reach the horizon at deck.gl default', () => {
+    expect(farMultiplier(0)).toBeCloseTo(1.01);
+    expect(farMultiplier(55)).toBeCloseTo(1.01);
+  });
+
+  it('pulls the far plane in to SKY_FAR_DISTANCES camera distances at the sky tilt', () => {
+    // math.gl: furthest = sin(pitch) · sin(fov/2) / sin(max(0.01, 90° − pitch − fov/2)) + 1 camera distances.
+    const furthest = (Math.sin((74 * Math.PI) / 180) * Math.sin((18.435 * Math.PI) / 180)) / Math.sin(0.01) + 1;
+    expect(farMultiplier(74) * furthest).toBeCloseTo(SKY_FAR_DISTANCES, 2);
+    expect(farMultiplier(74)).toBeLessThan(farMultiplier(70));
+  });
+});
+
+test('the close-up starts with the flat map\'s sea and air, and turns into its own with no jump', () => {
+  expect(closeUpLook(CLOSE_UP_FROM_ZOOM)).toBe(0);
+  expect(closeUpLook(12)).toBe(1);
+  // A quarter of a zoom level, about one notch of a slow scroll, is never more than a tenth of the change.
+  for (let zoom = 7; zoom < 12; zoom += 0.25) expect(closeUpLook(zoom + 0.25) - closeUpLook(zoom)).toBeLessThan(0.1);
 });

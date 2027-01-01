@@ -101,7 +101,7 @@ test('outside every window there is no note (the scenarios say nothing there)', 
   for (const year of [-26000, -12000, -2700, 1700]) { // -2700: after Mega-Chad and the ~6 ka stage, before the ~4 ka one; 1700: after the Basin of Mexico's
     expect(pastWaterEpochs(year)).toEqual([]);
     expect(pastWaterNote(year, 'units', undefined)).toBeNull();
-    expect(pastWaterNote(year, 'dots', undefined)).toBeNull();
+    expect(pastWaterNote(year, 'grid', undefined)).toBeNull();
   }
 });
 
@@ -130,9 +130,7 @@ test('the note names only the scenarios on screen, and is silent when none is', 
   expect(pastWaterNote(-6000, 'units', undefined, [])).toBeNull();
 });
 
-test('Dots says the experimental model does not apply there; Grid says it places nobody', () => {
-  expect(pastWaterNote(-6000, 'dots', undefined)!.label).toMatch(/not applied to Dots/);
-  expect(pastWaterNote(-6000, 'dots', undefined)!.title).toMatch(/static archive/);
+test('Grid says it places nobody', () => {
   expect(pastWaterNote(-6000, 'grid', undefined)!.title).toMatch(/places nobody/);
 });
 

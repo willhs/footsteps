@@ -1,0 +1,367 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`a modelled year, low sea, ice: every array as it was 1`] = `
+{
+  "counts": [
+    408,
+    91,
+    70,
+    111,
+  ],
+  "ids": "6eb88650e9253138",
+  "kind": "c4e61652de7deb77",
+  "length": 680,
+  "mobility": "3b2cf3b7b63d603f",
+  "people": "02213beb8cbee8f6",
+  "positions": "56b5a2e7e5518324",
+  "society": "4a2b83692a6ed251",
+  "unresolved": {
+    "groups": 75,
+    "ice": {
+      "groups": 75,
+      "people": 36326.60982954502,
+    },
+    "people": 36326.60982954502,
+    "water": {
+      "groups": 0,
+      "people": 0,
+    },
+  },
+}
+`;
+
+exports[`a modelled year, no ranked sites: every array as it was 1`] = `
+{
+  "counts": [
+    450,
+    99,
+    82,
+    124,
+  ],
+  "ids": "e4f8f3588a5dfb1a",
+  "kind": "9bc26d35f0f5735b",
+  "length": 755,
+  "mobility": "368baa5978d799ff",
+  "people": "0f226769a4ebb5ea",
+  "positions": "e7db2f202f49889d",
+  "society": "91ac4c1a325d339d",
+}
+`;
+
+exports[`a past lake and an ice sheet: every array as it was 1`] = `
+{
+  "counts": [
+    361,
+    71,
+    64,
+    104,
+  ],
+  "ids": "33a7f832b389cf4d",
+  "kind": "b3ac031016b238d7",
+  "length": 600,
+  "mobility": "6307ba156e877771",
+  "people": "06727b3f1444a006",
+  "positions": "128b526b8ef23a2d",
+  "society": "710baa8a6ca5b64e",
+  "unresolved": {
+    "groups": 127,
+    "ice": {
+      "groups": 99,
+      "people": 51033.46647977829,
+    },
+    "people": 55010.593478664756,
+    "water": {
+      "groups": 64,
+      "people": 23935.05810175836,
+    },
+  },
+}
+`;
+
+exports[`a past lake: every array as it was 1`] = `
+{
+  "counts": [
+    402,
+    93,
+    77,
+    123,
+  ],
+  "ids": "3bcb2b709c10713a",
+  "kind": "fa45949401d6722f",
+  "length": 695,
+  "mobility": "f441e0279e221b84",
+  "people": "d977cd578aa20d5b",
+  "positions": "5fcab99b2185c28b",
+  "society": "d98ed6626265edd9",
+  "unresolved": {
+    "groups": 32,
+    "ice": {
+      "groups": 0,
+      "people": 0,
+    },
+    "people": 4119.29688154161,
+    "water": {
+      "groups": 32,
+      "people": 4119.29688154161,
+    },
+  },
+}
+`;
+
+exports[`all farms, hamlets, no ranked sites: every array as it was 1`] = `
+{
+  "counts": [
+    0,
+    580,
+    0,
+    0,
+  ],
+  "ids": "3a02cfcaf476a82a",
+  "kind": "d1d02d8bd5290385",
+  "length": 580,
+  "mobility": "270d7c32555268f5",
+  "people": "7707e897f07cd216",
+  "positions": "c355001f5503af59",
+  "society": "b0e10da9ddaeac62",
+}
+`;
+
+exports[`all farms, hamlets: every array as it was 1`] = `
+{
+  "counts": [
+    0,
+    580,
+    0,
+    0,
+  ],
+  "ids": "3a02cfcaf476a82a",
+  "kind": "d1d02d8bd5290385",
+  "length": 580,
+  "mobility": "270d7c32555268f5",
+  "people": "7707e897f07cd216",
+  "positions": "6fa5e428c4780de5",
+  "society": "ccda76e6b9828270",
+}
+`;
+
+exports[`all farms, scattered, no ranked sites: every array as it was 1`] = `
+{
+  "counts": [
+    0,
+    580,
+    0,
+    0,
+  ],
+  "ids": "3a02cfcaf476a82a",
+  "kind": "d1d02d8bd5290385",
+  "length": 580,
+  "mobility": "270d7c32555268f5",
+  "people": "7707e897f07cd216",
+  "positions": "c355001f5503af59",
+  "society": "b0e10da9ddaeac62",
+}
+`;
+
+exports[`all farms, scattered: every array as it was 1`] = `
+{
+  "counts": [
+    0,
+    580,
+    0,
+    0,
+  ],
+  "ids": "3a02cfcaf476a82a",
+  "kind": "d1d02d8bd5290385",
+  "length": 580,
+  "mobility": "270d7c32555268f5",
+  "people": "7707e897f07cd216",
+  "positions": "0daae68c12320381",
+  "society": "ccda76e6b9828270",
+}
+`;
+
+exports[`all farms, villages, no ranked sites: every array as it was 1`] = `
+{
+  "counts": [
+    0,
+    580,
+    0,
+    0,
+  ],
+  "ids": "3a02cfcaf476a82a",
+  "kind": "d1d02d8bd5290385",
+  "length": 580,
+  "mobility": "270d7c32555268f5",
+  "people": "7707e897f07cd216",
+  "positions": "c355001f5503af59",
+  "society": "b0e10da9ddaeac62",
+}
+`;
+
+exports[`all farms, villages: every array as it was 1`] = `
+{
+  "counts": [
+    0,
+    580,
+    0,
+    0,
+  ],
+  "ids": "3a02cfcaf476a82a",
+  "kind": "d1d02d8bd5290385",
+  "length": 580,
+  "mobility": "270d7c32555268f5",
+  "people": "7707e897f07cd216",
+  "positions": "09f2d741d078ac1c",
+  "society": "ccda76e6b9828270",
+}
+`;
+
+exports[`an ice sheet: every array as it was 1`] = `
+{
+  "counts": [
+    370,
+    92,
+    70,
+    116,
+  ],
+  "ids": "13e658b986b73096",
+  "kind": "4a85f320014bdee9",
+  "length": 648,
+  "mobility": "183e0e2ff2f5e29f",
+  "people": "4fc28bd0a0622483",
+  "positions": "5c8a1bd39a1d9787",
+  "society": "3a91721cf55db363",
+  "unresolved": {
+    "groups": 79,
+    "ice": {
+      "groups": 79,
+      "people": 36326.60982954502,
+    },
+    "people": 36326.60982954502,
+    "water": {
+      "groups": 0,
+      "people": 0,
+    },
+  },
+}
+`;
+
+exports[`far foragers by climate: every array as it was 1`] = `
+{
+  "counts": [
+    411,
+    103,
+    82,
+    131,
+  ],
+  "ids": "9a9e646e09b9b4e7",
+  "kind": "728a33b552dbc34c",
+  "length": 727,
+  "mobility": "b2f3638b32f6660f",
+  "people": "5fba19ebf425e361",
+  "positions": "de8a93e1bc3664dd",
+  "society": "c6ec722e992bc289",
+}
+`;
+
+exports[`no ranked sites, exclusions named: every array as it was 1`] = `
+{
+  "counts": [
+    429,
+    103,
+    82,
+    131,
+  ],
+  "ids": "c614b8da570a352e",
+  "kind": "2b3bca79b4012c1f",
+  "length": 745,
+  "mobility": "958c706d11a8f629",
+  "people": "2d6e2df15dadc2ba",
+  "positions": "a267b4030307af48",
+  "society": "8140587806bc374d",
+  "unresolved": {
+    "groups": 0,
+    "ice": {
+      "groups": 0,
+      "people": 0,
+    },
+    "people": 0,
+    "water": {
+      "groups": 0,
+      "people": 0,
+    },
+  },
+}
+`;
+
+exports[`no ranked sites, with dwellings: every array as it was 1`] = `
+{
+  "counts": [
+    429,
+    103,
+    82,
+    131,
+  ],
+  "ids": "c614b8da570a352e",
+  "kind": "2b3bca79b4012c1f",
+  "length": 745,
+  "mobility": "958c706d11a8f629",
+  "people": "2d6e2df15dadc2ba",
+  "positions": "a267b4030307af48",
+  "society": "6af239ff081fbc4b",
+}
+`;
+
+exports[`no ranked sites: every array as it was 1`] = `
+{
+  "counts": [
+    429,
+    103,
+    82,
+    131,
+  ],
+  "ids": "c614b8da570a352e",
+  "kind": "2b3bca79b4012c1f",
+  "length": 745,
+  "mobility": "958c706d11a8f629",
+  "people": "2d6e2df15dadc2ba",
+  "positions": "a267b4030307af48",
+  "society": "8140587806bc374d",
+}
+`;
+
+exports[`ranked sites, with dwellings: every array as it was 1`] = `
+{
+  "counts": [
+    429,
+    103,
+    82,
+    131,
+  ],
+  "ids": "c614b8da570a352e",
+  "kind": "2b3bca79b4012c1f",
+  "length": 745,
+  "mobility": "958c706d11a8f629",
+  "people": "2d6e2df15dadc2ba",
+  "positions": "ab73e097997d4b23",
+  "society": "6af239ff081fbc4b",
+}
+`;
+
+exports[`ranked sites: every array as it was 1`] = `
+{
+  "counts": [
+    429,
+    103,
+    82,
+    131,
+  ],
+  "ids": "c614b8da570a352e",
+  "kind": "2b3bca79b4012c1f",
+  "length": 745,
+  "mobility": "958c706d11a8f629",
+  "people": "2d6e2df15dadc2ba",
+  "positions": "ab73e097997d4b23",
+  "society": "8140587806bc374d",
+}
+`;

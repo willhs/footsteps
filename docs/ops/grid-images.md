@@ -48,7 +48,7 @@ land-use grids (no population downloads needed for land-use generation):
 ```bash
 mkdir -p data/raw/hyde-3.5
 rsync -az --include='cropland*.asc' --include='grazing*.asc' --include='tot_irri*.asc' --exclude='*' admin@192.168.69.217:/volume2/deep-footsteps/data/raw/hyde-3.5/ data/raw/hyde-3.5/
-YEARS=$(sed -n '/TARGET_YEARS = \[/,/\];/p' footsteps-web/lib/constants.ts | grep -v '//' | grep -oE -- '-?[0-9]+')
+YEARS=$(sed -n '/HYDE_YEARS = \[/,/\];/p' footsteps-web/lib/constants.ts | grep -v '//' | grep -oE -- '-?[0-9]+')
 python3 footstep-generator/grid_image.py --landuse $YEARS
 python3 footstep-generator/grid_image.py --landuse --verify $YEARS
 # Population images (needs popd_*.asc too):
@@ -73,7 +73,7 @@ generated images without deleting existing years; superseded `humans_*.png` are
 removed after sync. This allows a land-use-only checkout to publish safely.
 Caddy serves the files at `https://footsteps.willhs.me/grid/` with a one-day cache. Smoke checks file
 signatures (WebP/PNG) for all 30 population and land-use images, plus the
-existing PMTiles and app checks. The client loads each HYDE year's `landuse_{year}.png` beside its `humans_{year}.webp` and classes
+app checks. The client loads each HYDE year's `landuse_{year}.png` beside its `humans_{year}.webp` and classes
 every populated cell as foraging, farming, herding or urban (below).
 
 ## Way of life (how the client reads land use)
@@ -88,13 +88,13 @@ the people still load and are classed by head count alone (console warning). Sha
 by class at 10,000 BCE, 1000 BCE and 1900 CE, and the threshold choices, are in `docs/log.md`.
 
 **Gated by what had arrived** (2026-11-28). HYDE allocates land use and people from per-capita rules, so a cell can show
-cropland before any crop reached it. `classifyCell` takes two more inputs from `lib/domesticatesGate.ts`: whether any crop,
-and any herd animal (sheep, goat, cattle, zebu, horse, donkey, camels, llama, water buffalo), had reached the 1° cell by
+cropland before any crop reached it. `classifyCell` takes two more inputs from `arrivedAt` in the same file: whether any crop,
+and any herd animal (sheep, goat, cattle, zebu, horse, donkey, camels, llama, water buffalo, reindeer), had reached the 1° cell by
 that HYDE year, from the food table's dated claims (`footstep-generator/food/gate.py` → `lib/domesticatesGate.json`, 9 KB,
-regenerate when `crops.py`/`animals.py` change; `test_food_gate.py` checks it is current). Without a crop, cropland is not
+regenerate when `food/crops/` or `food/animals/` change; `test_food_gate.py` checks it is current). Without a crop, cropland is not
 read as farming; without a herd animal, grazing is not read as herding; a crowded cell with neither stays foragers (the
-Northwest Coast, the Calusa and Jōmon villages were dense foragers). Reindeer are not in the table, so Arctic herding reads
-as foraging. Checked on the served images: HYDE's grazing is already 0 in Australia before 1900 and in eastern North
+Northwest Coast, the Calusa and Jōmon villages were dense foragers). Reindeer were added later, so the Arctic reads as
+herding once they were kept. Checked on the served images: HYDE's grazing is already 0 in Australia before 1900 and in eastern North
 America before 1700, so the gate mostly changes trace cropland and the crowded-cell fallback.
 
 **Herders are sparse; a little land use is still farming** (2026-11-28). On the served images Germany at 1000 CE had 2,331
@@ -106,12 +106,37 @@ region are in research 0015.
 
 **Islands before their first settlers** (2026-11-28). HYDE spreads each modern country's people over its land at every
 date, so the served images put people on Iceland and the Faroes from 10,000 BCE, on Galápagos (never settled before 1535),
-the Canaries, Madagascar, Hawaii and the Caribbean before their first settlers. `lib/firstSettlement.ts` lists those islands
-with a cited first-settlement year; `gridDataFrom` leaves their cells empty before it. Counts per island and year are in
+the Canaries, Madagascar, Hawaii and the Caribbean before their first settlers. `lib/firstSettlement.json` lists those islands
+with a cited first-settlement year (read by `lib/firstSettlement.ts` and by the climate-adjusted spread, which moves nobody
+into or out of them: [hyde-climate-spread.md](hyde-climate-spread.md)); `gridDataFrom` leaves their cells empty before it. Counts per island and year are in
 `docs/research/0015-world-model-audit/research.md`. The grid has no cells on the Azores or East Polynesia (Tahiti) even in
 1900: `lib/missingIslands.ts` spreads a rough, cited head count over a few 5′ cells of the Society Islands, the Marquesas, Rapa
-Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). Not fixed:
+Nui and the Azores from their settlement, only where the image has none (modelled; the counts are approximate). HYDE has no
+land use there either; their way of life comes from the next rule. Not fixed:
 Greenland is empty in 800 CE though Dorset people lived there.
+
+**Islands first settled by farmers are never foragers** (2026-12-12). Way of life is how food was got, not how many people
+there were. Density alone read Samoa (0-1200 CE), Tahiti and the Marquesas (1200), Rapa Nui (1200-1400) and, after their
+collapse, the Marquesas and Rapa Nui (1900) as foraging, although the settlers carried their crops with them: only tropical
+taro cultivars "reached tropical Polynesia at 1000 BCE-1200 CE, where taro became the staple crop of most islands"
+(Prebble et al. 2019, PNAS 116:8824, doi:10.1073/pnas.1821732116), introduced aroids turn up at a ~2,700 BP Lapita site in
+Vanuatu (Horrocks & Bedford 2005, Archaeol Oceania 40:67), and yam, sweet potato, taro and gourd were gardened at Te Niu on
+Rapa Nui (Horrocks & Wozniak 2008, J Archaeol Sci 35:126). Early settlers also leaned hard on birds and fish, and direct
+evidence for the first gardens is thin on some islands (Samoa most of all); neither makes people who brought tubers, pigs or
+hens into foragers.
+
+Rows flagged `settled_by_farmers` (`firstSettlement.json`) or `settledByFarmers` (`missingIslands.ts`): Iceland, the Faroes,
+Hawaii, the Canaries, Vanuatu, New Caledonia, Fiji, Tonga, Samoa, Madeira, Cape Verde, Bermuda, St Helena, Seychelles, the
+Society Islands, the Marquesas, Rapa Nui, the Azores, and the Bahamas with Turks and Caicos (three boxes that follow the
+islands and leave out northern Cuba). On their cells `classifyCell` (the map; the hover card's land use
+reads the same table, `gatedLandUse`) and `world_corrections.settled_people` (the atlas) apply one rule: crops count as arrived, and whoever would be a forager is a
+farmer; HYDE grazing still reads as herding. The flag stands in for the crop gate too, because the food table's boxes miss
+some of these islands (no Polynesian crop claim reaches Rapa Nui, so its gate opened only in 1500; Cape Verde's never does).
+`lib/farmerIslands.ts` builds the cells; the hover card's ground picture follows the map's class.
+
+Not flagged: New Zealand (kūmara failed in much of the South Island, where Māori foraged; the North Island still reads
+foraging where HYDE has no cropland), the Antilles (foragers first), Madagascar (first settlers debated) and the Marianas (early
+crops unproven).
 
 ## After 1900 (modern years)
 
@@ -142,4 +167,8 @@ To rebuild and publish (~3 min per GHS year; ~3.4 GB of downloads, kept out of g
     GRID_ONLY=1 scripts/deploy-budgie.sh
 
 The grid images are cached for a day plus a week's stale-while-revalidate (`deploy/budgie/Caddyfile`), so a
-repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing.
+repeat visitor can see the old 1950/2000/2025 maps for up to a week after publishing, so the app asks for every HYDE
+people and land-use image with its dataset's `?v=` (`hydeGrids` in `footsteps-web/lib/dataFiles.json`).
+**After regenerating any of them, bump that version**; the app, the first-load preload, `smoke.sh` and the atlas build read the same table.
+The old bare URLs may still sit in Cloudflare (a cached 404 for `humans_1950.webp` was seen on 2026-11-29): purging them is
+harmless but no longer needed for visitors.

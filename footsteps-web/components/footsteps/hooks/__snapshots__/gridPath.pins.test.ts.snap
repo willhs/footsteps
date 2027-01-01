@@ -1,0 +1,124 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`the same arrays at every time, in every look 1`] = `
+"-100000 grid[14328] 4f295ee53361
+  z5.9 count 43599 7c446442f66a units-continuous@-1,35,25,48[112] a6b2213244df
+  z7.5 count 43599 79f9eb40b10d units-continuous@7,40,17,44[4] 9933653317f7
+  z9.5 count 43599 1c17d3a10a87 units-continuous@10,41,14,43[0] 444fb92fcb6e
+  dots count 14328 54badebb5fea grid--100000[14328] 5dd6275b062c
+-99700 grid[14328] 4f295ee53361
+  z5.9 count 43599 7c446442f66a units-continuous@65,17,91,33[722] 5950962c3f6e
+  z7.5 count 43599 79f9eb40b10d units-continuous@73,22,83,28[0] b7ffca239745
+  z9.5 count 43599 1c17d3a10a87 units-continuous@76,24,80,26[0] 2bf5597d6a77
+  dots count 14328 54badebb5fea grid--100000[14328] 5dd6275b062c
+-50000 grid[14292] 89f9a961a814
+  z5.9 count 46835 7c446442f66a units-continuous@-103,9,-77,25[346] eb063c2fe273
+  z7.5 count 46835 79f9eb40b10d units-continuous@-95,14,-85,20[0] 427dc6bf5cd2
+  z9.5 count 46835 1c17d3a10a87 units-continuous@-92,16,-88,18[0] b664745e978c
+  dots count 14292 54badebb5fea grid--50000[14292] da009920b151
+-49700 grid[14292] 89f9a961a814
+  z5.9 count 46835 7c446442f66a units-continuous@165,-18,191,-2[761] d8315288ebda
+  z7.5 count 46835 79f9eb40b10d units-continuous@173,-13,183,-7[720] 6fcdd6d77ab7
+  z9.5 count 46835 1c17d3a10a87 units-continuous@176,-11,180,-9[720] 4428ce39449c
+  dots count 14292 54badebb5fea grid--50000[14292] da009920b151
+-21000 grid[14112] fddfe0053c31
+  z5.9 count 42925 7c446442f66a units-continuous@-1,35,25,48[111] d7bbd5c46b87
+  z7.5 count 42925 79f9eb40b10d units-continuous@7,40,17,44[3] 152a6aff45be
+  z9.5 count 42925 1c17d3a10a87 units-continuous@10,41,14,43[0] cc220971fafe
+  dots count 14112 54badebb5fea grid--21000[14112] 36c1207d7851
+-20700 grid[14112] fddfe0053c31
+  z5.9 count 42925 7c446442f66a units-continuous@65,17,91,33[722] c9a2cde8d9a8
+  z7.5 count 42925 79f9eb40b10d units-continuous@73,22,83,28[0] 43f4c6242912
+  z9.5 count 42925 1c17d3a10a87 units-continuous@76,24,80,26[0] 9168643bfb28
+  dots count 14112 54badebb5fea grid--21000[14112] 36c1207d7851
+-12000 grid[14580] 85bb1257cdbd
+  z5.9 count 41589 7c446442f66a units-continuous@-103,9,-77,25[196] 44a050fce076
+  z7.5 count 41589 79f9eb40b10d units-continuous@-95,14,-85,20[0] f01f850e9c4e
+  z9.5 count 41589 1c17d3a10a87 units-continuous@-92,16,-88,18[0] 9ba7f533c62d
+  dots count 14580 54badebb5fea grid--12000[14580] de19bfd795a8
+-11700 grid[14580] 85bb1257cdbd
+  z5.9 count 41589 7c446442f66a units-continuous@165,-18,191,-2[764] 3aa3e6b2f183
+  z7.5 count 41589 79f9eb40b10d units-continuous@173,-13,183,-7[720] 34541f926f39
+  z9.5 count 41589 1c17d3a10a87 units-continuous@176,-11,180,-9[720] 319bc810e9b4
+  dots count 14580 54badebb5fea grid--12000[14580] de19bfd795a8
+-10000 grid[4107] 7c8e360eda28
+  z5.9 count 39026 7c446442f66a units-continuous@-1,35,25,48[426] f9256ef2ea88
+  z7.5 count 39026 79f9eb40b10d units-continuous@7,40,17,44[43] 080cb0ed300b
+  z9.5 count 39026 1c17d3a10a87 units-continuous@10,41,14,43[0] 17f98a321e5b
+  dots count 4107 54badebb5fea grid--10000[4107] bbd1887e122f
+-9700 grid[4107] 7c8e360eda28
+  z5.9 count 39026 7c446442f66a units-continuous@65,17,91,33[329] f9bf2b193e10
+  z7.5 count 39026 79f9eb40b10d units-continuous@73,22,83,28[1] 95e3f0b89257
+  z9.5 count 39026 1c17d3a10a87 units-continuous@76,24,80,26[0] 88b601ecf06a
+  dots count 4107 54badebb5fea grid--10000[4107] bbd1887e122f
+-5000 grid[4084] f57f5d85dc51
+  z5.9 count 38265 7c446442f66a units-continuous@-103,9,-77,25[107] bf74b9395807
+  z7.5 count 38265 79f9eb40b10d units-continuous@-95,14,-85,20[7] a57706071491
+  z9.5 count 38265 1c17d3a10a87 units-continuous@-92,16,-88,18[0] 6e93550f9659
+  dots count 4084 54badebb5fea grid--5000[4084] 8559fbb30304
+-4700 grid[4084] f57f5d85dc51
+  z5.9 count 38265 7c446442f66a units-continuous@165,-18,191,-2[209] 783a50a1cff5
+  z7.5 count 38265 79f9eb40b10d units-continuous@173,-13,183,-7[60] 97645affc1e0
+  z9.5 count 38265 1c17d3a10a87 units-continuous@176,-11,180,-9[20] 9cbbcab78b31
+  dots count 4084 54badebb5fea grid--5000[4084] 8559fbb30304
+-3000 grid[4088] 27c4157f163f
+  z5.9 count 36055 7c446442f66a units-continuous@-1,35,25,48[65] 3587a1fd09f3 cities[] b7ec41dce0d0
+  z7.5 count 36055 79f9eb40b10d units-continuous@7,40,17,44[10] 0c6d7dabea5b cities[] db24c750292d
+  z9.5 count 36055 1c17d3a10a87 units-continuous@10,41,14,43[0] 020778ce43f5 cities[] 290c74d7b187
+  dots count 4088 54badebb5fea grid--3000[4088] 1d180115a529
+-2700 grid[4088] 27c4157f163f
+  z5.9 count 36055 7c446442f66a units-continuous@65,17,91,33[258] 3f8b149fe6b2 cities[] 9de70de0222c
+  z7.5 count 36055 79f9eb40b10d units-continuous@73,22,83,28[1] 6bb0f4a4f183 cities[] 5b099ed0f5d6
+  z9.5 count 36055 1c17d3a10a87 units-continuous@76,24,80,26[0] f9a37319132a cities[] 2472d1e65f8b
+  dots count 4088 54badebb5fea grid--3000[4088] 1d180115a529
+-1000 grid[4122] b81fc1139c97
+  z5.9 count 32367 7c446442f66a units-continuous@-103,9,-77,25[67] 158da4e98776 cities[] 0a1f0106de7e
+  z7.5 count 32367 79f9eb40b10d units-continuous@-95,14,-85,20[8] 2c8d60c2d885 cities[] f83f4117839f
+  z9.5 count 32367 1c17d3a10a87 units-continuous@-92,16,-88,18[1] a74c37e26cf5 cities[] 9a083cfb8fff
+  dots count 4122 54badebb5fea grid--1000[4122] c2752da05f8c
+-700 grid[4122] b81fc1139c97
+  z5.9 count 32367 7c446442f66a units-continuous@165,-18,191,-2[175] b83d833e7111 cities[] e0e5d491bb6f
+  z7.5 count 32367 79f9eb40b10d units-continuous@173,-13,183,-7[60] b852225458df cities[] e94e97a48c40
+  z9.5 count 32367 1c17d3a10a87 units-continuous@176,-11,180,-9[20] 0ef171dea931 cities[] 951aa408d1ca
+  dots count 4122 54badebb5fea grid--1000[4122] c2752da05f8c
+0 grid[4102] ee35b6401451
+  z5.9 count 31673 7c446442f66a units-continuous@-1,35,25,48[67] 834b14a7dc2d cities[] d6638e9cd5a5
+  z7.5 count 31673 79f9eb40b10d units-continuous@7,40,17,44[9] ddbda45390bd cities[] 317df3b8e49b
+  z9.5 count 31673 1c17d3a10a87 units-continuous@10,41,14,43[0] 7b516f4b316e cities[] 5115b416eac5
+  dots count 4102 54badebb5fea grid-0[4102] 5da455d47e0a
+30 grid[4102] ee35b6401451
+  z5.9 count 31673 7c446442f66a units-continuous@65,17,91,33[106] f14c2a573e83 cities[] 823bd1459322
+  z7.5 count 31673 79f9eb40b10d units-continuous@73,22,83,28[1] 9cc379597c9a cities[] 7460918edffb
+  z9.5 count 31673 1c17d3a10a87 units-continuous@76,24,80,26[0] ebb8f0b4a28f cities[] 207a76618cce
+  dots count 4102 54badebb5fea grid-0[4102] 5da455d47e0a
+1000 grid[4067] 63f2678cbb0a
+  z5.9 count 29682 7c446442f66a units-continuous@-103,9,-77,25[51] 77642d9ff01b cities[] 9557aee8e952
+  z7.5 count 29682 79f9eb40b10d units-continuous@-95,14,-85,20[7] 16e0c74dc101 cities[] 95f18c86fc52
+  z9.5 count 29682 1c17d3a10a87 units-continuous@-92,16,-88,18[0] 02fcf6f90a1a cities[] c63fa9593be3
+  dots count 4067 54badebb5fea grid-1000[4067] 62aa96935d32
+1030 grid[4067] 63f2678cbb0a
+  z5.9 count 29682 7c446442f66a units-continuous@165,-18,191,-2[161] c48dcf24f674 cities[] 4239f491f626
+  z7.5 count 29682 79f9eb40b10d units-continuous@173,-13,183,-7[60] 14796f0fa317 cities[] 4fe4d2cdd154
+  z9.5 count 29682 1c17d3a10a87 units-continuous@176,-11,180,-9[20] 997bd78197d3 cities[] 1d6d09f4cdca
+  dots count 4067 54badebb5fea grid-1000[4067] 62aa96935d32
+1700 grid[4135] 4bd764fb133e
+  z5.9 count 24334 7c446442f66a units-continuous@-1,35,25,48[51] 4ccfb3c154b6 cities[] 7fac0b4697db
+  z7.5 count 24334 79f9eb40b10d units-continuous@7,40,17,44[6] bee064a9fd74 cities[] 29362b4dea1e
+  z9.5 count 24334 1c17d3a10a87 units-continuous@10,41,14,43[0] 9ca2164d24c4 cities[] 148d7f45d22c
+  dots count 4135 54badebb5fea grid-1700[4135] c37edfe6aea0
+1730 grid[4135] 4bd764fb133e
+  z5.9 count 24334 7c446442f66a units-continuous@65,17,91,33[102] c41ed88e09a5 cities[] 083114b94085
+  z7.5 count 24334 79f9eb40b10d units-continuous@73,22,83,28[1] 878a7662cbba cities[] 7c1ef5b83afd
+  z9.5 count 24334 1c17d3a10a87 units-continuous@76,24,80,26[0] cd57fb1dad93 cities[] 2e2e8a61e300
+  dots count 4135 54badebb5fea grid-1700[4135] c37edfe6aea0
+1950 grid[4180] f03378d216d7
+  z5.9 count 23026 7c446442f66a units-continuous@-103,9,-77,25[45] 0c47b7dae324 cities[] 2e141dc5e037
+  z7.5 count 23026 79f9eb40b10d units-continuous@-95,14,-85,20[2] 26f73532c5e4 cities[] ec3b6269ec6e
+  z9.5 count 23026 1c17d3a10a87 units-continuous@-92,16,-88,18[1] c9c8fc5c8df7 cities[] 69520b2514a6
+  dots count 4180 54badebb5fea grid-1950[4180] a2e49eea8f82
+1953 grid[4180] f03378d216d7
+  z5.9 count 23026 7c446442f66a units-continuous@165,-18,191,-2[164] 68c61be45786 cities[] 71affd13dd85
+  z7.5 count 23026 79f9eb40b10d units-continuous@173,-13,183,-7[60] d7e16c8b80a1 cities[] 30e70710c764
+  z9.5 count 23026 1c17d3a10a87 units-continuous@176,-11,180,-9[20] e7fd28278e25 cities[] f84a6a07a3bd
+  dots count 4180 54badebb5fea grid-1950[4180] a2e49eea8f82"
+`;

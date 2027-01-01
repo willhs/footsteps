@@ -1,9 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PEOPLE_YEARS } from '@/lib/constants';
-import { MOMENTS, type Moment } from '@/lib/moments';
-import { HYDE_MIN, NOW, TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, evidenceAt, populationAt } from '@/lib/time';
+import { NOW, PEOPLE_YEARS } from '@/lib/constants';
+import { scaleYear } from '@/lib/estimate';
+import { MOMENTS, momentAt, type Moment } from '@/lib/moments';
+import { TIME_MAX, TIME_MIN, clampTime, populationAt } from '@/lib/time';
+import { HYDE_MIN, tierAt } from '@/lib/provenance';
+import {
+  OVERVIEW_SCALE,
+  isShortcut,
+  keyTime,
+  momentNear,
+  niceStep,
+  pressAt,
+  sliderAria,
+  stepBy,
+  stillHeld,
+} from '@/lib/timeScale';
 import TimeReadout from './TimeReadout';
 
 /**
@@ -29,9 +42,7 @@ const OV_BAR = 10;
 const OV_H = OV_BAR + 16;
 const DT_BAR = 26;
 const DT_H = DT_BAR + 18;
-const OFFSET = 30; // years-ago offset so the log scale behaves near the present
-const AGO_MIN = NOW - TIME_MAX;
-const AGO_MAX = NOW - TIME_MIN;
+const KEY_STEP_SHARE = 0.02; // an arrow moves about this much of the detail window
 const OV_TICKS = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200];
 const ZOOM_MIN = 0.01; // detail window width as a share of the overview
 const ZOOM_MAX = 0.6;
@@ -52,18 +63,12 @@ const COLORS = {
   moment: '#f2b56b',
 };
 
-// Overview: s in [0,1], left = deep past, right = latest data year.
-const lg = (ago: number) => Math.log(ago + OFFSET);
-const LG_SPAN = lg(AGO_MAX) - lg(AGO_MIN);
-const S = (time: number) => 1 - (lg(NOW - time) - lg(AGO_MIN)) / LG_SPAN;
-const Sinv = (s: number) => NOW - (Math.exp(lg(AGO_MIN) + (1 - s) * LG_SPAN) - OFFSET);
-
 /** Detail window [lo, hi] (years), centred on `time`. Its length is what `zoom`
  * (a share of the overview) covers around `time` on the log scale. */
 export function detailWindow(time: number, zoom: number): [number, number] {
   const t = clampTime(time);
-  const s = S(t);
-  const span = Sinv(Math.min(1.5, s + zoom / 2)) - Sinv(s - zoom / 2);
+  const s = OVERVIEW_SCALE.posAt(t);
+  const span = OVERVIEW_SCALE.yearAt(Math.min(1.5, s + zoom / 2)) - OVERVIEW_SCALE.yearAt(s - zoom / 2);
   return [t - span / 2, t + span / 2];
 }
 
@@ -73,22 +78,7 @@ function popHeight(t: number, bar: number) {
 }
 
 /** Bars are paler where people are modelled, solid where measured. */
-const peopleColor = (t: number) => (evidenceAt(t) === 'modelled' ? COLORS.modelled : COLORS.people);
-
-/** A round step (1, 2 or 5 × 10^k years) giving roughly `px` pixels between ticks. */
-function niceStep(yearsPerPx: number, px: number) {
-  const raw = yearsPerPx * px;
-  const p = 10 ** Math.floor(Math.log10(raw));
-  for (const m of [1, 2, 5, 10]) if (m * p >= raw) return m * p;
-  return 10 * p;
-}
-
-function shortYear(y: number) {
-  const n = Math.abs(Math.round(y));
-  const text = n >= 10000 ? n.toLocaleString('en-US') : String(n);
-  if (y < 0) return `${text} BCE`;
-  return y === 0 ? '1 CE' : `${text} CE`;
-}
+const peopleColor = (t: number) => (tierAt(t) === 'modelled' ? COLORS.modelled : COLORS.people);
 
 function shortAgo(ago: number) {
   return ago >= 1000 ? `${ago / 1000}k` : String(ago);
@@ -136,8 +126,7 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
   const dtW = useCanvasWidth(dtRef);
   const [zoom, setZoom] = useState(ZOOM_DEFAULT);
   const [hoverMoment, setHoverMoment] = useState<Moment | null>(null);
-  const [pinnedMoment, setPinnedMoment] = useState<Moment | null>(null);
-  const note = hoverMoment ?? pinnedMoment;
+  const note = hoverMoment ?? momentAt(time);
 
   // Latest values for event handlers and the momentum loop.
   const timeRef = useRef(time);
@@ -175,12 +164,12 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
     const w = ovW;
     const ctx = prepare(ovRef.current, w, OV_H);
     if (!ctx) return;
-    const x = (t: number) => S(t) * w;
+    const x = (t: number) => OVERVIEW_SCALE.posAt(t) * w;
     ctx.fillStyle = COLORS.bar;
     roundRect(ctx, 0, 0, w, OV_BAR, 3);
     ctx.fill();
     for (let px = 0; px < w; px += 2) {
-      const t = Sinv(px / w);
+      const t = OVERVIEW_SCALE.timeAt(px / w);
       const ph = popHeight(t, OV_BAR);
       ctx.fillStyle = peopleColor(t);
       ctx.fillRect(px, OV_BAR - ph, 2, ph);
@@ -212,9 +201,9 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
       ctx.closePath();
       ctx.fill();
     }
-    // detail window
-    const x0 = Math.max(0, x(lo));
-    const x1 = Math.min(w, x(hi));
+    // detail window (`x` holds a window reaching past either end to the strip)
+    const x0 = x(lo);
+    const x1 = x(hi);
     ctx.fillStyle = COLORS.windowFill;
     ctx.fillRect(x0, -1, Math.max(2, x1 - x0), OV_BAR + 2);
     ctx.strokeStyle = COLORS.window;
@@ -261,14 +250,14 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
       ctx.textBaseline = 'top';
     }
     // ticks
-    const step = niceStep(span / w, 95);
+    const step = niceStep((span / w) * 95); // about 95 px between ticks
     let lastRight = -1e9;
     for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) {
       if (t < TIME_MIN || t > TIME_MAX) continue;
       const px = x(t);
       ctx.fillStyle = COLORS.grid;
       ctx.fillRect(px, 0, 1, DT_BAR);
-      const label = shortYear(t);
+      const label = scaleYear(t);
       const half = ctx.measureText(label).width / 2;
       if (px - half > lastRight + 8 && px + half < w) {
         ctx.fillStyle = COLORS.tick;
@@ -290,30 +279,24 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
     }
   }, [time, lo, hi, span, dtW, loading]);
 
-  // Overview: click or drag to jump.
-  const ovDragging = useRef(false);
-  const ovTimeAt = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  // Overview: click or drag to jump. One pointer at a time on each strip.
+  const ovDrag = useRef<{ id: number; x: number; hold: number } | null>(null);
+  const ovLocal = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return clampTime(Sinv(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))));
+    return { px: e.clientX - r.left, width: r.width };
   };
-
-  const momentAt = (e: React.PointerEvent<HTMLCanvasElement>): Moment | null => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const px = e.clientX - r.left;
-    let best: Moment | null = null;
-    let bestD = 9;
-    for (const m of MOMENTS) {
-      const d = Math.abs(S(m.year) * r.width - px);
-      if (d < bestD) {
-        best = m;
-        bestD = d;
-      }
-    }
-    return best;
+  const endOvDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerId === ovDrag.current?.id) ovDrag.current = null;
   };
 
   // Detail: drag pans the tape; release keeps a little momentum.
-  const pan = useRef<{ x: number; last: number; v: number } | null>(null);
+  const pan = useRef<{ id: number; x: number; last: number; v: number } | null>(null);
+  const endPan = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const p = pan.current;
+    if (e.pointerId !== p?.id) return null;
+    pan.current = null;
+    return p;
+  };
   const momentum = useRef(0);
   const stopMomentum = () => {
     cancelAnimationFrame(momentum.current);
@@ -356,22 +339,20 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
   }, [yearsPerPx]);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    const step = span * (e.shiftKey ? 0.2 : 0.02);
-    let next: number | null = null;
-    if (e.key === 'ArrowLeft') next = time - step;
-    else if (e.key === 'ArrowRight') next = time + step;
-    else if (e.key === 'Home') next = TIME_MIN;
-    else if (e.key === 'End') next = TIME_MAX;
-    else if (e.key === '+' || e.key === '=') setZoom((z) => Math.max(ZOOM_MIN, z / 1.5));
+    if (isShortcut(e)) return;
+    if (e.key === '+' || e.key === '=') setZoom((z) => Math.max(ZOOM_MIN, z / 1.5));
     else if (e.key === '-') setZoom((z) => Math.min(ZOOM_MAX, z * 1.5));
-    else return;
-    e.preventDefault();
-    if (next !== null) {
+    else {
+      // The same keys as the time bar; an arrow's step follows the zoom.
+      const next = keyTime(e, time, (t, dir, big) => stepBy(t, dir, niceStep(span * KEY_STEP_SHARE) * (big ? 10 : 1)));
+      if (next === null) return;
       stopMomentum();
-      onChange(clampTime(next));
+      onChange(next);
     }
+    e.preventDefault();
   };
 
+  const aria = sliderAria(time);
   return (
     <div
       ref={panelRef}
@@ -382,11 +363,8 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
       <div
         tabIndex={0}
         role="slider"
-        aria-label="Time"
-        aria-valuemin={TIME_MIN}
-        aria-valuemax={TIME_MAX}
-        aria-valuenow={Math.round(time)}
-        aria-valuetext={`${agoLabel(time)}, ${calendarLabel(time)}`}
+        {...aria}
+        aria-valuenow={aria['aria-valuenow']} // named again for the lint rule, which cannot see into a spread
         onKeyDown={onKeyDown}
         className="rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ov-data)]"
       >
@@ -396,20 +374,29 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
           className="block w-full cursor-pointer touch-none select-none"
           style={{ height: OV_H }}
           onPointerDown={(e) => {
+            if (e.button !== 0 || ovDrag.current) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            ovDragging.current = true;
             stopMomentum();
-            const m = momentAt(e);
-            setPinnedMoment(m);
-            onChange(m ? clampTime(m.year) : ovTimeAt(e));
+            setHoverMoment(null); // from here the note belongs to the year, not to what was hovered
+            const { px, width } = ovLocal(e);
+            const press = pressAt(OVERVIEW_SCALE, px, width, e.pointerType);
+            ovDrag.current = { id: e.pointerId, x: e.clientX, hold: press.hold };
+            onChange(press.time);
           }}
           onPointerMove={(e) => {
-            if (ovDragging.current) onChange(ovTimeAt(e));
-            else setHoverMoment(e.pointerType === 'mouse' ? momentAt(e) : null);
+            const { px, width } = ovLocal(e);
+            const d = ovDrag.current;
+            if (!d) {
+              setHoverMoment(e.pointerType === 'mouse' ? momentNear(OVERVIEW_SCALE, px, width, 'mouse') : null);
+            } else if (e.pointerId === d.id && !stillHeld(d.x, e.clientX, d.hold)) {
+              d.hold = 0;
+              onChange(OVERVIEW_SCALE.timeAt(px / width));
+            }
           }}
           onPointerLeave={() => setHoverMoment(null)}
-          onPointerUp={() => (ovDragging.current = false)}
-          onPointerCancel={() => (ovDragging.current = false)}
+          onPointerUp={endOvDrag}
+          onPointerCancel={endOvDrag}
+          onLostPointerCapture={endOvDrag}
         />
         <canvas
           ref={dtRef}
@@ -417,13 +404,14 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
           className="mt-1.5 block w-full cursor-grab touch-none select-none active:cursor-grabbing"
           style={{ height: DT_H }}
           onPointerDown={(e) => {
+            if (e.button !== 0 || pan.current) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             stopMomentum();
-            pan.current = { x: e.clientX, last: performance.now(), v: 0 };
+            pan.current = { id: e.pointerId, x: e.clientX, last: performance.now(), v: 0 };
           }}
           onPointerMove={(e) => {
             const p = pan.current;
-            if (!p) return;
+            if (e.pointerId !== p?.id) return;
             const now = performance.now();
             const dx = e.clientX - p.x;
             const dt = Math.max(1, now - p.last);
@@ -432,15 +420,15 @@ export default function TimeNavigator({ time, onChange, loading = null }: Props)
             p.last = now;
             if (dx) onChange(clampTime(timeRef.current - dx * yearsPerPx()));
           }}
-          onPointerUp={() => {
-            const p = pan.current;
-            pan.current = null;
+          onPointerUp={(e) => {
+            const p = endPan(e);
             if (!p) return;
-            // A still release: treat as a click and jump there.
+            // A pointer that rested before lifting does not glide on.
             if (performance.now() - p.last > 80) p.v = 0;
             if (Math.abs(p.v) > 0.05) startMomentum(p.v);
           }}
-          onPointerCancel={() => (pan.current = null)}
+          onPointerCancel={endPan}
+          onLostPointerCapture={endPan}
           onDoubleClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             onChange(clampTime(lo + ((e.clientX - r.left) / r.width) * span));

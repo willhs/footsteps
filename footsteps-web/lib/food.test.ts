@@ -21,8 +21,8 @@ test('Levant: names, per-item confidence, recalled dates and modelled label', ()
   const food = foodHere(data, 36, 33, -8000, habitat);
   expect(food.map((f) => f.name)).toEqual(['wheat', 'barley', 'goats']);
   expect(hoverCardRows({ ...input, food }).find((r) => r.id === 'food')).toEqual({
-    id: 'food', text: 'Food here: wheat (high, checked); barley (medium, not verified); goats (low, not verified)',
-    detail: 'possible foods · 5° model, not a measured diet', evidence: 'modelled',
+    id: 'food', icon: 'fact-food', text: 'Wheat, barley, goats', evidence: 'modelled',
+    more: 'Possible foods, a 5° model and not a measured diet: wheat (high, checked); barley (medium, not verified); goats (low, not verified)',
   });
 });
 

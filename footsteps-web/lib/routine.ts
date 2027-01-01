@@ -1,5 +1,5 @@
 // A daily routine for each person at street zoom: asleep, at the hearth, playing, or away on a trip
-// (gathering, hunting, fishing, fields, herding, a chore, a visit). Behind ?routine=1.
+// (gathering, hunting, fishing, fields, herding, a chore, a visit). On by default, ?routine=0 off.
 //
 // WHAT IS MEASURED, WHAT IS IMAGINED. The *pattern* is modelled from studies of living and recorded
 // small-scale societies; *this person's day* is imagined: which trip, how far, when, are drawn from
@@ -7,47 +7,58 @@
 // The screen and the person card say so. Nothing here is a finding about the past (the studies are
 // 19th-21st century people, and the slider's year has no date: the routine runs on today's sun clock).
 //
-// SOURCES (the numbers live in footstep-generator/anthropology/time_use.yaml, exported to
-// deploy/budgie/api/time_use.json by time_use.py; routine.test.ts reads that file and fails if the
-// ranges below drift from it). `check` is the yaml's own status for the figure.
-//  - Hours of food getting a day, walking to the patch included: !Kung 2.2-6.0 (Lee 1979; Hawkes,
-//    O'Connell & Blurton Jones 1997 Curr Anthropol 38), Agta farmers 3.0-5.5 (Dyble et al. 2019 Nat Hum
-//    Behav 3:792, doi:10.1038/s41562-019-0614-6). `secondary`: read via summaries, not the papers.
-//  - Share of days spent on a trip: Lee has ~2.5 working days in 7 (!Kung), the Hadza go out most days;
-//    ADULT_GO below sits between the two. A hedge, not a finding.
-//  - Awake 14-17 h a day (time_use.yaml human_baseline, `recalled`; Yetish et al. 2015 Curr Biol
-//    25:2862 reports 5.7-7.1 h asleep for Hadza, San, Tsimane: not opened). Waking about half an hour
-//    before sunrise is also recalled from that paper. Children sleep longer: assumed.
-//  - Who goes where: hunting mostly male, gathering and water and fuel mostly female, herding mostly
-//    male is the cross-cultural tendency in Murdock & Provost 1973 (Ethnology 12:203) and the SCCS
-//    (D-PLACE). `recalled`, not opened; used as odds that tilt a role, never as a rule (roles are drawn
-//    without sex in people.ts, so a "hunter" can be a woman). time_use.yaml splits no figure by sex.
-//  - Herding has no figure in time_use.yaml (its `gap`): herd trips of 6-9 h are an assumption.
-//  - Trip distances (one way, km), chore lengths, and the 1.2 m/s walking pace are assumed.
+// FACTS AND PICKING. Who does what, when, what must have arrived first and on whose say are rows in
+// lib/routineFacts.ts (routine.test.ts reads deploy/budgie/api/time_use.json and fails if the hours
+// drift from it). This file only picks from them: small functions of a person, the sun and seeded draws.
+//
+// TOWNS (a glow cell or a named city, layers/peopleGen.ts): every trip runs along the person's own lane
+// (lib/townPlan.ts, imagined): in to the market (they stand there while there), out past the town's edge
+// to the fields, to water (the market's well or out past the edge), or to neighbours along the lane.
 //
 // THE SHAPE. A person's day is a `DayPlan` (a sleep window and at most one `away` spell). `stateAt`
 // reads it at a local sun hour and gives a `State`. The footprint shader runs the same maths
-// (GLSL `gait` in components/footsteps/layers/people.ts) from the plan's numbers as attributes and the
+// (GLSL `gait` in components/footsteps/layers/PeopleLayer.ts) from the plan's numbers as attributes and the
 // sun hour as a uniform. KEEP IN SYNC: change one, change the other; lib/routine.test.ts and
 // lib/gait.test.ts pin values.
-import { UnitKind } from '@/components/footsteps/layers/units';
-import { dayLengthHours, sunPosition } from './sunTime';
+//
+// ONE OWNER. Ask here when a trip's legs turn (`legTimes`) and what a person is doing now (`stateOf`); when
+// people wake is lib/routineFacts.ts's (`WAKE_BEFORE_SUNRISE_H`), ages are lib/ageBands.ts's.
+// lib/guards/routineRules.test.ts holds it.
+import { wayWord } from '@/components/footsteps/layers/units';
+import { isChild, isElder, isInfant } from './ageBands';
+import { walkDistance } from './estimate';
+import { rng } from './rng';
+import {
+  AWAKE_HOURS,
+  CHILD_PLAY,
+  DAYS_BY_WAY,
+  HEARTH_WORDS,
+  HOME_BY,
+  HOME_WORDS,
+  LEAST_THERE_H,
+  MARKET_WAY_IN,
+  NEAREST_NEIGHBOUR_M,
+  SLEEP_SPREAD_H,
+  STAGES,
+  TOWN_FIELDS_KM,
+  TRIPS,
+  VISIT_IN_SHARE,
+  WAKE_BEFORE_SUNRISE_H,
+  WAKE_SPREAD_H,
+  WELL_SHARE,
+  WITHOUT_MOUNT,
+  type DayOdds,
+  type Stage,
+  type TripKind,
+} from './routineFacts';
+import { keptSunrise, localHourAt, sunPosition } from './sunTime';
+import type { LaneHome } from './townPlan';
+import type { WayWord } from './waysOfLife';
 
 /** Walking pace on a trip, metres a second (assumed; the shader has the same number). */
 export const WALK_MS = 1.2;
 
-export type TripKind =
-  | 'gathering'
-  | 'hunting'
-  | 'fishing'
-  | 'fetching water and wood'
-  | 'working the fields'
-  | 'herding'
-  | 'visiting another camp';
-
-export type WayKind = 'forager' | 'farmer' | 'herder';
-
-/** What the routine needs to know about a person (a `Person` from layers/people.ts has all of it). */
+/** What the routine needs to know about a person (a `Person` from layers/peopleGen.ts has all of it). */
 export type RoutineSubject = {
   /** Hash of their spot (lib/gait.ts `gaitSeed`): the seed. */
   gait: number;
@@ -56,10 +67,14 @@ export type RoutineSubject = {
   role: string;
   groupKind: number;
   position: readonly [number, number];
+  /** A town person's lane (lib/townPlan.ts `laneHomeOf`): their trips run along it. */
+  lane?: LaneHome;
+  /** No animal to ride or harness had reached their camp. */
+  noMount?: true;
 };
 
 /** Time away from the hearth. Trips and play both fill the plan's `from`..`to` window. */
-export type Away =
+type Away =
   | { kind: 'play' }
   | { kind: 'trip'; trip: TripKind; /** metres, one way */ dist: number; /** radians anticlockwise from east */ bearing: number };
 
@@ -75,7 +90,7 @@ export type DayPlan = {
   lonHours: number;
 };
 
-export type Leg = 'out' | 'there' | 'back';
+type Leg = 'out' | 'there' | 'back';
 
 export type State =
   | { activity: 'asleep' }
@@ -93,104 +108,86 @@ export type State =
       bearing: number;
     };
 
-/** The gait style the shader draws for a state (0 as before, 1 asleep, 2 play, 3 working away). */
-export function styleOf(s: State): 0 | 1 | 2 | 3 {
-  return s.activity === 'asleep' ? 1 : s.activity === 'playing' ? 2 : s.activity === 'trip' && s.leg === 'there' ? 3 : 0;
-}
-
-export const hearthWay = (groupKind: number): WayKind =>
-  groupKind === UnitKind.Village ? 'farmer' : groupKind === UnitKind.Camp ? 'herder' : 'forager';
-
-// --- the table of trips ---------------------------------------------------------------------------
-
-type TripSpec = {
-  /** One way, kilometres (uniform). */
-  km: [number, number];
-  /** Time away from camp, walking included (uniform). The food-getting kinds take time_use.yaml's range. */
-  hours: [number, number];
-  /** Hours after waking that the trip starts (uniform). */
-  leave: [number, number];
-  /** What the person is doing there, and on the way. */
-  doing: string;
-  going: string;
-};
-
-/** time_use.yaml food_getting `range`, hours a day: foraging, and farming (the Agta who farm). */
-export const FOOD_GETTING_HOURS = { foraging: [2.2, 6.0], farming: [3.0, 5.5] } as const;
-
-export const TRIPS: Record<TripKind, TripSpec> = {
-  gathering: { km: [1, 4], hours: [...FOOD_GETTING_HOURS.foraging], leave: [1, 2.5], doing: 'gathering', going: 'walking out to gather' },
-  hunting: { km: [2, 8], hours: [...FOOD_GETTING_HOURS.foraging], leave: [1, 2.5], doing: 'hunting', going: 'setting out to hunt' },
-  fishing: { km: [0.3, 2], hours: [...FOOD_GETTING_HOURS.foraging], leave: [1, 3], doing: 'fishing', going: 'walking out to fish' },
-  'fetching water and wood': { km: [0.2, 1.5], hours: [0.5, 1.5], leave: [1.5, 9], doing: 'fetching water and wood', going: 'going for water and wood' },
-  'working the fields': { km: [0.3, 2], hours: [...FOOD_GETTING_HOURS.farming], leave: [0.75, 1.75], doing: 'working the fields', going: 'walking out to the fields' },
-  herding: { km: [1, 5], hours: [6, 9], leave: [0.5, 1.5], doing: 'herding', going: 'driving the herd out' },
-  'visiting another camp': { km: [3, 15], hours: [3, 7], leave: [1.5, 3], doing: 'visiting another camp', going: 'travelling to another camp' },
-};
-
-/** Share of days an adult in this role spends on each trip kind (the rest of their days are at the hearth).
- * Sums stay under 1. Women, men and elders are tilted by `tilt`. */
-const ADULT_GO = 0.6; // between Lee's ~0.35 (2.5 working days in 7) and the Hadza's near-daily
-
-type Odds = [TripKind, number][];
-
-function oddsFor(way: WayKind, role: string, female: boolean, age: number): Odds {
-  if (age < 13) return [];
-  if (age >= 55 || role === 'elder') return [['fetching water and wood', 0.25]];
-  const visit: [TripKind, number] = ['visiting another camp', 0.04];
-  const chores = (women: number, men: number): [TripKind, number] => ['fetching water and wood', female ? women : men];
-  const g = ADULT_GO;
-  if (way === 'forager') {
-    switch (role) {
-      case 'hunter':
-        return female ? [['hunting', 0.1], ['gathering', g * 0.75], visit, chores(0.12, 0.05)] : [['hunting', g], ['gathering', 0.05], visit, chores(0.05, 0.05)];
-      case 'fisher':
-        return [['fishing', g], visit, chores(0.12, 0.08)];
-      case 'toolmaker':
-      case 'fire-keeper':
-        return [visit, chores(0.2, 0.15)];
-      default: // gatherer, forager
-        return female ? [['gathering', g], ['hunting', 0.03], visit, chores(0.15, 0.1)] : [['hunting', g * 0.5], ['gathering', g * 0.4], visit, chores(0.1, 0.1)];
-    }
-  }
-  if (way === 'farmer') {
-    switch (role) {
-      case 'farmer':
-        return [['working the fields', female ? 0.7 : 0.8], visit, chores(0.2, 0.1)];
-      case 'herder':
-        return [['herding', 0.75], visit, chores(0.1, 0.05)];
-      default: // potter, weaver, builder: work at home, help in the fields now and then
-        return [['working the fields', 0.2], visit, chores(0.3, 0.1)];
-    }
-  }
-  switch (role) {
-    case 'herder':
-    case 'shepherd':
-      return [['herding', 0.85], visit, chores(0.05, 0.02)];
-    default: // milker, weaver, tanner
-      return [visit, chores(0.3, 0.1)];
-  }
-}
-
 // --- seeded randomness -----------------------------------------------------------------------------
 
 const hashSeed = (h: number, a: number, b: number) =>
   (Math.imul(Math.floor(h * 16_777_216) + 1, 2_654_435_761) ^ Math.imul(a + 7, 40_503) ^ Math.imul(b + 1, 69_069)) >>> 0;
 
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const inRange = (r: readonly [number, number], u: number) => lerp(r[0], r[1], u);
+
+// --- picking ----------------------------------------------------------------------------------------
+
+export const stageOf = (age: number): Stage => (isInfant(age) ? 'infant' : isChild(age) ? 'child' : isElder(age) ? 'elder' : 'adult');
+
+/** The trips a grown person chooses the day's from. */
+export function oddsFor(way: WayWord, role: string, female: boolean, stage: Stage): DayOdds {
+  const days = DAYS_BY_WAY[way];
+  const row = stage === 'elder' ? days.elder : Object.prototype.hasOwnProperty.call(days.roles, role) ? days.roles[role] : days.otherwise;
+  return female ? row.female : row.male;
 }
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
-const inRange = (r: readonly [number, number], u: number) => lerp(r[0], r[1], u);
+/** The one trip a roll in [0, 1) picks from a row, or none. */
+export function pickTrip(odds: DayOdds, roll: number): TripKind | null {
+  let acc = 0;
+  for (const [trip, share] of odds) {
+    acc += share;
+    if (roll < acc) return trip;
+  }
+  return null;
+}
+
+/** When they wake and go to bed, from the sunrise they keep and four draws in [0, 1). */
+function sleepWindow(stage: Stage, sunrise: number, draw: { riser: number; morning: number; need: number; night: number }) {
+  const wake = sunrise - WAKE_BEFORE_SUNRISE_H + (draw.riser * WAKE_SPREAD_H.person - WAKE_SPREAD_H.person / 2) + (draw.morning - 0.5) * WAKE_SPREAD_H.day;
+  const awake = lerp(AWAKE_HOURS[0], AWAKE_HOURS[1], draw.need);
+  const sleep = 24 - awake + STAGES[stage].sleepMoreH + (draw.night - 0.5) * SLEEP_SPREAD_H;
+  return { wake, bed: wake + 24 - sleep };
+}
+
+/** A town trip along the person's lane, from the two draws a trip always takes (`u` for its length, `v` for its direction), so
+ * a town person's plan takes the same draws as anyone's. Bearings are radians anticlockwise from east. */
+export function laneTrip(trip: TripKind, lane: LaneHome, u: number, v: number): { dist: number; bearing: number } {
+  const outward = lane.bearing;
+  const inward = lane.bearing + Math.PI;
+  const toEdge = Math.max(0, lane.edge - lane.along);
+  switch (TRIPS[trip].lane) {
+    case 'market':
+      // Back down the lane into the market square, a seeded way in from their lane's mouth.
+      return { dist: lane.along - lane.market * (MARKET_WAY_IN.least + MARKET_WAY_IN.span * u), bearing: inward };
+    case 'fields':
+      return { dist: toEdge + inRange(TOWN_FIELDS_KM, u) * 1000, bearing: outward };
+    case 'water':
+      return v < WELL_SHARE ? { dist: lane.along, bearing: inward } : { dist: toEdge + inRange(TRIPS[trip].km, u) * 1000, bearing: outward };
+    default: {
+      // A neighbour further in or further out along the same lane, never past the market or the town's edge.
+      const want = inRange(TRIPS['visiting neighbours'].km, u) * 1000;
+      const goesIn = v < VISIT_IN_SHARE;
+      const room = goesIn ? lane.along - lane.market : toEdge;
+      return { dist: Math.max(NEAREST_NEIGHBOUR_M, Math.min(want, room)), bearing: goesIn ? inward : outward };
+    }
+  }
+}
+
+/** The hours a walk of this many metres takes. */
+const walkHours = (metres: number) => metres / WALK_MS / 3600;
+
+/** When a trip is away from and back at the hearth, or null where the day has no room for it. */
+function tripWindow(
+  trip: TripKind,
+  dist: number,
+  { wake, bed }: { wake: number; bed: number },
+  sunset: number,
+  draw: { leave: number; away: number },
+): { from: number; to: number } | null {
+  const least = 2 * walkHours(dist) + LEAST_THERE_H;
+  const from = wake + inRange(TRIPS[trip].leave, draw.leave);
+  const away = inRange(TRIPS[trip].hours, draw.away);
+  // Back by dusk or a little after, and early enough for the evening.
+  const latest = Math.min(bed - HOME_BY.beforeBedH, sunset + HOME_BY.afterSunsetH);
+  const to = Math.min(from + Math.max(away, least), latest);
+  return to - from < least ? null : { from, to };
+}
 
 // --- the plan ---------------------------------------------------------------------------------------
 
@@ -204,9 +201,11 @@ function declinationOn(day: number) {
   return declinationMemo.value;
 }
 
-/** Local sun hour (0 to 24) at a longitude, from the clock's ms. */
-export function localHourAt(ms: number, lon: number): number {
-  return ((((ms / 3_600_000) % 24) + lon / 15) % 24 + 24) % 24;
+/** When a trip's legs turn, local sun hours in the plan's frame: out from `from` until `arrive`, there until `turnBack`,
+ * then back until `to`. `dist` is the trip's, metres one way. */
+export function legTimes({ from, to }: Pick<DayPlan, 'from' | 'to'>, dist: number): { arrive: number; turnBack: number } {
+  const walk = walkHours(dist);
+  return { arrive: from + walk, turnBack: to - walk };
 }
 
 /** The person's day on the local day containing `epoch` (hours since the epoch, UTC). Pure: the same person
@@ -215,52 +214,29 @@ export function planDay(p: RoutineSubject, epoch: number): DayPlan {
   const [lon, lat] = p.position;
   const lonHours = lon / 15;
   const dayIndex = Math.floor((epoch + lonHours) / 24);
-  // Day length sets when the sun is up; very long and very short days are held to 8-16 h, because people
-  // in the polar zones keep a clock the sun does not give them.
-  const length = clamp(dayLengthHours(lat, declinationOn(dayIndex)), 8, 16);
-  const sunrise = 12 - length / 2;
-  const sunset = 12 + length / 2;
+  // Day length sets when the sun is up (held to the days people keep, `KEPT_DAY_HOURS`).
+  const sunrise = keptSunrise(lat, declinationOn(dayIndex));
   const self = rng(hashSeed(p.gait, 0, 1)); // what stays the same from day to day
   const today = rng(hashSeed(p.gait, dayIndex, 2));
 
-  const infant = p.age < 5;
-  const child = p.age < 13;
-  const wake = sunrise - 0.5 + (self() * 1.5 - 0.75) + (today() - 0.5) * 0.5;
-  const awake = lerp(15, 17, self()); // time_use.yaml human_baseline 14-17 h awake
-  const sleep = 24 - awake + (infant ? 3 : child ? 1.5 : p.age >= 55 ? -0.5 : 0) + (today() - 0.5) * 0.5;
-  const bed = wake + 24 - sleep;
+  const stage = stageOf(p.age);
+  const { wake, bed } = sleepWindow(stage, sunrise, { riser: self(), morning: today(), need: self(), night: today() });
   const base = { wake, bed, lonHours };
+  const atHome: DayPlan = { ...base, from: wake, to: wake, away: null };
 
-  if (infant) return { ...base, from: wake, to: wake, away: null };
-  if (child) {
-    // Children play nearby through the day, in the hours between waking and the evening meal.
-    return { ...base, from: wake + 0.75, to: bed - 1.5, away: { kind: 'play' } };
-  }
+  if (STAGES[stage].day === 'home') return atHome;
+  if (STAGES[stage].day === 'play') return { ...base, from: wake + CHILD_PLAY.afterWakeH, to: bed - CHILD_PLAY.beforeBedH, away: { kind: 'play' } };
 
   // One roll picks the day's trip (or none).
-  const roll = today();
-  let acc = 0;
-  let trip: TripKind | null = null;
-  for (const [kind, odds] of oddsFor(hearthWay(p.groupKind), p.role, p.female, p.age)) {
-    acc += odds;
-    if (roll < acc) {
-      trip = kind;
-      break;
-    }
-  }
-  if (!trip) return { ...base, from: wake, to: wake, away: null };
+  const trip = pickTrip(oddsFor(wayWord(p.groupKind), p.role, p.female, stage), today());
+  if (!trip) return atHome;
 
-  const spec = TRIPS[trip];
-  const dist = inRange(spec.km, today()) * 1000;
-  const bearing = today() * Math.PI * 2;
-  const walk = dist / WALK_MS / 3600; // hours each way
-  const from = wake + inRange(spec.leave, today());
-  const away = inRange(spec.hours, today());
-  // Back by dusk or a little after, and early enough for the evening; at least a quarter hour there.
-  const latest = Math.min(bed - 0.75, sunset + 0.75);
-  const to = Math.min(from + Math.max(away, 2 * walk + 0.25), latest);
-  if (to - from < 2 * walk + 0.25) return { ...base, from: wake, to: wake, away: null };
-  return { ...base, from, to, away: { kind: 'trip', trip, dist, bearing } };
+  // Two draws, length and direction, for every trip; a town person's run along their lane.
+  const u = today();
+  const v = today();
+  const { dist, bearing } = p.lane ? laneTrip(trip, p.lane, u, v) : { dist: inRange(TRIPS[trip].km, u) * 1000, bearing: v * Math.PI * 2 };
+  const window = tripWindow(trip, dist, base, 24 - sunrise, { leave: today(), away: today() });
+  return window ? { ...base, ...window, away: { kind: 'trip', trip, dist, bearing } } : atHome;
 }
 
 // One plan per person per epoch, kept on the person object (no allocation per frame).
@@ -285,13 +261,13 @@ export function stateAt(plan: DayPlan, localHour: number): State {
   if (!away || u < plan.from || u >= plan.to) return HEARTH;
   if (away.kind === 'play') return PLAYING;
   const { trip, dist, bearing } = away;
-  const walk = dist / WALK_MS / 3600;
-  if (u < plan.from + walk) {
+  const { arrive, turnBack } = legTimes(plan, dist);
+  if (u < arrive) {
     const legSeconds = (u - plan.from) * 3600;
     return { activity: 'trip', trip, leg: 'out', distance: Math.min(dist, legSeconds * WALK_MS), legSeconds, dist, bearing };
   }
-  if (u >= plan.to - walk) {
-    const legSeconds = (u - (plan.to - walk)) * 3600;
+  if (u >= turnBack) {
+    const legSeconds = (u - turnBack) * 3600;
     return { activity: 'trip', trip, leg: 'back', distance: Math.max(0, dist - legSeconds * WALK_MS), legSeconds, dist, bearing };
   }
   return { activity: 'trip', trip, leg: 'there', distance: dist, legSeconds: 0, dist, bearing };
@@ -309,63 +285,51 @@ export function planAttributes(plan: DayPlan): { day: [number, number, number, n
 
 // --- words ------------------------------------------------------------------------------------------
 
-const DOING_BY_ROLE: Record<string, string[]> = {
-  toolmaker: ['making tools', 'knapping stone', 'mending a spear'],
-  'fire-keeper': ['tending the fire'],
-  potter: ['shaping clay', 'firing pots'],
-  weaver: ['weaving'],
-  tanner: ['working hides'],
-  builder: ['mending a wall', 'building'],
-  milker: ['milking', 'making cheese'],
-};
-const DOING_BY_WAY: Record<WayKind, string[]> = {
-  forager: ['cooking', 'eating', 'talking', 'sharing food', 'resting'],
-  farmer: ['cooking', 'grinding grain', 'eating', 'talking', 'mending tools', 'resting'],
-  herder: ['cooking', 'eating', 'talking', 'mending tack', 'resting'],
-};
-const DOING_QUIET = ['resting', 'talking', 'minding the fire'];
+/** What they are about at the hearth; it changes every half hour. */
+function hearthWord(p: RoutineSubject, way: WayWord, localHour: number): string {
+  const list = isInfant(p.age) ? HEARTH_WORDS.infant : isElder(p.age) ? HEARTH_WORDS.elder : (HEARTH_WORDS.byRole[p.role] ?? []).concat(HEARTH_WORDS.byWay[way]);
+  const slot = Math.floor(localHour * 2);
+  const word = list[hashSeed(p.gait, slot, 3) % list.length];
+  return (p.noMount && WITHOUT_MOUNT[word]) || word;
+}
 
-function kilometres(m: number) {
-  if (m < 950) return `${Math.max(50, Math.round(m / 50) * 50)} m`;
-  const km = m / 1000;
-  return `${km < 10 ? Math.round(km * 2) / 2 : Math.round(km)} km`;
+/** Is a town trip's end the market (in along their lane past the square's edge)? */
+function atMarket(state: Extract<State, { activity: 'trip' }>, lane: LaneHome): boolean {
+  const inward = Math.cos(state.bearing - lane.bearing) < 0;
+  return inward && state.dist > lane.along - lane.market;
+}
+
+function tripWords(p: RoutineSubject, way: WayWord, state: Extract<State, { activity: 'trip' }>): string {
+  const spec = TRIPS[state.trip];
+  const away = `about ${walkDistance(state.distance)} from ${HOME_WORDS[way].from}`;
+  if (state.leg === 'out') return `${spec.going}, ${away}`;
+  if (state.leg === 'back') return `${spec.returning}, ${away}`;
+  // At the market (going to market, working there, water from its well) the market is where they are: no distance.
+  if (way === 'town' && p.lane && spec.atMarket && atMarket(state, p.lane)) return spec.atMarket;
+  return `${spec.doing}, ${away}`;
 }
 
 /** The state in words, for the person card: "gathering, about 2 km from camp". Lower case, no full stop. */
 export function describeState(p: RoutineSubject, state: State, localHour: number): string {
-  const way = hearthWay(p.groupKind);
-  const place = way === 'farmer' ? 'village' : 'camp';
+  const way = wayWord(p.groupKind);
   switch (state.activity) {
     case 'asleep':
-      return `asleep in the ${place}`;
+      return `asleep in the ${HOME_WORDS[way].in}`;
     case 'playing':
-      return `playing near the ${place}`;
-    case 'hearth': {
-      const list = p.age < 5 ? ['with their family'] : p.age >= 55 ? DOING_QUIET : (DOING_BY_ROLE[p.role] ?? []).concat(DOING_BY_WAY[way]);
-      const slot = Math.floor(localHour * 2); // changes every half hour
-      return `${list[hashSeed(p.gait, slot, 3) % list.length]} in the ${place}`;
-    }
-    case 'trip': {
-      const spec = TRIPS[state.trip];
-      const away = `about ${kilometres(state.distance)} from ${place === 'camp' ? 'camp' : 'the village'}`;
-      if (state.leg === 'out') return `${spec.going}, ${away}`;
-      if (state.leg === 'back') return `walking back from ${state.trip === 'working the fields' ? 'the fields' : state.trip === 'visiting another camp' ? 'another camp' : state.trip}, ${away}`;
-      return `${spec.doing}, ${away}`;
-    }
+      return `playing near the ${HOME_WORDS[way].in}`;
+    case 'hearth':
+      return `${hearthWord(p, way, localHour)} in the ${HOME_WORDS[way].in}`;
+    case 'trip':
+      return tripWords(p, way, state);
   }
+}
+
+/** What the person is doing at a sun-clock instant (ms since the epoch), on their own sun clock. */
+export function stateOf(p: RoutineSubject, ms: number): State {
+  return stateAt(planOf(p, epochHour(ms)), localHourAt(ms, p.position[0]));
 }
 
 /** What the person is doing now, in words ("mending tack in the camp"). */
 export function routineNow(p: RoutineSubject, ms: number): string {
-  const epoch = epochHour(ms);
-  const hour = localHourAt(ms, p.position[0]);
-  return describeState(p, stateAt(planOf(p, epoch), hour), hour);
-}
-
-/** What is measured and what is not, behind the card's ⓘ. */
-export const ROUTINE_NOTE = "Now: the pattern is modelled from time-use studies of small-scale societies; this person's day is not known.";
-
-/** The one sentence the card adds: now, and what is measured and what is not. */
-export function routineLine(p: RoutineSubject, ms: number): string {
-  return `Now: ${routineNow(p, ms)}. Imagined: the pattern is modelled from time-use studies of small-scale societies, this person's day is not known.`;
+  return describeState(p, stateOf(p, ms), localHourAt(ms, p.position[0]));
 }

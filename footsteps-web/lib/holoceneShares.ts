@@ -3,6 +3,8 @@
 // the just-settled Americas 51%), so blending the pre-HYDE model into it moved ~2 million people from Africa to the
 // Americas in 4,000 years. These multipliers set each continent's total to the forager model's share, fading back to
 // HYDE's by 3000 BCE; cells keep their pattern inside a continent and the world total is unchanged. Modelled.
+// The anthropology atlas behind the person cards applies the same table (footstep-generator/world_corrections.py); after a change,
+// rebuild its counts (lib/worldCorrections.test.ts says how).
 import table from './holoceneShares.json';
 
 type Box = readonly [west: number, south: number, east: number, north: number]; // degrees

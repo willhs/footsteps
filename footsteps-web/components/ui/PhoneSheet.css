@@ -1,0 +1,110 @@
+/* ---- The phone sheet (PhoneSheet.tsx, docs/ops/mobile.md) ------------------------------------------------------ */
+
+/* Its wrappers: on a screen that is not a phone's they are not there at all. */
+@layer components {
+  .ov-sheet,
+  .ov-sheet-body {
+    display: contents;
+  }
+  .ov-sheet-handle {
+    display: none;
+  }
+}
+
+/* Unlayered, to beat the column's own layered rules and utilities. `html[data-phone-sheet]` is set on touch screens only.
+   Upright: a bottom sheet over the time bar. On its side: a full-height panel on the right, the time bar and controls beside it.
+   `phone` (globals.css): under 640 px wide upright, or under 500 px tall on its side. */
+@variant phone {
+  /* Above the controls: at full height the sheet covers them. */
+  html[data-phone-sheet] .ov-column {
+    top: var(--ov-top);
+    z-index: 35;
+  }
+  html[data-phone-sheet] .ov-sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex-shrink: 0;
+    max-height: 100%;
+    overflow: hidden;
+    pointer-events: auto;
+    background: var(--ov-surface-strong);
+    -webkit-backdrop-filter: var(--ov-blur);
+    backdrop-filter: var(--ov-blur);
+    border: 1px solid var(--ov-border);
+    border-radius: var(--ov-radius);
+    box-shadow: var(--ov-shadow);
+  }
+  html[data-phone-sheet] .ov-sheet-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* The cards are sections of the one sheet, which does the scrolling. */
+  html[data-phone-sheet] .ov-sheet-body > * {
+    flex-shrink: 0;
+  }
+  html[data-phone-sheet] .ov-sheet-body .ov-panel {
+    align-self: stretch;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    pointer-events: auto;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 639px) {
+  html[data-phone-sheet] .ov-sheet-handle {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    height: var(--ov-tap);
+    margin-bottom: calc(var(--ov-tap) / -2); /* its lower half lies over the card's edge, so the bar takes little room */
+    z-index: 1;
+    touch-action: none;
+    cursor: grab;
+  }
+  html[data-phone-sheet] .ov-sheet-handle > span {
+    width: 40px;
+    height: 4px;
+    border-radius: var(--ov-radius-pill);
+    background: var(--ov-text-4);
+  }
+  /* The facts come first in a short sheet, the picture after them. */
+  html[data-phone-sheet] .ov-sheet-body .ov-place-picture {
+    order: 1;
+  }
+  /* Peek: the title and the first facts. Half: the map keeps most of the screen. Full: all the room. */
+  html[data-phone-sheet] .ov-sheet[data-snap='peek'] {
+    max-height: 176px;
+  }
+  html[data-phone-sheet] .ov-sheet[data-snap='half'] {
+    max-height: min(45dvh, 100%);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  html[data-phone-sheet] {
+    --ov-side-w: min(320px, 40vw);
+    /* How far the time bar and controls stay from the right edge. */
+    --ov-clear-right: calc(var(--ov-right) + var(--ov-side-w) + 8px);
+    --ov-column-left: auto;
+    --ov-column-bottom: var(--ov-bottom);
+  }
+  html[data-phone-sheet] .ov-column {
+    width: var(--ov-side-w);
+  }
+  /* The open card takes the whole height, so the hints wait. */
+  html[data-phone-sheet] .ov-column:has(.ov-sheet-body > *) .ov-hints {
+    display: none;
+  }
+}

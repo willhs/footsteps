@@ -2,45 +2,23 @@
 id: settlements
 datasets: [reba, ghs-ucdb, dplace, hyde, terrain-tiles, natural-earth]
 type: reference
-purpose: "The settlement model (the default Units view since 2026-11-20; ?settlements=0 turns it off): real cities, regional settlement mixes, deep-time forager types, households, a hover-only regional group, farm settlement layouts, a largest-settlement hover line and close-up shelters (?shelters=1) — how to turn it on, regenerate it, and what it does not claim"
-updated: 2026-11-20
+purpose: "The settlement model (the Units view since 2026-11-20): real cities, regional settlement mixes, deep-time forager types, households, a hover-only regional group, farm settlement layouts, a largest-settlement hover line and close-up shelters (?shelters=0 turns them off) — how to regenerate it and what it does not claim"
+updated: 2026-12-28
 ---
 
-# Settlement model (default; `?settlements=0` turns it off)
+# Settlement model
 
-The default Units view (since 2026-11-20; it was the opt-in `?settlements=1` experiment). It makes settlement lumpy instead of even. Everything it draws is
+The Units view (since 2026-11-20; it was the opt-in `?settlements=1` experiment). It makes settlement lumpy instead of even. Everything it draws is
 **modelled**; the population budget is unchanged. Method, sources and limits:
 [research 0011](../research/0011-settlement-patterns/research.md).
 
-## Turn it off
+There is no switch: `?settlements=0` and the old even groups of 30 / 60 / 300 it drew were removed on 2026-12-28, and the
+parameter is no longer read. Grid mode draws people per cell and does not use the model.
 
-It is on by default. Add `settlements=0` to the URL to get the old Units view (even groups of 30 / 60 / 300 at random spots in the cell),
-e.g. `/?mode=units&lat=41.9&lon=12.5&zoom=7&settlements=0`; `settlements=1` still works and changes nothing. `?seasons=1` keeps the model on.
-The flag is read once per page load (the grid worker caches by year only), so reload to switch.
-Grid and Dots ignore it. With `settlements=0` the Units path is byte-for-byte the old one.
+### Seasonal scenarios (removed 2026-11-28)
 
-### Seasonal scenarios (2026-11-15)
-
-`?seasons=1` also enables the settlement model and adds Off / Jun / Dec controls to
-the people view. Off is the annual settlement scenario. June and December reverse
-summer/winter between hemispheres; contrast fades towards the equator. Mobile
-forager bands pool into two gathering groups per cell in winter and move towards
-shared gathering sites in illustrative 0.5° territories, weighted by the existing
-analog mobility score. This also gathers the single fractional bands typical of
-sparse prehistoric cells. The territory size is a scenario choice, not measured
-Binford travel distance. Source-cell allocations retain their IDs and people.
-Herders shift to illustrative summer/winter
-pastures within their cell. Settled groups, farmers and cities stay fixed.
-Every cell keeps its population budget; zero-population marks disappear and
-individual people use the same seasonal groups. Changes run on viewport slices
-in the worker; annual caches are immutable.
-Seasonal slices include whole gathering territories so zooming into a winter camp
-does not drop the neighbouring allocations that gathered there.
-
-The on-screen label says **modelled**. These are explicit scenarios: the catalog
-does not reconstruct seasonal calendars or pasture routes. They do not alter HYDE,
-snow, sea ice, farmer activities, or the historical year. Seasonal snow and sea ice
-need additional data before they can be represented honestly.
+`?seasons=1` (June / December gathering and pasture scenarios) was removed in the 2026-11-28 flag review and its code deleted;
+the parameter is no longer read. Groups stay where the year-round model puts them.
 
 The separate **Day / night** control is available without flags and starts off.
 It shades the background using today's UTC instant, refreshed every 20 seconds,
@@ -58,19 +36,43 @@ conservation and fixed groups.
 
 ## Where groups sit in a cell (2026-11-19)
 
-With the flag on, group *k* of a cell sits at the cell's *k*-th ranked spot: flat ground, near fresh water, near the year's coast, never in
+Group *k* of a cell sits at the cell's *k*-th ranked spot: flat ground, near fresh water, near the year's coast, never in
 the sea or a lake at that year's sea level (`siteRanking.ts`, [site terrain](site-terrain.md)). Scrubbing time does not move a group unless
-its cell's coast changes; cell totals, group ids, counts and sizes are unchanged. The rule is modelled, the exact spot imagined, and the
-legend says so. `?sites=0` (with the flag) keeps the old random positions, for comparison. Groups in the sea fell from 1.8 % to 0.4 %
+its cell's coast changes; cell totals, group ids, counts and sizes are unchanged. The rule is modelled, the exact spot imagined, and "How
+we know this" says so. If the terrain images fail to load, groups take random positions in the cell instead. Groups in the sea fell from 1.8 % to 0.4 %
 (1900 CE, against Natural Earth); not zero, see the doc for what is left. First load of a year costs more in the worker (once per page).
+
+## The steps in code
+
+`footsteps-web/components/footsteps/layers/settlementUnits.ts` answers one question per step: `countGroups` (how many groups a cell holds),
+`leaveOut` (cells ice or past water leaves no ground in), `drawGroups` (each group's analog, relative size and way of moving), `sharePeople` (the
+cell's people over its groups) and `placeGroups` (where each goes). Each cell has three random streams, seeded by its id; the order of the
+draws in each is part of the map. `settlementUnits.test.ts` tests each step, and `settlementUnits.pin.test.ts` holds every output array over
+a made-up world (`settlementUnits.testkit.ts`): update its snapshot only when the map is meant to change.
+
+## How many groups a cell holds (2026-12-25)
+
+A cell with at least one group's people keeps its exact total, split into groups. A thinner cell holds **one whole group with probability people ÷
+group size, otherwise none** (`groupsIn` in `settlementUnits.ts`), by a draw fixed for that cell, so a neighbour's change never adds, removes or moves
+its group. Expected people over an area stay right; one thin cell's do not. The totals on screen come from the population image, not from the groups.
+
+Before this every populated cell got at least one group. At 19,835 BCE that drew 1,259,694 groups of about 3 people, one per 5′ cell: rows, an even
+carpet, and people everywhere. Now it is 110,276 groups of about 35.
+
+**Zooming in.** The far-out fires hand over to groups at zoom 5.6 to 6.4. `groupsShown` (`hooks/peopleView.ts`) draws only as many groups there as keep
+the marks on screen about level with the fires, then adds the rest evenly up to zoom 8 (`ALL_GROUPS_ZOOM`). Each group appears at its own fixed zoom, and
+while few are drawn each is brighter. An empty view says "Thinly peopled" when people live there but no group falls in it (`lib/emptyView.ts`).
+
+**Ice-age abandonments** (`ABANDONMENTS` in `lib/firstSettlement.ts`) are boxes on sites' dates, so their edges are not findings. People thin out over
+`ABANDONMENT_FADE_KM` (300 km) outside each box instead of stopping on a line; the distance is a drawing choice.
 
 ## Households and a regional group (2026-11-20)
 
 Part 3 of research 0012 "Recommended first build" ([research](../research/0012-group-structure/research.md), "2. Nested levels"). Both are behind the flag
-only; without it the default path is unchanged. Legend line says: households are imagined in layout, the regional group's people are modelled and
+only; without it the default path is unchanged. "How we know this" says: households are imagined in layout, the regional group's people are modelled and
 its edge imagined.
 
-**Households (street zoom, where individuals are footprints).** `layers/households.ts`. With the flag, `people.ts` packs a group's people into
+**Households (street zoom, where individuals are footprints).** `layers/households.ts`. With the flag, `peopleGen.ts` packs a group's people into
 households instead of the default random "hearths": sizes 2-7 with a mean of 4.51, inside Binford's 4.48 (95 % CI 4.31-4.67; Hamilton et al. 2007, *Proc R Soc B* 274:2195, Table 1, as
 cited in research 0012). People fill households in order; household 0 stands on the group's spot (the ranked spot from [site terrain](site-terrain.md)), the rest on a sunflower spiral, 40 m apart (camps, bands) or 60 m (villages), members within 4 m of their household's centre. All spacings are
 **imagined**: research 0012 found no data for households per camp or house spacing. Everything is a pure function of the group's position, and the
@@ -81,11 +83,11 @@ so age, sex, role and footwear come out exactly as without households; only the 
 choice: a block of the 5' cell grid, 2^level cells a side, aligned so blocks nest and never depend on the year. The level is the smallest whose block holds
 about 840 people (Binford regional population 839, CI 736-954). A block over 3,360 (840 x 4, one level up) falls back to the level below; **no regional group is modelled** (no line, no tint) where one cell already exceeds 3,360 (a 1900 CE town), or where even a 5.3° block holds under 100 people.
 So a group's block is the same in every year **at the same level**; the level (and so which groups share a block, and the people count) follows the year's population. Until 2026-11-28 a soft
-tint (14 nested, inset, faint fills) marked the block under the cursor; it read as a stray light following the mouse, so it was removed. The hover card gets "Part of a regional group of about N people" (two figures, *modelled*).
+tint (14 nested, inset, faint fills) marked the block under the cursor; it read as a stray light following the mouse, so it was removed. The place card gets "Regional group ≈ N people" (two figures, *modelled*).
 
 Tests: `households.test.ts`, `peopleGen.test.ts` (same people and head count, households of 2-7 averaging about 4.5, person *i* independent of group size, the morph contract), `regionalGroup.test.ts` (block nesting, same block across years, fall-back and "none" cases), `hoverCard.test.ts`.
 
-Browser check: `node footsteps-web/scripts/verify-households.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; runs headed). Captures a forager band at 11,000 BCE (the Natufian Levant, the densest
+Browser check: `pnpm check:browser --only households` in `footsteps-web/` ([browser checks](browser-checks.md)). Captures a forager band at 11,000 BCE (the Natufian Levant, the densest
 modelled block: individuals need a group of 15 or more, which sparse deep-time cells never reach, e.g. Ohalo II at 21,000 BCE) and a 1500 CE village (Nile near Luxor), flat and 3D, at zoom 12.6 and 15.5, plus the hover tint and card at zoom 9. On an M-series Mac with a 120 Hz display
 every street-zoom scene held 110-120 fps with households on (one 3D village run measured 93 fps once, 120 on the rerun); no browser errors. The default-path screenshots at the close zoom show an empty patch because default groups stand in other places, so they are not a like-for-like frame-rate comparison.
 
@@ -107,14 +109,14 @@ same as nucleated). The cell's ranked spots ([site terrain](site-terrain.md)) ar
 | hamlet | the first hamlet takes the best free spot; the next ones stand 0.05-0.07 of a cell (about 450-650 m) from it, off water: a tight cluster |
 
 A group's place depends only on the cell and the groups before it, so adding groups leaves earlier ones where they were. Only positions change: cell totals, group counts, ids, sizes and kinds are untouched (tested).
-Bands, camps and glows are unchanged; `?sites=0` keeps the old random positions. **What the catalog actually says** (check against `public/settlements.json`, farming profiles): NW Europe, Rome and the Nile are
+Bands, camps and glows are unchanged. **What the catalog actually says** (check against `public/settlements.json`, farming profiles): NW Europe, Rome and the Nile are
 all villages/complex (EA030 7-8), so they look the same as before; the farming analogs are 64 % nucleated, 16 % hamlets and 8 % dispersed worldwide, 11 % mobile/impermanent. Hamlet country is the Sahel and Hausaland, parts of
 SE Asia (Luzon) and Pacific islands; dispersed share peaks at about a third in tropical Asia, Melanesia and the Amazon (pure only for a few thinly peopled boxes). The task's expectation that NW Europe is dispersed
 was a guess; the catalog does not say so.
-Not done: street-zoom household spacing does not vary by layout (people.ts reads only the group's kind); each cell is capped at 4 farming groups, so "dispersed" is four marks spread over the cell, not twenty farmsteads.
+Not done: street-zoom household spacing does not vary by layout (peopleGen.ts reads only the group's kind); each cell is capped at 4 farming groups, so "dispersed" is four marks spread over the cell, not twenty farmsteads.
 
-**B. Largest settlement (hover card only, never map geometry).** `lib/rankSize.ts`, `hooks/useLargestSettlement.ts`. The card line reads "Largest settlement around here: about N people" with "a tail of bigger and
-smaller villages, exponent *q* assumed (imagined) · in a ~590 km block · modelled", where the block is the 64 x 64 cell block (5.3 degrees) round the cursor, aligned with the regional-group blocks and year-independent.
+**B. Largest settlement (hover card only, never map geometry).** `lib/rankSize.ts`, `hooks/useLargestSettlement.ts`. The card line reads "Largest settlement ≈ N in ~590 km", its hover text "a tail of bigger and
+smaller villages, exponent *q* assumed (imagined) · modelled", where the block is the 64 x 64 cell block (5.3 degrees) round the cursor, aligned with the regional-group blocks and year-independent.
 The model: the block's farming and town people P (HYDE way of life Farmer or Urban) live in n = P / m settlements, where m is the mean group size of the cell's region analogs (`profileAt`); settlement *r* has
 size S1 / r^q, summing to P, so S1 = P / H(n, q) (generalised harmonic number, Euler-Maclaurin). The answer is never below the largest named city in the block (Reba et al. 2016, population interpolated by `cityPopulation`;
 then the card names the city) nor below the largest HYDE town cell (drawn as one glow), so the card never calls a place smaller than the one under the cursor. No line before 10,000 BCE, with no farming people in the block, or fewer
@@ -128,8 +130,8 @@ the order of the biggest known cities (Paris, Kano), not a multiple of them: at 
 
 Tests: `settlementLayout.test.ts` (rank order, scatter vs cluster, no sea, prefix stability, totals and ids conserved through `buildSettlementUnits`), `rankSize.test.ts` (harmonic sum, bounds, exponent mix, city and town floors, block edges, null cases), `hoverCard.test.ts` (row text, height).
 
-Browser check: `node footsteps-web/scripts/verify-layouts.mjs http://localhost:4444 /abs/evidence/dir` (production data proxied; headed) hovers Rome, the Nile, NW Europe, Hausaland, Luzon, New Guinea highlands and the Amazon at zoom 9-10 and records the card line, the
-legend sentence and that the card fits the viewport; with `SUFFIX=-before` and the layouts temporarily forced to nucleated it takes the comparison shots. Hover-card heights are reserved per row (`cardHeightFor`): the first cut let the new row run off the bottom of a 900 px window.
+There is no browser check of the layouts: the script that was here only recorded the card line and failed on nothing but console
+errors (removed 2026-12-29). The layout rule is pinned by `settlementLayout.test.ts` and the card line by `hoverCard.test.ts`.
 
 ## Holocene foragers far from recorded foragers (2026-11-28)
 
@@ -153,10 +155,10 @@ and European stone-and-turf shielings (Bil 1990). An analog's cloth tent becomes
 felt yurt in Inner Asia, cloth lavvu in Sámi country, black goat- or yak-hair tent from the Sahara to Tibet (Bedouin-country
 camps drew white yurts before). A camp with no house record outside those belts is a mat hut, not a yurt.
 
-## Shelters in the close-up (2026-11-21, `?shelters=1`)
+## Shelters in the close-up (2026-11-21)
 
-Part of the close-up scene goal ("structures where groups live"). **Off by default** until Will has looked at it on prod; `?shelters=1` draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe, with `?close3d=0` or `?settlements=0`).
-Three layers, kept apart in the legend, the settlement note and the hover line:
+Part of the close-up scene goal ("structures where groups live"). **On by default** since 2026-11-28 (`?shelters=0` off); it draws one dwelling per household at street zoom (11.5 and closer, on the flat map's 3D relief; not on the globe or with `?close3d=0`).
+Three layers, kept apart in "How we know this" and the hover line:
 
 | What | Status | How |
 | --- | --- | --- |
@@ -179,15 +181,60 @@ Six shapes (windbreak, dome, cone, drum, gable, block; flat-shaded `SimpleMeshLa
 
 **Towns and cities.** A glow cell (the model's urban way of life) or a named historical city (Reba) is a dense cluster of roofs round its spot: `townRoofs(people)` = 2.2 × √people, 8 to 900, on a jittered sunflower inside `townRadius` = 12 m × √people, at most 3 km, each roof standing for an equal share of the households (the hover line says how many).
 A glow cell has a society and uses its type; a named city has none, so its roofs follow `townMix`, a four-row table over regions and eras (the Roman world: tiled gables among stone blocks; the Near East: flat-roofed mud-brick; East Asia: grey-tiled gables; the Americas: stone and mud blocks; elsewhere thatch and timber), labelled as guessed from region and era.
-Nothing is drawn where the model puts no group: a zero-people endpoint, or a cell with no unit, city or glow, draws no roof. A thin cell's unit (under 15 people: one whole group with probability people ÷ group size, `units.ts`) *is* a group, so it gets the dwellings of a typical one of its kind (`nominalPeople`: band 30, camp 60, village 300), and since 2026-11-24 its members too (`nominalPeople`, now in `people.ts`): sparse deep-time cells (Ohalo II, Mezhyrich) show roofs and walkers, where before they showed roofs alone and a band seemed to vanish when zoomed right in. Roofs are read at the nearer data year, like the people.
+Nothing is drawn where the model puts no group: a zero-people endpoint, or a cell with no unit, city or glow, draws no roof. A thin cell's unit (under 15 people: one whole group with probability people ÷ group size, `units.ts`) *is* a group, so it gets the dwellings of a typical one of its kind (`nominalPeople`: band 30, camp 60, village 300), and since 2026-11-24 its members too (`nominalPeople`, now in `peopleGen.ts`): sparse deep-time cells (Ohalo II, Mezhyrich) show roofs and walkers, where before they showed roofs alone and a band seemed to vanish when zoomed right in. Roofs are read at the nearer data year, like the people.
 
-**On the ground.** The roofs ride in `Close3DLayer` (the `shelters` prop, from `hooks/useCloseUp.ts`): each tile samples its Terrarium height under every dwelling (× the relief's exaggeration, on the highest of the four mesh vertices round it, 1 m up, so the 4-pixel-step relief does not cut the floor) and drops those on water at the year's sea level.
+**On the ground.** The roofs ride in `Close3DLayer` (its dwellings feature, `layers/close3d/shelterFeature.ts`, from `hooks/useCloseUp.ts`): each tile samples its Terrarium height under every dwelling (× the relief's exaggeration, on the highest of the four mesh vertices round it, 1 m up, so the 4-pixel-step relief does not cut the floor) and drops those the year's world (`lib/worldAt.ts`) calls sea, past water or ice.
 A dwelling is never drawn under 6 px across (`lib/dwellingLook.ts`): at zoom 12 a 5 m hut is a fraction of a pixel, so it is enlarged (real size from about zoom 16). **At village zoom it still cannot be read**, mostly because the people marks cover it; `?dwellings=big,roofs,yard` previews three remedies for Will to judge ([research 0023](../research/0023-dwellings-village-zoom/research.md)); they fade in with the people (zoom 11.5-12.5). Hover one: the left column says "Modelled: ... like the X, recorded 19xx: circular plan; walls and roof one, of grass" (or the dug type and its source, or "no analog society was recorded for this city"), "Imagined: ..." and "The ethnographic present is not the past".
 
 **Known, not mine:** with the flag off, Rome at 100 CE zoom 12 draws the ground as sea almost everywhere (only hilltops dry), so the city's roofs, which skip water, show on a few islands there; the relief, not the shelters, floods it (see the `rome-off` screenshot). A dwelling picked at zoom 16 in Mongolia was not drawn in one headed run (the ground tiles had not drawn after the scroll-zoom); at Mezhyrich zoom 15-16 the domes and the hover card were fine.
 
 Tests: `lib/dwellings.test.ts` (type choice for each code family, the dug types, town mixes, the hover words), `layers/shelters.test.ts` (one per household, standing where the household's people stand, nothing for sparse or empty groups, determinism, prefix stability, town roofs, meshes), `settlementLayout.test.ts` (society through units, slice and morph), `test_settlements.py` (the table is the catalog's societies).
-Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:4444 /abs/evidence/dir [scene]` (production data proxied; headed) at Ohalo II 21,000 BCE, Mezhyrich 15,000 BCE, Çatalhöyük 7000 BCE, Rome 100 CE, the Mongolian steppe 1000 CE and the Amazon 1000 CE, with and without the flag.
+Pictures with shelters off and on: `node scripts/dwelling-shots.mjs --out DIR` (in `footsteps-web/`).
+
+## Towns and cities: lanes and walking people (2026-12-17)
+
+Before this, a town (a glow cell) or a named city drew roofs and no people. Now each has an **imagined** plan (`lib/townPlan.ts`, pure, seeded by the town's spot):
+a market square at the town's spot and a few straight lanes out of it (about 4 under 5,000 people, 6 under 50,000, 8 above), running past the last roofs
+into the fields. Will chose this over region-and-era street plans and over no streets (2026-12-17).
+
+From 2026-12-19 each town draws its **form** from its own seed (`TownForm`), so neighbouring towns no longer share one plan:
+- **lanes all round** (4 in 10): 3 to 9 lanes at uneven gaps, each ending at its own distance;
+- **one road through** (2 in 10): a road straight across the town, its two halves the long lanes, with 2 to 4 short side streets;
+- **a cross** (2 in 10): two roads at right angles, with short diagonal lanes in a big town;
+- **a fan** (2 in 10, towns under 20,000 only; a bigger city that draws one is radial instead): lanes on one side of the market only, over 200 to 260 degrees (a town against a river, a shore or a hill, imagined);
+  its middle's roofs stay on that side.
+
+The market's size, the share of roofs packed round it (20 to 35% in a town on one road, 35 to 55% otherwise) and how far each lane's roofs run (`reach`) are seeded too. Through roads run 400 m into the
+fields; side streets stop 60 m past their last roofs. Lanes stay at least about 17 degrees apart, so the roofs between them fit. All imagined, none from a
+plan of a real town.
+
+- **Roofs** (`shelters.ts` `sheltersForTown`) are moved off the lanes and out of the square (`clearOfLanes`); count, order, types unchanged. Town gardens likewise.
+- **On the ground** (`fieldShapes.ts` `townWays`): the lanes are 8 m worn paths and the square is trodden earth, drawn above the fields (paths, village tracks too, now sit a little higher in `fieldsDrape.ts` so they show over farmland).
+- **People** (`peopleGen.ts`): a town shows a **thinned crowd**, `townPeopleDrawn` = everyone in a small town, then about 12 × √people, at most 3,000 (a town of 10,000 shows 1,200). Will chose this over drawing the full count near the viewer. The person card says so: "Trader in a town of about 120,000 people, 3,000 drawn". Person *i* lives at a doorstep on a seeded lane (longer lanes get more people), a seeded share of the way out (`doorstepOf`), so it never depends on how many are drawn and the morph contract holds. Named cities get people too (`layers/groupsInView.ts` `cityTowns`). Town roles are imagined (farmers 3 in 12, traders, artisans, potters, weavers, smiths, porters, water carriers, labourers); ages use the generic table.
+- **The view's cap** (`MAX_PEOPLE`, 40,000): bands, camps and villages are drawn in full first and towns share what is left, each thinned by the same factor (`allotDrawn`), so a view full of towns draws every town thinner rather than dropping some, and towns never push a village out.
+- **Build time and the cache** (2026-12-20): each group's people are kept from one build to the next (`PeopleCache` in `peopleGen.ts`), so a pan that leaves the view box generates only the groups new to it, and a kept person is the same object, day plan and all. A new data year, camp layout or river file starts again. 40,000 people in headless Chromium on an M5 Pro: about 15-30 ms from scratch, 4-10 ms after a pan that keeps most groups; with the CPU slowed 4×, about 50-90 ms and 12-25 ms. Time it with `node scripts/time-people.mjs` (in `footsteps-web/`), not in Jest, which runs this code several times slower (the 170 ms once written here was a Jest figure).
+- **Their day** (`lib/routine.ts`, town way): every trip runs along the person's own lane, in to the market (they stand in the square), out past the edge to the fields, to water (the market's well or out past the edge), or to neighbours. Odds and hours are imagined (no pre-modern town in `time_use.yaml`); more adults go out on a day than in a camp (0.77 vs 0.62). A trip is still one distance and one bearing, so the footprint shader is unchanged.
+
+- **Off the roofs** (2026-12-19): a doorstep is now inside the lane, 1.6 to 3.4 m from its middle (`DOORSTEP_SIDE_M`; the lane is 8 m wide and the roofs keep
+  clear of it), and a town person's walk at home, at play and at the end of a trip is the same loop folded onto their lane: up and down it as far as before, with
+  0.4 m of sway across it (`LANE_SWAY_M`, `gaitAt`'s `lane` in `lib/gait.ts`, the `instanceLane` attribute in the `PeopleLayer.ts` shader). Before, a loop of up to
+  25 m round a doorstep beside the lane crossed the roofs.
+- **One plan through a data-year pair** (2026-12-19): the people, the roofs and the lanes each blend a town's head count differently between two
+  data years, and the plan depends on the head count (lanes, radius). All three now draw the plan for the larger of the pair's two years
+  (`planPeople`, `planSize`), so a growing town's people stay on its drawn lanes; the plan changes only when the pair does.
+- **At the market** (2026-12-19): a market trip ends a seeded way into the square along the person's lane, between its mouth and near the middle,
+  so the square's people spread over it rather than heaping at its middle; water from the well still goes to the middle.
+- **Their clothes** (2026-12-19): seen from above, a town's people wear dyed cloth (indigo, madder red, yellow, bleached linen, green) where the countryside wears
+  earthy colours (`topClothes` in `PeopleLayer.ts`); in 3D (`?avatar=3d`) they take the wardrobe's town rows (docs/ops/avatar.md).
+
+- **Out of the river** (2026-12-20): nothing of a town stands in a drawn river, but its lanes cross it ([close-up-scene.md](close-up-scene.md) "Rivers").
+
+Not done: no Roman grid, no walls, no river front (quays, bridges), and the form ignores the real ground (a fan does not face a real river); a named city and a glow cell near it each draw their own lanes.
+Tests: `townPlan.test.ts`, `shelters.test.ts`, `fields.test.ts`, `peopleGen.test.ts`, `routine.test.ts`, `gait.test.ts`, `wardrobe.test.ts`, `avatar.test.ts`.
+
+- At street zoom (roof cells wider than about 6 px) the flat map's square grid of town roofs fades out, so the lanes, the 3D roofs and the people show; before, the grid ran straight across the lanes (seen in preview shots, 2026-12-18).
+
+- From 2026-12-18 a town stands up to 2,400 roofs (was 900): about 45% (20 to 55% from 2026-12-19) packed round the market about 25 m apart, the rest in rows along both sides of every lane out to the town's edge (`townRoofSpot`, lib/townPlan.ts). Spread evenly over the whole radius, 900 roofs left a city of 450,000 with one roof per ~3 ha, and it read as woodland at street zoom. Gardens keep the old count. Hearths stay capped at 1,200.
 
 ## What changes
 
@@ -209,8 +256,11 @@ Browser check: `node footsteps-web/scripts/verify-shelters.mjs http://localhost:
 **Modern cities.** Reba stops at 1900. `footstep-generator/anthropology/modern_cities.py` merges the committed
 `modern_cities.csv` (GHS-UCDB R2024A V1.2, JRC, CC BY 4.0: the 1,904 urban centres of at least 300,000 people in 2025,
 populations 1975-2025 every 5 years) into the catalogue: a centre within 25 km of a Reba city, or of the same name
-within 100 km, adds its figures to that city (588 do; Reba's 1900 figure then interpolates to 1975, giving a 1950
-figure), the rest are new `ucdb:` cities (1,316) that start in 1975. Only a Reba city with a 1900 figure is extended:
+within 100 km, adds its figures to that city (588 do; Reba's 1900 figure then runs to 1975 at a constant growth rate, giving a 1950
+figure: `cityPopulation` uses constant growth between two figures from 1900, `CONSTANT_GROWTH_FROM`, a straight line in people before; a straight line put
+Dhaka at 6.0 M in 1950, constant growth gives 1.9 M, still unchecked against UN WUP), the rest are new `ucdb:` cities (1,316) with `fadeFrom: 1950`: they rise on a straight
+line from 0 in 1950 to their 1975 figure (a fade-in, not a measured figure; the people stay in the cell grid until the city takes them) and have no figures
+of their own before 1975. Only a Reba city with a 1900 figure is extended:
 one whose figures stop earlier would be interpolated across the gap and gain people in years up to 1900. `settlements.py` runs the merge after a full
 build; `python footstep-generator/anthropology/modern_cities.py` reruns it on the committed catalogue (idempotent);
 `--extract GHS_UCDB_GLOBE_R2024A.gpkg` rebuilds the CSV. An urban centre is a whole conurbation: Shenzhen is inside
@@ -230,12 +280,11 @@ hash (done on 2026-11-29). `--dwellings` also writes `public/groups.json` ([ethn
 ## Browser check
 
 ```bash
-pnpm --dir footsteps-web dev
-node footsteps-web/scripts/verify-settlements.mjs http://localhost:4444 /abs/evidence/dir
+pnpm --dir footsteps-web check:browser --build --only settlements
 ```
 
-Captures Rome (flag on/off), Ohalo II at 21,000 BCE, and Grid/Dots with the flag, and, close in (zoom 9, flat map), the Nile near Luxor,
-the Bay of Naples and Ohalo II with ranked spots (`*-ranked.png`) against the old positions (`sites=0`, `*-old.png`). It checks the placement legend line too. It exits 0
+Captures Rome, Ohalo II at 21,000 BCE and Grid, and, close in (zoom 9, flat map), the Nile near Luxor,
+the Bay of Naples and Ohalo II with ranked spots (`*-ranked.png`). It checks the placement line of "How we know this" too. It exits 0
 against both `next dev` and a production build. (Until 15 Nov 2026 every `?mode=` deep link threw a
 React hydration error, because `FootstepsViz` read the query string in its first render; it now
 applies URL and cookie state after mount.) Any hydration error now fails the script.

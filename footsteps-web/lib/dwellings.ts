@@ -9,6 +9,9 @@
 //
 // Pure helpers only; the instanced meshes are in layers/shelters.ts and the drawing in layers/Close3DLayer.ts.
 import { UnitKind } from '@/components/footsteps/layers/units';
+import { aboutHouseholds } from './estimate';
+import { once } from './loadOnce';
+import { canHave } from './roleFacts';
 
 export type DwellingCodes = { plan: number | null; walls: number | null; roof: number | null };
 export type DwellingSociety = DwellingCodes & { id: string; name: string; year: number | null };
@@ -34,23 +37,14 @@ export function parseDwellings(file: DwellingFile): DwellingTable {
   return { caveat: file.caveat, codes: file.codes, societies, index: new Map(societies.map((s, i) => [s.id, i])) };
 }
 
-let request: Promise<DwellingTable> | undefined;
 /** `/dwellings.json` (about 15 KB), fetched once per page and thread. A failed fetch is retried by the next caller. */
-export function loadDwellings(): Promise<DwellingTable> {
-  if (!request)
-    request = fetch('/dwellings.json')
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Dwellings: HTTP ${response.status}`);
-        const file: DwellingFile = await response.json();
-        if (file.version !== 1) throw new Error('Unsupported dwellings table');
-        return parseDwellings(file);
-      })
-      .catch((error) => {
-        request = undefined;
-        throw error;
-      });
-  return request;
-}
+export const loadDwellings = once(async (): Promise<DwellingTable> => {
+  const response = await fetch('/dwellings.json');
+  if (!response.ok) throw new Error(`Dwellings: HTTP ${response.status}`);
+  const file: DwellingFile = await response.json();
+  if (file.version !== 1) throw new Error('Unsupported dwellings table');
+  return parseDwellings(file);
+});
 
 // --- What is drawn -------------------------------------------------------------------------------------------------
 
@@ -89,11 +83,20 @@ export const MATERIALS = {
 export type MaterialId = keyof typeof MATERIALS;
 
 /** How a dwelling's type was settled, for the label. `kind` is the fallback when an analog recorded no house at all. */
-export type ShelterSpec =
+export type ShelterSpec = (
   | { how: 'analog'; shape: ShapeId; material: MaterialId }
   | { how: 'archaeology'; shape: ShapeId; material: MaterialId; type: ArchaeologicalType }
   | { how: 'kind'; shape: ShapeId; material: MaterialId }
-  | { how: 'town'; shape: ShapeId; material: MaterialId };
+  | { how: 'town'; shape: ShapeId; material: MaterialId }
+) & {
+  /** The cover they would have had, where it had not reached them and a hide tent is drawn. */
+  instead?: MaterialId;
+};
+
+const NOT_YET: Partial<Record<MaterialId, string>> = {
+  felt: 'No wool for felt or cloth had reached here yet, so a hide tent is drawn.',
+  hair: 'No goats had reached here yet, so a hide tent is drawn, not a goat-hair one.',
+};
 
 /** Dwelling types known from digs, used where they cover the place, era and kind of group (otherwise the analogs rule).
  * Each is a rule over a box and a date range: modelled from the archaeology, never from an analog. */
@@ -284,10 +287,18 @@ const FALLBACK: Record<number, { shape: ShapeId; material: MaterialId }> = {
   [UnitKind.Glow]: { shape: 'block', material: 'mud' },
 };
 
-/** The dwelling a group most plausibly lived in: where an archaeological type covers the place, era and kind of group,
- * that; else the house codes of the analog society the settlement model drew it from; else a plain default for the
- * kind of group (band: brush hut, camp: felt tent, village: thatched house). Pure and deterministic. */
+/** The dwelling a group most plausibly lived in (`likeliestShelter`), or, where its cloth had not reached them yet
+ * (lib/roleFacts.ts), a hide tent, as for a snow house out of its country. Pure and deterministic. */
 export function shelterSpec(codes: DwellingCodes | null, place: Place): ShelterSpec {
+  const spec = likeliestShelter(codes, place);
+  if (canHave(spec.material, place.lon, place.lat, place.year)) return spec;
+  return { ...spec, shape: 'cone', material: 'hides', instead: spec.material };
+}
+
+/** Where an archaeological type covers the place, era and kind of group, that; else the house codes of the analog society
+ * the settlement model drew the group from; else a plain default for the kind of group (band: brush hut, camp: felt tent,
+ * village: thatched house). */
+function likeliestShelter(codes: DwellingCodes | null, place: Place): ShelterSpec {
   const type = archaeologyAt(place);
   if (type) return { how: 'archaeology', shape: type.shape, material: type.material, type };
   const fallback = place.kind === UnitKind.Camp ? clothTent(place) ?? CAMP_HUT : FALLBACK[place.kind] ?? FALLBACK[UnitKind.Village];
@@ -380,9 +391,10 @@ export type ShelterWords = {
 export function describeShelter(spec: ShelterSpec, society: DwellingSociety | null, table: DwellingTable | null, homes = 1): ShelterWords {
   const what = `${MATERIALS[spec.material].name} ${SHAPE_NAME[spec.shape]}`;
   const caveat = 'The ethnographic present is not the past.';
+  const notYet = spec.instead ? ` ${NOT_YET[spec.instead] ?? ''}` : '';
   const placement =
     homes > 1
-      ? `Imagined: each roof stands for about ${Math.round(homes)} households, and where they stand is a guess.`
+      ? `Imagined: each roof stands for ${aboutHouseholds(homes)}, and where they stand is a guess.`
       : 'Imagined: one dwelling per household of about 4–5 people, where the household stands is a guess.';
   if (spec.how === 'archaeology')
     return {
@@ -402,7 +414,7 @@ export function describeShelter(spec: ShelterSpec, society: DwellingSociety | nu
     const recorded = table ? recordedHouse(society, table) : null;
     return {
       title: `Modelled: ${what}`,
-      evidence: `Like the ${society.name}${society.year ? `, recorded ${society.year}` : ''}${recorded ? `: ${recorded}` : ''}.`,
+      evidence: `Like the ${society.name}${society.year ? `, recorded ${society.year}` : ''}${recorded ? `: ${recorded}` : ''}.${notYet}`,
       placement,
       caveat,
     };
@@ -410,8 +422,8 @@ export function describeShelter(spec: ShelterSpec, society: DwellingSociety | nu
   return {
     title: `Modelled: ${what}`,
     evidence: society
-      ? `The ${society.name} (an analog, recorded ${society.year ?? 'unknown'}) kept no house record, so this is a plain default for the kind of group.`
-      : 'No analog society here: a plain default for the kind of group.',
+      ? `The ${society.name} (an analog, recorded ${society.year ?? 'unknown'}) kept no house record, so this is a plain default for the kind of group.${notYet}`
+      : `No analog society here: a plain default for the kind of group.${notYet}`,
     placement,
     caveat,
   };

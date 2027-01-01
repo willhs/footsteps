@@ -4,7 +4,7 @@
 //   node scripts/closeup-review.mjs --base https://footsteps.willhs.me --out DIR [--cases id,id] [--fps] [--headed]
 // `--fps` also counts requestAnimationFrame frames for 4 s still and 4 s while dragging the map, on and off (run it `--headed`:
 // headless Chrome throttles to ~14 fps here, so a headless fps number says nothing about the feature).
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -15,7 +15,7 @@ const SETTLE_MS = 2500; // network quiet for this long counts as settled
 const MAX_WAIT_MS = 60_000;
 const PIXEL_THRESHOLD = 0.1; // as scripts/visual-lib.mjs
 const GROUPS_WAIT_MS = 120_000;
-const DRAWN = 'whole map [1-9]'; // the stats panel's group count, as visual-lib.mjs DRAWN
+const DRAWN = '[data-marks]:not([data-marks="0"])'; // the year's groups are in, as visual-lib.mjs DRAWN
 
 /** `utc` hours on 21 June (with still=1); local sun time = utc + lon / 15. Night scenes need it, day ones pin the light. */
 const S = {
@@ -95,21 +95,16 @@ async function load(browser, address, file, probe) {
     else if (m.type() === 'warning') log.warnings.push(m.text().slice(0, 300));
   });
   page.on('pageerror', (e) => log.pageErrors.push(e.message.slice(0, 300)));
-  let inflight = 0;
-  let lastEnd = Date.now();
-  page.on('request', () => inflight++);
-  const done = () => { inflight = Math.max(0, inflight - 1); lastEnd = Date.now(); };
-  page.on('requestfinished', done);
-  page.on('requestfailed', (r) => { done(); const f = r.failure()?.errorText ?? ''; if (!/ERR_ABORTED/.test(f)) log.failed.push(`${r.url().slice(0, 160)} ${f}`); });
+  const net = watchNetwork(page);
+  page.on('requestfailed', (r) => { const f = r.failure()?.errorText ?? ''; if (!/ERR_ABORTED/.test(f)) log.failed.push(`${r.url().slice(0, 160)} ${f}`); });
   page.on('response', (r) => { if (r.status() >= 400) log.failed.push(`${r.status()} ${r.url().slice(0, 160)}`); });
   const t0 = Date.now();
   await page.goto(address, { waitUntil: 'commit' });
-  await page.waitForSelector('main[data-loading="false"]', { timeout: MAX_WAIT_MS }).catch(() => log.errors.push('never data-loading=false'));
   // Network quiet is not enough: the grid worker builds the settlement units after the images arrive. Wait for groups drawn.
-  await page.waitForFunction((re) => new RegExp(re).test(document.body.innerText), DRAWN, { timeout: GROUPS_WAIT_MS })
+  await page.waitForFunction((sel) => !!document.querySelector(sel), DRAWN, { timeout: GROUPS_WAIT_MS })
     .then(() => { log.groupsMs = Date.now() - t0; })
     .catch(() => { log.groupsMs = null; log.errors.push(`no groups drawn within ${GROUPS_WAIT_MS} ms`); });
-  while (Date.now() - t0 < MAX_WAIT_MS && (inflight > 0 || Date.now() - lastEnd < SETTLE_MS)) await page.waitForTimeout(250);
+  if (!(await mapReady(page, net, { quietMs: SETTLE_MS, timeout: MAX_WAIT_MS }))) log.errors.push('the map never settled');
   await page.waitForTimeout(1500);
   log.settleMs = Date.now() - t0;
   log.text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 1500);
@@ -154,7 +149,7 @@ async function dragFps(page) {
   return measuring;
 }
 
-const browser = await chromium.launch({ headless: !headed, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch({ headless: !headed });
 const results = [];
 try {
   for (const c of CASES.filter((c) => !wanted || wanted.includes(c.id))) {

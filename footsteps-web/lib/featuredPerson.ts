@@ -1,13 +1,14 @@
 // The person the left column shows at street zoom without a click: someone in frame, kept while they stay in frame,
 // otherwise the one nearest the middle of the view. Zooming in narrows the frame, so the choice narrows with it.
-// Pure, so it can be tested; FootstepsViz feeds it the people in view and the view's box.
+// Pure, so it can be tested; hooks/useFeaturedPerson.ts feeds it the people in view and the view's box.
 
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
+import { isInfant } from './ageBands';
 
 type Placed = { position: [number, number] };
 export type Box = { west: number; south: number; east: number; north: number };
 
-/** A person's stable key: their place is fixed by their group and their index in it (people.ts), unlike `id`, which
+/** A person's stable key: their place is fixed by their group and their index in it (peopleGen.ts), unlike `id`, which
  * counts people in view and so changes as the view moves. */
 export const personKey = (p: Placed) => `${p.position[0].toFixed(6)},${p.position[1].toFixed(6)}`;
 
@@ -18,6 +19,9 @@ export function samePerson(a: Person, b: Person): boolean {
     a.age === b.age &&
     a.female === b.female &&
     a.role === b.role &&
+    // What their card and day may name: a kept copy would show a goat or tack from another year.
+    a.noMount === b.noMount &&
+    a.noGoat === b.noGoat &&
     a.groupKind === b.groupKind &&
     a.groupPeople === b.groupPeople &&
     a.footwear === b.footwear &&
@@ -47,14 +51,14 @@ export function pickFeatured<P extends Placed & { age?: number }>(people: readon
     if (kept && inside(kept, keep)) return kept;
   }
   const cosLat = Math.cos((centre[1] * Math.PI) / 180);
-  // Someone with a day to show: a person aged 5 or more when there is one, a baby only if no one else is in frame.
+  // Someone with a day to show: a person past infancy when there is one, a baby only if no one else is in frame.
   let best: P | null = null;
   let bestD = Infinity;
   let baby: P | null = null;
   let babyD = Infinity;
   for (const p of people) {
     if (!inside(p, inner)) continue;
-    if (p.age !== undefined && p.age < 5) {
+    if (p.age !== undefined && isInfant(p.age)) {
       const ex = (p.position[0] - centre[0]) * cosLat;
       const ey = p.position[1] - centre[1];
       const d = ex * ex + ey * ey;

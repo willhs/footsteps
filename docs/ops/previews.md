@@ -13,10 +13,9 @@ the branch: **https://pr-&lt;number&gt;.footsteps.pages.dev**. A "Preview" comme
 
 ## How it works
 
-- `.github/workflows/preview.yml` builds the PR's static export the same way production does (`deploy/budgie/web/Dockerfile`: same-origin
-  `/pmtiles`), then publishes it to the Cloudflare Pages project `footsteps` as a preview deployment on branch `pr-<number>`.
+- `.github/workflows/preview.yml` builds the PR's static export the same way production does (`deploy/budgie/web/Dockerfile`), then publishes it to the Cloudflare Pages project `footsteps` as a preview deployment on branch `pr-<number>`.
   Pages gives each branch a stable alias, so the link does not change between pushes.
-- The data is not in git (grid, terrain, habitat, fauna, food, PMTiles; the day and anthropology API). `deploy/preview/_worker.js`
+- The data is not in git (grid, terrain, habitat, fauna, food; the day and anthropology API). `deploy/preview/_worker.js`
   serves the PR's own files first and fetches anything else from production, `https://footsteps.willhs.me`, on the same origin. So a
   preview shows the PR's code on production's data. A PR that changes data needs the data published to budgie first.
 - Production is untouched: footsteps.willhs.me is served by budgie, and only `main` is the Pages project's production branch.

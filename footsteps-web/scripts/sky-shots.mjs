@@ -2,7 +2,7 @@
 //   pnpm build && node scripts/sky-shots.mjs [--out DIR] [--scenes id,id] [--data DIR] [--moving] [--query k=v&k=v] [--only on|off]
 // Serves `out/` with the real data (as scripts/visual.mjs does). Every shot is `?still=1` (frozen shader clock, sun clock on 21 June at `utc`
 // hours), so a scene gives the same pixels each run; `--moving` drops `still` to see the water move. Writes {id}_off.png and {id}_on.png.
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +34,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const dataRoot = findDataRoot(WEB, arg('data') ?? process.env.FOOTSTEPS_DATA);
 if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid');
 const { server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(dataRoot)]);
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 try {
   for (const scene of SCENES.filter((s) => !wanted || wanted.includes(s.id))) {
     for (const on of [false, true].filter((o) => !only || only === (o ? 'on' : 'off'))) {
@@ -42,20 +42,13 @@ try {
       await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => console.log('DEM failed', url));
       const page = await context.newPage();
       page.on('pageerror', (e) => console.log('pageerror', e.message));
-      let inflight = 0;
-      let lastEnd = Date.now();
-      page.on('request', () => inflight++);
-      const done = () => { inflight = Math.max(0, inflight - 1); lastEnd = Date.now(); };
-      page.on('requestfinished', done);
-      page.on('requestfailed', done);
+      const net = watchNetwork(page);
       const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(scene.zoom), utc: String(scene.utc) });
       if (!moving) q.set('still', '1');
       for (const [k, v] of Object.entries(flagQuery('sky', on))) q.set(k, v);
       for (const [k, v] of extra) q.set(k, v);
       await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });
-      await page.waitForSelector('main[data-loading="false"]', { timeout: 120_000 }).catch(() => {});
-      const started = Date.now();
-      while (Date.now() - started < 60_000 && (inflight > 0 || Date.now() - lastEnd < 2500)) await page.waitForTimeout(250);
+      await mapReady(page, net, { quietMs: 2500, timeout: 120_000 });
       await page.waitForTimeout(2500);
       const file = path.join(outDir, `${scene.id}_${on ? 'on' : 'off'}.png`);
       await page.screenshot({ path: file });

@@ -2,8 +2,8 @@
 // Real-data regularity of group positions (docs/ops/site-terrain.md "Regularity"). Skipped unless FOOTSTEPS_SITES_REAL=1:
 //   FOOTSTEPS_SITES_REAL=1 FOOTSTEPS_DATA=/path/to/data/tiles FOOTSTEPS_SITES_OUT=/abs/out \
 //     pnpm --dir footsteps-web exec jest components/footsteps/layers/settlementRegularity.real.test.ts
-// For Italy 1000 BCE and the Nile 1500 CE it builds the Units three ways (the default path with no flag, `?settlements=1&sites=0`,
-// `?settlements=1`) and measures how regular the group positions are (siteRegularity.ts). Writes regularity.json to FOOTSTEPS_SITES_OUT.
+// For Italy 1000 BCE and the Nile 1500 CE it builds the Units with and without ranked spots
+// and measures how regular the group positions are (siteRegularity.ts). Writes regularity.json to FOOTSTEPS_SITES_OUT.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -54,7 +54,7 @@ function candidateHistogram(units: { length: number; ids: Uint32Array; positions
 }
 
 run('regularity of group positions on the shipped data', () => {
-  it('measures the default path, ?sites=0 and ?settlements=1', async () => {
+  it('measures groups with and without ranked spots', async () => {
     const terrainImg = await pixels(path.join(WEB, 'public/sites/site_terrain.webp'));
     const waterImg = await pixels(path.join(WEB, 'public/water/water_distance.webp'));
     const n = terrainImg.width * terrainImg.height;
@@ -76,9 +76,8 @@ run('regularity of group positions on the shipped data', () => {
       const data = gridDataFrom(place.year, pop, land, null);
       const row: Record<string, unknown> = { place: place.name, year: place.year };
       const modes = {
-        'default (no flag)': () => prepareYearGrid(place.year, data),
-        '?settlements=1&sites=0': () => prepareYearGrid(place.year, data, { catalog, habitat: null, sites: null }),
-        '?settlements=1': () => prepareYearGrid(place.year, data, { catalog, habitat: null, sites: ranker }),
+        unranked: () => prepareYearGrid(place.year, data, { catalog, habitat: null, sites: null }),
+        ranked: () => prepareYearGrid(place.year, data, { catalog, habitat: null, sites: ranker }),
       };
       for (const [mode, build] of Object.entries(modes)) {
         const units = build().units;
@@ -89,7 +88,7 @@ run('regularity of group positions on the shipped data', () => {
           groups: units.length, people: Math.round(people),
           inBox: r.n, meanNN: +r.meanNN.toFixed(3), cv: +r.cv.toFixed(3), clarkEvans: +r.clarkEvans.toFixed(3),
           square: +r.square.toFixed(3), alignX: +r.alignX.toFixed(3), alignY: +r.alignY.toFixed(3),
-          ...(mode === '?settlements=1' ? { firstGroupCandidate: candidateHistogram(units, data.cellDeg, place.box) } : {}),
+          ...(mode === 'ranked' ? { firstGroupCandidate: candidateHistogram(units, data.cellDeg, place.box) } : {}),
         };
       }
       report.push(row);

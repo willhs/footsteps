@@ -1,6 +1,6 @@
 /** @jest-environment node */
 // Pins the flag inventory (docs/ops/flags.md, scripts/flags-lib.mjs): every URL parameter the code reads is in the registry and in the doc,
-// so a new flag cannot land unlisted and the sweep (scripts/verify-flags.mjs) cannot silently skip it. Also pins the sweep's variants and its verdicts.
+// so a new flag cannot land unlisted and the sweep (scripts/checks/flags.mjs) cannot silently skip it. Also pins the sweep's variants and its verdicts.
 import fs from 'node:fs';
 import path from 'node:path';
 import { FLAGS, FLAG_NAMES, SCENES, canvasStats, isBlank, judge, loadUrl, variants } from '../scripts/flags-lib.mjs';
@@ -19,15 +19,18 @@ function sources(dir: string): string[] {
   });
 }
 
-/** Names read as `<URLSearchParams or a variable holding one>.get('x')`, or set/deleted on `url.searchParams`. */
+/** Names read as `<URLSearchParams or a variable holding one>.get('x')`, or set/deleted on `url.searchParams`; and flags in the page's record
+ * (`record` in the registry) read from it as `flags.x`, `on.x`, `page.x` or `closeUp.x`. */
 function paramsRead(): Map<string, string[]> {
   const found = new Map<string, string[]>();
   const re = /(?:\.(?:enabled|value)|(?:URLSearchParams\([^)]*\)|\bparams|\bsp|\bsearchParams)\.(?:get|has|set|delete))\(\s*['"]([A-Za-z0-9_]+)['"]/g;
+  const recorded = FLAGS.filter((f) => 'record' in f).map((f) => f.name).join('|');
+  const fromRecord = new RegExp(`\\b(?:flags|on|page|closeUp)\\.(${recorded})\\b`, 'g');
   for (const dir of ['app', 'components', 'lib']) {
     for (const file of sources(path.join(WEB, dir))) {
       if (file.endsWith('QueryParamRangeSource.ts')) continue; // its `rk` is a cache-busting key on data requests, not a page flag
       const text = fs.readFileSync(file, 'utf8');
-      for (const m of text.matchAll(re)) found.set(m[1], [...(found.get(m[1]) ?? []), path.relative(WEB, file)]);
+      for (const m of [...text.matchAll(re), ...text.matchAll(fromRecord)]) found.set(m[1], [...(found.get(m[1]) ?? []), path.relative(WEB, file)]);
     }
   }
   return found;
@@ -77,7 +80,7 @@ describe('sweep variants', () => {
 
   it('turns every opt-in flag on together, with and without a forced mode', () => {
     const optIn = FLAGS.filter((f) => f.kind === 'opt-in');
-    for (const id of ['all-opt-in', 'all-opt-in+grid', 'all-opt-in+dots']) {
+    for (const id of ['all-opt-in', 'all-opt-in+grid']) {
       const q = all.find((v) => v.id === id)!.query as Record<string, string>;
       for (const f of optIn) expect(q[f.name]).toBe(f.on);
     }

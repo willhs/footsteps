@@ -1,7 +1,7 @@
 # Lives at ~/projects/deep-footsteps/deploy/budgie on budgie.
 # Code ships as images: .github/workflows/deploy-budgie.yml builds them on every green main and
 # Watchtower (label below) pulls them within ~5 minutes. The app (static export + Caddyfile) is
-# baked into footsteps-web. Data is not in git: it stays on budgie under ./app/<folder> and ./pmtiles
+# baked into footsteps-web. Data is not in git: it stays on budgie under ./app/<folder>
 # (published by scripts/deploy-budgie.sh) and is mounted over the image's /srv/app.
 services:
   web:
@@ -19,7 +19,6 @@ services:
       - ./app/fauna:/srv/app/fauna:ro
       - ./app/food:/srv/app/food:ro
       - ./app/evidence:/srv/app/evidence:ro
-      - ./pmtiles:/srv/pmtiles:ro
 
   # "Imagine their day": Claude via OpenRouter, cached, daily-capped. OPENROUTER_API_KEY lives in
   # api.env on budgie (not in git); without it the API returns demo text.

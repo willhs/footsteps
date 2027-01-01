@@ -1,6 +1,6 @@
 // Dated past water (`?pastwater=1`, off by default until Will has reviewed it on prod): scenarios shared by every consumer, so the Earth
 // picture, the groups' wet exclusion, the freshwater distance and the close-up water cannot disagree. Four scenarios, each a manifest
-// in public/pastwater/ baked by footstep-generator (past_water.py, past_water_lgm.py, past_water_mesopotamia.py, past_water_texcoco.py):
+// in public/pastwater/ built by footstep-generator/past_water_build.py from one data entry each (past_water_places.py):
 //   Mega-Chad          modelled highstand lake, 11.5–5 ka BP
 //   European LGM       published lake and river vectors (CRC806), one snapshot 26.5–19 ka BP
 //   Mesopotamian coast three stages traced from Giosan & Goodman 2025 Fig 6, interpreted
@@ -12,6 +12,9 @@ import megaChadJson from '../public/pastwater/mega_chad.json';
 import lgmEuropeJson from '../public/pastwater/lgm_europe.json';
 import mesopotamiaJson from '../public/pastwater/mesopotamia.json';
 import texcocoJson from '../public/pastwater/texcoco.json';
+import { readDataImage } from './dataImage';
+import { kaSpan, peopleNotDrawn } from './estimate';
+import { once } from './loadOnce';
 
 /** A rectangle of a grid: column and row of its north-west pixel in the full grid, and its size. */
 export type Patch = { x0: number; y0: number; width: number; height: number };
@@ -60,25 +63,10 @@ export type WaterPatch = Patch & { code: Uint8Array };
 export type EpochLayers = { id: number; lake: LakeMask; water: WaterPatch | null; level: WaterLevel };
 export type PastWaterLayers = { epochs: EpochLayers[] };
 
-const PIXELS_ACROSS = 8640;
-const PIXELS_DOWN = 4320;
+/** The 2.5′ world grid the past-water and ice patches are cut from. */
+export const PIXELS_ACROSS = 8640;
+export const PIXELS_DOWN = 4320;
 const LEVEL_OFFSET = 32768; // a 'pixel' level mask: metres = green * 256 + blue - LEVEL_OFFSET
-
-/** The pixels of a small image, exactly as stored (no colour management, no premultiplication): RGBA. */
-async function readImage(url: string): Promise<{ width: number; height: number; data: Uint8ClampedArray }> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Past water ${url}: HTTP ${response.status}`);
-  const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const { width, height } = bmp;
-  const ctx = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-  if (!ctx) {
-    bmp.close();
-    throw new Error('Past water needs a 2D canvas');
-  }
-  ctx.drawImage(bmp, 0, 0);
-  bmp.close();
-  return { width, height, data: ctx.getImageData(0, 0, width, height).data };
-}
 
 /** One epoch's layers from its decoded images (RGBA), checked against the manifest. Shared by the browser loader and the Node measure. */
 type Pixels = { width: number; height: number; data: ArrayLike<number> };
@@ -113,24 +101,19 @@ export function epochLayersFrom(epoch: EpochMeta, mask: Pixels, distance: Pixels
   return { id: epoch.id, lake: { x0: m.x0, y0: m.y0, width: m.width, height: m.height, wet, level, shore }, water, level: epoch.level };
 }
 
-let layers: Promise<PastWaterLayers> | undefined;
 /** Every epoch's patches (about 105 KB together, most of it the LGM distance patch), fetched once per page and thread; a failed fetch is
  * retried by the next caller. */
-export function loadPastWater(): Promise<PastWaterLayers> {
-  if (!layers) {
-    layers = Promise.all(EPOCHS.map(async ({ epoch }) => {
-      const [mask, distance, shore] = await Promise.all([
-        readImage(`/pastwater/${epoch.mask.file}`),
-        epoch.distance ? readImage(`/pastwater/${epoch.distance.file}`) : null,
-        epoch.shore ? readImage(`/pastwater/${epoch.shore.file}`) : null,
-      ]);
-      return epochLayersFrom(epoch, mask, distance, shore);
-    }))
-      .then((epochs) => ({ epochs }))
-      .catch((error) => { layers = undefined; throw error; });
-  }
-  return layers;
-}
+export const loadPastWater = once(async (): Promise<PastWaterLayers> => ({
+  epochs: await Promise.all(EPOCHS.map(async ({ epoch }) => {
+    const read = (file: string) => readDataImage(`/pastwater/${file}`, 'Past water');
+    const [mask, distance, shore] = await Promise.all([
+      read(epoch.mask.file),
+      epoch.distance ? read(epoch.distance.file) : null,
+      epoch.shore ? read(epoch.shore.file) : null,
+    ]);
+    return epochLayersFrom(epoch, mask, distance, shore);
+  })),
+}));
 
 /** Water share (0..1) around a point: the bilinear mix of the four 2.5′ pixel centres. 0 outside the patch. */
 export function lakeShareAt(lake: Patch & { wet: Uint8Array }, lon: number, lat: number, scale = 1): number {
@@ -211,20 +194,12 @@ export function pastWaterWetAt(layers: PastWaterLayers | null, year: number): ((
   return (lon, lat) => active.some((e) => lakeShareAt(e.lake, lon, lat) >= 0.5);
 }
 
-export type PeopleMode = 'units' | 'grid' | 'dots';
+export type PeopleMode = 'units' | 'grid';
 export type Unresolved = { groups: number; people: number; ice?: { groups: number; people: number }; water?: { groups: number; people: number } };
 
-/** The people not drawn, as a phrase with its verb. People, never groups: every populated cell counts at least one group however little it
- * holds, so thousands of cells of GHS-POP dust on Greenland's ice read as ~9,000 "groups" for a few thousand people (research 0022). */
-export function peopleNotDrawn(people: number): string {
-  const n = Math.round(people);
-  return n < 1 ? 'fewer than 1 person is' : n === 1 ? 'about 1 person is' : `about ${n.toLocaleString()} people are`;
-}
-
-const ka = (bp: number) => `${+(bp / 1000).toFixed(1)}`;
 /** When an epoch holds, in words: the scenario's single window, or the stage's own name. */
 function when(scenario: ScenarioMeta, e: EpochMeta): string {
-  return scenario.epochs.length === 1 ? `${ka(e.from_bp)}–${ka(e.to_bp)} ka BP` : e.name;
+  return scenario.epochs.length === 1 ? kaSpan(e.from_bp, e.to_bp) : e.name;
 }
 /** Every scenario's windows, for "outside" notes. */
 const windows = PAST_WATER_SCENARIOS.map((s) => `${s.short} ${s.epochs.map((e) => when(s, e)).join(', ')} (app years ${s.epochs.map((e) => `${e.from_year} to ${e.to_year}`).join(', ')})`).join('; ');
@@ -238,9 +213,6 @@ export function pastWaterNote(year: number, mode: PeopleMode, all: Unresolved | 
   if (!active.length) return null;
   const describe = active.map(({ scenario, epoch }) => `${scenario.summary} Now: ${when(scenario, epoch)}; ${epoch.water}. ${scenario.uncertainty[1]}`).join(' ');
   const basis = `Modelled scenarios (on unless ?pastwater=0). Scenarios: ${windows}. Outside its window a scenario says nothing: geography unknown, not dry.`;
-  if (mode === 'dots') {
-    return { label: 'Past water: not applied to Dots', title: `Dots is a static archive: its positions do not follow the experimental past-water scenarios. ${basis}` };
-  }
   const placed = mode === 'grid'
     ? 'Grid shows people per cell and places nobody, so cells inside modelled water keep their people on the map.'
     : !unresolved

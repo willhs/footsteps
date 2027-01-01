@@ -2,30 +2,66 @@
 id: past-water
 datasets: [crc806-lgm, giosan-goodman, terrain-tiles, etopo1, natural-earth, hyde]
 type: ops
-purpose: "The dated past-water scenarios behind ?pastwater=1 (Mega-Chad, European LGM lakes and rivers, Mesopotamian coast stages): what each models, its sources, licence, dates and datum, the epochs every consumer shares, how groups are kept out of the water, how to regenerate and measure them"
+purpose: "The dated past-water scenarios on by default, ?pastwater=0 off (Mega-Chad, European LGM lakes and rivers, Mesopotamian coast stages): what each models, its sources, licence, dates and datum, the epochs every consumer shares, how groups are kept out of the water, how to regenerate and measure them"
 scope: [terrain, freshwater, placement, close-up]
 tags: [modelled, experimental]
 related: ["terrain-images.md", "water-distance.md", "site-terrain.md", "close-up-scene.md", "../research/0014-past-terrain/research.md", "../tasks/0011-past-water-lgm-europe-mesopotamia/task.md"]
 ---
 
-# Past water: dated scenarios (`?pastwater=1`)
+# Past water: dated scenarios
 
-Three scenarios, each a manifest in `footsteps-web/public/pastwater/` with its own dated epochs:
+On by default since 2026-11-28; `?pastwater=0` turns them off. Where this page says `?pastwater=1` or "the flag", it means on.
 
-| Scenario | Evidence | Epochs (calendar BP from 1950 → app years) | Water | Script |
+Four places, each a manifest in `footsteps-web/public/pastwater/` with its own dated epochs:
+
+| Place (scenario) | Evidence | Epochs (calendar BP from 1950 → app years) | Water | Shape |
 |---|---|---|---|---|
-| Mega-Chad highstand | modelled (329 m DEM contour) | id 1: 11,500–5,000 BP → -9550…-3050 | lake, fresh (assumed), 329 m plane | `past_water.py` |
-| European LGM lakes and rivers | published vectors (CRC806), levels estimated | id 2: 26,500–19,000 BP → -24550…-17050, one snapshot | lakes wet; rivers and fresh lakes fresh; a level per lake | `past_water_lgm.py` |
-| Mesopotamian coast stages | **interpreted**: traced from a published figure | ids 3/4/5: 8,000–6,501 / 6,500–5,500 / 4,500–3,500 BP → -6050…-4551 / -4550…-3550 / -2550…-1550 | sea (not fresh), at the year's sea level | `past_water_mesopotamia.py` |
+| Mega-Chad highstand | modelled (329 m DEM contour) | id 1: 11,500–5,000 BP → -9550…-3050 | lake, fresh (assumed), 329 m plane | flood |
+| European LGM lakes and rivers | published vectors (CRC806), levels estimated | id 2: 26,500–19,000 BP → -24550…-17050, one snapshot | lakes wet; rivers and fresh lakes fresh; a level per lake | polygons |
+| Mesopotamian coast stages | **interpreted**: traced from a published figure | ids 3/4/5: 8,000–6,501 / 6,500–5,500 / 4,500–3,500 BP → -6050…-4551 / -4550…-3550 / -2550…-1550 | sea (not fresh), at the year's sea level | figure |
+| Basin of Mexico lakes | modelled (2270 m DEM contour, calibrated) | id 6: 4,000–350 BP → -2050…1600 | lake; only the south fresh; 2270 m plane | flood + close-up shore |
 
 Outside its epochs a scenario says nothing: **geography unknown, not dry.** The Mega-Chad sections below were the first build; the
-European and Mesopotamian sections follow it, then what every scenario shares.
-
+European, Mesopotamian and Basin of Mexico sections follow it, then what every scenario shares.
 
 Research 0014 found that Footsteps drew Lake Mega-Chad (a box-and-elevation approximation, faded by `sahara_weight`) while placing
 groups and counting freshwater distance against **today's** Natural Earth water. This is the first build of its ranked fix: **one modelled
-lake, one epoch**, read by every consumer, behind `?pastwater=1` (off until Will has reviewed it on prod). Flag off, nothing changes: the
-default images, distance image, ranker and close-up are byte-for-byte what they were.
+lake, one epoch**, read by every consumer. With `?pastwater=0`, nothing of it applies: the plain images, distance image, ranker and close-up
+are byte-for-byte what they were before.
+
+## One entry per place, one pipeline
+
+A place is **one data entry** in `footstep-generator/past_water_places.py`: its dates, water levels, sources, uncertainty and `shape`.
+`past_water_build.py` traces the shape and writes every place the same way (mask, freshwater distance, manifest). Only the modelling
+that really differs has its own function:
+
+| Shape | Traced by | Used by |
+|---|---|---|
+| `Flood` (a seed and a level on the Terrarium relief) | `past_water.flood_lake` | Mega-Chad, Basin of Mexico, and any new lake |
+| `Flood` with a `Shore` (finer close-up shore) | `past_water_shore.py` | Basin of Mexico |
+| `Polygons` (published outlines, a level per lake, river freshwater) | `past_water_lgm.py` | Europe at the LGM |
+| `Figure` (panels of a published figure) | `past_water_mesopotamia.py` | Mesopotamian coast |
+
+**Adding a lake:** write a `Place` with a `Flood` shape (the made-up lake in `tests/test_past_water_places.py` is a whole example),
+add it to `PLACES` with an epoch id no other place uses, run `past_water_build.py <id>`, then import its manifest in
+`footsteps-web/lib/pastWater.ts` (`PAST_WATER_SCENARIOS`) and extend the year tables in both test suites. An entry without sources
+or uncertainty is refused.
+
+`tests/test_past_water_pins.py` holds the build still: from inputs rebuilt out of the committed files it must write every committed
+file again byte for byte, and on made-up inputs it must write the files whose hashes are in `past_water_made_up_hashes.json`. A
+change to a level, date or shore fails it on purpose: update the files and the hashes together, and say what a visitor will see
+differently. The freshwater distance transform takes over a minute, so it is stubbed there; `FOOTSTEPS_REAL_DISTANCE=1` computes
+Mega-Chad's and the Basin of Mexico's distance patches for real and checks them against the committed bytes.
+
+## Sources still missing
+
+Checked 2026-12-27: every place names sources and uncertainty. One gap, listed rather than filled:
+
+- **Basin of Mexico, dates:** no publication is named for the 4 ka BP start or for the lakes standing through the window. The same
+  entry names none for which parts were fresh or for the surveyed ~2236–2240 m surface; its one citation (Sanders, Parsons &
+  Santley 1979) is for the area.
+
+`dates_from` in each entry names the publication behind its dates; the test `NO_PUBLISHED_DATES` lists the places with none.
 
 ## Mega-Chad: what is modelled (and what is not)
 
@@ -50,7 +86,7 @@ blend is a picture, the dates are the manifest's.)
 | | |
 |---|---|
 | Source | Verheul, Zickel, Becker & Willmes 2015, *LGM major inland waters of Europe – GIS dataset*, CRC806-Database, doi:10.5880/SFB806.14: `LGM_Lakes.zip` (227,113 B, 80 polygons) and `LGM_River.zip` (77,498 B, 94 lines), WGS84, compiled from published maps (Ehlers et al. 2011, Harrison et al. 1991, Toucanne et al. 2010, Grosswald 1980, Torfstein et al. 2013 …); some river reaches are GEBCO flow routes |
-| Licence | **CC-BY** (metadata PDF; dataset page: "attribution required, commercial use, derivations allowed"); the version is not stated. Verified 2026-11-21; both zips pinned by sha256 in the script, downloaded into git-ignored `data/pastwater_src/` |
+| Licence | **CC-BY** (metadata PDF; dataset page: "attribution required, commercial use, derivations allowed"); the version is not stated. Verified 2026-11-21; both zips pinned by sha256 in the place's entry, downloaded into git-ignored `data/pastwater_src/` |
 | Dates | the dataset's LGM interval, 26,500–19,000 yBP = app years **-24550…-17050**. **One snapshot**, held unchanged and never interpolated toward the Holocene; -26000 and -12000 say "no scenario" |
 | Lakes | wet: every 2.5′ pixel whose centre is inside a polygon: **95,433 pixels, 1,363,670 km²** (the Caspian outline alone ~806,000 km², the Aral ~369,000). 33 of the 80 polygons (mostly small Alpine lakes) are smaller than a pixel and vanish |
 | Level | per lake, the median ETOPO1 height of its shore pixels, carried in the mask (green × 256 + blue − 32768 m). An estimate for the close-up only: the Polish ice-dammed lakes come out 30–60 m below the altitudes their sources state, Lake Lisan at −263 m where its LGM stand was nearer −160 m, the Caspian at 9 m |
@@ -67,7 +103,7 @@ blend is a picture, the dates are the manifest's.)
 | Stages | a "~8000 BP" on the panel, "7,000 years ago" in the caption: 8,000–6,501 BP (**-6050…-4551**, both readings); b ~6 ka: 6,500–5,500 BP (**-4550…-3550**), the bay open past Ur and Lagash, over Basra; c ~4 ka: 4,500–3,500 BP (**-2550…-1550**), a closed remnant bay. Areas 51,432 / 51,270 / 15,779 km² (including the Gulf inside the region). 5,500–4,501 BP is between stages: no scenario |
 | Water | **sea, not fresh**: it keeps groups out and gives no freshwater distance (no distance patch). Its level is the year's sea level; the close-up flattens the later delta sediment under it to the sea |
 
-## Basin of Mexico lakes (`past_water_texcoco.py`)
+## Basin of Mexico lakes (flood; close-up shore in `past_water_shore.py`)
 
 | | |
 |---|---|
@@ -82,7 +118,7 @@ blend is a picture, the dates are the manifest's.)
 
 ## Every scenario: one manifest each, epochs as the unit
 
-Each script writes to `footsteps-web/public/pastwater/` (committed, **113 KB** in all):
+`past_water_build.py` writes to `footsteps-web/public/pastwater/` (committed):
 
 | File | Bytes | Holds |
 |---|---|---|
@@ -101,7 +137,7 @@ table of window ends. **Epochs that hold at the same time never reach the same 5
 | Earth picture | `terrain_image.py --pastwater` paints every active epoch's mask at full strength, lakes in lake colour (over the frame's own water too), marine stages in sea colour only where the frame draws land: 15 frames (-24000…-18000, -9000…-3000, -2000; 188–224 KB each, 2.9 MB) in `data/tiles/terrain/pastwater/`; `useTerrainLayers.ts` swaps the URL for those years. Mega-Chad's frames are painted exactly as before |
 | Wet exclusion | `siteRanking.ts`: in a cell inside an active epoch's region, a terrain pixel in its mask is water. A spot it touches at all is never a "doubtful shore spot" |
 | Freshwater distance | `siteRanking.ts` `codeAt`: the epoch's patch inside its window, the static image elsewhere |
-| Close-up water | `lib/close3d.ts` `lakeVertices`: per vertex, the level `LakePlane.levelAt(lon, lat, h)` gives: Mega-Chad where its mask says lake **and** the DEM is below 329 m; an LGM lake wherever its outline is, at its own level; a Mesopotamian stage at the year's sea. Shore colour is measured from the nearest such level |
+| Close-up water | `lib/worldAt.ts` (`WorldAt.tile` for the mesh, `WorldAt.at` for what stands on it: trees, rivers, fields, dwellings, hearths and smoke keep out of it): per vertex or point, the level `LakePlane.levelAt(lon, lat, h)` gives: Mega-Chad where its mask says lake **and** the DEM is below 329 m; an LGM lake wherever its outline is, at its own level; a Mesopotamian stage at the year's sea. Shore colour is measured from the nearest such level |
 
 ### Caches
 
@@ -118,20 +154,17 @@ what took the ground: a cell that is all sea or today's lake anyway is not count
 groups were not drawn). The Units note names the scenarios **big enough on screen to see** (their mask covers at least `NOTE_MIN_SCREEN_SHARE`, 0.05 %
 of the screen, with nothing off screen counted: `hooks/useScenariosInView.ts`, `lib/inView.ts`; on the 3D globe the same test is made on the near side of the sphere; none there, no note) as "Past water: Basin of Mexico lakes, 4–0.3 ka BP", with no
 count. The hover text gives the whole-map number of people, not groups, in plain words ("about 3,400 people are not drawn: modelled water leaves no dry ground in their grid cell"), says
-they are still in the totals, and gives each scenario's summary and every scenario's window. Grid mode places nobody (it shows people per cell), so cells under the water keep their dots there and the note says so. **Dots is a static archive** (PMTiles): its positions do not
-follow the model, and with the flag on its note says "Past water: not applied to Dots". With `?settlements=0` or `?sites=0` there is no ranker and
+they are still in the totals, and gives each scenario's summary and every scenario's window. Grid mode places nobody (it shows people per cell), so cells under the water keep their dots there and the note says so. If the terrain images fail to load there is no ranker and
 the note says groups are not being kept out of the modelled water.
 
 ## Measure
 
 ```bash
-# Python: dates, ids, regions, the committed patches against their manifests, LGM mask against the source polygons, Mega-Chad geometry
-TERRARIUM_DIR=$PWD/data/terrarium poetry run pytest footstep-generator/tests/test_past_water.py footstep-generator/tests/test_past_water_scenarios.py footstep-generator/tests/test_terrain_image.py -q
-# Regenerate (Mega-Chad fetches ~20 zoom-6 Terrarium tiles: always pass --tiles; the others download their pinned sources into data/pastwater_src/)
-poetry run python footstep-generator/past_water.py --tiles data/terrarium
-poetry run python footstep-generator/past_water_lgm.py
-poetry run python footstep-generator/past_water_mesopotamia.py
-poetry run python footstep-generator/past_water_texcoco.py --tiles data/terrarium
+# Python: dates, ids, regions, the committed patches against their manifests, LGM mask against the source polygons, Mega-Chad geometry, the pins
+TERRARIUM_DIR=$PWD/data/terrarium poetry run pytest footstep-generator/tests/test_past_water*.py footstep-generator/tests/test_terrain_image.py -q
+# Regenerate every place, or name some (mega_chad lgm_europe mesopotamia texcoco). The floods fetch Terrarium tiles into --tiles; the
+# others download their pinned sources into data/pastwater_src/; the LGM also reads data/raw/etopo/etopo_4min.nc
+poetry run python footstep-generator/past_water_build.py --tiles data/terrarium
 poetry run python footstep-generator/terrain_image.py --pastwater
 # Real-data placement: counts and positions, then the check that does not use the ranker (exit 1 if a flag-on group is in modelled water)
 FOOTSTEPS_PASTWATER_REAL=1 FOOTSTEPS_DATA=$PWD/data/tiles FOOTSTEPS_PASTWATER_OUT=/abs/out pnpm --dir footsteps-web exec jest --runInBand pastWater.real

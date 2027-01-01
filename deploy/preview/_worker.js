@@ -1,7 +1,7 @@
 // Footsteps PR previews on Cloudflare Pages (.github/workflows/preview.yml, docs/ops/previews.md).
 //
 // A preview is the PR's static export, but the data it reads (population, terrain, habitat and fauna
-// images, PMTiles, the day and anthropology API) is not in git: it lives on budgie. This worker serves
+// images, the day and anthropology API) is not in git: it lives on budgie. This worker serves
 // the PR's own files first and fetches anything the build does not have from production, on the
 // same origin, so the app's relative URLs (/grid/..., /api/...) work unchanged and need no CORS.
 
@@ -21,7 +21,7 @@ function fromProduction(request) {
   const url = new URL(request.url);
   const target = new URL(url.pathname + url.search, PRODUCTION_ORIGIN);
 
-  // Same method, headers (Range, for PMTiles) and body; the Host follows the target URL.
+  // Same method, headers (Range) and body; the Host follows the target URL.
   return fetch(new Request(target, request));
 }
 

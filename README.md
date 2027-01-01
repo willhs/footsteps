@@ -1,19 +1,18 @@
 # Footsteps of Time
 
 A living atlas of human population: scrub through history on an interactive globe.
-The slider runs from **100,000 BCE to 1900 CE**. People come from 30 HYDE years
-(10,000 BCE–1900 CE); before that the map shows the ice-age Earth only. People in
-deep prehistory and the present remain a goal, not available data.
+The slider runs from **100,000 BCE to 2025**. People come from 30 HYDE years
+(10,000 BCE–1900 CE); before that they are a labelled model (100,000–11,000 BCE), and
+after 1900 they are mapped from GHS-POP (1980–2025; 1950–1970 a rough blend).
 
 What it's for and what it isn't: [docs/philosophy/vision.md](docs/philosophy/vision.md).
 
 ## Views
 
-- **Units** (default): population expressed as bands, villages, and dense city glow.
-  Positions within each HYDE cell are invented, deterministically placed marks,
-  not archaeological settlement locations.
-- **Grid**: one mark per populated HYDE cell, sized by population.
-- **Dots**: prebuilt PMTiles; snaps to the nearest of nine available tile years.
+- **Units** (default): firelight far out; closer in, bands, villages, herding camps and city glow, then
+  individual people at street zoom. Positions within each HYDE cell are invented, deterministically placed
+  marks, not archaeological settlement locations.
+- **Grid** (`?mode=grid`, a debug view): one mark per populated HYDE cell, sized by population.
 
 Units and Grid share one lossless WebP per year (about 1 MB; the first view of Units costs roughly 1.5 MB, down from 3.4 MB). HYDE 3.5 density grids
 are the active source; the app does not currently use the Reba city dataset.
@@ -40,42 +39,22 @@ pnpm --dir footsteps-web dev
 
 Open http://localhost:4444. This example generates three years only; generate all
 30 values in `footsteps-web/lib/constants.ts` (`TARGET_YEARS`) for the full slider.
-For local Dots mode, copy existing `humans_*.pmtiles` archives from
-`data/tiles/humans/` into `footsteps-web/public/pmtiles/`. Required Dots years are
-listed separately in `DOT_TILE_YEARS`. Generated files are not committed.
+Generated files are not committed.
 
-### Cross-fade between years
+### Change between years
 
-Units (the default) and Grid blend decoded years over 300 ms. The previous
-snapshot stays visible while the next image loads. Rapid scrubbing finishes the
-active blend, then takes the latest decoded year, keeping at most two datasets
-on the GPU. Seeded bands that persist stay in place and retain their brightness.
-The nearest earlier and later years are fetched, decoded and prepared in a Web
-Worker; an LRU cache retains five prepared snapshots. Positions, radii and colours
-arrive as transferable binary buffers. Hidden chunks of 32,768 points upload
-four at a time across frames before a year becomes visible, so large uploads do not stall the
-fade. The previous year stays visible during this preparation; rapid requests
-replace an unfinished upload with the latest decoded year.
-Dots keeps its existing tile behavior.
+Units (the default) follows the slider's time continuously: the data years either side are merged into one
+cloud by stable cell/kind/ordinal IDs, and the shader interpolates each mark's colour and radius. Persistent
+groups stay in place at full brightness; only gained or lost marks fade. The next pair is built ahead in the
+direction of the scrub, and after a wait the drawn time glides to the slider (`hooks/useCatchUp.ts`). Grid
+cross-fades whole years over 300 ms, keeping at most two on the GPU. Years are decoded in two Web Workers
+(one for whole years, one for the cells in view), so a scrub does not wait on a whole-year build.
 
-Units uses stable cell/kind/ordinal IDs to merge the two years into one cloud.
-The shader interpolates each mark's colour and radius; persistent bands are drawn
-once at full brightness, while only gained or lost marks fade. Compact unit
-endpoints stay in the worker's four-year cache; the UI caches five decoded grids.
-
-To verify transitions with the real data, serve all 30 generated images from
-`footsteps-web/public/grid/` (for example, symlink it to `data/tiles/grid/`). With
-the app running on port 4444, run from `footsteps-web/`:
-
-```bash
-CROSSFADE_EVIDENCE=/absolute/path/outside/git node scripts/verify-year-crossfade.mjs
-```
-
-This drives every year and rapid reversals, checks continuous opacity and the
-two-snapshot limit, switches rendering modes, checks actual population pixels,
-and captures screenshots and frame timings (median under 20 ms, p95 under 125 ms; slow frames cluster in years with 3M+ units). It opens
-Chromium by default; set `HEADLESS=true` for CI. Set `CROSSFADE_VIDEO=true` to also
-record video; leave it off for timing measurements to avoid capture overhead.
+To verify transitions in a browser with the real data, run `pnpm build && pnpm smooth` in `footsteps-web/`
+([docs/ops/smoothness.md](docs/ops/smoothness.md)): it drags the time bar and fails on sudden colour changes, dark dips and
+heavy stutter. The cross-fade's own rules are pinned by `useYearCrossfade.test.ts`, `useUnitMorph.test.ts` and
+`usePairProgress.test.ts`. Which browser checks a change needs: `pnpm check:browser --list`
+([docs/ops/browser-checks.md](docs/ops/browser-checks.md)).
 
 ## Raw data and processing
 
@@ -94,8 +73,7 @@ WebP's red/green channels. Output: `data/tiles/grid/humans_{year}.webp`. These a
 data images: do not resize, recolour, or re-encode them with a lossy image tool.
 The browser decodes them in `gridData.ts`; encoding constants must match.
 `python3 footstep-generator/grid_image.py --verify YEAR…` checks them against the ASCs.
-The older dot-generation scripts remain in `footstep-generator/`; they are not
-needed to generate Units/Grid images.
+[`footstep-generator/README.md`](footstep-generator/README.md) lists the scripts behind the other datasets.
 
 ## Architecture
 
@@ -108,6 +86,8 @@ needed to generate Units/Grid images.
 - `deploy/budgie/`: Caddy configuration and Docker Compose for static hosting.
 - `scripts/`: deployment and deployed-data smoke checks.
 
+Every subsystem, file by file: [docs/architecture.md](docs/architecture.md).
+
 Frontend component paths above are relative to `footsteps-web/`. Population data
 is fetched as same-origin static files; no application server is needed.
 
@@ -115,8 +95,7 @@ is fetched as same-origin static files; no application server is needed.
 
 Production is a Next static export served by Caddy on **budgie**, behind a
 Cloudflare Tunnel, at https://footsteps.willhs.me. Caddy listens through Docker on
-`127.0.0.1:5090`, serves the app and `/grid/` images, and serves `/pmtiles/` archives
-with HTTP Range support. `/healthz` is a simple server health response.
+`127.0.0.1:5090`, serves the app and `/grid/` images. `/healthz` is a simple server health response.
 
 **Code deploys itself.** Every green CI run on `main` triggers
 `.github/workflows/deploy-budgie.yml`, which builds two images and pushes them to GHCR:
@@ -125,7 +104,7 @@ with HTTP Range support. `/healthz` is a simple server health response.
 
 Watchtower on budgie pulls both within about 5 minutes. The workflow then waits until
 https://footsteps.willhs.me/version.txt shows the commit and runs `scripts/smoke.sh --quick` (app, day API, one
-PMTiles archive, one image of each kind; ~15 s). If that passes, the images are tagged `:good`; if not, the workflow
+image of each kind; ~15 s). If that passes, the images are tagged `:good`; if not, the workflow
 rolls back (below). A full `scripts/smoke.sh` then checks every year's data, and any red job pages Medic.
 So: push to `main`, and prod follows. Nothing needs this Mac or the home network.
 
@@ -137,7 +116,7 @@ passed the quick smoke; the current `:latest` on a first run). Watchtower sees `
 recreates both containers on the old images. The bad build stays in GHCR as `:<sha>` only, so Watchtower never
 re-pulls it. The job then waits for `/version.txt` to show a different commit and re-runs the quick smoke, and Medic is
 paged whatever happens (the run is red). The fix is a new push to `main`: it deploys as usual and becomes `:good`
-once it passes. Missing data (population, terrain, PMTiles) fails only the full smoke, so it pages Medic but does not roll back.
+once it passes. Missing data (population, terrain) fails only the full smoke, so it pages Medic but does not roll back.
 
 **By hand** (CI is down, or a bad deploy slipped past the smoke). Needs `docker login ghcr.io` with a token that can push packages:
 
@@ -153,38 +132,50 @@ gives the digest. `DRY_RUN=1` on `rollback` only checks the digests exist and pr
 **Rehearse it** (no prod, no network beyond pulling `registry:2` once): `scripts/rollback-drill.sh` runs the same
 script against a throwaway local registry with a good and a bad image and checks `:latest` ends on the good one.
 
-**Data is published by hand.** Population, terrain, habitat, fauna and evidence images and PMTiles are not in git.
-They live on budgie under `deploy/budgie/app/<folder>` and `pmtiles/`, mounted over the image (`docker-compose.yml`):
+**Data is published by hand.** Population, terrain, habitat, fauna and evidence images are not in git.
+They live on budgie under `deploy/budgie/app/<folder>`, mounted over the image (`docker-compose.yml`):
 
 ```bash
 GRID_ONLY=1 scripts/deploy-budgie.sh       # data images only
-scripts/deploy-budgie.sh                   # compose file + data + PMTiles, then pull images now
-SKIP_TILES=1 scripts/deploy-budgie.sh      # same without PMTiles
+scripts/deploy-budgie.sh                   # compose file + data, then pull images now
 API_ONLY=1 scripts/deploy-budgie.sh        # pull and restart the API now
 scripts/smoke.sh https://footsteps.willhs.me
 ```
 
 These need SSH/rsync access to `will@budgie` (the home network). Defaults to
-`~/projects/deep-footsteps/deploy/budgie` remotely; override `REMOTE`, `DEST`, or `TILES_DIR` when needed.
+`~/projects/deep-footsteps/deploy/budgie` remotely; override `REMOTE` or `DEST` when needed.
 Data rsyncs only add and replace files, never delete. The script pulls images built from `main`, so push first.
 A change to `docker-compose.yml` itself needs one run of the script.
 
+**Catching unpublished data.** `scripts/check_data_drift.py` compares each dataset on prod (its files' Last-Modified,
+which rsync keeps from when the file was made) with the last commit on `main` that touched its generator. The
+`Prod data drift` workflow runs it daily and keeps one `data-drift` issue open while anything is behind; it closes
+itself once prod catches up. A file regenerated on a branch before its PR merged reads as older than the merge:
+republish it, or name that commit in the dataset's `known_current`.
+
 The smoke script checks app HTML and file signatures for every configured grid
-and Dots year. It does not verify browser rendering. Build output is static;
+year. It does not verify browser rendering. Build output is static;
 serve `out/` with a static server rather than `pnpm start`.
+
+### API secrets
+
+The day and anthropology API needs an OpenRouter key, held in 1Password (vault `proj-deep-footsteps`, item
+`OPENROUTER_API_KEY`, field `credential`). `scripts/push-api-secrets.sh` renders `deploy/budgie/api.env.tpl` with
+`op inject` straight into `deploy/budgie/api.env` on budgie (git-ignored, mode 600) and recreates the `api` container.
+Run it from Will's terminal; the key never lands on the Mac's disk.
 
 ## Verification
 
 ```bash
 pnpm --dir footsteps-web lint
 pnpm --dir footsteps-web exec tsc --noEmit
-pnpm --dir footsteps-web test -- --runInBand
+pnpm --dir footsteps-web test --runInBand    # no `--`: it becomes a jest pattern
 pnpm --dir footsteps-web build
 poetry run pytest footstep-generator/tests/ -q
 ```
 
 For browser checks, run `pnpm --dir footsteps-web e2e`; see
-`footsteps-web/playwright.config.ts` for server setup. Verify all three modes with
+`footsteps-web/playwright.config.ts` for server setup. Verify Units and Grid with
 local data before changing rendering or data formats. Historical research notes
 are records of their date, not current deployment instructions.
 

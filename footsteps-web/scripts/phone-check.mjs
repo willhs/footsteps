@@ -6,24 +6,20 @@
 //   pnpm build && node scripts/phone-check.mjs [--out DIR] [--base URL] [--data DIR] [--scenes a,b] [--cpu 4]
 //
 // Writes <out>/<scene>.png and <out>/report.json (default phone-out/, not in git).
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveStatic } from './static-server.mjs';
-import { connectDeck, pickPerson } from './page-deck.mjs';
+import { connectDeck, gesture, pickPerson } from './page-deck.mjs';
 import { DEVICES, DRAWN, cacheElevationTiles, dataRoots, findDataRoot, sceneUrl } from './visual-lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
-const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 const PHONE = { ...DEVICES.phone, deviceScaleFactor: 3 }; // a real phone's pixel count, for the frame rate
 const CPU_SLOWDOWN = 4;
 const FPS_SAMPLE_MS = 4000;
-/** Full Chromium's headless mode. Playwright's default, the headless shell, delivered about 24 frames a second on this Mac even to
- * a blank page (2026-11-29), so it measured itself, not the app. */
-const BROWSER = 'chromium';
 /** A blank page slower than this means the browser or the machine sets the frame rate and the readings say nothing. 60 is a phone's
  * usual refresh; the margin allows for sampling. */
 const MIN_BLANK_FPS = 50;
@@ -59,20 +55,11 @@ if (!base) {
 /** Wait for the year's groups (the settlement model, built in a worker): the counter of what is drawn leaves zero. */
 const groupsDrawn = (page) =>
   page
-    .waitForFunction((drawn) => new RegExp(drawn).test(document.querySelector('main')?.textContent ?? '') && performance.now(), DRAWN, { timeout: SETTLE_TIMEOUT_MS, polling: 200 })
+    .waitForFunction((drawn) => document.querySelector(drawn) && performance.now(), DRAWN, { timeout: SETTLE_TIMEOUT_MS, polling: 200 })
     .then((at) => at.jsonValue())
     .then(Math.round);
 
-/** Wait until no request is in flight for a while and the app's loading flag is off. */
-async function settle(page, net) {
-  const started = Date.now();
-  while (Date.now() - started < SETTLE_TIMEOUT_MS) {
-    const quiet = net.inflight === 0 && Date.now() - net.lastEnd >= SETTLE_QUIET_MS;
-    if (quiet && (await page.evaluate(() => document.querySelector('main')?.getAttribute('data-loading') === 'false'))) return true;
-    await page.waitForTimeout(200);
-  }
-  return false;
-}
+const settle = (page, net) => mapReady(page, net, { quietMs: SETTLE_QUIET_MS, timeout: SETTLE_TIMEOUT_MS });
 
 const startFrames = (page) =>
   page.evaluate(() => {
@@ -113,18 +100,6 @@ async function blankFps(browser) {
   const rate = await fps(page);
   await context.close();
   return rate;
-}
-
-/** Real touch events (Playwright has only `tap`). `fingers(t)` gives each finger's [x, y] at t from 0 to 1. */
-async function gesture(cdp, page, fingers, steps = 20) {
-  const points = (t) => fingers(t).map(([x, y], id) => ({ x, y, id }));
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
-  for (let i = 1; i <= steps; i++) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(i / steps) });
-    await page.waitForTimeout(30);
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await page.waitForTimeout(600);
 }
 
 const view = (page) =>
@@ -199,7 +174,7 @@ const layout = (page) =>
     return { panels: panels.map((el) => ({ panel: name(el), ...box(el) })), overlaps, cut, small };
   }, MIN_TARGET_PX);
 
-const browser = await chromium.launch({ channel: BROWSER, args: GPU_ARGS });
+const browser = await launch();
 const report = { when: new Date().toISOString(), viewport: PHONE.viewport, deviceScaleFactor: PHONE.deviceScaleFactor, cpuSlowdown: cpu, scenes: [] };
 try {
   report.blankFps = await blankFps(browser);
@@ -211,14 +186,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    const net = { inflight: 0, lastEnd: Date.now() };
-    const done = () => {
-      net.inflight = Math.max(0, net.inflight - 1);
-      net.lastEnd = Date.now();
-    };
-    page.on('request', () => net.inflight++);
-    page.on('requestfinished', done);
-    page.on('requestfailed', done);
+    const net = watchNetwork(page);
     await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => errors.push(`tile failed: ${url}`));
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
@@ -280,8 +248,10 @@ try {
     row.layout = await layout(page);
     if (scene.id === 'rome-1000bce') row.gestures = await probeGestures(cdp, page);
     if (scene.id === 'globe') {
-      // The other reading of "the globe": the 3D globe behind its button.
+      // The other reading of "the globe": the 3D globe behind its button, which on a phone is in the map options menu.
+      await page.getByTestId('controls-draw').tap();
       await page.getByRole('button', { name: 'Globe view' }).tap();
+      await page.getByTestId('controls-draw').tap();
       await settle(page, net);
       row.fpsGlobe3d = await fps(page);
       await page.screenshot({ path: path.join(out, 'globe-3d.png') });

@@ -4,11 +4,13 @@
 // roofs on a jittered sunflower round the town's spot. Everything is a pure function of the groups, so the same
 // place always draws the same roofs.
 import { MATERIALS, NO_SOCIETY, shelterSpec, townMix, type DwellingTable, type ShapeId, type ShelterSpec } from '@/lib/dwellings';
-import { HOUSEHOLD_SPACING_M, facingOf, hearthOf, householdsOf, offsetByMetres } from './households';
-import { groupSeed, nominalPeople, peopleDrawn } from './people';
+import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
+import { hash2 as hash } from '@/lib/rng';
+import { HOUSEHOLD_SPACING_M, ashoreHousehold, facingOf, hearthOf, householdsOf, offsetByMetres } from './households';
+import { groupSeed, nominalPeople, peopleDrawn } from './peopleGen';
 
 export { nominalPeople };
-import { BAND_SIZE, CAMP_SIZE, MIN_GROUP_PEOPLE, UnitKind, VILLAGE_SIZE } from './units';
+import { UnitKind } from './units';
 
 /** One drawn dwelling. `homes` is how many households it stands for: 1 in a camp or village, more in a town. */
 export type Shelter = {
@@ -31,7 +33,7 @@ export type Shelter = {
 };
 
 /** A group in view, as the unit morph has it at one endpoint. */
-export type ShelterGroup = { lon: number; lat: number; kind: number; people: number; society: number };
+export type ShelterGroup = { lon: number; lat: number; kind: number; people: number; society: number; home?: [number, number] };
 
 /** Typical size in metres (width, depth, height) per shape; a household's size and a hash vary it a little. */
 export const SHAPE_SIZE: Record<ShapeId, [number, number, number]> = {
@@ -42,14 +44,6 @@ export const SHAPE_SIZE: Record<ShapeId, [number, number, number]> = {
   gable: [7, 5, 4],
   block: [7.5, 6.5, 3],
 };
-
-/** Hash of integers to [0, 1). */
-function hash(a: number, b: number): number {
-  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
 
 function shelter(
   position: [number, number],
@@ -81,9 +75,9 @@ function shelter(
   };
 }
 
-/** Dwellings for the bands, camps and villages in view, one per household in the order `people.ts` fills them (so each
+/** Dwellings for the bands, camps and villages in view, one per household in the order `peopleGen.ts` fills them (so each
  * stands where its household's people do). `year` is the data year the groups are read at. */
-export function sheltersForGroups(groups: readonly ShelterGroup[], year: number, table: DwellingTable | null): Shelter[] {
+export function sheltersForGroups(groups: readonly ShelterGroup[], year: number, table: DwellingTable | null, banks: RiverBanks = NO_RIVERS): Shelter[] {
   const out: Shelter[] = [];
   for (const g of groups) {
     if (g.kind === UnitKind.Glow) continue;
@@ -98,9 +92,10 @@ export function sheltersForGroups(groups: readonly ShelterGroup[], year: number,
     const spacing = g.kind === UnitKind.Village ? HOUSEHOLD_SPACING_M.village : HOUSEHOLD_SPACING_M.camp;
     const camp = g.kind === UnitKind.Band || g.kind === UnitKind.Camp;
     let covered = 0;
-    for (const home of householdsOf(seed, spacing)) {
+    for (const spot of householdsOf(seed, spacing)) {
       if (covered >= drawn) break;
-      covered += home.size;
+      covered += spot.size;
+      const home = ashoreHousehold(g.lon, g.lat, spot, banks);
       // A camp's shelters face its middle with the family's hearth in front of the door (households.ts `hearthOf`).
       const facing = camp ? (facingOf(home, seed) * 180) / Math.PI : null;
       const one = shelter(
@@ -115,44 +110,46 @@ export function sheltersForGroups(groups: readonly ShelterGroup[], year: number,
 }
 
 /** Roofs drawn for a town of `people`: one per roughly this many households, thinned so a city stays a few hundred. */
+/** Most roofs a town stands (raised from 900 on 2026-12-18, when the roofs moved into a packed middle and rows along the lanes). */
+export const TOWN_MAX_ROOFS = 2400;
+
 export function townRoofs(people: number): number {
-  return Math.max(8, Math.min(900, Math.round(Math.sqrt(Math.max(0, people)) * 2.2)));
+  return Math.max(8, Math.min(TOWN_MAX_ROOFS, Math.round(Math.sqrt(Math.max(0, people)) * 4)));
 }
 
-/** How far a town's roofs spread from its spot, metres. */
-export function townRadius(people: number): number {
-  return Math.min(3000, Math.max(60, Math.sqrt(Math.max(0, people)) * 12));
-}
+/** How far a town's roofs spread from its spot, metres (lib/townPlan.ts, shared with the town's lanes and people). */
+import { clearOfLanes, planSize, townPlan, townRadius, townRoofSpot } from '@/lib/townPlan';
+export { townRadius };
 
-const GOLDEN_ANGLE = 2.399963229728653;
 
 export type TownInView = {
   lon: number;
   lat: number;
   people: number;
+  /** The head count its plan (lanes, market, radius) is drawn for, the same all through a data-year pair (lib/townPlan.ts
+   * `planSize`); `people` alone when unset. */
+  planPeople?: number;
   /** A named historical city has no analog: its roofs follow the region's mix (lib/dwellings.ts `townMix`). A glow cell
    * of the settlement model has the society it was drawn from. */
   society?: number;
 };
 
-/** A dense cluster of roofs round a town's spot: a sunflower of `townRoofs(people)` roofs inside `townRadius(people)`, jittered
- * by about a third of the spacing, each standing for an equal share of the town's households. */
-export function sheltersForTown(town: TownInView, year: number, table: DwellingTable | null): Shelter[] {
+/** A town's roofs: `townRoofs(people)` of them, packed round the market and in rows along the lanes out to `townRadius(people)`
+ * (lib/townPlan.ts `townRoofSpot`), each standing for an equal share of the town's households. Each roof is then moved out of the
+ * market square and off the lanes (lib/townPlan.ts `clearOfLanes`) by its own half diagonal, so no roof stands in the way whichever
+ * way it is turned. A roof that would then be in a river (`banks`) is left out. */
+export function sheltersForTown(town: TownInView, year: number, table: DwellingTable | null, banks: RiverBanks = NO_RIVERS): Shelter[] {
   const n = townRoofs(town.people);
-  const radius = townRadius(town.people);
   const seed = groupSeed(town.lon, town.lat);
   const homes = Math.max(1, town.people / 4.5 / n);
   const society = town.society === undefined || town.society === NO_SOCIETY ? null : (table?.societies[town.society] ?? null);
   const mix = society ? null : townMix(town.lon, town.lat, year);
   const analog = society ? shelterSpec(society, { lon: town.lon, lat: town.lat, year, kind: UnitKind.Glow }) : null;
   const yawBase = hash(seed, 99) * 180;
+  const plan = townPlan(town.lon, town.lat, planSize(town));
   const out: Shelter[] = [];
-  const spacing = (radius * Math.sqrt(Math.PI)) / Math.sqrt(n);
   for (let i = 0; i < n; i++) {
-    const r = radius * Math.sqrt((i + 0.5) / n);
-    const a = i * GOLDEN_ANGLE + hash(seed, 7) * Math.PI * 2;
-    const x = Math.cos(a) * r + (hash(seed, i * 5 + 11) - 0.5) * spacing * 0.35;
-    const y = Math.sin(a) * r + (hash(seed, i * 5 + 12) - 0.5) * spacing * 0.35;
+    const [x, y] = townRoofSpot(plan, n, i, [hash(seed, i * 5 + 11), hash(seed, i * 5 + 12)]);
     let spec: ShelterSpec;
     if (analog) spec = analog;
     else {
@@ -160,12 +157,15 @@ export function sheltersForTown(town: TownInView, year: number, table: DwellingT
       const row = mix!.find(([, , share]) => (pick -= share) <= 0) ?? mix![mix!.length - 1];
       spec = { how: 'town', shape: row[0], material: row[1] };
     }
-    out.push(
-      shelter(
-        offsetByMetres(town.lon, town.lat, x, y), spec, seed, i, yawBase, 1.1,
-        town.society ?? NO_SOCIETY, homes, { kind: UnitKind.Glow, people: town.people },
-      ),
+    const roof = shelter(
+      offsetByMetres(town.lon, town.lat, x, y), spec, seed, i, yawBase, 1.1,
+      town.society ?? NO_SOCIETY, homes, { kind: UnitKind.Glow, people: town.people },
     );
+    const half = Math.hypot(roof.size[0], roof.size[1]) / 2;
+    const [cx, cy] = clearOfLanes(plan, x, y, half);
+    if (cx !== x || cy !== y) roof.position = offsetByMetres(town.lon, town.lat, cx, cy);
+    // A roof that would stand in a river is left out: the town has its water front there.
+    if (!banks.inRiver(roof.position[0], roof.position[1], half)) out.push(roof);
   }
   return out;
 }

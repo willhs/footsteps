@@ -6,11 +6,9 @@ import {
   TIME_MIN,
   bracket,
   dataStatus,
-  evidenceAt,
   nearestDataYear,
   populationAt,
   populationRangeAt,
-  populationRangeLabel,
   terrainBracket,
 } from './time';
 
@@ -41,8 +39,6 @@ describe('continuous time', () => {
     expect(TIME_MIN).toBe(-100000);
     expect(HYDE_MIN).toBe(-10000);
     expect(PEOPLE_YEARS[0]).toBe(TIME_MIN);
-    expect(evidenceAt(-10001)).toBe('modelled');
-    expect(evidenceAt(HYDE_MIN)).toBe('measured');
     expect(populationAt(-20000)).toBeGreaterThan(1e6);
     expect(populationAt(HYDE_MIN)).toBeCloseTo(HYDE_TOTALS[-10000], -3);
     expect(bracket(-50500)).toEqual({ y0: -51000, y1: -50000, f: 0.5 });
@@ -69,14 +65,6 @@ describe('continuous time', () => {
     expect(populationRangeAt(-11000).high - populationRangeAt(-11000).low).toBeGreaterThan(
       populationRangeAt(-10500).high - populationRangeAt(-10500).low,
     );
-  });
-
-  it('words a range for the counter, and a single figure for measured years', () => {
-    expect(populationRangeLabel({ low: 2.1e6, central: 3.7e6, high: 8.3e6 })).toBe('2.1–8.3 million');
-    expect(populationRangeLabel({ low: 1.02e6, central: 2e6, high: 2.96e6 })).toBe('1–3 million');
-    expect(populationRangeLabel({ low: 1.0e5, central: 2.0e5, high: 4.0e5 })).toBe('100–400 thousand');
-    expect(populationRangeLabel(populationRangeAt(1500))).toBe('516 million');
-    expect(populationRangeLabel(populationRangeAt(HYDE_MIN))).toBe('4.6 million');
   });
 
   it('brackets terrain images: 1,000-year steps BCE, 100-year steps CE', () => {

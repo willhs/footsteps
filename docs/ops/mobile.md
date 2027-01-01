@@ -2,7 +2,7 @@
 id: mobile
 datasets: []
 type: reference
-purpose: "The site on a phone: what was checked (headless emulation, not a real phone), what was fixed, what still breaks, touch gestures, time to first people and frame rate, and how to re-run the check"
+purpose: "The site on a phone: what was checked (headless emulation, not a real phone), what was fixed, the sheet layout, what still breaks, touch gestures, time to first people and frame rate, and how to re-run the check"
 updated: 2026-11-29
 ---
 
@@ -17,7 +17,8 @@ slowdown does not reach the web workers, the data came from localhost, and Safar
 ```bash
 cd footsteps-web
 pnpm build && node scripts/phone-check.mjs --out /some/dir   # screenshots and report.json; ~4 minutes
-pnpm visual --scenes phone-rome-1000bce-tap                  # the one phone scene held to a baseline
+pnpm visual --scenes phone-rome-1000bce-tap                  # the one phone scene, against main
+pnpm check:browser --only phone-layout --out /some/dir       # the sheet, touch explanations, North and Tilt; ~3 minutes
 ```
 
 Five scenes: the opening world view (and the 3D globe), Rome 1000 BCE at zoom 9, the Nile 3000 BCE close-up at zoom 12, a person
@@ -31,24 +32,45 @@ touch gestures do, and each scene's frame rate with the main thread's busy milli
 | The year panel took up to 202 x 371 px (44% of the height); a tapped person's card got 272 px with 1,100 px scrolled away | On screens under 640 px wide or 500 px tall its source notes and counts fold behind **About this view**; the panel is about 150 px, the card about 440 px |
 | The place card (habitat, climate, people, way of life, food, languages, picture, regional group) needed a hovering mouse | With no pointer that can hover, a tap shows it inside **What we know here** |
 | Dwellings, and sites and bands of other humans, could not be read: their hover never fired on a tap | A tap shows the same card, in the same panel |
-| 6 to 10 controls per screen under 44 px (view buttons 36 x 30, year label 53 x 20, ⓘ 24 x 24, ...) | None, on a touch screen (`@media (pointer: coarse)` in `app/globals.css`; `.ov-tap` for new controls) |
+| 6 to 10 controls per screen under 44 px (view buttons 36 x 30, year label 53 x 20, ⓘ 24 x 24, ...) | None, on a touch screen (`@media (pointer: coarse)` in `components/ui/buttons.css`; `.ov-tap` for new controls) |
 | A tap had to land within 8 px of a mark | 22 px for a finger |
 | The opened "Settlements · modelled" note was taller than the space, hiding its Close button | It scrolls inside |
 | "Click" and "Hover" wording; two lines still promising the removed group tint | "Tap" on touch; the tint wording is gone |
 
 Desktop is unchanged: eight of the visual scenes gave identical pixels before and after (the other two now wait for groups).
 
+## The sheet layout (on by default since 2026-12-25, `?sheet=0` off)
+
+| | `?sheet=0` | With the sheet |
+|---|---|---|
+| Upright (390 x 844) | cards stacked over the time bar | one sheet over the time bar: **peek** (176 px), **half** (45% of the screen), **full** (to the top, over the year panel and controls). Tap or drag the handle. A place opens at the peek, its title and first facts showing and its picture last; a person raises it to half; closing drops it to peek |
+| On its side (844 x 390) | a card gets about 50 px | a side panel on the right, full height (a card gets about 356 px); the time bar and controls move beside it; nothing overlaps |
+
+It applies on touch screens only, upright under 640 px wide or on its side under 500 px tall. Heights are CSS
+(`components/ui/PhoneSheet.css`), the steps between them `lib/phoneSheet.ts`, the wrapper `components/ui/PhoneSheet.tsx`.
+
+The controls are one **Map options** button; its panel (view, time of day, what to draw, how we know this) opens over the sheet.
+
+## Without a mouse (on by default, touch screens only)
+
+- **Explanations that were hover-only:** tap anything with a `title=` and it shows (`components/ui/TouchTitles.tsx`, one listener
+  for the page): "modelled", the moment's name, the fact-icon rows, the time-of-day dial. The notes
+  with a dotted underline (`.ov-tip`) are the ones worth tapping. Buttons do their job instead. The dial explains itself when
+  touched, and a touch also turns it, as before.
+- **What to draw, All options:** **What are these?** writes each feature's description under it.
+- **Camera:** the controls gain **N ↑** while the map is turned, **Tilt** over the close-up (55°) and **Flat** while tilted
+  (`lib/touchCamera.ts`). Without the sheet they are put away while a card is open, which starts below the controls and needs
+  the height.
+
 ## What overlaps
 
-- Upright (390 and 320 px wide): nothing, in the five scenes. The Features menu, when open, lies over the year panel and cards.
-- **On its side (844 x 390): still broken.** The legend and settlement note tuck under the year panel, and a card has about 100 px.
+- Upright (390 and 320 px wide): nothing, in the five scenes. Map options, when open, lies over the cards.
+- On its side (844 x 390): with `?sheet=0` a card has about 50 px. With the sheet, nothing.
 
-## Still needs hover, or cannot be done by touch
+## Still needs hover
 
-- Text that lives only in `title=` tooltips: what the source notes mean, the time bar's "modelled" / "estimated" explanations, the
-  labels of the person card's icons, the time-of-day dial's help, the Features menu's descriptions.
 - The time bar's year preview under the cursor (dragging shows the year, so little is lost).
-- **Tilting the close-up** (right-drag only).
+- The portrait's and the controls' button tooltips (a tap does the button's job; their labels say what they are).
 
 ## What needs two fingers
 
@@ -56,8 +78,8 @@ Desktop is unchanged: eight of the visual scenes gave identical pixels before an
 |---|---|
 | One finger drag | pans |
 | Pinch | zooms in and out. The **only** way to zoom: a double tap did not zoom in emulation |
-| Two-finger twist | turns the map; there is no button back to north |
-| Two-finger swipe up | nothing useful (no tilt) |
+| Two-finger twist | turns the map; **N ↑** in the controls turns it back |
+| Two-finger swipe up | nothing useful; **Tilt** in the controls tilts the close-up |
 
 ## Time to first people and frame rate
 
@@ -105,7 +127,7 @@ Then drag the time bar and watch the number. What the readings decide:
 | Reading | Next step |
 |---|---|
 | 1 and 2 are 30 fps or more | nothing to do for the standing view |
-| 3 is clearly faster than 2 | cap the pixel ratio at 2 on touch screens (`pixelRatio` in `DeckGLView`) |
+| 3 is clearly faster than 2 | cap the pixel ratio at 2 on touch screens (`pixelRatio` in `views/MapCamera.tsx` `MapCanvas`) |
 | 2 and 3 are both low and alike | it is JavaScript: fewer draws in the close-up, or redraw every other frame |
 
 ## Groups: the view first (2026-11-29, Steady `9f9b3431`)
@@ -127,9 +149,8 @@ The table above counts `groupsMs`.
 ## Open
 
 - A real phone: Will to try it, and read the frame rate ("Read it on a real phone"; Steady `9d8504a2`).
-- A phone layout for the card stack, landscape included (Steady `0647727c`).
+- Will to judge the sheet layout (above), then make it the default or drop it.
 - Dragging the time bar is slow (3-8 fps in emulation); the cause has not been looked at.
 - The groups of a view still wait for both years either side to be read and decoded, several seconds before any is built.
 - The whole map's groups still take as long to build as before; the counter of what is drawn waits for them.
-- The 3D globe draws no Earth, on desktop too, so not a phone fault (Steady `d9d16cc8`).
 - "Imagine their day" and the atlas rows were not checked: the local server has no `/api/`.

@@ -1,0 +1,35 @@
+/* The place card's "one line a fact" rows (PlaceCard.tsx, and EvidenceNearby.tsx inside it). */
+@layer components {
+  .ov-fact {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ov-text);
+  }
+  .ov-fact-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    justify-content: center;
+    width: 18px;
+    padding-top: 1px;
+    color: var(--ov-text-3);
+  }
+  .ov-fact-detail {
+    font-size: 12px;
+    color: var(--ov-text-3);
+  }
+  .ov-fact-more {
+    font-size: 12px;
+    color: var(--ov-text-3);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ov-fact-more:hover {
+    color: var(--ov-text);
+  }
+  .ov-fact-more:focus-visible {
+    outline: 2px solid var(--ov-data);
+    outline-offset: 2px;
+  }
+}

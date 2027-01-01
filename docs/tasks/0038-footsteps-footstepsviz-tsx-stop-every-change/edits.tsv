@@ -1,0 +1,120 @@
+commit	date	why	also	subject
+0602340	2026-12-27	layer		One table of steps into the 3D close-up and back; nothing runs on after leaving half way
+a669466	2026-12-26	layer		Smooth sea when zooming in: no flash, dark blur or colour steps (#217)
+07540d3	2026-12-26	tidy		The card column is decided in one place
+63b87a8	2026-12-26	tidy		Map layers: one owner per repeated rule, and a check for each repeated mistake
+660392f	2026-12-26	screen	card	A quieter HUD: one readout, one place card, one How we know this (#215)
+c43ecf7	2026-12-25	screen		Gather ice age Europe's people into core areas that change over time (#212)
+415b7f7	2026-12-25	layer	screen	Ice age people: no straight cutoffs, no carpet of dots, smooth ice margin (#213)
+91e87aa	2026-12-25	tidy		A zoomed-in link shows its people sooner: fetch them before what places the groups
+d714c23	2026-12-25	tidy		Figures have one owner per job: split layers/people.ts into peopleGen, personCard and PeopleLayer
+72168a9	2026-12-25	layer		Nobody stands in water: one rule for households (architecture review candidate 3, bug B)
+c14ef65	2026-12-25	card		Close-up label is built from what is drawn, not from the flags (architecture review candidate 4, bug C)
+0470c44	2026-12-23	layer	screen,state	Three close-up prototypes behind flags, off by default: follow a day, wild herds passing, sound
+18224df	2026-12-20	layer		Close-up: nothing stands in a drawn river
+e5fc540	2026-12-17	tidy		Architecture: slim FootstepsViz (838 to 519 lines) (#206)
+82a1cc1	2026-12-17	tidy		Architecture: one provenance module for where each count comes from (#204)
+41a4d97	2026-12-17	layer		Architecture: one worldAt for sea, lakes and ice (keeps close-up shelters off past lakes and ice) (#203)
+a31711c	2026-12-13	state	layer,card	Names: show imagined names on person tags, villages and cards
+be3e7b8	2026-12-13	tidy		Simplify footsteps-web/lib: one home for shared helpers, dead code out
+e6475ee	2026-12-11	tidy		Retire Dots, its tile pipeline and iac (#197)
+013145b	2026-12-11	card	layer,state	How they lived: belief, conflict and trade rows in the Their group block (#194)
+29449da	2026-12-10	tidy		Remove dead web code: seasons, tilt-with-zoom, unused files (#193)
+8a1a437	2026-12-05	state		?sky=1: raise the hand-tilt cap to 80° so the horizon and sky can be reached
+6a92a3d	2026-12-05	layer		First load: load terrain-detail data when the zoom wants it, not at zoom 1.5; first-load sweep covers the default-on set
+627864b	2026-11-29	screen		implement: Footsteps: a first minute for a new visitor: share card, a short About / sources page, and a good opening view
+085a4ef	2026-11-30	screen	state	Phone: a sheet layout behind ?sheet=1, tap shows hover text, North and Tilt buttons
+333c1fd	2026-11-29	screen	state	Phone check: measure real frames (the 12 fps was the headless shell); add ?fps=1 and ?dpr= for a real-phone reading
+9428799	2026-11-29	screen		Past-water and ice notes on the globe: only what is on the near side and on screen
+fd11f8c	2026-11-29	screen		Past-water and ice notes only where on screen; don't count all-sea cells as under ice or water
+e3c9d7d	2026-11-29	layer		Build the view's groups before the whole map's
+928b3ac	2026-11-29	state	screen	Phone check: tap stands in for hover, small screens fold the year panel, 44 px targets, a phone visual scene
+ef1b629	2026-11-29	tidy		Close-up 3D: build the layer in one place (lib/closeUp.ts rules, useCloseUp scene) instead of building it and cloning it twice
+2f39f30	2026-11-29	card		Person card "their group" (?theirgroup=1); export D-PLACE group, work-by-sex, war and trade variables
+256f3bc	2026-11-29	card		Person card: icons and short labels, caveats behind an ⓘ (#173)
+ec6cfe6	2026-11-28	layer		Zooming in: no empty map while groups load or at ~10x; terrain is the only background (#167)
+9bd8879	2026-11-28	tidy		Centralize URL flags in a registry-backed page snapshot
+674fdb3	2026-11-28	layer		Remove the cursor glow and the moving grass stripes (#165)
+3f068e0	2026-11-28	layer		Name tags stand on the close-up ground with their people (#168)
+e57baa7	2026-11-28	screen	state	Time-of-day dial: turn day to night, people follow their daily schedules live (#163)
+e05a9a9	2026-11-28	screen	state	?explain=1: a quiet "How we estimate this" panel (#159)
+96da675	2026-11-28	layer		Close-up graphics: sky light on overlays, textured fields, smooth snow line, unsheared ground patterns, calmer far water (#156)
+72546d4	2026-11-28	tidy		Kept features on by default, remove the other 7; perf and bug fixes (#154)
+ea7e52d	2026-11-25	screen		Features menu: turn flagged features on and off from the map controls
+0db5555	2026-11-25	state		Close-up stays a bird's-eye view by default; sky haze no longer whites out
+c3bcde2	2026-11-24	state		?sky=1: the view no longer jumps over mountains as you zoom or pan
+8237968	2026-11-24	state		Close-up zoom glides the group you point at to the middle of the screen
+759b028	2026-11-24	state		?sky=1: draw the ground to 5 camera distances, not 10
+a17303f	2026-11-24	state		Close-up: zooming keeps the spot under the cursor put while the map tilts
+6540723	2026-11-24	card		?avatar=3d: the featured figure no longer falls back to the drawing after a zoom
+bbf04df	2026-11-24	layer	state	Hearth smoke and firelight behind ?smoke=1: GPU-animated smoke plume per household hearth drifting with a seeded wind, and warm flickering light pools at night by the sun clock
+7e56f73	2026-11-24	card	state	3D person in the card behind ?avatar=3d: lazy three.js viewer (idle, glances, drag to turn, still frame, pauses offscreen), tunic shell and trim in the assets, avatar-shots script, flag row, ops doc
+923323c	2026-11-24	layer	state	Fields, gardens and paths round settlements behind ?fields=1: HYDE-scaled farm strips, terraces, gardens, town field rings, grazed grass and corrals, clearings, tracks to water and neighbours, draped on the close-up; shots, fps, docs
+2376450	2026-11-24	layer	state	Close-up light, sky and water behind ?sky=1: sun-clock lighting in the shader, haze into a sky backdrop, moving water with glint and shore foam
+ef3b0dd	2026-11-24	layer	state	Trees behind ?trees=1: shaded billboard impostors per biome with distance LOD
+563a1ce	2026-11-24	card	state	Featured person at street zoom: the left column shows someone in frame without a click
+458e9a6	2026-11-22	screen	state	Ice sheets at their dated extent behind ?ice=1: PaleoMIST 1.0 margins (CC BY 4.0) as 2.5' masks per 2.5 ka epoch, overlay, close-up ice, groups kept off the ice, hover and note; real-data check, screenshots, docs
+ce7913e	2026-11-22	tidy		First load: people in 0.74 s not 4.7 s (fast 4G 5.6 s not 13.7 s)
+675a6b3	2026-11-21	screen		Past water in the app: every scenario's epochs in the ranker, close-up water levels per epoch, notes naming the active scenarios; screenshot script; docs
+3453c6a	2026-11-21	screen		Guided tour behind ?tour=1: nine sourced stops, numbers computed from the app's data, arrows/Esc, a drag stops a flight
+2fcef48	2026-11-21	screen		Group marks at middle zoom: kind signs and households instead of flat discs; quieter time bar
+f95a6a4	2026-11-21	screen	state	Read the climate-adjusted HYDE spread behind ?spread=1, labelled adjusted spread
+44db356	2026-11-21	screen	state	Terrain colour pyramid behind ?terrain_tiles=1: 500 m Blue Marble tiles recoloured per era on the GPU
+7acf5f2	2026-11-21	screen	state,layer	?pastwater=1: shared dated Mega-Chad lake in the ranker (wet exclusion, freshwater patch, epoch-keyed cache, unresolved groups), Units, close-up lake plane, Earth images and note
+971b383	2026-11-21	layer	state,card	Close-up shelters behind ?shelters=1: dwellings from Ethnographic Atlas house codes
+9e0b8b0	2026-11-21	layer	state,card	Draw opt-in close-up figures and modelled animals
+20d321b	2026-11-21	state		People follow a daily routine at street zoom (?routine=1): asleep, hearth, play, trips by the local sun time
+5943d1f	2026-11-20	layer	card	Other kinds of human walk at street zoom like our own people: footprints, tags, person card, their day
+3ccfb46	2026-11-20	screen		Say "no one here at this date" when the view has no people, so an empty close-up doesn't read as loading
+2cfa8ee	2026-11-20	layer		Keep other kinds of human above the close-up 3D relief at high zoom
+94473fe	2026-11-20	card		Show hovered sites, bands, evidence marks and clicked dots in the left column, not at the cursor
+2df5ad8	2026-11-20	layer	screen	Draw other kinds of human like our own people: the same fires, colour the only difference
+2bc4fe8	2026-11-20	screen		Draw other kinds of human as guessed bands, a shape per species, instead of areas
+08ba38c	2026-11-20	card		Dock the hover card in the left column (in place of the legend) and turn the close-up plant marks off
+74b8f6e	2026-11-20	state		Make the settlement model the default Units view; ?settlements=0 turns it off
+0c03561	2026-11-20	screen		Collapse the settlement experiment panel to one line; tap to expand, pin to keep open
+c9b12e2	2026-11-20	card		Farm settlement layouts by EA030 (scattered, hamlet, villages apart) and a largest-settlement hover line under ?settlements=1
+93079adf	2026-11-20	layer	card	Households of about 4-5 at street zoom and a hover-only regional-group tint under ?settlements=1
+9e03f5c	2026-11-19	screen		Place groups at ranked, stable, dry spots near water under ?settlements=1
+a502792	2026-11-19	layer		Marauder's Map name tags beside walking people at the closest zoom
+adb724b	2026-11-18	screen		Other-humans legend mark: filled square, not a checkbox look
+8a192d7	2026-11-18	layer	state,screen	Show other kinds of human on the map before ~30,000 BCE
+98c4abb	2026-11-15	state		Fix React hydration error #418 on ?mode= deep links; verify scripts no longer filter hydration errors
+9294765	2026-11-15	screen	card	Add ancient-DNA marks to opt-in evidence layer
+af2d0cb	2026-11-15	state		People fade between data years instead of flipping at 0.5; log the premise check
+eeecb90	2026-11-15	layer	state,screen	Add live day/night shading and seasonal settlement rounds
+7fd9ac4	2026-11-15	screen	state	Settlements experiment behind ?settlements=1: real cities, regional and forager settlement types
+b85a990	2026-11-14	screen		Close-up 3D on by default (?close3d=0 keeps the map flat); note moves into the info panel
+00a6197	2026-11-14	layer	state,screen	Close-up 3D prototype behind ?close3d=1: tilted relief, past sea level, biome plants
+3f988b6	2026-11-14	screen		Legend notes folded by default behind "About the data" (remembered per browser)
+8aac914	2026-11-14	state		Hover card on by default; deploy no longer wipes data folders it lacks locally
+cd38d0d	2026-11-14	layer		Remove the unused density-glow layer, glowHidden prop and glow texture decoding
+14d22e8	2026-11-14	screen		Sharpen historical terrain with cached relief and surface grain
+a7d9872	2026-11-14	card		Anthropology atlas and day API back to 100,000 BCE: modelled forager records, cited technocomplex table, stronger speculative label
+989a533	2026-11-14	screen		Units by way of life: class each cell as forager, farmer, herder or urban from HYDE land use
+22bf2d2	2026-11-14	layer	state,card	Draw dated archaeological sites on the map behind ?evidence=1
+d0d245f	2026-11-14	card	state	Hover card prototype (?hover=1): habitat, climate and people under the cursor
+0084f1b	2026-11-13	state		wip: auto-commit uncommitted work from Footsteps: show modelled pre-HYDE people in the app
+1271058	2026-11-13	screen		Remove the Lights toggle: firelight is the only style
+b4972cc	2026-11-13	card		Details panel: evidence nearby (dated sites within the time window, loaded on open)
+fdc716d	2026-11-12	state		Timeline back to 100,000 BCE with an overview + detail slider
+d8e6ea7	2026-11-12	layer		Warm every year's firelight in the background; dim held fires while loading
+0d9d05d	2026-11-12	screen		Overlay design pass: shared panel system, readable type, proper margins
+5dc39eb	2026-11-12	layer		Firelight carries through the zoom; groups settle close in; remove footsteps
+ee0671e	2026-11-11	layer	screen	feat: firelight and footsteps presence prototype, with a picker
+d878870	2026-11-10	layer	screen	feat: per-era Earth terrain from Krapp2021 biomes + Blue Marble colours
+07cd6a8	2026-11-10	card		feat: people-drawer v1 - illustrated portrait of a clicked person
+4462768	2026-11-10	card		feat: 'Imagine their day' for a clicked person
+834935d	2026-11-10	state	card	feat: individual people at street-level zoom; livelier bands and villages
+50ff247	2026-11-10	state		feat: show when the map is loading data; brighter night lights at mid zoom
+d069224	2026-11-10	layer		feat: night lights over natural-colour terrain, with firelight flicker
+c9b79ff	2026-11-10	screen	layer	fix: people readable over terrain; live population counter
+1a58490	2026-11-10	screen		feat: simpler time bar - one log scale with a lens
+0a6c292	2026-11-10	state		feat: continuous time with a zoomable timeline and lives-lived overview
+9475455	2026-11-10	state	layer	feat: pick the people view by zoom; GPU glow far out, viewport units close in
+b45fc5c	2026-11-09	tidy		perf: halve first-load bytes (WebP population images, lazy Dots code)
+eb0da78	2026-11-09	card	state	Show loaded-grid grounding facts on Units clicks
+cbf02ce	2026-11-09	layer		feat: slider covers all 30 HYDE years; Dots mode snaps to built years
+cd4c0bc	2026-11-08	state		feat: Units is the default view; smoke test checks grid images
+e620024	2026-11-08	layer	state	feat: units mode - draw bands, villages and city glow by local density
+462975b	2026-11-08	layer	state	feat: grid mode prototype - draw HYDE cells straight from a ~3 MB PNG

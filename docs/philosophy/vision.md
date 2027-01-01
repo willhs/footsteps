@@ -21,7 +21,7 @@ Me, mostly. It's a personal way to explore history. Others are welcome, but I do
 - **How they lived.** Foragers, herders, farmers and city folk, and how that mix shifts over time and place
 - **Ordinary lives.** Click a group and meet a plausible person and their day. History as normal people living normal days, not great men and empires
 - **How we know.** Most of this is a well-grounded guess. The map draws no uncertainty by default; how each part is estimated is
-  explained in the opt-in "How we estimate this" panel (`?explain=1`, [estimate-panel.md](../ops/estimate-panel.md))
+  explained in the "How we know this" panel (the **?**, [estimate-panel.md](../ops/estimate-panel.md))
 
 Today people are measured from 10,000 BCE to 1900 CE (HYDE 3.5), modelled before that back to 100,000 BCE, and measured again from 1980 to 2025 (GHS-POP, JRC, scaled to UN totals), with
 a rough blend between 1900 and 1980.
@@ -48,10 +48,10 @@ Everything on screen is one of three kinds:
 | Kind | Examples | How it looks |
 | --- | --- | --- |
 | Measured | HYDE head counts per cell, land use | The glow and density of people on the map |
-| Modelled | Unit type (band, village, city), positions within a cell, way of life | Drawn on the map like measured data; explained in the legend |
+| Modelled | Unit type (band, village, city), positions within a cell, way of life | Drawn on the map like measured data; explained under the ? |
 | Imagined | AI-written days, portraits | Always labelled "speculative" where it appears |
 
-Light touch: label where it matters (cards, legend), but don't clutter the map. Imagined content is always grounded in what we do know for that place and time, and shows those facts next to it.
+Light touch: label where it matters (cards, the **?** panel), but don't clutter the map. Imagined content is always grounded in what we do know for that place and time, and shows those facts next to it.
 
 ## What it isn't
 

@@ -18,7 +18,7 @@
 # Compile: poetry run python footstep-generator/anthropology/languages_expansions.py
 #   -> footsteps-web/public/languages/expansions.json
 version: 1
-checked_on: "2026-11-21"
+checked_on: "2026-12-12"
 floor_bp: 5000
 
 rows:
@@ -27,14 +27,14 @@ rows:
     family: Spanish
     glottocode: stan1288
     kind: historical
-    start_year: 1493
+    start_year: 1494
     boxes: [[15, -85, 25, -60]]
     disputed: false
-    note: "La Isabela on Hispaniola, the first lasting Spanish town in the Americas (late 1493 to early 1494); Taino languages were gone within a century"
-    cite: "La Isabela, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/La_Isabela"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    note: "La Isabela on Hispaniola, the first lasting Spanish town in the Americas, founded in early January 1494 (Columbus's second voyage left in 1493); Taino languages were gone within a century"
+    cite: "Price et al. 2020; Piqueras Céspedes 1998"
+    source: "Price, Tiesler, Zabala & Coppa 2020 Current Anthropology, doi:10.1086/711157 (abstract: La Isabela, 'the very first European town in the Americas, founded by Columbus ... in early January 1494'); Piqueras Céspedes 1998, https://hdl.handle.net/2445/107633 (abstract: 'La Isabela, fundada en 1494')"
+    checked: true
+    unverified: ""
 
   - id: spanish-mexico
     family: Spanish
@@ -44,10 +44,10 @@ rows:
     boxes: [[15, -110, 30, -85]]
     disputed: false
     note: "Cortés's conquest, 1519-1521. Nahuatl, Otomi, Mixtec and others stayed the majority languages long after; Spanish spread, it did not replace at once"
-    cite: "Spanish conquest of the Aztec Empire, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Spanish_conquest_of_the_Aztec_Empire"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Rinke 2023; Schwaller & Restall 2024"
+    source: "Rinke 2023, Conquistadors and Aztecs, Oxford University Press, doi:10.1093/oso/9780197552469.001.0001 (abstract: 'the conquest of Mexico from 1519 to 1521'); Schwaller & Restall 2024, doi:10.1093/oxfordhb/9780190699192.013.1 (abstract: Spanish arrival April 1519 to the fall of Tenochtitlan in August 1521)"
+    checked: true
+    unverified: ""
 
   - id: spanish-central-america
     family: Spanish
@@ -57,10 +57,10 @@ rows:
     boxes: [[5, -95, 15, -75]]
     disputed: false
     note: "Alvarado arrived in Guatemala early in 1524; the conquest of the Maya kingdoms ran to 1697"
-    cite: "Spanish conquest of Guatemala, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Spanish_conquest_of_Guatemala"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary)"
+    cite: "Batz 2024"
+    source: "Batz 2024, The Fourth Invasion, University of California Press, doi:10.1525/9780520401747 (abstract: 'the arrival of the Spanish in 1524' in Guatemala)"
+    checked: true
+    unverified: ""
 
   - id: spanish-andes
     family: Spanish
@@ -70,10 +70,10 @@ rows:
     boxes: [[-25, -85, 5, -65]]
     disputed: false
     note: "Pizarro's conquest of the Inca from 1532. Quechua and Aymara remained the languages of most Andean people to 1900 and after"
-    cite: "Spanish conquest of the Inca Empire, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Spanish_conquest_of_the_Inca_Empire"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Covey 2020"
+    source: "Covey 2020, Inca Apocalypse, Oxford University Press, doi:10.1093/oso/9780190299125.001.0001 (abstract: 'Francisco Pizarro captured the Inca warlord Atahuallpa at Cajamarca in 1532')"
+    checked: true
+    unverified: ""
 
   - id: spanish-chile
     family: Spanish
@@ -83,10 +83,10 @@ rows:
     boxes: [[-55, -80, -25, -65]]
     disputed: false
     note: "Valdivia founded Santiago on 12 February 1541; Mapuche lands south of the Biobío stayed outside Spanish rule until the 1880s"
-    cite: "Pedro de Valdivia, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Pedro_de_Valdivia"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Pérez Oyarzún 2019"
+    source: "Pérez Oyarzún 2019, 'Santiago' (Wiley), doi:10.1002/9781118568446.eurs0278 (abstract: 'Pedro de Valdivia, a Spanish conquistador, founded it in 1541')"
+    checked: true
+    unverified: ""
 
   - id: spanish-rio-de-la-plata
     family: Spanish
@@ -96,10 +96,10 @@ rows:
     boxes: [[-40, -65, -25, -55]]
     disputed: false
     note: "Mendoza's first Buenos Aires (1536, abandoned 1541, refounded 1580) and Asunción (1537)"
-    cite: "Buenos Aires, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Buenos_Aires"
-    checked: false
-    unverified: "The 1536 date is only in a summary of the Wikipedia page, not read verbatim; the Britannica page refused automated fetches"
+    cite: "Piqueras Céspedes 1998; Tuer 2012"
+    source: "Piqueras Céspedes 1998, https://hdl.handle.net/2445/107633 (abstract: 'Puerto de Nuestra Señora Santa María del Buen Aire, fundada en 1536'); Tuer 2012 PhD thesis, OCAD University, http://openresearch.ocadu.ca/id/eprint/1882/1/Tuer_PhD_thesis_2011.pdf (abstract: Mendoza's 1535 armada led to Asunción in 1537)"
+    checked: true
+    unverified: ""
 
   - id: portuguese-brazil
     family: Portuguese
@@ -109,10 +109,10 @@ rows:
     boxes: [[-35, -55, 5, -35], [-15, -65, 5, -55]]
     disputed: false
     note: "São Vicente, made a village in 1532 by Martim Afonso de Sousa, the first lasting Portuguese settlement. Língua geral (Tupi-based) was the common language of much of the colony into the 1700s"
-    cite: "São Vicente, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/S%C3%A3o_Vicente,_S%C3%A3o_Paulo"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Lança 2005"
+    source: "Lança 2005, 'São Vicente, a primeira Vila do Brasil', Pós (FAUUSP) 17:102, doi:10.11606/issn.2317-2762.v0i17p102-115 (abstract: 'the first village founded in Brazil in 1532')"
+    checked: true
+    unverified: ""
 
   - id: english-north-america-east
     family: English
@@ -148,10 +148,10 @@ rows:
     boxes: [[-45, 110, -10, 155]]
     disputed: false
     note: "The First Fleet reached Sydney Cove in January 1788; Pama-Nyungan and other Aboriginal languages remained across most of the continent through the 1800s"
-    cite: "First Fleet, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/First_Fleet"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the National Museum of Australia and Britannica pages refused automated fetches"
+    cite: "Gale 2025"
+    source: "Gale 2025, 'Leaving for Port Jackson', Australian Historical Studies, doi:10.1080/1031461x.2025.2518940 (abstract: Phillip led the First Fleet into Botany Bay 'to establish the colony of New South Wales in January 1788' and moved to Sydney Cove within days)"
+    checked: true
+    unverified: ""
 
   - id: english-new-zealand
     family: English
@@ -161,10 +161,10 @@ rows:
     boxes: [[-50, 165, -35, 180]]
     disputed: false
     note: "Treaty of Waitangi, 1840, and organised British settlement; Māori was the majority language until the late 1800s"
-    cite: "Treaty of Waitangi, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Treaty_of_Waitangi"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); NZHistory, Te Ara and Britannica refused automated fetches"
+    cite: "Wynyard 2019"
+    source: "Wynyard 2019, Land 8(11):162, doi:10.3390/land8110162 (abstract: the Treaty of Waitangi, 'signed between Māori rangatira (chiefs) and the British Crown in 1840'); the date read is the Treaty's, 'organised settlement' is not separately sourced"
+    checked: true
+    unverified: ""
 
   - id: arabic-egypt
     family: Arabic
@@ -174,10 +174,10 @@ rows:
     boxes: [[20, 25, 35, 35]]
     disputed: false
     note: "Arab conquest of Egypt, 639-642. Arabic replaced Coptic as the everyday language over several centuries, not at the conquest"
-    cite: "Arab conquest of Egypt, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Arab_conquest_of_Egypt"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Cromwell 2022"
+    source: "Cromwell 2022, 'Scribal Networks, Taxation, and the Role of Coptic in Marwanid Egypt', Cambridge University Press, doi:10.1017/9781009170031.012 (abstract: 'After the Arab conquest of 639-42 CE Egypt became part of the burgeoning Islamic empire', with 'increasing Arabization')"
+    checked: true
+    unverified: ""
 
   - id: arabic-maghreb
     family: Arabic
@@ -189,10 +189,10 @@ rows:
     boxes: [[25, -15, 35, 25], [35, 5, 40, 15]]
     disputed: false
     note: "Kairouan founded about 670; the countryside was Arabised mostly after the Banu Hilal migrations of the 11th century (Kairouan taken 1057). Berber languages remain across the region"
-    cite: "Kairouan, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Kairouan"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Albarrán Iruela 2023"
+    source: "Albarrán Iruela 2023, Religions 14(5):674, doi:10.3390/rel14050674 (abstract: al-Qayrawān, 'supposedly founded by ‘Uqba b. Nāfi‘ in the year 50/670–671'; the date is the traditional account's)"
+    checked: true
+    unverified: ""
 
   - id: turkic-anatolia
     family: Turkic
@@ -202,10 +202,10 @@ rows:
     boxes: [[35, 25, 40, 45], [40, 25, 45, 40]]
     disputed: false
     note: "After the Seljuk victory at Manzikert, 26 August 1071, Turkic speakers moved into Anatolia; Greek, Armenian and Kurdish stayed beside Turkish for centuries"
-    cite: "Battle of Manzikert, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/Battle_of_Manzikert"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Fleet 2009"
+    source: "Fleet 2009, 'Introduction', Cambridge University Press, doi:10.1017/chol9780521620932.002 (abstract: 'the defeat in August 1071 of the Byzantine emperor Romanos Diogenes by the Turkomans at the battle of Malazgirt (Manzikert) is taken as a turning point in the history of Anatolia')"
+    checked: true
+    unverified: ""
 
   - id: turkic-central-asia
     family: Turkic
@@ -217,10 +217,10 @@ rows:
     boxes: [[40, 50, 55, 90], [40, 90, 55, 120]]
     disputed: false
     note: "The First Turkic Khaganate (Göktürks, from 552) and its successors carried Turkic west across the steppe; Iranian languages (Sogdian, Khwarazmian) were replaced over the next centuries. Orkhon inscriptions, early 8th century"
-    cite: "First Turkic Khaganate, Wikipedia"
-    source: "https://en.wikipedia.org/wiki/First_Turkic_Khaganate"
-    checked: false
-    unverified: "Date read on Wikipedia only (secondary); the Britannica page refused automated fetches"
+    cite: "Zuo 2025"
+    source: "Zuo 2025, The Chinese Historical Review, doi:10.1080/1547402x.2025.2510099 (abstract: 'the Türk empire (552-630, 682-742)')"
+    checked: true
+    unverified: ""
 
   # ---- Step 3: deep-time expansions (start range, years before 1950) ----
   - id: bantu-west-central
@@ -279,27 +279,27 @@ rows:
     family: Austronesian
     glottocode: aust1307
     kind: deep
-    start_bp: [3500, 4000]
+    start_bp: [3300, 4000]
     boxes: [[5, 115, 20, 130], [-10, 95, 5, 130]]
     disputed: false
-    note: "Philippines, Borneo, Sulawesi, the Sunda islands and the Malay peninsula's south"
-    cite: "Gray et al. 2009"
-    source: "Gray, Drummond & Greenhill 2009 Science 323:479, doi:10.1126/science.1166858"
-    checked: false
-    unverified: "The abstract dates only the Taiwan origin; the 3,500-4,000 BP figure is the research's secondary reading, not read in the paper"
+    note: "Philippines, Borneo, Sulawesi, the Sunda islands and the Malay peninsula's south. The dates are for Neolithic pottery arriving, read as the language arriving; Cochrane et al. find the dispersal multi-directional and the Borneo and Sulawesi ranges wide, so the order of arrival is open"
+    cite: "Cochrane et al. 2021"
+    source: "Cochrane, Rieth & Filimoehala 2021 PLoS ONE, doi:10.1371/journal.pone.0251407 (full text: the Out-of-Taiwan model has pottery-using farmers in the northern Philippines by ~4000 BP and in Sulawesi, Sumatra and Java ~3450-3300 BP; their Bayesian dates give Luzon 5430-4290, Sulawesi 4550-3590 and Borneo 6680-3820 cal BP, and they find multi-directional dispersal)"
+    checked: true
+    unverified: ""
 
   - id: austronesian-west-polynesia
     family: Austronesian
     glottocode: aust1307
     kind: deep
-    start_bp: [2900, 3200]
+    start_bp: [2700, 3000]
     boxes: [[-25, 175, -10, 180], [-25, -180, -10, -170]]
     disputed: false
-    note: "Lapita settlement of Fiji, Tonga and Samoa"
-    cite: "Gray et al. 2009"
-    source: "Gray, Drummond & Greenhill 2009 Science 323:479, doi:10.1126/science.1166858"
-    checked: false
-    unverified: "Not in the abstract; the 2,900-3,200 BP figure is from the research's secondary reading"
+    note: "Lapita settlement of Fiji, Tonga and Samoa, almost at once, about 3000 to 2700 BP"
+    cite: "Petchey 2001; Sheppard et al. 2015"
+    source: "Petchey 2001 Radiocarbon, doi:10.1017/s0033822200031635 (abstract: Lapita at Mulifanua, Samoa, 2880-2750 cal BP, 'rapid Lapita settlement in the Fiji/Tonga region around 2850-2700 cal BP'); Sheppard, Chiu & Walter 2015 Journal of Pacific Archaeology 6(1), doi:10.70460/jpa.v6i1.152 (abstract: 'initial settlement of Remote [Oceania] was at not much more than 3000 BP')"
+    checked: true
+    unverified: ""
 
   - id: austronesian-madagascar
     family: Austronesian
@@ -309,10 +309,10 @@ rows:
     boxes: [[-30, 40, -10, 55]]
     disputed: false
     note: "Malagasy is an Austronesian language from Borneo; Bantu speakers also settled the island"
-    cite: "research 0007"
-    source: "docs/research/0007-languages-over-time/research.md Findings §2 (background knowledge)"
-    checked: false
-    unverified: "From the research's background knowledge, not looked up in a source"
+    cite: "Serva & Pasquini 2020; Adelaar 2016"
+    source: "Serva & Pasquini 2020 PLoS ONE, doi:10.1371/journal.pone.0240170 (abstract: 'The landing date of the ancestors of Malagasy is determined about 650 CE'); Adelaar 2016, 'Austronesians in Madagascar: A Critical Assessment of the Works of Paul Ottino and Philippe Beaujard' (Springer), doi:10.1007/978-3-319-33822-4_4 (abstract: settlement 'beginning around the seventh-century CE ... ending with the settlement of Madagascar in the eighth century', from the Barito River, south Borneo)"
+    checked: true
+    unverified: ""
 
   - id: austronesian-society-islands
     family: Austronesian
@@ -349,9 +349,9 @@ rows:
     disputed: false
     note: "From the Gulf Plains in the mid-Holocene, replacing earlier languages over most of Australia; the Kimberley and Top End (non-Pama-Nyungan) have no box"
     cite: "Bouckaert et al. 2018"
-    source: "Bouckaert, Bowern & Atkinson 2018 Nature Ecology & Evolution 2:741, doi:10.1038/s41559-018-0489-3 (abstract: Gulf Plains origin, mid-Holocene)"
-    checked: false
-    unverified: "The abstract gives the place and 'mid-Holocene' but no figure; 5,671 (4,455-6,966) BP is the research's secondary reading and the paper is paywalled"
+    source: "Bouckaert, Bowern & Atkinson 2018 Nature Ecology & Evolution 2:741, doi:10.1038/s41559-018-0489-3 (full text read 2026-12-12 from the copy at https://langev.com/pdf/442ac40068c1d8a67a561d0d7f0fcd95c429c265.pdf: 'an estimated age of 4,455-6,966 years (95% highest posterior density; mean=5,671 years)' and 'a homeland at the base of the Gulf of Carpentaria'). Rowland & Kerkhove 2022 Queensland Archaeological Research 25, doi:10.25120/qar.25.2022.3889, repeats ~5,700 years from it"
+    checked: true
+    unverified: ""
 
   - id: sino-tibetan
     family: Sino-Tibetan
@@ -370,14 +370,14 @@ rows:
     family: Uralic
     glottocode: ural1272
     kind: deep
-    start_bp: [5300, 5300]
-    boxes: [[50, 45, 65, 65]]
+    start_bp: [4000, 4200]
+    boxes: [[50, 45, 65, 65], [50, 65, 60, 85]]
     disputed: false
-    note: "Around the Urals and the middle Volga; the homeland may lie further east"
-    cite: "Honkola et al. 2013"
-    source: "Honkola et al. 2013 Journal of Evolutionary Biology 26(6):1244, doi:10.1111/jeb.12107"
-    checked: false
-    unverified: "The abstract gives no date; the ~5,300 BP root is the research's secondary reading and the full text did not load (Wiley)"
+    note: "A rapid spread along the Volga and across southwestern Siberia from about 4,200 years ago, from a homeland east of the Urals; Lena-basin ancestry tied to Uralic speakers moved west about 4,000 years ago"
+    cite: "Nichols 2021; Grünthal et al. 2022; Zeng et al. 2025"
+    source: "Nichols 2021 Annual Review of Linguistics 7:351, doi:10.1146/annurev-linguistics-011619-030405 (abstract: 'A severe and widespread drought beginning about 4,200 years ago cleared the way for a rapid spread of Uralic-speaking people along the Volga and across southwestern Siberia'; Indo-Iranian met 'the already-diverged branches of Uralic about 4,000 years ago'); Grünthal et al. 2022 Diachronica 39:490, doi:10.1075/dia.20038.gru (abstract: 'the Uralic homeland was east of the Urals', 'The spread was rapid'); Zeng et al. 2025 Nature 644:122, doi:10.1038/s41586-025-09189-3 (abstract, PMC12342343: Yakutia_LNBA ancestry, linked to Uralic speakers, 'first dispersed westwards from the Lena River Basin around 4000 years ago'). Replaces ~5,300 BP from Honkola et al. 2013, whose abstract gives no date"
+    checked: true
+    unverified: ""
 
   - id: quechua-wari
     family: Quechuan
@@ -387,10 +387,10 @@ rows:
     boxes: [[-15, -80, -5, -70]]
     disputed: false
     note: "First major Quechua spread with the Wari Middle Horizon, not the Inca (too late for the family's time depth)"
-    cite: "Beresford-Jones & Heggarty 2012"
-    source: "Beresford-Jones & Heggarty 2012, 'Broadening our horizons', in Archaeology and Language in the Andes (British Academy), doi:10.5871/bacad/9780197265031.003.0003"
-    checked: false
-    unverified: "The chapter abstract names the Wari Middle Horizon but gives no years; A.D. 600-1000 is the usual span of that period, not read in the text"
+    cite: "Beresford-Jones & Heggarty 2010; Conlee et al. 2021"
+    source: "Beresford-Jones & Heggarty 2010 Boletín de Arqueología PUCP, doi:10.18800/boletindearqueologiapucp.201001.003 (abstract: the Wari Middle Horizon is 'the most plausible candidate for the first major expansion of Quechua', the Incas 'too late'); Conlee, Kellner, Walker & Noriega 2021 Antiquity, doi:10.15184/aqy.2021.118 (abstract: 'the highland Wari (AD 600-1000)')"
+    checked: true
+    unverified: ""
 
   - id: quechua-inca
     family: Quechuan
@@ -399,11 +399,11 @@ rows:
     start_bp: [418, 550]
     boxes: [[-25, -80, 0, -65]]
     disputed: false
-    note: "The Inca spread Quechua again, about A.D. 1400-1532, from Ecuador to northern Chile and Argentina"
-    cite: "Beresford-Jones & Heggarty 2012"
-    source: "Beresford-Jones & Heggarty 2012, doi:10.5871/bacad/9780197265031.003.0003"
-    checked: false
-    unverified: "The abstract says only that the Incas came too late for the family's age; the A.D. 1400-1532 span is the research's background reading"
+    note: "The Inca spread Quechua again, from about the start of the 1400s (site start dates run cal AD 1350-1480) to the Spanish conquest in 1532, from Ecuador to northern Chile and Argentina"
+    cite: "Marsh et al. 2017; Murphy et al. 2024"
+    source: "Marsh, Kidd, Ogburn & Durán 2017 Radiocarbon, doi:10.1017/rdc.2016.118 (abstract: Inca occupation at Chamical, Ecuador, began cal AD 1410-1480 and in Argentina cal AD 1350-1440, earlier than the ethnohistoric 1463 and 1471); Murphy, Salazar, Dee & Hayashida 2024 Radiocarbon, doi:10.1017/rdc.2024.91 (abstract: onset of Inka rule in northern Chile AD 1401-1437); Covey 2020, doi:10.1093/oso/9780190299125.001.0001 (Cajamarca 1532, the end); Beresford-Jones & Heggarty 2010, doi:10.18800/boletindearqueologiapucp.201001.003 (abstract: the Incas too late for the family's time depth)"
+    checked: true
+    unverified: ""
 
   - id: aymara-early-horizon
     family: Aymaran
@@ -413,10 +413,10 @@ rows:
     boxes: [[-15, -80, -10, -70]]
     disputed: true
     note: "Tentatively tied to the Early Horizon (Chavín) in the central Andes; the authors call it tentative"
-    cite: "Beresford-Jones & Heggarty 2012"
-    source: "Beresford-Jones & Heggarty 2012, doi:10.5871/bacad/9780197265031.003.0003 (abstract: Aymara 'tentatively associated with the Early Horizon')"
-    checked: false
-    unverified: "The abstract names the Early Horizon but gives no years; about 900-200 BCE is the usual span, not read in the text"
+    cite: "Beresford-Jones & Heggarty 2010"
+    source: "Beresford-Jones & Heggarty 2010 Boletín de Arqueología PUCP, doi:10.18800/boletindearqueologiapucp.201001.003 (abstract: 'the Chavín Early Horizon more tentatively suggested as behind the earlier spread of the Aymara family'); the Early Horizon's 900-200 BC from Early Horizon theses (Caylán, doi:10.31390/gradschool_theses.2482; Nepeña, doi:10.31390/gradschool_theses.1354), a period convention, not a measurement"
+    checked: true
+    unverified: ""
 
   # ---- Disputed, no boxes until a model is chosen (never shown) ----
   - id: indo-european

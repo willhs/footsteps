@@ -1,5 +1,6 @@
-import { EXAGGERATION, MESH_STEP, hash2, plantsForTile, type Bbox, type Ground } from './close3d';
-import type { LakePlane } from './pastWater';
+import { EXAGGERATION, meshTop, plantsForTile, type Bbox, type Ground } from './close3d';
+import type { WorldAt } from './worldAt';
+import { hash2 } from './rng';
 
 export const TREE_KINDS = ['conifer', 'broadleaf', 'palm', 'acacia', 'shrub', 'dead'] as const;
 export type TreeKind = typeof TREE_KINDS[number];
@@ -8,26 +9,25 @@ export type TreeClearing = { position: readonly [number, number]; radius: number
 /** Representative mature heights, not species identification. Sources and chosen ranges: close-up-scene.md. */
 export const TREE_HEIGHT: Record<TreeKind, number> = { conifer: 25, broadleaf: 24, palm: 22, acacia: 10, shrub: 3, dead: 18 };
 
-/** Higher density than legacy marks, bounded per DEM tile. Eligibility remains the shared biome/snow/sea rule. */
-export function treesForTile(heights: Float32Array, bbox: Bbox, tile: [number, number, number], sea: number, ground: Ground, lake: LakePlane | null = null): TreeInstance[] {
+/** Higher density than legacy marks, bounded per DEM tile. Eligibility remains the shared biome/snow rule, and no tree stands where the world
+ * (lib/worldAt.ts) says sea, past water or ice, or in a drawn river. `ground` as `world.dress` gives it. */
+export function treesForTile(heights: Float32Array, bbox: Bbox, tile: [number, number, number], world: WorldAt, ground: Ground): TreeInstance[] {
   const out: TreeInstance[] = [];
   // Target roughly 14 m forest spacing where DEM tiles are finest; cap CPU and GPU work at lower zooms.
   const width = (bbox.east - bbox.west) * 111320 * Math.cos((bbox.north + bbox.south) * Math.PI / 360);
   const area = width * (bbox.north - bbox.south) * 110540;
   const candidates = Math.min(18000, Math.max(1, Math.round(area / 196)));
-  for (const p of plantsForTile(heights, bbox, tile, sea, ground, candidates)) {
+  for (const p of plantsForTile(heights, bbox, tile, world, ground, candidates)) {
     const [lon, lat] = p.position;
     const px = Math.min(255, Math.floor((lon - bbox.west) / (bbox.east - bbox.west) * 256));
     const py = Math.min(255, Math.floor((bbox.north - lat) / (bbox.north - bbox.south) * 256));
     const h = heights[py * 256 + px];
-    if (h <= sea || (lake && lake.levelAt(lon, lat, h) !== null)) continue;
+    if (world.wet(lon, lat, h) || world.banks.inRiver(lon, lat)) continue;
     const seed = hash2(Math.round(lon * 1e6), Math.round(lat * 1e6));
     const biome = ground.biomeAt(lon, lat);
     const kind: TreeKind = seed < 0.025 && p.kind !== 'shrub' ? 'dead' : biome <= 2 && seed > 0.91 ? 'palm' : p.kind;
     // Match the rendered ground's mesh vertices, not an unmeshed DEM pixel on a slope.
-    const x0 = Math.floor(px / MESH_STEP) * MESH_STEP, y0 = Math.floor(py / MESH_STEP) * MESH_STEP;
-    let floor = h;
-    for (const y of [y0, Math.min(255, y0 + MESH_STEP)]) for (const x of [x0, Math.min(255, x0 + MESH_STEP)]) floor = Math.max(floor, heights[y * 256 + x]);
+    const floor = Math.max(h, meshTop(heights, px, py));
     // Per-tree brightness plus a small warm/cool shift, so neighbouring crowns of one variant still differ.
     const light = 200 + hash2(Math.round(lat * 1e6), Math.round(lon * 1e6)) * 55;
     const warm = hash2(Math.round(lon * 1e6) + 17, Math.round(lat * 1e6)) - 0.5;
@@ -72,12 +72,6 @@ export function clearedMask(trees: readonly TreeInstance[], clearings: readonly 
     })) mask[i] = 1;
   });
   return mask;
-}
-
-export function outsideClearings(trees: readonly TreeInstance[], clearings: readonly TreeClearing[]): TreeInstance[] {
-  if (!clearings.length) return trees as TreeInstance[];
-  const mask = clearedMask(trees, clearings);
-  return trees.filter((_, i) => !mask[i]);
 }
 
 /** Content key for a clearings list: the scene hands over a fresh array on most renders, but the homes in it change far less often. */

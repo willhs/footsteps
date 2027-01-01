@@ -9,6 +9,21 @@ import { flags } from '@/lib/flags';
 // the dial's instant and tells every listener (`onSolarClockChange`), so the map redraws as the dial turns.
 
 import { STILL_DAY_UTC_MS } from './still';
+import { wrapHour } from './timeOfDay';
+
+/** The fastest `?warp=`: a day a second. Far faster runs past the last date a browser holds, and the map goes black. */
+const MAX_WARP = 86_400;
+
+/** `?utc=` (folded into a day) and `?warp=` (held to MAX_WARP), each null when it is missing or not a usable number. */
+export function clockIn(params: ReturnType<typeof flags>): { utc: number | null; warp: number | null } {
+  const number = (raw: string | null) => {
+    const n = raw === null || raw.trim() === '' ? NaN : Number(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const utc = number(params.value('utc'));
+  const warp = number(params.value('warp'));
+  return { utc: utc === null ? null : wrapHour(utc), warp: warp === null || warp <= 0 ? null : Math.min(warp, MAX_WARP) };
+}
 
 type Bend = { start: number; realStart: number; warp: number };
 let bend: Bend | null = null;
@@ -20,30 +35,19 @@ export function configureSolarClock(search?: string): void {
   const key = search ?? flags();
   if (configuredFor === key) return;
   configuredFor = key;
-  const params = flags(search);
-  const utc = Number(params.value('utc'));
-  const warp = Number(params.value('warp'));
-  const hasUtc = params.value('utc') !== null && Number.isFinite(utc);
-  const hasWarp = params.value('warp') !== null && Number.isFinite(warp) && warp > 0;
+  const { utc, warp } = clockIn(flags(search));
   if (flags(search).enabled('still')) {
     // ?still=1 (lib/still.ts): a stopped clock on one fixed day, at ?utc= hours (default noon).
-    bend = { start: STILL_DAY_UTC_MS + (hasUtc ? utc : 12) * 3_600_000, realStart: Date.now(), warp: 0 };
+    bend = { start: STILL_DAY_UTC_MS + (utc ?? 12) * 3_600_000, realStart: Date.now(), warp: 0 };
     return;
   }
-  if (!hasUtc && !hasWarp) {
+  if (utc === null && warp === null) {
     bend = null;
     return;
   }
   const real = Date.now();
   const midnight = real - (real % 86_400_000);
-  bend = { start: hasUtc ? midnight + utc * 3_600_000 : real, realStart: real, warp: hasWarp ? warp : 1 };
-}
-
-/** Whether a query string sets the hour (`?utc=` or `?warp=`): the time-of-day dial then follows that clock until it is turned.
- * `?still=1` alone does not: a still page starts at the dial's default hour, which is fixed too. */
-export function solarClockParams(search?: string): boolean {
-  const params = flags(search);
-  return params.value('utc') !== null || params.value('warp') !== null;
+  bend = { start: utc === null ? real : midnight + utc * 3_600_000, realStart: real, warp: warp ?? 1 };
 }
 
 /** Whether the URL bent the clock so it moves (the page then redraws the sun time every second). A still clock does not move. */
@@ -73,6 +77,11 @@ export function setSolarClockAt(ms: number): void {
   if (bend && bend.warp === 0 && bend.start === ms) return;
   bend = { start: ms, realStart: Date.now(), warp: 0 };
   for (const listener of listeners) listener();
+}
+
+/** The same without telling anyone: for each frame of a day being played (hooks/useFollowDay.ts), which only the shaders need. */
+export function slideSolarClockTo(ms: number): void {
+  bend = { start: ms, realStart: Date.now(), warp: 0 };
 }
 
 /** Forget the bend (tests). */

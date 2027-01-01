@@ -25,5 +25,6 @@
       "ne_10m_land": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416",
       "ne_10m_lakes": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9"
     }
-  }
+  },
+  "tile_degrees": 30
 }

@@ -7,7 +7,7 @@ purpose: "How the other-kinds-of-human layer is drawn, where its numbers come fr
 
 # Other kinds of human
 
-On by default (the map controls' Features menu, "Other humans"; `?humans=0` starts it off). Before about 30,000 BCE the map shows
+On by default ("What to draw", "Other humans"; `?humans=0` starts it off). Before about 30,000 BCE the map shows
 the other humans alive at the same time as *Homo sapiens*:
 
 | Who | Where | Drawn until (fades between) | Basis |
@@ -27,19 +27,19 @@ Neither are older species (*H. naledi*, *H. heidelbergensis*) or the "ghost" arc
   difference.** Far out, they are thinned by the same rule as our own fires: one fire per as many people as a *Homo sapiens* fire
   stands for that year (`peoplePerFire`, a few hundred at 60,000 BCE), then the same zoom thinning (`fireVisibleFraction`), so
   20,000 Neanderthals next to ~800,000 of us show as a few sparks at zoom 3. As the view hands over to groups (zoom ~5.6–6.4), every
-  band shows, at the size of our own band sprites (`halo`). Hover one for the guess. How many and where are **guesses** (legend and
+  band shows, at the size of our own band sprites (`halo`). Hover one for the guess. How many and where are **guesses** ("How we know this" and
   hover say so); see "Guessed bands" below. Denisovan bands in the Wallacea area, inferred only from Denisovan DNA in Papuans and
   Aboriginal Australians, are fewer and fainter. No name labels: our own people have none either.
   On the flat map and in the close-up 3D relief (zoom 8+) bands and sites always draw over the ground (`depthCompare: 'always'`, as
-  our own group marks in `people.ts`); before 2026-11-20 the relief hid them at high zoom, because luma 9 ignores the old `depthTest`
-  name in `FIRE_BLEND`. On the globe they stay depth-tested so the far side does not show through.
+  our own group marks in `PeopleLayer.ts`); before 2026-11-20 the relief hid them at high zoom, because luma 9 ignores the old `depthTest`
+  name in `GLOWING` (`layers/stacking.ts`). On the globe they stay depth-tested so the far side does not show through.
 - **Walkers** (street zoom, 11.5+, flat map): each band in view becomes its ~15 people walking in footprints, exactly as ours
-  do (`layers/people.ts` `peopleForGroups`, `PeopleLayer`; `walkersOf` in `hooks/useOtherHumansLayer.ts`), in lavender by age.
+  do (`layers/peopleGen.ts` `peopleForGroups`, `layers/PeopleLayer.ts`; `walkersOf` in `hooks/useOtherHumansLayer.ts`), in lavender by age.
   They get name tags, and a click opens the same person card: "A Neanderthal girl, about 9 … in a band of about 15 Neanderthals:
   another kind of human, not Homo sapiens. The band, its size and its place are guesses." Ages, roles and footwear come from the
   same imagined pre-modern tables as ours, which are a *Homo sapiens* yardstick. The portrait is the same SVG template as ours
   ("Illustration, not a likeness"): it does not draw Neanderthal or Denisovan features.
-  "Imagine their day" sends `kindOfHuman`; the day API (`deploy/budgie/api/day_api.py` `OTHER_HUMANS`, `OTHER_HUMAN_SYSTEM`)
+  "Imagine their day" sends `kindOfHuman`; the day API (`deploy/budgie/api/page_requests.py` `OTHER_HUMANS`, `day_prompt.py` `OTHER_HUMAN_SYSTEM`)
   then names their kind, drops our own head counts and the recorded-forager analogies (both describe *Homo sapiens*), says the
   band is a guess, and tells the model to use only what archaeology supports for them. Separate cache key.
 - **Fade**: each species is drawn fully until the earliest of its last dates and fades to nothing by the latest

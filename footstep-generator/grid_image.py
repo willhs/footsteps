@@ -29,7 +29,7 @@ RAW = ROOT / "data" / "raw" / "hyde-3.5"
 OUT = ROOT / "data" / "tiles" / "grid"
 
 # Upper bound for people in one ~85 km^2 cell, and the top quantisation level
-# (decode needs both constants: gridData.ts).
+# (decode needs both constants: footsteps-web/lib/peopleLevels.ts).
 MAX_PEOPLE = 5_000_000
 LEVELS = 1023
 STEP = np.log1p(MAX_PEOPLE) / LEVELS  # log-space width of one level

@@ -77,7 +77,7 @@ def test_from_year_is_the_start_or_the_older_end_of_the_range():
 def test_nothing_is_shown_before_5_ka():
     assert le.FLOOR_YEAR == -3050
     # Rows whose range reaches past 5 ka are clamped to the floor, never earlier.
-    for rid in ("austronesian-taiwan", "pama-nyungan", "sino-tibetan", "uralic"):
+    for rid in ("austronesian-taiwan", "pama-nyungan", "sino-tibetan"):
         assert max(ROWS[rid]["start_bp"]) > le.FLOOR_BP
         assert le.from_year(ROWS[rid]) == le.FLOOR_YEAR
     assert min(r["from_year"] for r in le.export(TABLE)["rows"]) == le.FLOOR_YEAR

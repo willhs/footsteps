@@ -4,6 +4,1146 @@ type: note
 purpose: "Record implementation and documentation updates"
 ---
 
+## [2026-12-31] update | Shared links open the view they were copied from
+
+The address only carried what a link arrived with: moving the map or the time bar never changed it, and some bad addresses
+opened the error screen or a blank map. Now one module (`footsteps-web/lib/address.ts`) reads and writes it: the view is
+written over the current history entry once it rests, every bad value falls back on its own, and a link that names a view no
+longer picks up the reader's saved switches or globe ([shared links](ops/shared-links.md),
+[report](tasks/0055-footsteps-a-shared-link-always-opens/report.md)).
+
+## [2026-12-31] fix | Three checks that gave agents wrong answers
+
+- `pnpm visual` compared with committed screenshots that had gone stale: all ten scenes failed on an untouched tree. It now
+  builds where the branch left main and compares the two builds; the committed screenshots are gone
+  ([visual-regression.md](ops/visual-regression.md)).
+- The local browser harness served old `data/tiles/grid` images over the published pre-HYDE ones. It now takes `prehistory`
+  first, as deploy does, and says `DATA GAP` for a grid file this machine lacks.
+- `first-load.mjs --flags` reported the smoke layer in the first load when it was split out. Layers are now marked by their
+  quoted `layerName`, and CI's `check:first-load-js` fails if any on-demand marker is in a first-load script.
+
+## [2026-12-31] update | Wool, linen, goat-hair tents and stitched shoes wait until they were there
+
+Close-up clothes, tents and footwear now check the date rules beside 0053's list (`footsteps-web/lib/roleFacts.ts`): wool and
+felt once an animal for wool had reached the cell, goat-hair tents once goats had, linen and stitched shoes in the Americas, the
+Pacific and Australia once Old World animals had. `lib/thingEras.test.ts` walks every region and year. Pottery outside East Asia,
+roof tiles, cotton and metal have no source that could be opened and are listed in
+[the report](tasks/0054-footsteps-buildings-crops-clothes-and-tools/report.md).
+
+## [2026-12-31] update | Nobody does a job before it existed: one dated list of roles
+
+`footsteps-web/lib/roleFacts.ts` is now the one list of what people do close in and what had to reach a place first. Shepherds wait for the
+sheep claims (never a horse alone), llama and reindeer country has none, the Andes and much of the Americas have no milkers before Europeans, camps with
+nothing to ride mend ropes instead of tack, the weaver's drawn portrait holds a basket before spindles, and the herder's card
+shows no goat where there was none. Unsourced roles are listed in
+[task 0053's report](tasks/0053-footsteps-nobody-does-a-job-before/report.md).
+
+## [2026-12-30] update | Each check keeps its own broken example
+
+The mistakes `footsteps-web/scripts/prove-guards.mjs` puts back now sit beside their checks (`x.proof.mjs`), found by the
+script, so a new check no longer edits it ([how to add one](guides/common-mistakes.md)). All 37 earlier cases are unchanged;
+`cardColumn`, `flagDecideBy` and `spotRules`, which had none, got one each, and a test in `lib/guards/` with none now fails
+the run. Jest is started by its own shim rather than through `pnpm test`.
+
+## [2026-12-30] update | Each claim check stands alone, and says how to fix what it finds
+
+`footstep-generator/claims_check.py` is now the command and a `CHECKS` table: each of 12 checks, the rule it counts under
+and what it is for in plain English. Each check is a module in `claim_checks/` with its own `tests/test_claim_<name>.py`.
+A failure names the file and claim, what is wrong or missing, and what a valid fix looks like in that file's own fields
+and coordinate order; a file that cannot be read is now one line, not a traceback. No claim, source or data changed, and
+old and new pass and fail the same claims
+([how that was checked](tasks/0051-footsteps-claims-check-py-24-kb/findings.md)).
+
+## [2026-12-30] update | A URL flag is one row
+
+Thirty days of history showed URL flags as the one shared part that the December clean-ups had not reached: each flag's name was typed again in
+up to six lists. The page's record of flags, the close-up's flags, the "What to draw" menu and the live switches now come from the flag's row in
+`footsteps-web/lib/flagRegistry.js`. Nothing on screen changes. The script in every page's head is 6.8 KB, was 15.0 KB: it carried every flag's
+description. `lib/guards/flagLists.test.ts` fails if a file lists the flags again. How it was chosen, and a past feature redone:
+[plan](tasks/0050-one-place-per-flag/plan.md).
+
+## [2026-12-30] update | What people do through the day is one table, and villages without herd animals have no herders
+
+The routine's facts (who does what, when, what must have arrived first, and on whose say) are typed rows in
+`footsteps-web/lib/routineFacts.ts`; `lib/routine.ts` only picks from them, with 2,956,974 old answers unchanged.
+`lib/routineEras.test.ts` walks every era, hour and kind of person, and found village "herders" driving herds out where no herd
+animal had arrived; that role now farms. It also found potters before their region's pottery date; they now farm too.
+Doubts about pottery dates, forges and grain are left for Will:
+[report](tasks/0049-footsteps-routine-ts-one-table-of/report.md).
+
+## [2026-12-29] update | One command for the browser checks
+
+`pnpm check:browser` (in `footsteps-web/`) picks the checks a change needs from `scripts/registry.mjs` and runs them one after
+another in one browser; `--list` only prints them, and pictures and measurements are listed with their own commands
+([browser checks](ops/browser-checks.md)). The 15 `verify-*.mjs` scripts still worth keeping and `script-sheet` moved to
+`scripts/checks/`; 9 scripts that no longer proved anything were deleted
+([report, with why](tasks/0048-footsteps-22-verify-scripts-become-one/report.md)). The app did not change.
+
+Found on the way: `verify-terrain` had failed since typed years started sliding into place (#188), `phone-layout` still
+expects a sheet with no card open (four of its checks are out of date), and `ice-shots` and `pastwater-shots` waited for notes
+the app no longer has. No check that needs real data was run: the machine that did this has none, and no graphics card.
+
+## [2026-12-28] refactor | Every URL flag listed; `?settlements` and `?sites` deleted; a new flag now needs a decide-by date
+
+All 46 flags are in one table ([audit](tasks/0034-footsteps-list-every-flag-delete-the/audit.md)) with their default, since when,
+what was decided and how much code depends on each. Two were on by default and settled, `settlements` and `sites`, so they
+and the old Units builder (even groups of 30, 60 and 300 at random spots) are gone. Old links that carry them open at the same
+place and year. Nothing turned down in writing was still in the code. 33 flags wait for Will: 17 behind one question (should
+"What to draw" keep a switch for each finished feature?) and 16 never decided.
+
+A new flag needs `decideBy` in `lib/flagRegistry.js`; `lib/guards/flagDecideBy.test.ts` fails once that date is 60 days past.
+View parameters need none, and the flags that existed before are exempt.
+
+App and Python source (tests, proof scripts and docs apart): 62 lines added, 171 removed. `units.test.ts` (98 lines, five
+cases, all for the old builder) is deleted. Web tests went from 2,888 to 2,854: 41 cases went with the two switches and the
+old builder, 7 were added for the new check and old links. The built app before and after matched pixel for pixel on three
+views with made-up population images (there is no real data on the machine that did this).
+
+## [2026-12-28] fix | Four small bugs: hair under a cap, body paint, the 180 degree line, a stuck pan key
+
+Spec `docs/tasks/0047-footsteps-four-small-bugs-the-cloud/task.md`. All four were real; each had a failing test first.
+
+- A cap over covered hair no longer paints the close-cut hair in the clothes' colour (`hairFor`, `lib/avatarSpec.ts`).
+- On a firm wardrobe row the atlas's modelled body paint no longer decides; the row's chance does (`ornamentsAndPaint`).
+- The close-up ground's colour wraps across the 180 degree line (`sampleEraInto`, `lib/eraGround.ts`).
+- Pressing Cmd lets go of held pan keys (`hooks/useGlobeViewState.ts`). Simulated in a test, not reproduced on a Mac.
+
+18 of the 98 pinned figures changed, one field each:
+
+- `hairIsWrap` true to false: Amazon 1000 CE (boy, youth, man, old man); Rome 100 CE (woman, man, old woman, old man).
+- `paint` true to false: Moravia 25,000 BCE (small girl, boy, woman, old man); Denmark 1300 BCE (small girl, boy, youth,
+  woman, man, old woman).
+
+## [2026-12-27] refactor | A new layer, control or piece of shared state no longer goes through FootstepsViz.tsx
+
+`FootstepsViz.tsx` had 119 edits in 60 days, three times more than any other file: 37 for a map layer, 32 for something on screen, 20 for
+shared state, 16 for one more fact on a card, 14 tidying ([why each](tasks/0038-footsteps-footstepsviz-tsx-stop-every-change/plan.md)).
+It now only puts lists together (425 lines to 67): layers in `mapLayers.ts`, buttons and panels in `mapControls.tsx`, the rest of the display in
+`mapOverlays.tsx`, and what the page knows in seven named parts under `mapState/`. [Where things go](guides/map-part.md).
+
+A test written against the old file records what every hook and card is given, the layer order and the renders per action; it passes unchanged.
+Another fails when the page imports a feature again, or when a function made in it uses the shared record: that kept old map layers in
+memory (found with `scripts/verify-close-up-visits.mjs`, fixed before landing). `scripts/map-layers.mjs` can now compare two builds on a
+machine with no data or graphics card (`--made-up`).
+
+## [2026-12-27] refactor | Styles live with their part; dead rules gone
+
+`app/globals.css` went from 893 lines to page defaults and shared colours and sizes. Deleted: the rc-slider and old time
+slider rules (nothing had imported rc-slider since the time bar became a canvas; the dependency went too), `.glass-panel`,
+the loading bar, the year and metric flashes, three unused `ov-` classes, and the Next dev-overlay toast rules (the overlay
+draws in a shadow root, out of a page stylesheet's reach). Single-owner styles are now Tailwind utilities on their
+elements; shared and descendant rules sit in `.css` files beside their owner. `lib/guards/styles.test.ts` holds it
+([common mistakes](guides/common-mistakes.md)). The built stylesheet went from 48,038 to 40,969 bytes unpacked (gzip
+10,456 to 8,824; zstd, which Caddy prefers, 11,211 to 9,399).
+
+## [2026-12-27] update | The map grid: one clear path from request to picture
+
+Each rule between "the year changed" and "the picture changed" has one owner: `hooks/gridLane.ts` asks a worker, `hooks/gridLoader.ts` says what
+is kept, who is asked and what waits, `hooks/useYearGrid.ts` holds the year on the page, and `useGridLayer.ts` only puts layers together. Every
+array is the same at 24 times by 4 looks, and it is no slower. New check `lib/guards/buildsBlockNobody.test.ts`: nothing drawn first may wait behind
+a whole year being built, the bug that came back most. The path, the history and the figures: [findings](tasks/0031-footsteps-the-map-grid-usegridlayer-griddata/findings.md).
+
+## [2026-12-27] fix | The two time bars share one idea of time
+
+`lib/timeScale.ts` is now the one home for position and year, snapping, keys and what a screen reader hears, used by the
+time bar and the `?bar=old` navigator. Fixed on the way: a tap on a moment with a finger's wobble missed it, a marker
+beside the needle could not be pressed, Escape saved the typed year, a second finger took the drag, Alt+Left was
+swallowed, the screen reader heard a different year from the screen, and year 0 read "0 CE". The look is unchanged.
+Findings: [plan](tasks/0040-footsteps-the-time-bar-and-time/plan.md).
+
+## [2026-12-27] research | Ice age clusters stay in mapped Europe only
+
+- Clusters at imagined places in the rest of the world were built, tuned and dropped: nothing says where they were, or that people there were
+  as clustered ([research 0034](research/0034-ice-age-clustering/research.md)).
+
+## [2026-12-27] update | One rule for every number on screen (task 0041)
+
+`lib/estimate.ts` is now the only place that rounds a figure, writes a range or hedges it; the sources panel it used to hold is
+`lib/estimatePanel.ts`. `lib/guards/rawNumbers.test.ts` fails when another file words a number itself. Every number and date on
+screen, its source and its certainty are listed in [design/numbers-shown.md](design/numbers-shown.md), with 13 wording changes
+left for Will.
+
+What reads differently: modelled group and town sizes show two figures ("about 4,300", not 4,321); a modelled year shows to
+the nearest 100 wherever it appears, not only on the readout; year 0 is "CE" on dated sites as on the time bar; a tiny, huge or
+missing value no longer reads "0 thousand", "1000 million", "≈ 1 person" or "NaN".
+
+## [2026-12-27] refactor | Placing groups on the map runs in named steps
+
+`buildSettlementUnits` was one function of about 140 lines. It now runs five steps in the same file: how many groups each cell holds, which cells
+ice or past water leaves out, each group's size and way of moving, the cell's people over its groups, and where each group goes
+([the steps](ops/settlements.md#the-steps-in-code)). A cell's three streams of random numbers are named in one place, with why their order must
+not change. The map is the same: every output array over a made-up world of 384 cells was pinned before the split and passes unchanged, and
+200,000 made-up cells give the same bytes, in about a fifth less time.
+
+## [2026-12-27] refactor | The map's limits and the WASD pan are plain functions with tests
+
+`useGlobeViewState` held the limits, the zooming and panning flags and the keyboard pan in one file, and nothing tested the limits or the keys.
+The limits and what counts as a zoom or a pan are now `footsteps-web/lib/viewLimits.ts`; one frame of the WASD pan is
+`footsteps-web/lib/keyboardPan.ts`; the hook keeps the view, the listeners and the frame loop. The hook's tests were written against the old
+file first, and a random run of keys, zooms and pans gave the same views and flags from both, frame by frame. The old longitude limit had a
+floor of 10 degrees that no allowed zoom could reach; it is gone. The pan goes about 1% further in its first second at 30 frames a second than at 60.
+
+## [2026-12-27] refactor | Sign tables and atlas build in steps; a check that every hand-written claim has a source
+
+`script_glyphs.py` and `anthropology/build.py` are now short entry points over `glyphs/` and `anthropology/atlas_build/`
+(read, check, fill, write). Both write byte for byte what they wrote before, compared on made-up inputs because this
+machine has no `data/`; the atlas was not rebuilt. A mistyped or repeated sound in a sign spec used to be dropped without
+a word and now fails, naming the script. New: `footstep-generator/claims_check.py` reads the seven hand-written fact files
+and found 7 problems among 216 claims, none of them changed
+([the list](tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)). The test fails only when a rule finds
+more than `claims_baseline.json` records.
+
+## [2026-12-27] refactor | The 3D person is worked out in named steps
+
+`avatarSpec()` was one function of about 100 lines whose random draws all come from one generator, so adding or moving one changed every
+later part of every figure, unseen. It is now named steps (body and height, beard, colours, hair, ornaments and paint, work) in the same file, and
+`DRAW_ORDER` lists every draw in order, held by a test ([from a person to a figure](ops/avatar.md#from-a-person-to-a-figure)). Each step's rules
+have their own tests. No figure changed: the whole spec of 98 made-up people was pinned before the split and passes unchanged.
+
+## [2026-12-27] refactor | One table of steps into the 3D close-up and back
+
+The steps from the flat map to the close-up (`flat`, `fetching`, `building`, `covered`), what each shows and what moves it on are now one
+table, `lib/closeUpSteps.ts`; the page, the flat map and the 3D ground follow from it
+([going in and coming back out](ops/close-up-scene.md#going-in-and-coming-back-out-2026-12-27-task-0039)). `lib/close3d.ts`, which the task named, holds
+no steps: it is mesh maths, sound and only long, and stays. Two faults in the interrupted and failed moves are fixed: leaving
+half way left a frame loop running for the life of the page (ten such visits: 11 loops, now 1), and a view whose tiles failed counted as
+covered, so the flat map lost its relief and ice with nothing over it. Graphics memory was and is steady over ten visits, and the picture at rest is
+the same. `scripts/verify-close-up-visits.mjs` checks all of it on made-up data ([plan and results](tasks/0039-footsteps-close3d-ts-one-clear-set/plan.md)).
+
+## [2026-12-27] refactor | Past water: one entry per place, one pipeline
+
+Each past lake or coast had its own script. A place is now a data entry (`footstep-generator/past_water_places.py`: dates, water
+levels, sources, how sure we are, shape) and `past_water_build.py` writes every one the same way. Only the modelling that differs
+keeps its own module: published polygons, the traced figure, the Basin of Mexico's close-up shore. `past_water_texcoco.py` is gone.
+Nothing a visitor sees changed: `tests/test_past_water_pins.py` rebuilds every committed file byte for byte from inputs reconstructed
+out of them, and pins the steps whose real data is not in the repo on made-up inputs. One gap for Will: the Basin of Mexico entry
+names no publication for its dates ([past water](ops/past-water.md), "Sources still missing").
+
+## [2026-12-27] review | Where a group sits: faster in Chromium, slower in WebKit, so the refactor does not land
+
+An independent review timed the first cold pass of `eb989793` against main (`4949d14e`) as users run it: `next build` static exports,
+ranking in a web worker, a fresh browser each run, 16 spots a cell, past water and ice on, on a Mac with load average 13–33. These
+replace the Node figures above as the measure. "all" is 3.59 million land and shelf cells; "pop" is 2.69 million, without Antarctica.
+Milliseconds, main → branch, median (minimum):
+
+| Engine and build | Cells | Runs | 1900 | 21,000 BCE |
+|---|---|---|---|---|
+| Chromium, minified | all | 9 | 3266 → 2796, −14 % (3098 → 2639) | 3303 → 2936, −11 % (3170 → 2749) |
+| Chromium, minified, rebuilt | all | 9 | 3134 → 2673, −15 % (3029 → 2628) | 3601 → 3059, −15 % (3377 → 2902) |
+| Chromium, minified | pop | 9 | 2413 → 2064, −14 % (2295 → 2041) | 2631 → 2250, −15 % (2497 → 2153) |
+| WebKit, minified | all | 5 | 2518 → 2929, +16 % (2450 → 2888) | 2730 → 3084, +13 % (2643 → 3003) |
+| WebKit, minified | all | 10 | 2918 → 3003, +3 % (2420 → 2973) | 2760 → 3069, +11 % (2621 → 3006) |
+| WebKit, minified | pop | 10 | 2038 → 2252, +11 % (1834 → 2187) | 2075 → 2358, +14 % (2035 → 2300) |
+| Chromium, not minified | all | 7 | 2744 → 2916, +6 % (2614 → 2849) | 3083 → 2968, −4 % (2990 → 2891) |
+| Node 22, transpiled, separate modules | pop | 9 | 2370 → 2887, +22 % (2167 → 2576) | 2922 → 2882, −1 % (2772 → 2710) |
+
+- The 10-run rows, the pop rows and Node alternated which version went first; the other rows ran main first in each pair.
+- Not measured in Firefox (it did not start headless) or on a phone; WebKit here is Playwright's, not Safari.
+- **Same spots:** no difference over all 9,331,200 cells for 125 distinct sea-level and exclusion sets and 48 more from every whole year,
+  more than the 16 sets checked above.
+- **Also found:** repeat passes over cached cells are 3–33 % slower in Chromium (about equal in WebKit; cause not tested). The new tests
+  miss some breaks, among them `readWindow` returning the wrong sea state when the sea rises again, `grow()` losing the cache, and
+  `unresolved` always false. The branch guard passes a special case written as arithmetic, and does not count `default`.
+
+## [2026-12-27] fix | Where a group sits: faster than main in WebKit and Chromium, with the same spots
+
+Will sent the branch back again for speed. A first attempt timed only 16 spots a cell and was failed by review: at the 1, 2 and 8 spots
+the app mostly asks for, WebKit was 2–4 % slower on the first pass and about 30 % slower on a repeat pass. Three causes, all in how
+Safari's engine (JavaScriptCore) compiles the code; the rules and their order are unchanged:
+
+- The sort ran inside the loop that measures each spot. It is now its own loop, `sortByKey`, and needs only the key, since each
+  rule's keys lie above the earlier rules' (a test pins this).
+- The walk called each rule through the `SPOT_RULES` objects, which cannot be inlined. It now calls the same functions through
+  constants taken from the list.
+- A shortcut that reused the offsets just after ranking was never skipped on a first pass, so the first later pass recompiled.
+  Removed.
+
+`next build` of both versions, ranking in a web worker, a fresh browser each run, order alternated, 3,594,091 land and shelf cells,
+past water and ice on, 10 runs each, load average 5–15. Median ms, main → branch. No first pass was slower than main in any pair.
+
+| Engine, year | Spots | First pass | Repeat pass (cached) |
+|---|---|---|---|
+| WebKit 1900 | 1 | 2279 → 2127, −7 % | 159 → 155, −3 % |
+| WebKit 1900 | 8 | 2302 → 2159, −6 % | 201 → 197, −2 % |
+| WebKit 1900 | 16 | 2360 → 2216, −6 % | 246 → 241, −2 % |
+| WebKit 21,000 BCE | 1 | 2438 → 2343, −4 % | 169 → 158, −7 % |
+| WebKit 21,000 BCE | 8 | 2491 → 2385, −4 % | 214 → 201, −6 % |
+| WebKit 21,000 BCE | 16 | 2522 → 2422, −4 % | 258 → 245, −5 % |
+| Chromium 1900 | 1 | 2897 → 2062, −29 % | 211 → 199, −6 % |
+| Chromium 1900 | 8 | 2932 → 2093, −29 % | 251 → 240, −5 % |
+| Chromium 1900 | 16 | 2983 → 2142, −28 % | 297 → 287, −3 % |
+| Chromium 21,000 BCE | 1 | 3038 → 2198, −28 % | 229 → 219, −5 % |
+| Chromium 21,000 BCE | 8 | 3080 → 2241, −27 % | 272 → 258, −5 % |
+| Chromium 21,000 BCE | 16 | 3138 → 2284, −27 % | 319 → 305, −4 % |
+
+- **Same spots:** no difference from main in the order, offsets, dry count, cause or `isWet` over 475 million comparisons, which
+  cover every cell and every year step.
+- Added tests for two breaks the review found uncaught: the cache growing, and `isWet` straight after a dry cell. The branch
+  guard's counts went down to 13 (`siteRules.ts`) and 60 (`siteRanking.ts`).
+- Not measured in Firefox, real Safari or on a phone.
+- **Slower than main, found by the second review (`fcabe51d`):** point lookups. Without the last-cell memo listed as deleted above,
+  `isWet` straight after `spotsFor` on the same cell works the exclusions out again. With 4 lookups on every fourth cell, a repeat
+  pass was 10–30 % slower (about 100–190 ms); with every cell asking, 25–80 %, and the first pass in WebKit at 21,000 BCE 8 % slower.
+  The first ranking pass alone is not affected. Restoring the memo changes no choice and closed the gap in the review's trial.
+  A third cached pass in WebKit 1900 was also 2–7 % slower; cause not tested.
+- **Code is longer still than main:** 547 lines in the two files against 465 (406 against 375 without blank and comment lines).
+
+## [2026-12-27] fix | Where a group sits: the last-cell memo is back, and every first pass is faster than main
+
+The memo in `setLive` listed as deleted above is restored: it changes no choice, and without it the `isWet` lookups that follow a
+cell's spots were slower than main. `ordered rules` and tests are unchanged; the branch guard's count for `siteRanking.ts` is 63.
+
+`next build` of main (`ec50faad`) and this version, ranking in a web worker, a fresh browser each run, order alternated, 8 runs each,
+3.59 million land and shelf cells, past water and ice on, load average 3–19. Median ms of the first cold pass, main → branch.
+Spots 1, 8, 16: that many per cell. "Mixed": 1, 2 or 8 by cell. "Lookups": 8 spots and 4 `isWet` per cell.
+
+| Engine, year | 1 spot | 8 spots | 16 spots | Mixed | Lookups |
+|---|---|---|---|---|---|
+| WebKit 1900 | 2338 → 2186, −7 % | 2401 → 2194, −9 % | 2376 → 2234, −6 % | 3011 → 2805, −7 % | 3193 → 2500, −22 % |
+| WebKit 21,000 BCE | 2463 → 2379, −3 % | 2529 → 2408, −5 % | 2572 → 2462, −4 % | 3160 → 3016, −5 % | 2872 → 2713, −6 % |
+| Chromium 1900 | 2989 → 2130, −29 % | 3060 → 2156, −30 % | 3120 → 2239, −28 % | 3221 → 2378, −26 % | 3367 → 2485, −26 % |
+| Chromium 21,000 BCE | 3125 → 2261, −28 % | 3156 → 2277, −28 % | 3180 → 2357, −26 % | 3345 → 2500, −25 % | 3475 → 2635, −24 % |
+
+- The branch was slower in 1 of the 160 first-pass pairs (WebKit, 21,000 BCE, 1 spot).
+- Repeat (cached) passes, not part of the condition: Chromium 0–14 % faster. WebKit between 8 % faster and 2 % slower on the second
+  pass; on the third, up to 8 % slower in 1900 with 1, 8 or 16 spots (about 12 ms).
+- **Same spots:** no difference from main in spots, dry count, cause, unresolved or sampled `isWet` over every cell, for 362 distinct
+  sea-level and exclusion sets from every whole year (483 passes, 4.5 billion cell-years).
+- Not measured in Firefox, real Safari or on a phone.
+
+## [2026-12-27] review | Where a group sits: passes; two new tests are weaker than noted above
+
+An independent review of `de7d05ea` repeated the timing (9 runs each, load 2.5–8): the first pass was faster than main in all 180
+pairs, by 3–6 % in WebKit (21 % with 8 spots and 4 lookups in 1900) and 25–28 % in Chromium, with the same spots.
+
+- **Correction:** the tests added "for two breaks the review found uncaught" do not catch them. All tests still pass with either
+  copy removed from `grow()`, or with `calm = false` removed from `isWet`. A better cache test needs a cell with sea nearby but none
+  under water and one with an exclusion in force; a better `isWet` test needs a sea or modelled-lake point after ranking inland.
+- **Lines, main → now:** 465 → 556 in the two files (375 → 413 without blank and comment lines). The task's "clearly fewer lines"
+  is not met; Will put speed first.
+
+## [2026-12-27] refactor | The population before 10,000 BCE: named steps, and a source or an admitted guess for every number
+
+`prehistory_population.py` now runs nine named steps from past climate to people on the map, each saying what goes in, what comes out and
+whose work it rests on ([method](ops/prehistory-population.md#method)). Every number in it and in `arrivals.yaml` names a source or is marked
+our guess, and `test_prehistory_sources.py` fails when one has neither. All 90 images and the totals are byte for byte the same, so nothing
+needs publishing. `compare_published_totals.py` sets the model against the estimates we cite. Europe's ice age dip turns out about twice
+as deep as intended, and Sahul is far above the low estimates: [findings for Will](tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md).
+
+## [2026-12-26] refactor | Where a group sits: what was deleted, and what the refactor did not achieve
+
+Follows the four-ordered-rules entry of the same day. Deleted from `layers/siteRanking.ts`, none of which changes a choice (the pinned
+snapshots also pass on the old ranker; old and new agreed on a second sample of 8,541,000 cell-years with past water and ice):
+
+- The last-cell memo in `setLive` (`lastRow`, `lastCol`, `lastEpochs`): the exclusions in force are now worked out on each call.
+- The early return in `setLive` for an empty epochs list: filtering by an empty list already leaves none.
+- `MARGIN = 0.5`: multiplying the offsets by `2 * MARGIN` was multiplying by 1.
+- The 36-bit record of which pixels were under water: the count of them says the same, as the sets at two sea levels are nested.
+- The `YearSites` type and its `anyExclusions` field, which nothing read.
+
+## [2026-12-26] fix | Where a group sits: most of the lost speed won back, still behind main
+
+Will sent the refactor back to rank at least as fast as main. **It does not yet.** One cold pass (fresh Node 22 process, first call to
+`spotsFor`) over 1,186,044 land and shelf cells, both versions bundled by Next's webpack with modules merged (not minified), runs
+alternated, on a Mac with load average 13–20. Median CPU ms, with the minimum in brackets:
+
+| Year | main | refactor as first built | now |
+|---|---|---|---|
+| 1900 (11 runs each) | 1171 (1130) | 1565 (1549), +34 % | 1278 (1217), +9 % |
+| 21,000 BCE (7 runs each) | 1203 (1161) | 1502 (1420), +25 % | 1262 (1193), +5 % |
+
+Wall-clock medians: 1900 1162 / 1562 / 1267 ms; 21,000 BCE 1160 / 1467 / 1219 ms. Not timed in a browser.
+
+- **What won it back:** the four corner reads of `sample` and `waterAt` written out instead of looped; no second read of the window when
+  it has no sea; water terms skipped where nothing can be wet; offsets not recomputed straight after ranking.
+- **Same spots:** main and this version agree on every one of the 9,331,200 cells for each of the 16 distinct sea-level and exclusion
+  sets (167,961,600 cell-years, two sets repeated), and on the repeat calls and `isWet` points checked: no difference.
+- **What did not close the gap**, each tried alone or together on the built code: a direct-index window read and water read (2–3 %,
+  inside the noise, not kept), a class for the facts, typed-array facts, the rules' walk moved into the ranker, the rules written out
+  by hand, and one large `rank` function as main has. The last three were slower. With V8's inlining off, both versions do about the same
+  work, so the rest seems to be which functions V8 compiles together. This does not prove that main's speed is out of reach.
+- The branch guard's count for `siteRanking.ts` went from 45 to 61 for these speed paths; `siteRules.ts` is unchanged.
+- **Longer again:** `siteRanking.ts` 441 lines plus `siteRules.ts` 99, 540 in all, against 465 on main (404 against 375 without blank and
+  comment lines).
+
+## [2026-12-26] refactor | Where a group sits: four ordered rules, and `ranker.why`
+
+The choice of spot inside a cell is now one ordered list (`layers/siteRules.ts`: dry land, doubtful shore, sea or lake, modelled lake or
+ice), explained by `ranker.why(cell, spot, seaLevel)`; see [site terrain](ops/site-terrain.md). Nothing moves on the map: the old and new
+rankers agree on 1,345,944 cell-years of the shipped images. `siteRanking.ts` went from 465 lines to 416, plus 99 in `siteRules.ts`, so the
+two together are 50 lines more. A new guard (`footsteps-web/lib/guards/spotRules.test.ts`) fails on a branch added outside the list.
+
+Two things look wrong and were kept, because removing them changes results:
+
+- A cell that is all sea anyway is counted as under ice or water when the modelled layer covers all 16 spots.
+- Flooded spots are ordered by `1 + wet`, not `wet`: the addition rounds shares of 0.9999999999999999 and 1 into a tie.
+
+## [2026-12-26] fix | The person's-day API survives a failing model or store
+
+A bad model answer (wrong shape, empty, broken off) is no longer stored as a real day, two people asking for the same
+day pay for one call, a trickling call ends at its time limit, and a full or corrupt store gets a plain reply instead of
+a dropped connection. Every limit is now set in `deploy/budgie/api/limits.py`; spend values and prompts are unchanged.
+Cases, results and what is unproven: [the note](tasks/0028-footsteps-the-person-s-day-api/note.md).
+
+## [2026-12-26] refactor | The 3D person is built, moved and drawn by separate files
+
+`avatarScene.ts` (24 KB) is now a 2 KB join of building (`avatarBuild.ts`, `avatarPaint.ts`), moving (`avatarMove.ts`) and
+drawing (`avatarStage.ts`), with one release list ([the viewer](ops/avatar.md#the-viewer)). The viewer is now tested without
+a graphics card on the real assets, and six still figures rendered byte for byte the same before and after. The new release
+check found that closing a card never gave back the figure's skeletons, or a hair material made and never worn; both are
+fixed. The GPU context was already released, so no lasting graphics memory is known to have been lost.
+
+## [2026-12-26] refactor | fields.ts split so each field rule has one owner
+
+`layers/fields.ts` now says where land goes, `fieldShapes.ts` its shape, `fieldCrops.ts` what grows and every colour; the unused
+fresh-water reading is deleted. Patches are exactly as before. The first-load check covers `layers/field*` by prefix. Not looked at on
+screen: the work machine has no data. [Note](tasks/0027-footsteps-fields-ts-31-kb-split/note.md).
+
+## [2026-12-26] refactor | One owner per rule of a person's day
+
+The ages that count as infant, child and elder, when a trip's legs turn, what someone is doing now, the wake time and the local
+sun hour were each written more than once; each now has one owner, and `lib/guards/routineRules.test.ts` fails on a second
+copy. Nothing a visitor sees changes (`lib/routine.pin.test.ts`, recorded on the old code). Five disagreements between parts
+of the app are kept and listed for Will, among them the 3D figure knapping while its card says "Asleep in the town", in
+[the findings](tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md).
+
+## [2026-12-26] test | The shared distances and grid cells have their own tests
+
+`footsteps-web/lib/geo.test.ts` covers `distanceKm`, `fiveDegreeKey`, `gridCellOf` and `lowerBound`, which many modules use and
+no test imported directly ([spec](tasks/0037-footsteps-tests-for-lib-geo-ts/task.md)): the poles, 180 degrees, cell edges, repeated
+values and a length shorter than the array. Each function was broken on purpose and a test failed. No bug found.
+
+## [2026-12-26] refactor | The card column is decided in one place
+
+`cardColumn.ts` decides which card the bottom left column shows and `overlays/CardColumn.tsx` draws it
+([note](research/cloud-architecture-1.md)). Written by a cloud session without data; checked here on real data, old build against
+new, on desktop and phone sizes. `verify-phone-layout.mjs` is out of date on main: it expects a phone sheet with no card open.
+
+## [2026-12-26] chore | The food and anthropology Python is type-checked in pytest
+
+`footstep-generator/tests/test_types.py` runs mypy over `footstep-generator/food` and `anthropology` (settings in
+`pyproject.toml`), so a type error there fails the normal test run. The existing errors are fixed with annotations and
+narrow asserts, with no ignores; `types-pyyaml` is a new dev dependency. See
+[common mistakes](guides/common-mistakes.md).
+
+## [2026-12-26] fix | The seven close-up links open on people again
+
+All seven links in [close-up-alive](ops/close-up-alive.md) opened on empty ground. They were aimed at groups that existed only because
+every populated 5′ cell held one; since 415b7f7c (25 December) a thin cell holds one by chance. That change is intended, so the links
+moved. `pnpm check:links` (now in CI) rebuilds each link's view with the map's own code and fails when a link has no group, or no herd of
+the animal it names. Also fixed: the "no group in this view" note stayed silent when the only groups in view belonged to the other data
+year of the pair, and so were not drawn.
+
+## [2026-12-26] research | Where is the step change?
+
+One page on what would make Footsteps a different project to walk through ([research 0035](research/0035-step-change/research.md)). Recommended as a cheap bet, not
+proven: deal the visitor a random life instead of asking them to find someone. Runners-up: stand in one spot while time runs, and live one day with choices. Two small
+scripts measure how varied each would be. Found on the way: all seven links for judging Follow, wild herds and sound open on empty ground. No app changes.
+
+## [2026-12-26] refactor | The map layers: one owner per repeated rule, and a check for each repeated mistake
+
+A month of fixes to `useGridLayer`, `Close3DLayer`, `useTerrainLayers` and `FootstepsViz`, grouped by cause
+([common mistakes](guides/common-mistakes.md), "The map layers"; [task 0025](tasks/0025-stop-repeat-map-layer-bugs/plan.md)).
+New owners: `layers/stacking.ts` (how a layer sits against the ground), `hooks/usePairProgress.ts` (time between two data years) and
+`lib/datedNotes.ts` (when a note about the year shows). ESLint refuses depth settings, plain `BitmapLayer` and a second glide elsewhere;
+three new test files and ten proof cases cover the rest. `scripts/map-layers.mjs` compares two builds: 20 views, 539 layers, every
+input and pixel the same before and after. One change in behaviour, on failure only: a dropped connection no longer turns the
+past-water pictures off for the session.
+
+## [2026-12-25] fix | The sea no longer flashes or goes dark as you zoom in
+
+- **Sea colour.** At zoom 7.5 the 3D ground replaced the flat map in one step, and the sea went from near-black to pale blue. It now keeps
+  the flat map's dark navy at every zoom (Will's choice); haze over land comes in from zoom 7.5 to 11.5 ([close-up scene](ops/close-up-scene.md)).
+- **Blue to teal.** From tile zoom 11 the elevation tiles have no sea floor, so at zoom 10.5 the open sea turned to shallow teal, and an Ice Age sea to
+  land. The depths now come from the zoom 10 tile.
+- **Ground below today's sea.** From zoom 11 the camera's far plane cut off ground lower than about 1% of its height, so Ice Age seas and bared
+  shelves were a dark blur. It now reaches the lowest ground on Earth.
+- **Dark blur.** The flat map keeps its detail until the 3D ground covers the view, instead of leaving a dark grey blur while that loads.
+- **Flicker.** A new ground tile now waits for its mesh before it replaces the coarser one, so no frame is left with a hole.
+- **Black coasts.** Capes and small islands took the sea's colour from the ~20 km Earth images; they now take the land's beside them.
+- **Sea up close.** No cloud shadows or paler shallows on the water, only faint ripples, glint and foam, and centimetre ripples in the elevation
+  tiles' sea fill count as sea.
+
+## [2026-12-25] add | Smoothness tests for zooming and the time bar
+
+`pnpm smooth` makes seven fixed journeys (four zooms, three drags of the time bar) and measures sudden colour changes, ground that goes
+dark and comes back, and hitches, following the ground as the camera moves. Optional: it needs a real GPU for the moving part, so it is
+not in CI. On the code of that day all four zooms failed and the three drags had no colour faults. `docs/ops/smoothness.md`.
+
+## [2026-12-25] feat | Ice age Europe's people gather where camps are found
+
+- 85% of western and central Europe's people move into the core areas archaeologists mapped, which change from period to period. Totals
+  are unchanged, and the gathering fades out by 10,000 BCE ([core areas](ops/core-areas.md), [research 0034](research/0034-ice-age-clustering/research.md)).
+- The person cards use the same step.
+
+## [2026-12-25] fix | Ice age people no longer stop on straight lines or fill the map at one zoom step
+
+- **Groups.** A 5′ cell with fewer people than one group now holds a whole group by chance (people ÷ group size, fixed per cell) instead of always one:
+  110,276 groups at 19,835 BCE, not 1,259,694. Rows and the even carpet are gone ([settlements](ops/settlements.md)).
+- **Zoom.** Groups fill in gradually from zoom 5.6 to 8 instead of all at 5.6 to 6.4.
+- **Straight edges.** The two ice-age abandonment boxes fade over 300 km, in the app and the person cards alike.
+- **Ice.** The margin is a smooth line with a thin rim at every zoom ([ice sheets](ops/ice-sheets.md)).
+- **Year.** Modelled years read to the nearest century (19,800 BCE, not 19,835).
+
+## [2026-12-25] update | A quieter on-screen display
+
+Will picked one candidate for each of six problems found by using the live site. The year and people are said once, on the time bar, and
+the legend is gone. The hover card is short enough to fit, and a click keeps that same card open instead of swapping it. The settlements
+note, "About the data", close-up note and `?explain=1` panel became one "How we know this" panel under the **?**. The controls are a strip
+of four icons, with seven switches and "All options" behind one. A marked moment is named beside the year and no longer moves the panels.
+On phones the bottom sheet (`?sheet`) is on by default and a place opens it only as far as its first facts. Rules:
+[design/hud.md](design/hud.md). A garbled site name ("Osteria dell’Osa") reads correctly.
+
+## [2026-12-25] update | A zoomed-in link's first groups come 3 s sooner
+
+On a phone profile a link that opens close in (Rome, the Ganges, Mongolia) now draws its first groups at about 7 s, not 10-11 s.
+A view reads only the 30° squares of the site terrain and water distance under it (about 120 KB, not 3.3 MB), cut pixel for
+pixel from the same images (`footstep-generator/image_tiles.py`); the whole images, for the whole map's count, follow once the
+view is built, and neighbour-year prefetches after that. Every group is where and as big as before. Figures and what is left:
+[research 0033](research/0033-open-faster-phone/research.md#the-zoomed-in-link-groups-2026-12-25-third-pass).
+
+## [2026-12-25] change | A zoomed-in link shows its people sooner
+
+A link that opens zoomed in now fetches the people on screen first and everything that places the groups after. Phone
+profile, Rome: first people 8.17 s → 4.45 s, first groups unchanged at 10.0 s, loaded view identical. Sparse herding
+views see no change. Figures and what was not taken: `docs/research/0033-open-faster-phone/research.md`.
+
+## [2026-12-25] update | Opens faster on a phone: the first draw waits only for what it shows
+
+On a phone-like connection the default view draws its people in 3.0 s instead of 7.3 s, and a zoomed deep link draws its
+groups in 10.1 s instead of 13.6 s, with nothing changed once loaded. The first draw no longer waits for the year before a
+data year (never visible), the settlement model's 3.8 MB waits for the first people on a far-out view, and prefetches wait for
+the first view. CI now holds the first-load JavaScript at 495 KiB gzipped. Numbers, method and what is left:
+[research 0033](research/0033-open-faster-phone/research.md); the measuring tool gained a phone profile, HTTP/2 and
+old-against-new runs ([ops/first-load.md](ops/first-load.md)).
+
+## [2026-12-25] refactor | The grid hook: one owner per job
+
+`hooks/useGridLayer.ts` (31.6 KB) now only puts the looks together (11 KB). Who is in view is `layers/groupsInView.ts`
+(pure), the unit morph `hooks/useUnitMorph.ts`, the close-in scene `hooks/useStreetScene.ts` and Grid mode's dots
+`hooks/useGridDots.ts`. The unreachable Units whole-year cross-fade is gone, and `lib/guards/gridHook.test.ts` keeps other
+modules from importing the hook. Nothing drawn changed: 12 views from the whole world to one farm have the same layer props,
+buffers and pixels before and after. The [review](research/0032-map-layers-architecture-review/research.md) ranks two
+more candidates (the left column's cards, `fields.ts`), not built. Found on the way: nine of the ten `pnpm visual` baselines
+are stale on the old code too.
+
+## [2026-12-25] refactor | The day API has one file per thing that changes
+
+`day_api.py` (32 KB) and `atlas.py` (29 KB) held request checking, prompts, caching, caps, the model call and both atlas
+rule sets. They are now 13 files in `deploy/budgie/api/`, the largest 11 KB (see [architecture](architecture.md)):
+`day_api.py` is only HTTP, `page_requests.py` says what may be asked, `answers.py` chooses the answer, `day_prompt.py`
+and `gapfill.py` say what the model is told, and the atlas is split into its record shape, measured rules and modelled
+rules. "Before HYDE" (`is_modelled`), the record's cell and era block and the cell-key centre were written out in several
+places; each now has one owner in `atlas_record.py`. The Dockerfile copies `*.py`.
+
+No behaviour changed. The old and new servers were run side by side on 174,765 requests (every atlas cell and era, bad
+input, caps, a failing model, missing data) with the model stubbed: responses, prompts, cache keys and logs are
+byte-identical, so cached days and gap-fills are still served. The 25 KB check's listed exceptions are all web files, so
+none went; `tests/test_day_api_modules.py` now holds the API to the same limit and keeps prompts out of request handling.
+
+## [2026-12-25] refactor | The crop and animal tables are packages
+
+`food/crops.py` (44 KB) and `food/animals.py` (43 KB) are now `food/crops/` (near_east, asia_africa, americas, tropics)
+and `food/animals/` (herds, pack, household, plus the fronts sheep, goats and cattle share). `CROPS` and `ANIMALS` import as
+before, so no caller changed. Citations used by several files are in `food/sources.py`; the "first era that has reached this
+date" rule, written out in both `build.py` and `gate.py`, is `model.first_era`. No claim, number or source changed: the
+tables, gate, `claims.csv`, `food.json` and the web export built from real tiles are byte-identical before and after.
+
+The 25 KB check (`fileSize.test.ts`) never read Python, so neither file was on its list. `tests/test_food_tables.py` now
+holds `food/` to the same limit and pins what eight places hold. `test_food_gate.py` now compares the committed
+`domesticatesGate.json` with what the tables give (before, it checked only the shape). See [food](ops/food.md).
+
+## [2026-12-25] refactor | Clothing and figures each have one owner
+
+`lib/wardrobe.ts` (58 KB) is now `lib/wardrobe/`: the rows, sources, numbers and region boxes (what people wore), `choose.ts`
+and `atlas.ts` (choosing) and `pieces.ts` (which meshes draw it). `layers/people.ts` (46 KB) is now `peopleGen.ts` (who stands
+where), `personCard.ts` (the card's words) and `PeopleLayer.ts` (drawing). The largest new file is 21 KB. Code was moved, not
+rewritten; wardrobe answers, generated people, card words and shader source compare identical before and after.
+See [avatar](ops/avatar.md#the-wardrobe-libwardrobe).
+
+New check `lib/guards/fileSize.test.ts`: a source file is at most 25 KB. There was no size check before. Three older files are
+over and listed with ceilings (`fields.ts`, `useGridLayer.ts`, `FootstepsViz.tsx`); see
+[common mistakes](guides/common-mistakes.md).
+
+## [2026-12-25] fix | Nobody stands in water, and the close-up label names only what is drawn
+
+Candidates 4 and 3 of the [architecture review](research/architecture-review-2026-12/research.md), which is now all done.
+
+- **Label (bug C):** built from the same `closeUpRules` answer that decides what is drawn. It no longer names trees zoomed out, fields
+  before 10,000 BCE, or fields and herds with `?settlements=0` or `?mode=grid`.
+- **People in water (bug B):** one rule, `stands`, for huts, hearths, smoke and people: a household is dry or not as a whole
+  ([close-up scene](ops/close-up-scene.md#nothing-stands-in-the-sea-a-past-lake-or-on-the-ice)).
+
+## [2026-12-25] chore | Mistakes made twice now fail a check
+
+- Added codebase-wide checks in `footsteps-web/lib/guards/` (close-up label, dry ground, lazy loading, load caches, proof-script
+  flags) and `footstep-generator/tests/test_deploy_wiring.py`. `footsteps-web/scripts/prove-guards.mjs` puts each past mistake
+  back in a copy and shows the check fail. Table: [common-mistakes](guides/common-mistakes.md).
+- Recorded, not fixed: review bug B (people in past lakes, ice and sea), bug C (the close-up label names undrawn layers) and
+  three hand-written load caches.
+- `scripts/smoke.sh` now asks for the animals, food and dated-sites files; three verify scripts lost a no-op `?settlements=1`.
+- Guides: [close-up layer](guides/close-up-layer.md), [new dataset](guides/new-dataset.md), [historical rule](guides/historical-rule.md).
+
+## [2026-12-25] update | One module fetches, decodes and keeps files; close-up memory is bounded
+
+Candidate 5 of the [architecture review](research/architecture-review-2026-12/research.md#5-fetch-once-decode-keep-worth-exploring),
+with its bugs D and E. About twenty hand-written caches now go through `lib/loadOnce.ts`, and the images that carry numbers
+are read through `lib/dataImage.ts`. A failed request for the ground pictures is asked again. The close-up holds 4 era images
+as pixels however many years are visited (34 MB, was 352 MB after 40): limiting the cache was not enough, because deck.gl
+keeps each long-lived layer's first ground, so every ground now reads one shared pair of images. Nothing looks different.
+
+## [2026-12-24] fix | The ground picture follows the map's way of life
+
+Hovering herders often showed a foragers' picture captioned "foraging" above a row that said "Herding" (bug A of the
+[architecture review](research/architecture-review-2026-12/research.md)). The picture and caption now take the map's class for the cell.
+It changes 9.8% of peopled cells' cards. Outside steppe only the caption changes for herders: there is no other herding painting.
+
+## [2026-12-24] refactor | One owner for how people lived and what had arrived
+
+`footsteps-web/lib/waysOfLife.ts` answers both, for the map, card, picture, fields, herds, clothes and routine (review candidate 1). The old gate module, the
+0.5° rule and the hand-written herd list are gone; `food/gate.py` writes `lib/herdAnimals.json`. TypeScript and Python are compared on every limit and every
+1° cell. Old and new answers over 123 years: [ways-of-life-comparison](research/architecture-review-2026-12/ways-of-life-comparison.md).
+
+## [2026-12-23] refactor | Data addresses and versions in one table
+
+Candidate 2 of the [architecture review](research/architecture-review-2026-12/research.md). Each dataset's file addresses and
+`?v=` are now in `footsteps-web/lib/dataFiles.json`, read by the app (`lib/dataFiles.ts`) and by `smoke.sh`, the drift check
+and the atlas build (`footstep-generator/data_files.py`). Seven version constants and the `sed` scraping of TypeScript are gone.
+To bump a version, edit the table.
+
+The app asks for the same addresses as before (every year compared). `smoke.sh` now asks for terrain, habitat and language
+expansions with the app's `?v=`, which the edge caches apart from the bare address; 346 ok against prod. Still open: food,
+animals and dated sites are not in `smoke.sh`, and the terrain colour pyramid has no drift probe.
+
+The committed `pnpm visual` baselines already differed from `main` before this change (9 of 10 scenes), so before and after
+were compared with baselines shot from the old build, which were not committed.
+
+## [2026-12-23] add | Three close-up prototypes behind flags: follow a day, wild herds, sound
+
+`?follow=1` plays one person's day in about a minute, `?wild=1` walks a herd of the place's large animals past the camp, `?sound=1` adds a
+synthesised soundscape. All off until Will picks. Links, what to judge and the five ideas not built:
+[ops/close-up-alive.md](ops/close-up-alive.md). Flags off is pixel-identical to the build before (`scripts/alive-shots.mjs off`).
+
+## [2026-12-23] add | Architecture review of the world and close-up code
+
+[Report only](research/architecture-review-2026-12/research.md): five rules spread over several files, ranked. First: how people
+lived, where the hover card's ground picture shows foragers in about half of herder cells (seen on prod). Then dataset addresses and
+versions, where things may stand, the close-up label, and fetch-once loaders. Six bugs with ways to reproduce them; none fixed here.
+
+## [2026-12-22] update | AGENTS.md cut to under 8 KB
+
+The subsystem-by-subsystem section of `AGENTS.md` moved to [architecture.md](architecture.md), the API secrets steps to the
+README, and history (the retired Dots view, removed flags and map marks) was dropped. A test in `test_docs_links.py` now fails
+if `AGENTS.md` passes 8,192 bytes.
+
+## [2026-12-20] update | Towns: one-sided layouts for small towns only
+
+Rome in 100 CE drew a fan (lanes and roofs on one side of the market only) and read as half a city. A fan is now for towns under
+20,000 people (`FAN_MAX_PEOPLE`, lib/townPlan.ts); a bigger town that draws one is laid out radially instead. Will's pick. See
+[settlements](ops/settlements.md).
+
+## [2026-12-20] fix | The Bahamas box no longer empties northern Cuba
+
+The one Bahamas first-settlement box (21-27.5°N) held 409 of Cuba's HYDE cells, so northern Cuba was empty until 700 CE
+although the Greater Antilles row has it settled from 3800 BCE. It is now three boxes in `lib/firstSettlement.json` that hold
+every Bahamian land cell and no Cuban one, and also take in Turks and Caicos, which the old box stopped short of (east of 72°W).
+With Cuba out, the rows are flagged `settled_by_farmers` (Lucayans grew manioc), so nobody there is read as a forager.
+`worldCorrections.json` and the anthropology atlas are regenerated (3 atlas cells changed).
+
+The adjusted spread was **not** regenerated and `ADJUSTED_VERSION` stays 3: its years (10,000-4,000 BCE) are all before 3800 BCE,
+when the Greater Antilles box covers everything the change touches, and old and new tables close exactly the same cells
+in every one of those years, on both the 5′ and 0.5° grids.
+
+## [2026-12-20] add | Herds in the close-up, behind `?herds=1`
+
+Herding camps and villages show a small herd from zoom 15, seen from above and grazing on the GPU. Which animals: the food table
+(modelled); counts, looks and positions imagined, and the close-up note says so. No wild animals. Off until Will reviews it on prod.
+See [close-up scene](ops/close-up-scene.md) "Herds".
+
+## [2026-12-20] fix | Close-up: rivers and towns labelled, rivers lit with the ground
+
+The "3D:" note's hover text now says rivers are today's courses, the settlement note says towns' streets, market and walking people are
+imagined, and rivers take the sky's tint and haze (`SkyTint`). See [close-up scene](ops/close-up-scene.md).
+
+## [2026-12-20] perf | A pan in the close-up keeps the people already in view
+
+`peopleForMorph` now keeps each group's people from one build to the next, so a pan that leaves the view box generates only the
+groups new to it. In headless Chromium a rebuild of 40,000 people after such a pan went from 18-27 ms to 4-10 ms (CPU slowed
+4×: 50-57 ms to 12-25 ms). The 150-170 ms recorded before was measured in Jest, not a browser. A year step still builds from
+scratch. See [settlements](ops/settlements.md) "Towns and cities".
+
+## [2026-12-20] update | Nothing stands in a drawn river
+
+With rivers on, the close-up's trees, field pieces, roofs, hearths and people's spots keep out of each river's drawn width; a town whose market would be wet moves off it, and lanes cross. One check, `footsteps-web/lib/riverBanks.ts`. Paris 1800 was the visible case (market in the Seine). See [close-up scene](ops/close-up-scene.md) "Rivers".
+
+## [2026-12-20] plan | Four more tasks for the close-up goal
+
+Refilled the close-up goal's idea lane, each gap checked against main (75788df). No code changed.
+
+- 802b9844: nothing should stand in a drawn river. Only camp and village spots move to the bank; town roofs, trees and fields ignore rivers.
+- 002f82ec: label today's rivers and imagined town streets; rivers take the sky's tint and haze.
+- 71d1e2a9: herd animals seen from above behind `?herds=1`. A narrower retry of the animals in `?figures=1`, removed on 2026-11-28.
+- 9ba547f2: stop rebuilding every person in view on the main thread when the view box changes.
+
+See [close-up scene](ops/close-up-scene.md) and [settlements](ops/settlements.md).
+
+## [2026-12-20] update | Simplify gridData, useGridLayer, and SupportingText
+
+Cleaned up `gridData.ts`, `useGridLayer.ts`, and `SupportingText.tsx` with no behaviour changes (`openImageCanvas` extracts shared image decoding in `gridData.ts`, `useGridLayer` and `SupportingText` trim duplicate branches), adding unit tests for all three.
+
+## [2026-12-20] update | Sky camera maths and the close-up note leave lib/close3d.ts
+
+The last leftover of the close-up plug-in refactor (#207). `farMultiplier`, `SKY_PITCH`, `SKY_MAX_PITCH` and `SKY_FAR_DISTANCES` are now in `lib/sky.ts`, beside the other camera maths; `close3dNote` is in `lib/close3dNote.ts` and takes named flags instead of five booleans. The note's text is unchanged. The far plane now uses the one field of view in `sky.ts` (36.8699°) instead of a second copy rounded to 36.87. See [close-up scene](ops/close-up-scene.md).
+
+## [2026-12-19] update | Towns: their own plans, people off the roofs, town clothes
+
+Each town now draws its form from its own seed: lanes all round, one road through with side streets, a cross, or a fan on one side of the market, with seeded lane lengths, market size and core share (`lib/townPlan.ts` `TownForm`). Town people's doorsteps are inside the lane, and their walks at home are folded onto it, so they no longer cross roofs (`lib/gait.ts` `LANE_SWAY_M`, the `instanceLane` shader attribute). Town people wear dyed cloth seen from above, and the 3D wardrobe has town rows; it also read the group kind's number wrong, so towns wore herders' clothes and camps foragers' (`wardrobeWay`). See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17) and [avatar](ops/avatar.md).
+
+## [2026-12-17] update | Smoke test reads HYDE_YEARS (#208)
+
+`scripts/smoke.sh` (and `docs/ops/grid-images.md` and `docs/research/0005-world-population-estimates/build.py`) now read `HYDE_YEARS` from `lib/constants.ts` instead of the `TARGET_YEARS` alias removed as the primary declaration in `#204`, restoring main's live smoke test and deploys. See [grid images](ops/grid-images.md).
+
+## [2026-12-17] update | Close-up features as tile plug-ins (#207)
+
+`Close3DLayer.ts` now loads Terrarium tiles (`lib/demTiles.ts`, shared with `useGroundLift` and `TerrainReliefLayer`), meshes the ground under the frame budget, and runs a `TileFeature` plug-in list (`layers/close3d/features.ts`: rivers, trees, land/fields, shelters) over a shared `CloseUpContext`; `lib/groundCover.ts` holds the shared `Cover` constants and shoreline threshold. See [close-up scene](ops/close-up-scene.md).
+
+## [2026-12-17] update | Slim FootstepsViz (#206)
+
+Extracted `lib/pageFlags.ts` / `hooks/usePageFlags.ts`, `hooks/viewContext.ts`, `views/MapCamera.tsx` (replacing `DeckGLView.tsx`, with `lib/mapCamera.ts`), `overlays/DataLegend.tsx`, `hooks/useEmptyViewNote.ts`, `hooks/useFeaturedPerson.ts`, `hooks/useSunDial.ts`, and `selection.ts`, slimming `FootstepsViz.tsx` from 838 to 519 lines. See [close-up scene](ops/close-up-scene.md) and [flags](ops/flags.md).
+
+## [2026-12-17] update | World corrections as named steps matched in Python (#205)
+
+`components/footsteps/hooks/correctWorld.ts` (`CORRECTION_STEPS`) and `footstep-generator/world_corrections.py` (`correct_world`) run the map's corrections in one fixed order, checked cell by cell against `lib/worldCorrectionsCheck.json`; the hover card now reads `cellGate` in `lib/domesticatesGate.ts`, `lib/peopleLevels.ts` owns the WebP level encoding, and `deploy/budgie/api/anthropology.json.gz` was regenerated (`c4c1f59`). See [grid images](ops/grid-images.md).
+
+## [2026-12-17] update | One provenance module for count sources (#204)
+
+`footsteps-web/lib/provenance.ts` (`yearSource`, `tierAt`, `provenance`) replaces scattered `HYDE_MIN` / `countSource` comparisons across badges, hover cards, the estimate panel, About notes, and data lookups; `HYDE_YEARS` is the primary constant name in `lib/constants.ts`. See [first visit](ops/first-visit.md).
+
+## [2026-12-17] update | One WorldAt module for sea, lakes and ice (#203)
+
+`footsteps-web/lib/worldAt.ts` (`WorldAt`, `worldAt`, `tileWater`, `dress`) answers sea level, past water, and ice sheets together for point queries, tile masks, and the site ranker, keeping close-up shelters and trees off past lakes and ice. See [close-up scene](ops/close-up-scene.md) and [ice sheets](ops/ice-sheets.md).
+
+## [2026-12-17] update | Towns and cities: lanes, a market and walking people
+
+Towns (glow cells) and named cities used to draw roofs and no people. Each now has an imagined plan (`lib/townPlan.ts`): a market square and 4-8 lanes out to the fields, roofs kept off them, lanes drawn as worn paths. A thinned crowd of up to 3,000 people lives along the lanes and walks them to the market, the fields and water (`people.ts`, `routine.ts` town way); the card says how many of how many are drawn. Will chose the thinned crowd and simple lanes. See [settlements](ops/settlements.md#towns-and-cities-lanes-and-walking-people-2026-12-17).
+
+## [2026-12-13] fix | Main CI green again: names.ts imports rng from ./rng
+
+The /simplify job moved `rng` from lib/avatar.ts to lib/rng.ts, but lib/names.ts still imported it from ./avatar, so CI's type check failed on main from be3e7b8 and every deploy since was skipped. names.ts now imports from ./rng. Steady task b0c3641a.
+
+## [2026-12-13] update | Imagined names on the map
+
+Person tags now read script form, name, role and age; villages are named from zoom 9.5; person cards give the name, what is
+claimed about writing and the sources ([names](ops/names.md#on-the-map)). `?names=0` turns it off.
+
+- Labels moved from a deck.gl `TextLayer` to HTML over the map: the layer draws glyph by glyph and breaks Arabic, Hebrew and
+  Indic names.
+- Where nobody wrote, Latin letters only. Will's choice between that and a marked imagined symbol set is still open (Steady
+  86a35ed3); this takes research 0031's recommendation until then.
+- The script table stopped at 1900, so modern places read as unwritten. Scripts still in everyday use now run to 2025; a later
+  gap says "not in our table". Hokkaido and northern Sami country were cut from the rows that claimed writing for them.
+- Uruk at 3000 BCE read "no writing known here then", which is false. Added a sourced `proto-cuneiform` row (3350-2901
+  BCE), shown as in use but not drawn, because it did not spell sounds.
+- `lib/names.ts` imported `rng` from a module that had stopped exporting it (after be3e7b8), so `main` failed
+  `next build` on the type check.
+- `pnpm visual` on `main` already differs from its baselines in all ten scenes. Only `rome-1000bce-person` differs
+  between `main` and this change, and only that baseline was updated.
+- Tags and the featured card skipped anyone whose group was new that data year (at an exact year the map blends from the
+  year before), so Rome at 1000 BCE had a village full of people and no tags. Everyone drawn can now be tagged.
+
+## [2026-12-13] fix | Close-up fires rekindle at the routine's wake time
+
+Family fires were full from a fixed 05:30-06:30 sun hour everywhere. They now come back over the half hour before the
+mean wake (sunrise - 0.5 h, from `keptSunrise`, shared with `lib/routine.ts`), so by latitude and season. The task's window
+(sunrise - 1 to sunrise) would have left fires half coals at wake, so it ends at sunrise - 0.5.
+
+## [2026-12-13] fix | Sami reindeer on the eastern Kola Peninsula
+
+The herd gate had no herd animal on the Kola Peninsula east of 35°E (Lovozero, the Tersky coast, Ponoi): the Fennoscandia
+reindeer claim stopped at 35°E and the Nenets claim starts at 43°E. Added a reindeer claim for that strip from ~1450 CE
+(`EAST_KOLA`; [food](ops/food.md)), regenerated the gate and the atlas. Atlas cells 65,35 and 65,40 read herding again in 1900.
+The source (Istomin 2023) gives small transport herds "for centuries" but no first date; ~1450 is recalled.
+
+## [2026-12-12] update | Time bar slides to a clicked or typed year
+
+A click, key step or typed year now slides the time there over 450 ms instead of jumping (dragging felt smooth, clicking
+jumped). The slide moves evenly along the bar's log scale; a drag or the wheel takes over at once; `?still=1` and reduced
+motion jump as before. Landed with PR #188, as did close-up homes and hearths following the year a household at a time.
+
+## [2026-12-12] update | Smoke test retries image fetches on a 5xx
+
+`scripts/smoke.sh` retries an image fetch that fails with a transient 5xx, so one edge error no longer fails a deploy's
+full smoke (#200).
+
+## [2026-12-12] update | Simplify footsteps-web/lib: one home for shared helpers, dead code out
+
+`/simplify` over `footsteps-web/lib`, same behaviour. The seeded generator and hash now live in `lib/rng.ts`; distance, grid
+cell, 5° key and sorted search in `lib/geo.ts`; `smoothstep` in `lib/math.ts`; the drawn-ground-mesh height rule in
+`close3d.meshTop`. Removed parameters, fields and exports nothing in the app used. The ice overlay checks only the neighbourhood
+of drawn ice pixels. `names.ts`, `scripts.ts` and `waysOfLife.ts` were left to other jobs.
+
+The equivalence check compares archived HEAD with the refactor: seeded placements, ground meshes and heights, river paths,
+food ordering, routines, notes, grid lookups and all 99 shipped ice patches. All ten `pnpm visual` scenes are pixel-identical
+between a build of the old code and one of the new. The stored baselines already differ on the old build, so a refactor like
+this is judged on fresh before/after captures, not on them.
+
+Found by reading the code, not fixed (it changes what is drawn): `lib/avatarSpec.ts` maps `UnitKind` to ways of life in the
+wrong order, so the 3D figure on the person card (on by default) dresses people of herding camps as foragers and people of
+towns as herders.
+
+## [2026-12-12] build | Names written in their era's script (library only)
+
+`footsteps-web/lib/scripts.ts` writes a name from `names.ts` in the script of its row (`ImaginedName.rowId`), so sounds and
+script come from one draw; `scriptFonts.ts` fetches that script's Noto subset only when asked and falls back to the romanised name if the
+browser draws boxes. 30 subsets, 343 KB in all, self-hosted. Sign tables come from `footstep-generator/script_glyphs.py`.
+Checked in Chromium, Firefox and WebKit on macOS with `scripts/script-sheet.mjs`; not on the map yet. Found on the way:
+Firefox sizes and labels its missing-glyph box per code point, so a plain width test passes tofu above U+FFFF, and Google
+Fonts ignores `text=` past about 800 characters. See [name scripts](ops/name-scripts.md).
+
+## [2026-12-12] build | Imagined-name library (people and villages)
+
+`footsteps-web/lib/names.ts` builds a person's or village's imagined name from place, year and id, using research 0031's
+sound tiers. New asset `public/names/sounds.json` (PHOIBLE, CC BY-SA 3.0; credited on /about), built by
+`anthropology/name_sounds.py` from `written_languages.yaml`. No UI yet. See [ops/names.md](ops/names.md).
+
+## [2026-12-12] fix | Islands first settled by farmers no longer read as foragers
+
+Samoa (0-1200 CE), Tahiti and the Marquesas (1200), Rapa Nui (1200-1400) and, after their collapse, the Marquesas and Rapa
+Nui (1900) read foraging on the map and the person cards: HYDE records no cropland there and the people were under 600 a cell.
+**Decision:** way of life is how food was got, not density, and these settlers carried their crops (Prebble et al. 2019;
+Horrocks & Bedford 2005; Horrocks & Wozniak 2008). Island rows flagged `settled_by_farmers` now count crops as arrived and are
+never foragers, one rule for map (`classifyCell`) and atlas (`settled_people`). Rapa Nui also needed the crop gate: no
+Polynesian claim in the food table reaches it, so dropping the density threshold alone would have changed nothing before 1500.
+
+Atlas rebuilt: 119 cell-eras went foraging → farming, nothing else changed way. The hover card's ground picture now follows
+the map's class too (it could show foragers above "Farming"). Left as foraging on purpose: New Zealand, the Antilles,
+Madagascar, and the Bahamas (their box holds northern Cuba, and empties it before 700 CE: a separate bug).
+Rule and the full island list: [ops/grid-images.md](ops/grid-images.md).
+
+## [2026-12-12] update | Follow-ups to PR #188: ice layer ids, idle glide, ice docs
+
+The ice overlay draws an epoch once when the last drawn one stands in for a loading one (`iceDraws`), so layer ids do not repeat.
+`useCatchUp` no longer glides when there is no morph pair to draw. `docs/ops/ice-sheets.md` now says the dissolve is ±500 years,
+with the older ice at full opacity at the edge.
+
+## [2026-12-12] research | Sceptical review of 11-12 Dec (research 0030)
+
+Reviewed 15 commits with probes on real data. The atlas ways of life (e5ef28e) and the gap-fill key (82f5590) hold: replaying all 27,300 cell-eras, 295 flipped to farming and exactly those 295 gap-fill keys changed. #196's drag fix holds at every tilt; #198's exports regenerate byte-identical. Two bugs had reached main through #194 ("No high god" for "absent or not reported"; rings too narrow east-west at high latitude); ab34830 fixed both while the review ran. #188's two small defects (duplicate ice layer ids, re-renders with no morph scene) reproduce on main and stay with task 853d0310. AGENTS.md and routine.md no longer describe the retired Dots view. Filed: fires rekindle at a fixed hour rather than at wake time (4713d2d3), farmer-settled islands read foragers at low density (3aab0082), no herd animals on the eastern Kola Peninsula (97da9acb). Note: `docs/research/0030-sceptical-review-11-12-dec/research.md`.
+
+## [2026-12-12] research | Imagined names and scripts for any place and year (research 0031)
+
+Research and prototype only, no app change. A method gives any person or village an imagined name for any place and year: a script from a 68-row sourced table (area x years, or none), sounds from the language that script wrote via its nearest living relative in PHOIBLE (else a cited expansion, the documented language nearby, or before 3050 BCE a macroarea pool), syllable shape from WALS 12A, and 31 spelling rules with every glyph looked up by Unicode name. Prototype (`docs/research/0031-imagined-names-and-scripts/names.mjs`) gives 20 samples from Lascaux 15000 BCE to Hoggar 1700. All rules drew without boxes in headless Chromium on macOS; Maya, Zapotec, Isthmian and Indus are not in Unicode 18.0. A build-time font subset of every glyph a rule can produce is 1-45 KB per script (271 KB for all 30). Recommends romanised only where nobody wrote; imagined symbols only as a marked opt-in for Will to decide.
+
+## [2026-12-12] fix | Who they knew and How they lived: research 0027 fixes for #187
+
+EA034 code 1 ("high god absent or not reported") now counts as nothing recorded. The rings count foragers only, search as far
+east-west as north-south at high latitude, draw once when both sizes land at the same distance, and the card says ~165
+gathering "usually a year or more apart". Details in [ethnography](ops/ethnography.md).
+
+## [2026-12-12] fix | Herding north of the Caucasus starts ~4000 BCE; Russia herd boxes tightened
+
+The South Caucasus date (~8 ka) used the wide `CAUCASUS` box, so the gate allowed herding on the Kuban, Kalmyk and north
+Caspian steppe from 6000 BCE (research 0029). It now stops at 42°N, and north of it has its own ~6.5 ka claim (4000 BCE on
+the gate's years); without that, a strip at 42-43°N would have had no herd animal at all. The Fatyanovo forest-zone claim
+stops at 60°N (was 63°N), and the Russian north (~1150 CE, the text said ~800) runs 60-66°N, no longer taking in the Tersky
+coast and tundra. The Volga-Urals east edge stays at 65°E: an Abashevo date (~4 ka) falls in the same gate era as
+Fatyanovo's. Crop claims are unchanged. Gate and atlas rebuilt; `worldCorrections.json` came out identical.
+
+## [2026-12-12] update | Sourcing debt: last language rows, Kraft time use, wardrobe sources read
+
+All 33 language expansion rows are now checked. Pama-Nyungan's 4,455-6,966 BP was read in the full text; Uralic moved from ~5,300 BP (no date in Honkola 2013's abstract) to 4,000-4,200 BP with a southwestern Siberia box (Nichols 2021, Grünthal 2022, Zeng 2025).
+time_use.yaml: the forager-horticulturalist row is `read` (Kraft 2021 Science, author copy): 4.1 vs 4.5 h a day of all subsistence work, 2,162 vs 729 kcal/h; food_getting stays null because the paper's "subsistence" is broader.
+wardrobe.ts: seven unread books or articles replaced by read papers (Sunghir beads, Natufian shells and dates, Hallstatt twills, Roman women's dress, Mawangdui robes, Inuit caribou skins, barkcloth). Two corrections: the Roman woman wears a long tunic and palla, not a stola (Radicke 2022: the stola was festive and rare day to day), and the Han robe label drops "wide sleeves". The Natufian row's years are now checked.
+Still unverified: Gilligan 2010, Henshilwood 2004's date, Vogelsang-Eastwood, Rudenko, Anawalt, and most rows' end years.
+
+## [2026-12-12] fix | Person cards read crowded places as farming, as the map does
+
+The atlas behind the person cards took way of life from HYDE land use alone, so the islands HYDE leaves out (Tahiti, the
+Marquesas, Rapa Nui, the Azores) read foraging while the map drew farmers. It now applies the map's rule: where at least half
+of a 5° cell's people live in 5′ cells of 600 or more and crops had arrived, it reads farming (`settled` column in the atlas).
+- The same rule changes places where HYDE records a little cropland for many people, such as Japan 1900 and the Nile: 295
+  cell-eras in 57 cells went from foraging to farming, 101 of them with no cropland at all.
+- The Azores now have crops and herd animals from the Portuguese settlement, on the map too.
+- The rebuilt deep-past head counts match the served images; the ones committed since 8473791 did not (about 0.1% of the total).
+
+Correction to the 10 Dec entry for 8473791 ("Azores ×2"): the added cells were Marquesas ×2 and Azores ×1. The Azores cell
+has no biome because no D-PLACE society lies within 1,000 km, which is the intended rule.
+
+## [2026-12-12] fix | Gap-fill cache key covers the facts and the prompt
+
+`gapfill_key` (day API) was `v{atlas_version}:{cell}:{era}:{way}`, and `VERSION` has stayed 1 through every atlas
+rebuild, so a corrected fact could keep serving a diet or toolkit written for the old one (research 0029). The key is
+now `{cell}:{era}:{hash}` of what the model is asked: system prompt, schema and user prompt, without the raw head counts
+and land shares. No version needs bumping by hand. A model change does not retire gap-fills, as it does not retire day
+cards. Replayed over 8 past atlas rebuilds, hashing the full prompt would have retired 0 to 29,638 cell-eras' keys each;
+the new key retires 0 to 11,700, usually a fifth or less of the full-prompt figure.
+
+Cost: every cached gap-fill is orphaned once and refills on demand within the existing cap of 50 a day.
+
+## [2026-12-11] update | Dots view, its tile pipeline and iac/ retired (#197)
+
+The PMTiles Dots view is gone with everything only it used: its web layers, colour scheme toggle and service worker
+caching, the Python tile pipeline, the tile upload workflow, Caddy's `/pmtiles` route and the `iac/` terraform (GCS
+bucket, tiles worker). Units and Grid are unchanged; an old `?mode=dots` link falls back to the zoom-chosen view.
+
+## [2026-12-11] build | How they lived: belief, conflict and trade rows (#194)
+
+Behind `?lived=1`: one row each for belief (with trance and spirit possession), conflict and trade on the clicked person's
+"Their group" block, each recorded for the analog society; no record, no row. Behind `?knew=1`: two rings round a selected
+forager band for who they knew. See [ethnography](ops/ethnography.md).
+
+## [2026-12-10] update | Close-up: family fires burn to coals late at night (#191)
+
+One hearth per family stays, but its light follows the local sun hour: full in the evening, coals from about bedtime until
+waking.
+
+## [2026-12-10] fix | Close-up: drags keep the ground under the cursor (#196)
+
+deck.gl grabs the map on the sea-level plane while the close-up lifts the camera by the ground's height, so at zoom 20 over
+hills a drag moved the map about 9 times further than the cursor. Grab, drag and zoom-at-cursor now use the plane the camera
+looks at.
+
+## [2026-12-10] fix | Close-up: full-size name tags at zoom 20 (#190)
+
+The camera lift's 80 m clearance floor stood the zoom-20 camera about twice as far back as the zoom says. Clearance is now
+capped at half the camera's height and tags are sized by the drawn scale at the view centre.
+
+## [2026-12-10] chore | Dead web code removed (#193)
+
+The seasons and tilt-with-zoom code cut in the 28 Nov flag review, and files nothing imported. No behaviour change.
+
+## [2026-12-10] research | Sceptical review of PRs #184-189 (research 0027)
+
+Checked the three merged PRs (#184 data drift, #185 Samoa, #186 one corrected world) and the three open ones (#187 who they knew / how they lived, #188 smoother year change, #189 human-constants docs) against code, prod and the previews. #185 and #189 hold. Defects: #186 kept stale model gap-fills and its missing-island and deep-zero corrections never reach the cards; #187 shows 🙏 for "high god absent or not reported" and its rings are too narrow east-west at high latitude; #184 reads a crash as "behind"; #188 can push duplicate ice layer ids and re-renders every frame with no morph scene. Seven Steady tasks filed. Note: `docs/research/0027-prs-184-189-sceptical-review/research.md`.
+
+## [2026-12-10] research | Sceptical review of 9-10 Dec (research 0029): Samoa note and day cache key fixed
+
+Reviewed the seven Footsteps commits from 10 Dec, plus screenquote c6de821 and Steady 06e7ea68 (not landed), against their intent.
+Two defects were fixed here:
+- `correctionsAt` now shows a region note when the image the map draws carries it. Samoa's "Raised" note was missing from -500 to -1 while the raised 0 CE image was on screen.
+- The day-card cache key now includes the atlas facts the prompt is written from. Before, a corrected cell kept serving day cards written from its old record.
+
+Filed tasks:
+- Atlas way of life on the missing islands (Polynesia reads foraging; the map draws farmers).
+- The herding gate's Caucasus box allows herding north of the mountains about 1.5 ka too early.
+- The gap-fill key leaves out the facts it was written from.
+- screenquote: mark the prod shared invites as shared.
+
+Data-drift (3295b00, a747f99): cleared.
+
+## [2026-12-10] verify | Corrected atlas no longer serves stale farming gap-fill
+
+Confirmed on production with `GET /api/anthropology?lat=5&lon=15&year=-3000&fill=0`: cell `5,15` is foraging, returns `gapfill: skipped`, and its diet is empty (`value: null`, `source: none`). Before rollout the same request returned cached cereal grains and sheep/goat meat. No model generation or production database edits were used.
+
+The fix already landed in `133502d06f385c4125e4c0953bacdba2e4b66ff0`: gap-fill keys include the corrected way of life, shared by anthropology lookups and day prompt grounding. Its initial CI was cancelled and deployment skipped; the subsequent [deployment of a747f999](https://github.com/willhs/footsteps/actions/runs/48298505926) completed successfully, including live and data checks. This follow-up confirms the original task’s production acceptance criterion; no further code change is needed.
+
+## [2026-12-10] update | Domesticates gate: herd animals added where herding is attested (research 0027)
+
+The gate had no herd animal at Moscow and Bergen (through 1900), the Mauritanian Adrar, Somalia east of 45 E, New Zealand and Hawaii (1900), so the map and the person cards cleared HYDE's grazing there and called herding or mixed places farmers or foragers. `food/animals.py` now has cited fronts (new boxes in `food/regions.py`): sheep, goats and cattle in the Atlantic Sahara (3.5 ka), Somalia (3 ka), the Caucasus (8 ka), the Volga-Oka forest zone and the Baltic (4.5-4.8 ka, Fatyanovo and Corded Ware), the Russian north (from 800 CE), western Norway (4.5 ka, read: Hjelle et al. 2006 abstract, bones of cattle, sheep and goats 2600-2200 cal BC) and the Low Countries; dromedaries in the Atlantic Sahara and Somalia; and dated arrivals in Hawaii (goats 1778, cattle 1793, horses 1803, read on the NPS paniolo page) and New Zealand (cattle and horses 1814, Te Ara, not read: its pages refused our fetch). `domesticatesGate.json` regenerated, `worldCorrections.json` re-exported with nine new probes, and the atlas refreshed (`build.py people --base`): 46 cells and 619 era-rows changed, all at those places. Measured against the live images: 1-degree cells with people and grazing but no herd animal in 1900 fell from 474 (63 M people) to 160 (23 M). Still open: Yunnan, Sichuan and Tibet (yak is not in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles, Kola. `food.json` (the `?food=1` hover) was not rebuilt or published.
+
+## [2026-12-10] fix | Missing islands and deep-past abandonments now reach the person cards
+
+Research 0027 found two corrections the map applies that the anthropology atlas dropped. Checked against the committed atlas first: Tahiti, the Marquesas, Rapa Nui and the Azores returned no record in 1700, and Britain at 20,000 BCE read "foraging, mobile camp, 0 people".
+- **Missing islands.** `build.py` `hyde_cells` picked its land cells from the uncorrected images, so an island HYDE leaves empty had no cell. The land mask now counts the people the map draws (`corrected_people`), and `refresh_people` adds cells the images newly reach (analogues, ecoregion, Seshat, languages; no deep-past entry) instead of refusing the changed set; a cell that has gone is still refused. `cell_entries` is split out of `build` for it. Ran `build.py people --base https://footsteps.willhs.me`: 904 → 910 cells (Society Islands ×2, Marquesas, Rapa Nui, Azores ×2). Tahiti 1700 now gives 17,500 in its cell (35,000 across the Society Islands, as the map draws). The islands' way of life reads "foraging" because HYDE's land use is empty there, as on the map.
+- **Deep abandonments.** `atlas.record_deep`: a cell with 0 corrected people reads uninhabited (it said foraging whenever the arrival table said humans had reached the region); the hominins note says so.
+- **World total.** `corrected_people` now scales the continental shares back to the world total before them, as `gridDataFrom` does (deep cells were 4.2% low at 13,000 BCE; the 10,000-4,000 BCE HYDE counts also change).
+- `refresh_people` sets `built` to today. Tests: end-to-end that the island cells and their people appear in the committed atlas, `hyde_cells` and `refresh_people` on a stub world, deep cells read uninhabited, shares keep the world total.
+
+## [2026-12-10] update | Samoa correction starts at 0 CE, note wording fixed
+
+The Samoa weight ramped from 1000 BCE, so the "Raised" note showed from -999 while the drawn correction was near zero until about 500 BCE. The first weight point is now -1 (weight 0), so the correction and its note start at 0 CE, the first image with people. The note now says "HYDE has almost no one on Samoa 0-1200 CE; Samoan genomes suggest an early population of at least ~3,440" (the genomes give an effective population, an inference, not a census). `worldCorrections.json` re-exported; the atlas people counts refreshed with `build.py people --base https://footsteps.willhs.me`. `regionTotals.test.ts` pins the weight at -1000, -500 and -1 as 0.
+
+## [2026-12-10] fix | Data-drift check: crashes exit 2, inputs include imports, evidence dataset added
+
+`scripts/check_data_drift.py`: a git error is reported per dataset as unreadable and any unexpected exception makes `main()` return 2 (never 1, which the workflow reads as "behind"). Unreadable rows now win over behind. Inputs gained the generators' imports (terrain_image, climate_series, grid_image, prehistory_population, habitat_lookup) and a new "Dated sites" dataset (`evidence/p3k14c_sites.json.gz`) that will read BEHIND until the sites are republished (prod copy 13 Nov, 380b469 newer).
+
+## [2026-12-10] fix | Gap-fill cache key includes the cell way of life
+
+day_api.gapfill_key appends the way (foraging/farming/...), so a corrections change that flips a cell invalidates its cached model fill. Existing fills are orphaned once (key shape changed); they regenerate on demand.
+
+## [2026-12-10] update | Sourced the figures in wardrobe.ts and time_use.yaml
+
+Re-checked every figure against papers found with OpenAlex, reading the open ones (research 0005, "Sourcing pass"). time_use.yaml: the Agta hours were shares of daylight, so the yaml now names `daylight_hours` and each Agta figure carries its share and where in the paper it sits; leisure, chores and farming ranges corrected, awake hours read from Yetish 2015, the Kraft 2021 DOI (a different paper) marked unverified. `time_use.json` re-exported; `routine.ts` takes `AWAKE_HOURS` and the new farming range. wardrobe.ts: years, latitude cutoffs, child age, paint chances and rank weights are named `FIGURES`, `PAINT`, `SCORE`; each row says what its years rest on (`era`); Egtved, Beck, Hoffmann, Ötzi cites corrected; Gilligan and Henshilwood downgraded to unverified. New tests fail on a figure with no status or place.
+
+## [2026-12-10] research | Siberia lowered to the Russian counts, Norse Greenland raised to its churchyard peak
+
+Research 0028 reads the sources research 0026 left unread. Siberia is not near-empty in HYDE but about three times the counts at
+every one (Dmochowski 2019 p. 225, after Kabuzan and Dolgikh: 236,000 in the 17th century, 241,000 male souls in 1719-22,
+1,188,200 in 1795, 5,758,800 in 1897); a `siberia` row in `lib/regionTotals.ts` moves the 1795 empire's Asian part to those
+counts from 1600 to 1900 (3.79 million → 1.19 million at 1800). To carry several counts a row now has dated `targets`
+(`[year, people][]`) in place of `targetPeople`; the old rows are one anchor each and draw as before. A `norse_greenland` row
+raises the Eastern and Western Settlements to Lynnerup 1998's ~2,000 peak at 1200-1300 (HYDE ~1,200). Greenland in 800 is
+left out: HYDE has nobody there (0026's 45 people were on Baffin Island), Late Dorset were in the north-west from ~500 CE
+(Holly & Friesen 2025) but no source gives a number. Australia 1000-1500 unchanged (research 0017). The person cards' atlas
+was rebuilt with the new tables. See [research 0028](research/0028-siberia-greenland-australia-sourced/research.md).
+
+## [2026-12-10] update | Language expansions: 19 of the 21 unchecked rows checked against literature
+
+`languages_expansions.yaml` went from 12 rows `checked` / 21 `unverified` to 31 / 2. Each source was found with OpenAlex and its abstract (or, for Cochrane et al. 2021, the open-access full text) read this session; no citation is from memory. All 13 historical rows (Spanish, Portuguese, English, Arabic, Turkic) now cite a scholarly source, not Wikipedia. Deep rows checked: island Southeast Asia, West Polynesia, Madagascar, Quechua (Wari, Inca) and Aymara. Three corrections: La Isabela 1493 → 1494 (founded early January 1494), West Polynesia 2,900-3,200 → 2,700-3,000 BP (nothing supports 3,200), island Southeast Asia 3,500-4,000 → 3,300-4,000 BP. Still `unverified`, with the reason updated: Pama-Nyungan and Uralic (no figure in the open abstract, full text paywalled or refused). `expansions.json` rebuilt (6,499 bytes); only West Polynesia's `from_year` moved. `docs/ops/languages.md` carries the new counts and caveats.
+
+## [2026-12-10] chore | AGENTS.md checked against the repo; smoke.sh covers every dataset
+
+`AGENTS.md` had become a diverged copy of `.gent/rules.md` instead of a symlink; it is a symlink again and the source carries the merged, corrected text (removed `?evidence`/`?plants` flags and missing files, wrong paths, ethnography variable count 45, jest command). `scripts/smoke.sh` gained one signature check each for water, sites, ice, ground, prehistory totals, other humans, languages. Full run against prod: 354 ok, 0 fail.
+
+## [2026-12-09] perf | Scrubbing no longer waits on whole-year builds
+
+After #188 a scrub still showed the loading state about half the time. Tracing worker messages on Will's Mac showed the wait was mostly
+the firelight: its grids (the warm-up's and the pair on screen) were read in the one grid worker, queued behind whole-map unit builds
+(about 0.7-1.4 s each, uninterruptible). `gridLoader.ts` now runs a second worker that never builds a whole year: it serves view
+morphs (the cells in view, with the next pair's prefetched in the scrub direction) and grid-only reads; `loadGridData` asks both
+workers and takes the first answer. The build worker's wait-for-views gate is gone. Readings are capped at 4 years per worker.
+Drag probe (7 s drags, share of time `main[data-loading]` was on), PR 188 preview vs this: Nile z6 47 % to 0 %, Europe z5 25 % to 0 %,
+fast Nile z6 48 % to 2 %, deep-time Europe z5 46 % to 0 %; fps unchanged (55-59). Cost: a year is decoded in both workers.
+
+## [2026-12-06] feature | Smoother change between data years
+
+A 5-second scrub at zoom 6 on prod waited on the next year pair for about 60 % of it, so the groups froze and then jumped. Now the drawn time
+glides to the scrub once a pair lands (`hooks/useCatchUp.ts`, groups, cities and fires), the next pair's unit morph is built ahead in the
+direction of the scrub (`prefetchUnitMorph`, a 4-pair cache in `gridLoader.ts`), and the fires' wait dim eases instead of blinking. deck.gl
+draws `opacity` as `opacity ** (1/2.2)`, so the additive fires were 46 % brighter mid-way between years and fading layers vanished from a quarter
+strength: time cross-fades now go through `lib/linearOpacity.ts`. Ice margins dissolve across each 2.5 ka window edge (drawn only;
+`docs/ops/ice-sheets.md`). Research 0018 had left this out as "cross-fade good enough".
+## [2026-12-06] ops | Flag prod data that is older than main
+
+The Philippines fix (#178) sat unpublished for 8 days with nothing to say so. `scripts/check_data_drift.py` compares each published dataset's
+Last-Modified on prod with the last commit touching its generator on `main`; `.github/workflows/data-drift.yml` runs it daily and keeps one
+`data-drift` issue open while anything is behind. Its first run (before the republish above) found modelled people before 10,000 BCE (#178) and food (#180) behind, matching
+the hand check; four older look-alikes (generated before their commit landed) are recorded as `known_current` with the reason.
+
+## [2026-12-06] fix | Desert sand stripes fade out sooner (zoom 9 Nile)
+
+At zoom 9 the 1800 m megadune and 320 m dune stripes in `groundDetail.ts` covered the whole desert as regular kilometre-wide waves. They now use their own fade (`smoothstep(0.02, 0.06, mpp/1800)` and `smoothstep(0.05, 0.15, mpp/320)`): gone by ~110 and ~48 m per pixel. Zoom 11 and 13 look the same; zoom 9 is much calmer, with a faint fine texture left. Before/after shots at zoom 8, 9, 11, 13 on the Nile view are in the job's evidence directory. Will judges the look.
+
+## [2026-12-06] fix | HYDE grid and land-use URLs carry ?v=HYDE_GRID_VERSION
+
+Cloudflare held a cached 404 for `humans_1950.webp` and the old 2000/2025 maps. The app, first-load preload and `smoke.sh` now ask for `/grid/humans_{year}.webp` and `/grid/landuse_{year}.png` with `?v=HYDE_GRID_VERSION` (2), beside `MODELLED_GRID_VERSION`. Bump it when regenerating. The one-off Cloudflare purge stays with Will.
+
+## [2026-12-06] update | Republished the modelled people images and food.json from main, under new ?v= URLs
+Prod's `/grid/humans_{-100000..-11000}.webp` (48 of 90 differed) and `/food/food.json` (31 of 1,370 cells) predated the Philippines row (`91eb9cf`) and the cited farming fronts (`13dad3a`). Rebuilt from main (the atlas, `holoceneShares.json`, `prehistory_totals.json` and research 0009's results were already current), rsynced to budgie, and versioned the URLs the way terrain's `DETAIL_VERSION` is: `MODELLED_GRID_VERSION = 2` (`lib/constants.ts`, used by `gridUrl`, the first-load preload, `smoke.sh` and `verify-prehistory-arrivals.mjs`; HYDE years stay bare) and `useFood.ts` `?v=2`. Public bytes under `?v=2` equal the build for all 90 images and every food cell; the Philippines box at 40,000 BCE went from 1,339 people (14 cells) to 26,514 (139). `scripts/smoke.sh` against prod: 346 ok. The bare grid URLs expire from the edge by themselves in a day (purge: Steady 70d2801a). See `docs/ops/prehistory-population.md`, `docs/ops/food.md`.
+
+## [2026-12-06] fix | Their group: EA012 code 4 names the mother's brother
+
+EA012 code 4 ("Avuncu-virilocal", optionally patrilocal or avunculocal) said "the husband's father's or uncle's family", which reads as the father's brother and so as patrilocal. It now says "the husband's father's family or his mother's brother", matching codes 1 and 3. `lib/theirGroup.test.ts` pins the wording.
+
+## [2026-12-06] review | Sceptical review of the 5 Dec overnight wave (research 0025)
+
+All 11 commits (e61561f, 7841ff6, 868b36e, 05c70e4, 4a5ebb1, 6a92a3d, ae15fab, e1e5e89, abc88ae, 16a2a96, 8a1a437) do what they claim. Prod serves main (`8a1a437`), smoke passes, and 9 views load with no console errors and no 4xx/5xx. The before/after checks used builds of 57f8765 and main on prod data. One gap was filed: EA012 code 4 still says "uncle" for the mother's brother (task d3787672).
+
+## [2026-12-06] investigation | Zoom-7 blocky blur at 50,000 BCE is the Krapp 0.5° biome grid
+
+Checked the `uk-50000bce-empty` baseline against `terrain_image.py`: the soft rectangles are Krapp biome cells (0.5°, blurred sigma 1.2 cells) carried through `era ÷ ref`, not the detail pyramid, the 2.5′ ice overlay or the shader. No code changed; options and the reason are in `docs/ops/terrain-images.md` Known limits.
+
+## [2026-12-05] update | ?sky=1 raises the hand-tilt cap so the horizon can be reached
+
+Research 0020 found the sky backdrop and haze never showed: auto-tilt is off and deck.gl caps a right-drag tilt at 60°, short of the ~72° the horizon needs. With `?sky=1` the view now sets `maxPitch` to `SKY_MAX_PITCH` (80°). Flag off: unchanged. Option B (delete the sky backdrop, haze and ground-lift code) is not taken; Will picks. Not yet looked at in a browser (no screenshots).
+
+## [2026-12-05] check | Time-of-day dial browser check (`verify-time-of-day.mjs`)
+Replaces the night-darkens check lost with `verify-sun-seasons.mjs`. Loads the globe, Units, Grid, Dots and the close-up at `?hour=10.5` and `?hour=22`, compares mean brightness (night under 0.85 of day, day not black or grey), fails on WebGL/shader console errors, and turns the dial by hand in Units. Dots is measured over open sea: its people are static marks the dial does not darken, only the map under them. Ratios on 2026-12-05: globe 0.58, Units 0.43, Grid 0.22, Dots 0.22 (sea), close-up 0.18, hand-turned 0.43. Found on the way: the dial's key handler reads a stale `hour`, so fast key presses (faster than a re-render) are lost.
+
+## [2026-12-05] fix | "Band of 1" on the person card
+A thin cell's group has a head count under 15 (1 in the Alps at 1000 BCE). `nominalPeople` already drew it as a typical group (band 30), but `Person.groupPeople` kept the raw count, so the featured and clicked cards read "Band of 1". `groupPeople` now holds the size as drawn (`people.ts`). Test in `peopleGen.test.ts`. The snow seams at Alps zoom 13 were not reproduced: the snow line is already one smooth line across tiles (`lib/snowLine.ts`) and edge normals are one-sided (`close3d.ts`); no render available in this job, so the cause is still open.
+
+## [2026-12-05] fix | First load: terrain detail waits for zoom 2.5
+`useTerrainLayers` loads the colour pyramid's manifest, reference photo and layer chunk (~285 KiB) only once the zoom reaches 2.5 or the close-up opens. `first-load.mjs --flags` sweep gains trees, smoke and three.js. fields/shelters/sky/avatar still in the first chunk (docs/ops/first-load.md).
+
+## [2026-12-05] update | Firelight warm-up: grid only, and only the 6 years nearest the time
+
+Steady f105d2df. `usePresenceLayers` warmed every year through `loadGridData`, which started a full `loadGrid`, so the one grid worker also built
+each year's settlement units (28 further years, 67 MiB, 109-145 s of worker on a default visit). The warm-up now calls `loadGridOnly` (new, `gridLoader.ts`;
+worker request `{ id, year, gridOnly }` answered by `readYearGrid` with settlements off, nothing cached) and keeps `WARM_YEARS = 6` years round the current
+time, following the slider. The pair on screen still takes the full path. Tests: `gridLoader.test.ts`, `gridWorker.test.ts`, `usePresenceLayers.test.ts`.
+Not re-measured on prod yet (`docs/ops/first-load.md` "After first people").
+
+## [2026-12-05] update | Modern city sizes 1901-1974: constant growth from 1900, GHS-only cities fade in from 1950
+
+Research 0022 finding 2. `cityPopulation` (`footsteps-web/lib/settlements.ts`) now grows a city at a constant rate between two figures from 1900 on
+(`CONSTANT_GROWTH_FROM`), not along a straight line in people, and a GHS-only (`ucdb:`) city carries `fadeFrom: 1950` (`modern_cities.py`
+`FADE_FROM`) and rises on a straight line from 0 to its first 1975 figure instead of switching on. Dhaka 1950: 5.97 M → 1.93 M; Jakarta 8.84 → 2.72;
+Seoul 7.31 → 2.84; Lagos 1.92 → 0.68; Karachi 3.14 → 1.35. Catalogue total 505 M → 338 M (1950) and 663 M → 875 M (1970), 1,009 M at 1974
+against 1,045 M at 1975 (was 695 M → 1,045 M). The ~0.4 M / 1.0 M "real" 1950 figures in the task were not checked: every UN WUP download URL tried returned
+404 from here, so there is no cited anchor and Dhaka and Seoul probably still read high at 1950 (GHS's urban centre is also a wider area than the UN's agglomeration).
+Table: evidence/city-sizes-table.txt in the job workspace.
+
+## [2026-12-05] fix | Adjusted-spread note no longer waits for the whole map's groups
+useGridLayer now returns the year's early GridData (loadGridData) as `grid` until the full YearGrid lands, so the spread note, estimate panel and hover read `adjusted` as soon as the people are drawn.
+
+## [2026-12-05] fix | their group: EA031 codes 6-8 read as town/city presence, not community size
+
+Codes 6-8 now say "Communities over 1,000; no town over 5,000" / "Had towns of 5,000–50,000" / "Had cities over 50,000". Residence 3 says the husband's mother's brother.
+
+## [2026-12-05] fix | modern_cities merge: Rotterdam keeps the Rotterdam/The Hague centre, not Delft
+Research 0022. The GHS centre "Rotterdam [The Hague]" now matches any bracketed name, and with no named city the biggest 1900 city (5x or more over the nearest) wins over the nearest. Only change in the catalogue: Rotterdam gets the 1975-2025 figures, Delft stops at 1900 (as Shenzhen does inside Guangzhou). The Hague still stops at 1900: one centre feeds one city. The 1/20 audit (1900 under 1/20 of 1975) lists 58 cities, all real growth (Lima, Jakarta, Lagos...), no further mismatches.
+
+## [2026-12-01] review | Research 0024 addendum: main since the review
+
+93a7bb2 re-took the visual baselines, so finding 1 is probably fixed (task 7a356056 now only asks for a confirming run). The spread
+note still waits on the whole map's groups (task ef9d6dd9). c4b9b1d moved the adjusted spread to v3.
+
+## [2026-11-30] update | Default view measured after the 28 Nov flip; endless retry fixed; baselines refreshed
+
+Tables in [first load](ops/first-load.md), "Default view after the 28 Nov flip".
+
+- **Fixed:** the background warm-up asked again and again for a year that would not load (about ten requests a second,
+  counting its land-use map) for as long as the page was open. With the edge's cached 404 for `humans_1950.webp`, a default visit to prod sent 443 requests in 120 s and never
+  warmed the later years. A failed year is now left out of the warm-up; going to that year still asks for it.
+- First load: JS before first people 437 → 516 KiB, bytes (desktop) 8,115 → 8,997 KiB. After first people the warm-up
+  pulls 31 MiB in 30 s on desktop (17 MiB on the phone profile) with the grid worker busy 28 s; 67 MiB in all. The
+  untouched frame rate is not clearly lower while it runs.
+- Frame rate: **measured under load (about 10 concurrent jobs)**; it settles nothing. Re-measure is filed.
+- Strict flag sweep on prod: no app error or blank map; the only repeatable failure is the cached 1950 404.
+- `pnpm visual`: 10 scenes re-baselined for the changed past-water and ice notes; 11 of 11 pass.
+- Prod data behind main: the modelled people before 10,000 BCE (no Philippines) and `food.json`. Not published here.
+- New tools: `scripts/measure-warmup.mjs`, `scripts/measure-fps.mjs`.
+
+## [2026-11-29] fix | The globe view shows the Earth again
+
+The 3D globe drew only the lights on black: an Earth image first drawn on the flat map stayed a single quad, which has no
+area on the globe. Every image on the map now uses `layers/ViewBitmapLayer.ts`, which rebuilds its mesh when the view's
+mesh resolution changes.
+
+## [2026-11-29] update | A first minute for a new visitor: share card, About page, opening view and hints
+
+For Steady 64206dc6 (research 0018, direction 2). See [ops/first-visit.md](ops/first-visit.md).
+
+- **Share card:** title, description, Open Graph and Twitter tags (`lib/share.ts`) and a 1200 × 630 screenshot,
+  `public/share-card.jpg`, made by `scripts/share-card.mjs`.
+- **/about:** five lines, the vision's measured / modelled / imagined table and 23 dataset rows from one table
+  (`lib/datasets.ts`). Every ops doc now has a `datasets:` frontmatter line, tested.
+- **Opening view (proposed):** 1000 BCE over Eurasia and North Africa instead of the whole world; three
+  alternatives in the doc (100 CE was tried: +18 % people-image bytes on first load). Three one-line hints that go once used (`?hints=0` off). No tour.
+- **Counts past 1900** no longer say HYDE: cards, legend, empty-view note, explain panel and the day API
+  (`lib/countSource.ts`).
+- **Quieter status notes:** past water and ice are named only when their mask covers 0.05 % of the screen (nothing off
+  screen counted), and today's ice (0 ka, about 700 CE on) gets no note.
+- Already on main before this, so not redone: the day API hardening (ebff662, 12d9c7e) and the first off-screen
+  filtering of the notes (fd11f8c, 9428799).
+
+## [2026-11-29] review | Research 0024: the later 29 Nov landings hold up; visual baselines stale
+
+The first-load, Nile fields, globe, Bay of Naples, dwellings preview, adjusted spread v2 and on-screen notes fixes were driven in a
+local build with real data. They hold up, and they do not break each other. First people: 1.31 s on desktop against e4a3762's
+1.21 s, run alternately. No lighter phone view was ever built (333c1fd decided against one), and dwellings are preview-only.
+`pnpm visual` fails 10 of 11 scenes because its baselines still carry the old notes (task 7a356056). The spread note waits on the
+whole map's groups (task ef9d6dd9). Deleting the sun-seasons verify left Grid, Dots and flat Units with no night check
+(task d74b3712). Fixed here: `smoke-shots.mjs` no longer clicks the removed Day/night button; a dropped `close3d.test.ts`
+assertion is restored; `mobile.md` no longer lists the globe as broken.
+
+## [2026-11-29] update | Phone: a sheet layout to judge, hover-only text readable by tap, North and Tilt buttons
+
+Steady `0647727c`. `?sheet=1` (off until Will judges it) puts the card column in a bottom sheet (peek, half, full) upright, and in a
+full-height side panel on its side, where a card went from about 50 px to about 356 px. On by default for touch screens: a tap shows
+any `title=` explanation, the Features menu can write out its descriptions, and the controls offer North while the map is turned and
+Tilt / Flat over the close-up. Checked in headless Chromium dressed as a phone (`scripts/verify-phone-layout.mjs`), not on a real
+phone. See [ops/mobile.md](ops/mobile.md).
+
+## [2026-11-29] fix | Adjusted spread no longer moves people onto islands not yet settled
+
+The climate-adjusted spread (`?spread=1`) put 39,206 people at 10,000 BCE on islands the app empties before their first
+settlers (HYDE: 2,217), so the drawn cell totals missed HYDE's by up to 0.8% and the real-data decoder test failed. The
+island list moved to `footsteps-web/lib/firstSettlement.json`, read by the decoder and by `hyde_climate_spread.py`, which
+now leaves those cells exactly as HYDE has them. Images regenerated and published as v3; worst difference now 0.0096%.
+See `docs/ops/hyde-climate-spread.md`.
+
 ## [2026-11-29] fix | Ice and past-water notes count people not drawn, not groups
 
 Every populated cell counts at least one group, so GHS-POP's fractions of a person on Greenland's ice read as ~9,000 "groups" for a few
@@ -213,7 +1353,7 @@ panel, and "Open questions" (explainer default, paths). Tufte's data ink becomes
 
 ## [2026-11-28] update | Timeline checks: New Zealand from 1300, the Congo forest's collapse, cited farming fronts
 
-Research 0019 checked four timeline points against papers found through OpenAlex. South America (Monte Verde, Prates 2020) and the Lapita and East Polynesia dates already matched. New Zealand is now empty before 1300 (Pacific rat dates ~1280 CE; HYDE had people at 1200). The Congo rainforest moves toward a quarter of HYDE's 400 CE people from 400 to 1000 CE and back to HYDE by 1400 (Seidensticker et al. 2021, read in full), in `lib/regionTotals.ts`, where HYDE grew it threefold. The Neolithic front dates in `food/crops.py` now cite an abstract each; the gate is unchanged. See [research 0019](../research/0019-farming-fronts-and-the-congo/research.md).
+Research 0019 checked four timeline points against papers found through OpenAlex. South America (Monte Verde, Prates 2020) and the Lapita and East Polynesia dates already matched. New Zealand is now empty before 1300 (Pacific rat dates ~1280 CE; HYDE had people at 1200). The Congo rainforest moves toward a quarter of HYDE's 400 CE people from 400 to 1000 CE and back to HYDE by 1400 (Seidensticker et al. 2021, read in full), in `lib/regionTotals.ts`, where HYDE grew it threefold. The Neolithic front dates in `food/crops.py` now cite an abstract each; the gate is unchanged. See [research 0019](research/0019-farming-fronts-and-the-congo/research.md).
 
 ## [2026-11-28] research | Strategic overview: what next after two weeks of building
 
@@ -520,7 +1660,7 @@ Flag off is pixel-identical (`pnpm visual` passes). Pan fps at zoom 14 on a load
 
 ## [2026-11-24] feature | Opt-in biome tree impostors
 
-Added `?trees=1`: a generated, shaded sprite atlas (55 KB; conifer, broadleaf, palm, acacia, shrub, dead, three variants each), placement by the same biome, snow and water rules as the old plants but denser, no trees on ice, lakes or household clearings, real-metre heights, wind sway, and a per-tile distance LOD from projected tree size. On six real scenes the trees cost at most about 5 fps headless, within run-to-run noise. Rainforest reads as scattered crowns, not a closed canopy, because of the per-tile cap. The flag is off by default and `?plants=1` is unchanged. See [close-up scene](../ops/close-up-scene.md) and [task 0017](../tasks/0017-biome-tree-impostors/task.md).
+Added `?trees=1`: a generated, shaded sprite atlas (55 KB; conifer, broadleaf, palm, acacia, shrub, dead, three variants each), placement by the same biome, snow and water rules as the old plants but denser, no trees on ice, lakes or household clearings, real-metre heights, wind sway, and a per-tile distance LOD from projected tree size. On six real scenes the trees cost at most about 5 fps headless, within run-to-run noise. Rainforest reads as scattered crowns, not a closed canopy, because of the per-tile cap. The flag is off by default and `?plants=1` is unchanged. See [close-up scene](ops/close-up-scene.md) and [task 0017](tasks/0017-biome-tree-impostors/task.md).
 
 ## [2026-11-24] feature | Cloud shadows and wind in the close-up behind ?weather=1
 

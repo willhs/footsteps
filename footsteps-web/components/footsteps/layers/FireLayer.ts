@@ -11,8 +11,11 @@
 import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import type { GridData } from '../hooks/gridData';
+import { rng } from '@/lib/rng';
 import { animSeconds } from '@/lib/still';
 import { LOOKS, type WayOfLifeValue } from '@/lib/waysOfLife';
+import { MAX_PEOPLE } from '@/lib/peopleLevels';
+import { GLOWING } from './stacking';
 
 export type FireMarks = {
   year: number;
@@ -36,20 +39,9 @@ export function fireBudget(total: number) {
   return Math.max(1, Math.round(Math.min(total, FIRE_BUDGET * Math.sqrt(Math.min(1, total / FULL_PEOPLE)))));
 }
 const MAX_PER_CELL = 12;
-const LOG_MAX = Math.log1p(5_000_000);
+const LOG_MAX = Math.log1p(MAX_PEOPLE); // a cell's people on the images' log scale (lib/peopleLevels.ts)
 /** Fire colour per WayOfLife value. */
 const FIRE_RGBA = ([0, 1, 2, 3] as WayOfLifeValue[]).map((way) => Uint8ClampedArray.of(...LOOKS[way].rgb, 255));
-
-function rng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Where a cell's marks go when its own square is under past water: the nearest dry point, searched in rings of a cell's width out to
  * SHORE_RINGS cells; null keeps them in place (never seen: a lake is ~100 cells across at most). */
@@ -148,16 +140,6 @@ const fire = {
 
 type Props = ScatterplotLayerProps<unknown> & { visibleFraction: number };
 
-// Additive: fires add light to whatever is under them.
-export const FIRE_BLEND = {
-  depthTest: false,
-  blend: true,
-  blendColorSrcFactor: 'src-alpha',
-  blendColorDstFactor: 'one',
-  blendAlphaSrcFactor: 'one',
-  blendAlphaDstFactor: 'one',
-} as const;
-
 /** Sprite radius in pixels for a mark whose cell holds `people`: 4 px for a near-empty cell, 13 px at 5 M. */
 export const fireRadius = (people: number) => 4 + (9 * Math.log1p(people)) / LOG_MAX;
 
@@ -188,7 +170,7 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
     filled: true,
     antialiasing: false,
     visibleFraction: 1,
-    parameters: FIRE_BLEND,
+    parameters: GLOWING,
     pickable: false,
   } as DefaultProps<Props>;
 

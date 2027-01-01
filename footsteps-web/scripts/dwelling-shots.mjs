@@ -1,7 +1,7 @@
 // Proof shots for the `?dwellings=` options (lib/dwellingLook.ts): the same village with shelters off, as today, and with each option,
 // plus the share of pixels each changes against "off". Real data, the exported site in out/ (run `pnpm build` first) or `--base URL`.
 //   node scripts/dwelling-shots.mjs --out DIR [--base URL] [--scenes a,b] [--variants a,b]
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,9 +59,9 @@ async function shoot(browser, query) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && !m.text().startsWith('Failed to load resource') && errors.push(m.text()));
+  const net = watchNetwork(page);
   await page.goto(`${base}/?${new URLSearchParams(query)}`);
-  await page.waitForSelector('main[data-loading="false"]', { timeout: SETTLE_TIMEOUT_MS });
-  await page.waitForFunction((re) => new RegExp(re).test(document.body.innerText), DRAWN, { timeout: SETTLE_TIMEOUT_MS });
+  if (!(await mapReady(page, net, { also: [DRAWN], timeout: SETTLE_TIMEOUT_MS }))) throw new Error(`no groups drawn: ${JSON.stringify(query)}`);
   // Settled when the picture stops changing: the ground, trees and dwellings arrive after the count.
   const t0 = Date.now();
   let last = await page.screenshot();
@@ -100,7 +100,7 @@ async function sheet(scene, variants) {
     .composite(parts).png().toFile(path.join(outDir, `sheet-${scene}.png`));
 }
 
-const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 const results = [];
 try {
   for (const s of pick(SCENES, values.scenes)) {

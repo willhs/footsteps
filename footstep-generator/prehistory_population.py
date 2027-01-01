@@ -2,22 +2,22 @@
 """
 A MODELLED world population per 0.5 degree cell, every 1,000 years, 100,000-11,000 BCE.
 
-Nothing here is measured. It is a best guess in five steps (method, sources and limits:
-docs/ops/prehistory-population.md; recipe: docs/research/0002-pre-hyde-population-model):
+Nothing here is measured. Each step from evidence to number is one function, listed in order in `STEPS`; its docstring
+says what goes in, what comes out and whose work it rests on. `Model.step` runs them for one year:
 
-1. Productivity -> density. Miami-model NPP from Beyer et al. 2020 annual temperature and
-   precipitation, then the NPP-only forager fit of Tallavaara et al. 2018 (PNAS 115:1232,
-   Zenodo 1167852, CC BY 4.0): ln(people per 100 km2) is linear in NPP up to 1,372 g/m2/yr
-   and about flat above it.
-2. Habitat. Multipliers from arrivals.yaml `habitat_rules`: too cold, too dry, coast,
-   river, lake, ecotone. Ice and sea hold nobody; shelf exposed by low sea level counts as land.
-3. Who was there. Each cell belongs to a region in arrivals.yaml; its density ramps from 0
-   to full over `ramp_ka` after that region's arrival date.
-4. Scale. One multiplier per step so the world total follows a documented curve
-   (`WORLD_CURVE`: low / central / high from the literature, central anchored at HYDE's
-   4.6 M at 10,000 BCE). The images show the central curve; low and high are totals only.
-5. Hand-over. Between 12,000 and 10,000 BCE each cell blends linearly toward HYDE 3.5's
-   10,000 BCE grid summed to 0.5 degrees, so the join does not jump.
+    climate_npp           past climate              -> plant growth
+    forager_density       plant growth              -> people per 100 km2
+    habitat_multiplier    cold, drought, water      -> a multiplier on that density
+    potential_and_climate density x habitat x land  -> people the land could hold
+    presence              arrival dates             -> the share of that present
+    world_range           published world totals    -> low / central / high for the year
+    scale_to_world        presence, central total   -> people per cell
+    hand_over             HYDE at 10,000 BCE        -> people per cell, joined to HYDE without a jump
+    encode_people         people per cell           -> the image
+
+Every number names its source or says it is our guess (provenance.py; tests/test_prehistory_sources.py fails otherwise).
+The numbers per region and habitat are in prehistory/arrivals.yaml under the same rule.
+Method, limits and history: docs/ops/prehistory-population.md. Recipe: docs/research/0002-pre-hyde-population-model.
 
 Output (data/tiles/prehistory/): humans_{year}.webp, 720x360 RGB lossless, the SAME
 encoding as grid_image.py (LEVELS, MAX_PEOPLE, row 0 = 90N, column 0 = 180W; the app takes
@@ -33,7 +33,7 @@ import json
 from dataclasses import dataclass
 from functools import cached_property, lru_cache
 from pathlib import Path
-from typing import NamedTuple
+from typing import Annotated, NamedTuple
 
 import numpy as np
 import yaml
@@ -41,6 +41,7 @@ from PIL import Image, ImageDraw
 
 import grid_image
 import terrain_image
+from provenance import Guess, Source
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -51,21 +52,57 @@ OUT = ROOT / "data" / "tiles" / "prehistory"
 # The app imports the totals at build time (lib/time.ts), as it does climate_series.json.
 WEB_TOTALS = ROOT / "footsteps-web" / "public" / "prehistory_totals.json"
 
-NX, NY, CELL_DEG = 720, 360, 0.5  # same grid as Krapp and Beyer; row 0 = north
-BP_ZERO = 1950
-FIRST_YEAR, LAST_YEAR, STEP = -100_000, -11_000, 1000
-HYDE_YEAR = -10_000
-BLEND_START = -14_000  # model weight 1 here, 0 at HYDE_YEAR; 4 ka long so people move at most ~50% a step between images, not ~70%
-EDGE_BLUR_CELLS = 1.5  # softens the straight region edges of arrivals.yaml (~80 km)
-# Rows marked `weight_evidence: none` could hold this many times fewer or more people (research 0009 P8;
-# a presentation choice: the size of west Europe's model-vs-evidence disagreement where evidence exists).
-UNEVIDENCED_FACTOR = 2.0
+# --- grid, calendar and units
 
-# Tallavaara et al. 2018, Data_analyses.pdf section 4.1: segmented fit of ln(people / 100 km2)
-# on Miami NPP (g/m2/yr), n=299 ethnographic groups, R2 = 0.45. Slope above the break is
-# npp + U1.npp = 0.0028623 - 0.0030745.
-TALLAVAARA = {"intercept": -0.1352714, "slope": 0.0028623, "break": 1371.664,
-              "slope_above": 0.0028623 - 0.0030745}
+_CLIMATE_GRID = Source("the 0.5 degree grid of Beyer et al. 2020 and Krapp et al. 2021; row 0 = north")
+NX: Annotated[int, _CLIMATE_GRID] = 720
+NY: Annotated[int, _CLIMATE_GRID] = 360
+CELL_DEG: Annotated[float, _CLIMATE_GRID] = 0.5
+HYDE_CELLS_PER_BLOCK: Annotated[int, Source("HYDE 3.5 cells are 5 arc-minutes, so 6 fit along 0.5 degrees")] = 6
+
+_GEOMETRY = Source("geometry: degrees of latitude and longitude, measured to the middle of a cell")
+NORTH_EDGE: Annotated[int, _GEOMETRY] = 90
+WEST_EDGE: Annotated[int, _GEOMETRY] = -180
+CELL_CENTRE: Annotated[float, _GEOMETRY] = 0.5
+
+BP_ZERO: Annotated[int, Source("radiocarbon convention: years before present count back from 1950")] = 1950
+YEARS_PER_KA: Annotated[float, Source("unit: 1 ka is 1,000 years")] = 1000.0
+PEOPLE_PER_MILLION: Annotated[float, Source("unit")] = 1e6
+DENSITY_AREA_KM2: Annotated[float, Source("unit: Tallavaara et al. 2018 count people per 100 km2")] = 100.0
+
+FIRST_YEAR: Annotated[int, Guess("where the slider starts; Beyer's climate goes back to 120 ka BP")] = -100_000
+LAST_YEAR: Annotated[int, Guess("the last slider step before HYDE's first map")] = -11_000
+STEP: Annotated[int, Guess("the slider's step; Krapp's biomes also come every 1,000 years")] = 1000
+
+# --- numbers in the steps
+
+MIAMI: Annotated[dict[str, float], Source(
+    "Lieth 1975, the Miami model: limit = max / (1 + exp(t0 - t1 T)) and max (1 - exp(-p P)), g/m2/yr")] = {
+    "max": 3000.0, "t0": 1.315, "t1": 0.119, "p": 0.000664}
+
+# Slope above the break is npp + U1.npp in their script.
+TALLAVAARA: Annotated[dict[str, float], Source(
+    "Tallavaara et al. 2018 (PNAS 115:1232), Data_analyses.pdf section 4.1 (Zenodo 1167852): segmented fit of "
+    "ln(people / 100 km2) on Miami NPP, n = 299 ethnographic groups, R2 = 0.45")] = {
+    "intercept": -0.1352714, "slope": 0.0028623, "break": 1371.664,
+    "slope_above": 0.0028623 - 0.0030745}
+
+SEA_NEIGHBOUR_LAND: Annotated[float, Guess("a neighbour under half land counts as sea")] = 0.5
+NEARER_STEP: Annotated[float, Source("arithmetic: below half way, the first of two time steps is the nearer")] = 0.5
+WATER_OVERSAMPLE: Annotated[int, Guess("rivers and lakes are drawn 4x finer, so thin ones still mark their cell")] = 4
+
+EDGE_BLUR_CELLS: Annotated[float, Guess(
+    "about 80 km: enough to hide the straight box edges of arrivals.yaml")] = 1.5
+
+UNEVIDENCED_FACTOR: Annotated[float, Guess(
+    "people in `weight_evidence: none` rows could be this many times fewer or more: the size of west Europe's "
+    "model-against-evidence disagreement, where there is evidence (research 0009 P8)")] = 2.0
+
+HYDE_YEAR: Annotated[int, Source("the first map of HYDE 3.5")] = -10_000
+BLEND_START: Annotated[int, Guess(
+    "4,000 years, so at most about half the people move between two images; 2,000 years moved 73%")] = -14_000
+
+DECODE_TOLERANCE: Annotated[float, Guess("--verify stops when an image's total is more than 1% off")] = 0.01
 
 
 class Totals(NamedTuple):
@@ -74,32 +111,56 @@ class Totals(NamedTuple):
     high: float
 
 
-# World population anchors, millions: (age ka BP, low, central, high). Log-interpolated in
-# age; held flat outside. Sources and which ends are choices: docs/ops/prehistory-population.md.
-# The three columns come from different studies, so low/high are NOT one family of curves.
-WORLD_CURVE = [
-    (11.95, Totals(4.0, 4.6, 6.0)),   # HYDE 3.5 at 10,000 BCE = 4.6 M; ~12 ka literature 4-6 M
-    (21.0, Totals(2.1, 4.0, 8.3)),    # LGM Old World: carnivore densities / forager densities
-    (30.0, Totals(1.4, 2.8, 5.0)),    # choice: between the LGM and 40 ka
-    (40.0, Totals(1.0, 1.8, 3.0)),    # 1-3 M synthesis
-    (70.0, Totals(0.3, 0.55, 1.0)),   # 0.3-1 M synthesis
-    (100.0, Totals(0.10, 0.20, 0.40)),  # 130 ka census 0.1-0.3 M, rising
-]
+class CurveFigure(NamedTuple):
+    """One end of the world curve. The basis is required, so a figure cannot be added without one."""
+    millions: float
+    basis: Source | Guess
+
+
+class CurveAnchor(NamedTuple):
+    age_ka: float
+    low: CurveFigure
+    central: CurveFigure
+    high: CurveFigure
+
+
+_OUR_12_KA = Guess("our reading of the literature, 4-6 M at about 12 ka (research 0002)")
+_BETWEEN = Guess("chosen between the figures for 21 and 40 ka")
+_OUR_40_KA = Guess("our reading of the literature, 1-3 M (research 0002); Biraben's 1.5 M was not verified")
+_OUR_70_KA = Guess("our reading of the literature, 0.3-1 M (research 0002); not a published consensus")
+_FROM_130_KA = Guess("raised a little from Sjodin et al. 2012's 0.1-0.3 M at 130 ka (from genetics, read secondhand)")
+
+# The columns come from different studies, so low and high are NOT one family of curves.
+WORLD_CURVE: Annotated[tuple[CurveAnchor, ...], Guess(
+    "which dates get an anchor. Between them the total is log-interpolated; beyond them it is held flat")] = (
+    CurveAnchor(11.95, CurveFigure(4.0, _OUR_12_KA),
+                CurveFigure(4.6, Source("HYDE 3.5's own total at 10,000 BCE, so the join is level")),
+                CurveFigure(6.0, _OUR_12_KA)),
+    CurveAnchor(21.0,
+                CurveFigure(2.1, Source("Gautney & Holliday 2015, Old World at carnivore densities (read secondhand)")),
+                CurveFigure(4.0, Guess("chosen inside Gautney & Holliday's 2.1-8.3 M")),
+                CurveFigure(8.3, Source("Gautney & Holliday 2015, Old World at forager densities (read secondhand)"))),
+    CurveAnchor(30.0, CurveFigure(1.4, _BETWEEN), CurveFigure(2.8, _BETWEEN), CurveFigure(5.0, _BETWEEN)),
+    CurveAnchor(40.0, CurveFigure(1.0, _OUR_40_KA), CurveFigure(1.8, _OUR_40_KA), CurveFigure(3.0, _OUR_40_KA)),
+    CurveAnchor(70.0, CurveFigure(0.3, _OUR_70_KA), CurveFigure(0.55, _OUR_70_KA), CurveFigure(1.0, _OUR_70_KA)),
+    CurveAnchor(100.0, CurveFigure(0.10, _FROM_130_KA), CurveFigure(0.20, _FROM_130_KA),
+                CurveFigure(0.40, _FROM_130_KA)),
+)
 
 
 # --- pure helpers (tested) ----------------------------------------------------
 
 def age_ka(year: float) -> float:
     """Thousands of years before 1950."""
-    return (BP_ZERO - year) / 1000.0
+    return (BP_ZERO - year) / YEARS_PER_KA
 
 
 def world_totals(year: float) -> Totals:
     """People in the world (not millions) on the documented curve at a calendar year."""
-    ages = [a for a, _ in WORLD_CURVE]
+    ages = [anchor.age_ka for anchor in WORLD_CURVE]
     out = []
-    for i in range(3):
-        logs = [np.log(t[i] * 1e6) for _, t in WORLD_CURVE]
+    for column in Totals._fields:
+        logs = [np.log(getattr(anchor, column).millions * PEOPLE_PER_MILLION) for anchor in WORLD_CURVE]
         out.append(float(np.exp(np.interp(age_ka(year), ages, logs))))
     return Totals(*out)
 
@@ -112,13 +173,17 @@ def hyde_weight(year: float) -> float:
 def miami_npp(temp_c, precip_mm):
     """Lieth's Miami model, g dry matter / m2 / yr: the lesser of a temperature and a
     precipitation limit. Depends on neither CO2 nor seasonality."""
-    t = 3000.0 / (1.0 + np.exp(1.315 - 0.119 * np.asarray(temp_c, dtype=np.float64)))
-    p = 3000.0 * (1.0 - np.exp(-0.000664 * np.asarray(precip_mm, dtype=np.float64)))
+    m = MIAMI
+    t = m["max"] / (1.0 + np.exp(m["t0"] - m["t1"] * np.asarray(temp_c, dtype=np.float64)))
+    p = m["max"] * (1.0 - np.exp(-m["p"] * np.asarray(precip_mm, dtype=np.float64)))
     return np.minimum(t, np.maximum(p, 0.0))
 
 
 def forager_density(npp):
-    """Tallavaara 2018 NPP-only fit: people per 100 km2 (the fit's median, not its mean)."""
+    """People that much plant growth feeds.
+
+    In: NPP, g/m2/yr. Out: people per 100 km2 (the fit's median, not its mean).
+    Source: Tallavaara et al. 2018, NPP-only fit to recent foragers; rises to a break, then about flat."""
     c = TALLAVAARA
     npp = np.asarray(npp, dtype=np.float64)
     ln = np.where(npp <= c["break"],
@@ -170,7 +235,7 @@ def neighbours(a: np.ndarray, fill):
 
 def coastal(land: np.ndarray) -> np.ndarray:
     """Land cells that touch sea: partly sea themselves or with a sea neighbour."""
-    sea_next_door = np.any([n < 0.5 for n in neighbours(land, 0.0)], axis=0)
+    sea_next_door = np.any([n < SEA_NEIGHBOUR_LAND for n in neighbours(land, 0.0)], axis=0)
     return (land > 0) & ((land < 1) | sea_next_door)
 
 
@@ -183,11 +248,11 @@ def ecotone(biome: np.ndarray) -> np.ndarray:
 
 
 def grid_lats() -> np.ndarray:
-    return 90 - CELL_DEG * (np.arange(NY) + 0.5)
+    return NORTH_EDGE - CELL_DEG * (np.arange(NY) + CELL_CENTRE)
 
 
 def grid_lons() -> np.ndarray:
-    return -180 + CELL_DEG * (np.arange(NX) + 0.5)
+    return WEST_EDGE + CELL_DEG * (np.arange(NX) + CELL_CENTRE)
 
 
 def assign_regions(bboxes: list[list[float]]) -> np.ndarray:
@@ -213,7 +278,7 @@ def sum_blocks(a: np.ndarray, k: int) -> np.ndarray:
     return a.reshape(h // k, k, w // k, k).sum(axis=(1, 3))
 
 
-# --- sources ------------------------------------------------------------------
+# --- inputs -------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Climate:
@@ -234,7 +299,7 @@ class BeyerSteps:
 
     def _north_up(self, a: np.ndarray) -> np.ndarray:
         full = np.full((NY, NX), np.nan, dtype=np.float32)
-        row0 = int(round((self.lat.min() + 89.75) / CELL_DEG))  # first south-up row
+        row0 = int(round((self.lat.min() + NORTH_EDGE - CELL_DEG * CELL_CENTRE) / CELL_DEG))  # first south-up row
         full[row0:row0 + a.shape[0]] = a
         return full[::-1].copy()
 
@@ -273,7 +338,7 @@ def land_at(year: float) -> Land:
     mix = lambda x, y: (1 - w) * x.astype(np.float64) + w * y.astype(np.float64)  # noqa: E731
     land = mix(a > 0, b > 0)
     ice = mix(a == terrain_image.ICE, b == terrain_image.ICE)
-    return Land(land, np.clip(land - ice, 0, 1), a if w < 0.5 else b)
+    return Land(land, np.clip(land - ice, 0, 1), a if w < NEARER_STEP else b)
 
 
 @lru_cache(maxsize=1)
@@ -281,10 +346,10 @@ def water_cells(root: Path = NATURAL_EARTH) -> tuple[np.ndarray, np.ndarray]:
     """(river, lake) flags per cell from Natural Earth 10m (public domain, v5.1.2): cells a
     present-day major river runs through or that hold a lake. Present-day courses stand in
     for the past; there is no palaeo hydrography at this scale."""
-    s = 4  # draw at 4x, then any-pixel per cell
+    s = WATER_OVERSAMPLE  # draw finer, then any-pixel per cell
     rivers = Image.new("1", (NX * s, NY * s))
     lakes = Image.new("1", (NX * s, NY * s))
-    px = lambda c: ((c[0] + 180) / CELL_DEG * s, (90 - c[1]) / CELL_DEG * s)  # noqa: E731
+    px = lambda c: ((c[0] - WEST_EDGE) / CELL_DEG * s, (NORTH_EDGE - c[1]) / CELL_DEG * s)  # noqa: E731
 
     def draw(path: Path, image: Image.Image, keep=lambda _: True):
         d = ImageDraw.Draw(image)
@@ -312,10 +377,42 @@ def water_cells(root: Path = NATURAL_EARTH) -> tuple[np.ndarray, np.ndarray]:
 @lru_cache(maxsize=1)
 def hyde_half_degree() -> np.ndarray:
     """HYDE 3.5 people at 10,000 BCE summed to 0.5 degree cells."""
-    return sum_blocks(grid_image.source_people(HYDE_YEAR), 6)
+    return sum_blocks(grid_image.source_people(HYDE_YEAR), HYDE_CELLS_PER_BLOCK)
 
 
 # --- the model ----------------------------------------------------------------
+
+def habitat_multiplier(npp, coldest, land: Land, water: tuple[np.ndarray, np.ndarray], rules: dict) -> np.ndarray:
+    """Where that density would be lower or higher.
+
+    In: NPP, coldest-month temperature, land, (river, lake) flags, arrivals.yaml `habitat_rules`.
+    Out: a multiplier on density per cell, 0 where it is too cold or dry.
+    Source: directions from Kelly 2013 and Tallavaara et al. 2015 and 2018; the sizes are guesses (arrivals.yaml)."""
+    cold, dry = rules["cold_limit"]["coldest_month_mean_c"], rules["aridity"]
+    river, lake = water
+    m = ramp(coldest, cold["zero_below"], cold["full_above"])
+    m = m * ramp(npp, dry["npp_floor_g_m2_yr"], dry["npp_ramp_to"])
+    for name, flag in (("coast", coastal(land.land)), ("river", river),
+                       ("lake", lake), ("ecotone", ecotone(land.biome))):
+        m = m * np.where(flag, rules[name]["bonus"], 1.0)
+    return m
+
+
+def world_range(year: float, unevidenced_share: float) -> Totals:
+    """How many people there were in all.
+
+    In: a year, and the share of people in regions no dated evidence tests. Out: low / central / high people.
+    Source: WORLD_CURVE, figure by figure; the widening is our choice (research 0009 P8)."""
+    return widen_for_unevidenced(world_totals(year), unevidenced_share, UNEVIDENCED_FACTOR)
+
+
+def scale_to_world(present: np.ndarray, world: float) -> np.ndarray:
+    """Make the cells add up to the world total. Only the pattern of the steps before survives, not their level.
+
+    In: people per cell that the land and arrivals allow, and the world total. Out: people per cell.
+    Source: arithmetic; the total is `world_range`'s central figure."""
+    return present * (world / present.sum())
+
 
 @dataclass(frozen=True)
 class Step:
@@ -342,7 +439,7 @@ class Model:
         self.multiplier_curves = [r.get("density_multiplier") for r in regions]
         self.unevidenced = np.array([r.get("weight_evidence") == "none" for r in regions])
         self.hyde_after_arrival = np.array([bool(r.get("hyde_after_arrival")) for r in regions])
-        self.area = grid_image.cell_areas_km2(NY, CELL_DEG, -90.0)[:, None]
+        self.area = grid_image.cell_areas_km2(NY, CELL_DEG, -NORTH_EDGE)[:, None]
         self._climate, self._hyde, self._water = climate, hyde, water
 
     @cached_property
@@ -357,20 +454,11 @@ class Model:
     def water(self) -> tuple[np.ndarray, np.ndarray]:
         return self._water or water_cells()
 
-    def habitat(self, npp, coldest, land: Land) -> np.ndarray:
-        """Product of the habitat rules (arrivals.yaml): a multiplier on NPP density."""
-        r = self.rules
-        cold, dry = r["cold_limit"]["coldest_month_mean_c"], r["aridity"]
-        river, lake = self.water
-        m = ramp(coldest, cold["zero_below"], cold["full_above"])
-        m = m * ramp(npp, dry["npp_floor_g_m2_yr"], dry["npp_ramp_to"])
-        for name, flag in (("coast", coastal(land.land)), ("river", river),
-                           ("lake", lake), ("ecotone", ecotone(land.biome))):
-            m = m * np.where(flag, r[name]["bonus"], 1.0)
-        return m
-
     def climate_npp(self, year: float) -> tuple[np.ndarray, np.ndarray]:
-        """(Miami NPP, coldest-month temperature) per cell from Beyer's climate."""
+        """How much plants grew.
+
+        In: a year. Out: NPP (g/m2/yr) and the coldest month's mean temperature (deg C) per cell.
+        Source: climate from Beyer et al. 2020; NPP by the Miami model (Lieth 1975)."""
         c = self.climate.at(BP_ZERO - year)
         # Cells Beyer has no data for (shelf, south of 60S) borrow their neighbours' climate.
         stack = np.stack([c.bio1, c.bio12, c.coldest], axis=-1)
@@ -383,10 +471,15 @@ class Model:
         return npp
 
     def potential_and_climate(self, year: float) -> tuple[np.ndarray, Land]:
+        """How many foragers the land could hold with every region occupied.
+
+        In: a year. Out: people per cell, and that year's land.
+        Source: density and habitat from the steps before; ice-free land from Krapp et al. 2021 (`land_at`)."""
         land = self.land_fn(year)
         npp, cold = self.climate_npp(year)
         npp = self.adjust_npp(npp, year)
-        density_km2 = forager_density(npp) / 100.0 * self.habitat(npp, cold, land)
+        habitat = habitat_multiplier(npp, cold, land, self.water, self.rules)
+        density_km2 = forager_density(npp) / DENSITY_AREA_KM2 * habitat
         return density_km2 * land.habitable * self.area, land
 
     def hyde_target(self, arrived: np.ndarray, w: float) -> np.ndarray:
@@ -399,24 +492,44 @@ class Model:
         kept = np.where(held, 0.0, self.hyde)
         return kept * (self.hyde.sum() / kept.sum())
 
-    def step(self, year: int) -> Step:
-        potential, _ = self.potential_and_climate(year)
+    def presence(self, year: float) -> tuple[np.ndarray, np.ndarray]:
+        """Who had arrived.
+
+        In: a year. Out: the share (0..1) of its potential each cell holds, and which cells anyone had reached.
+        Source: arrival dates cited per region in arrivals.yaml; ramps and multipliers there are mostly guesses."""
         age = age_ka(year)
         occ = occupancy(age, self.arrival[self.region_index], self.ramp_ka[self.region_index])
         arrived = occ > 0
         mult = np.array([density_multiplier(c, age) for c in self.multiplier_curves])[self.region_index]
         # Soften density within occupied regions without leaking across an arrival frontier.
-        occ = np.where(arrived, np.clip(terrain_image.blur(occ * mult, EDGE_BLUR_CELLS), 0.0, 1.0), 0.0)
-        raw = potential * occ
+        softened = np.clip(terrain_image.blur(occ * mult, EDGE_BLUR_CELLS), 0.0, 1.0)
+        return np.where(arrived, softened, 0.0), arrived
+
+    def hand_over(self, people: np.ndarray, arrived: np.ndarray, year: float) -> np.ndarray:
+        """Join HYDE's first map without a jump.
+
+        In: modelled people per cell, which cells were reached, a year. Out: people per cell, all HYDE by 10,000 BCE.
+        Source: HYDE 3.5 at 10,000 BCE; the 4,000-year linear blend is our choice."""
+        w = hyde_weight(year)
+        return blend_with_hyde(people, self.hyde_target(arrived, w), w)
+
+    def step(self, year: int) -> Step:
+        potential, _ = self.potential_and_climate(year)
+        present, arrived = self.presence(year)
+        raw = potential * present
         if raw.sum() <= 0:
             raise ValueError(f"{year}: nobody can live anywhere in the model")
+
         unevidenced = float(raw[self.unevidenced[self.region_index]].sum() / raw.sum())
-        totals = widen_for_unevidenced(world_totals(year), unevidenced, UNEVIDENCED_FACTOR)
+        totals = world_range(year, unevidenced)
+        people = self.hand_over(scale_to_world(raw, totals.central), arrived, year)
+
         w = hyde_weight(year)
         hyde_total = float(self.hyde.sum())
-        people = blend_with_hyde(raw * (totals.central / raw.sum()), self.hyde_target(arrived, w), w)
         blended = Totals(*(float(blend_with_hyde(t, hyde_total, w)) for t in totals))
         return Step(year, people, blended, w, float(potential.sum()), int((people > 0).sum()), unevidenced)
+
+
 
 
 def load_table(path: Path = ARRIVALS) -> dict:
@@ -426,13 +539,21 @@ def load_table(path: Path = ARRIVALS) -> dict:
 # --- output ------------------------------------------------------------------
 
 def encode_people(people: np.ndarray, path: Path) -> None:
-    """Write people per cell with grid_image's encoding (R = high byte, G = low byte)."""
+    """Write the image the app reads.
+
+    In: people per cell, a path. Out: a lossless WebP (R = high byte, G = low byte).
+    Source: grid_image.py's encoding, the same as HYDE's images."""
     q = grid_image.quantise(people)
     rgb = np.zeros((*q.shape, 3), dtype=np.uint8)
     rgb[..., 0] = q >> 8
     rgb[..., 1] = q & 0xFF
     path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(rgb).save(path, lossless=True, quality=100, method=6)
+
+
+# The steps from evidence to number, in order.
+STEPS = (Model.climate_npp, forager_density, habitat_multiplier, Model.potential_and_climate, Model.presence,
+         world_range, scale_to_world, Model.hand_over, encode_people)
 
 
 def sources_note() -> dict:
@@ -455,7 +576,7 @@ def run(years: list[int], dates: str, out: Path, verify: bool) -> dict:
         path = out / f"humans_{year}.webp"
         encode_people(s.people, path)
         decoded = grid_image.decode(path).sum()
-        if verify and abs(decoded - s.people.sum()) / s.people.sum() > 0.01:
+        if verify and abs(decoded - s.people.sum()) / s.people.sum() > DECODE_TOLERANCE:
             raise ValueError(f"{year}: decoded total {decoded:,.0f} vs {s.people.sum():,.0f}")
         rows.append(s)
         print(f"{year}: {s.totals.central:,.0f} people (range {s.totals.low:,.0f}-{s.totals.high:,.0f}), "
@@ -467,8 +588,8 @@ def run(years: list[int], dates: str, out: Path, verify: bool) -> dict:
         "dates": dates,
         "grid": {"width": NX, "height": NY, "cell_deg": CELL_DEG, "encoding": "grid_image.py"},
         "sources": sources_note(),
-        "curve_anchors_m": [{"age_ka_bp": a, "low": t.low, "central": t.central, "high": t.high}
-                            for a, t in WORLD_CURVE],
+        "curve_anchors_m": [{"age_ka_bp": a.age_ka, "low": a.low.millions, "central": a.central.millions,
+                             "high": a.high.millions} for a in WORLD_CURVE],
         "years": [s.year for s in rows],
         "low": [round(s.totals.low) for s in rows],
         "central": [round(s.totals.central) for s in rows],

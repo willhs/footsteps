@@ -1,6 +1,7 @@
 // Habitat and climate per 0.5° cell, read from the images footstep-generator/habitat_lookup.py
 // writes (docs/ops/habitat-lookup.md). Pure: decoding to RGBA lives in habitatImages.ts.
 import meta from '../public/habitat_meta.json';
+import { dataUrl } from './dataFiles';
 
 export type Surface = 'sea' | 'land' | 'ice';
 
@@ -17,17 +18,14 @@ export type LandUse = { crop: number; grazing: number };
 
 const BP_ZERO = 1950;
 const BYTES_PER_PIXEL = 4; // decoded RGBA
-/** Bump when the images are regenerated: Cloudflare caches /habitat for a day. */
-const HABITAT_VERSION = 1;
-
 /** The Krapp step (thousands of years BP) nearest a calendar year; same rule as habitat_lookup.year_to_ka. */
 export function habitatStep(year: number): number {
   const bp = BP_ZERO - year;
   return Math.min(meta.maxKa, Math.max(0, Math.floor(bp / meta.stepYears + 0.5)));
 }
 
-export const habitatUrl = (ka: number) => `/habitat/bp_${ka}.webp?v=${HABITAT_VERSION}`;
-export const landUseUrl = (year: number) => `/habitat/use_${year}.webp?v=${HABITAT_VERSION}`;
+export const habitatUrl = (ka: number) => dataUrl('habitat', 'biome', { ka });
+export const landUseUrl = (year: number) => dataUrl('habitat', 'landUse', { year });
 
 /** Byte offset of the cell holding lon/lat in a decoded RGBA image (north up, column 0 = 180W). */
 export function cellOffset(lon: number, lat: number): number {
@@ -74,23 +72,3 @@ export function climateChange(
       : null;
   return tempC === null && precipPct === null ? null : { tempC, precipPct };
 }
-
-/** A display class from HYDE land use (shares of a 0.5° cell), not evidence of what any one
- * group did. Thresholds are coarse: a 5% share of a 55 km cell is already ~150 km². */
-export type LifeKind = 'farming' | 'herding' | 'mostly-foraging' | 'foraging';
-
-export function lifeKind({ crop, grazing }: LandUse): LifeKind {
-  if (crop >= 0.05) return 'farming';
-  if (grazing >= 0.1) return 'herding';
-  if (crop + 0.35 * grazing >= 0.01) return 'mostly-foraging';
-  return 'foraging';
-}
-
-const LIFE_LABEL: Record<LifeKind, string> = {
-  farming: 'Farming',
-  herding: 'Herding and grazing',
-  'mostly-foraging': 'Foraging, with a little farming or herding',
-  foraging: 'Foraging',
-};
-
-export const wayOfLife = (use: LandUse): string => LIFE_LABEL[lifeKind(use)];

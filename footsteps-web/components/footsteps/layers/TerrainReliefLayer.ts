@@ -3,7 +3,8 @@ import { TileLayer } from '@deck.gl/geo-layers';
 import type { BitmapLayer, BitmapLayerProps } from '@deck.gl/layers';
 import ViewBitmapLayer from './ViewBitmapLayer';
 import { TERRAIN_DESATURATE, TERRAIN_TINT } from '@/lib/eraGround';
-import { DEM_MAX_REQUESTS, DEM_TILE_URLS } from '@/lib/close3d';
+import { DEM_MAX_REQUESTS, DEM_TILE_URLS, TERRARIUM_GLSL } from '@/lib/demTiles';
+import { LAID_FLAT } from './stacking';
 
 /** The decoded pair actually on screen, including while a new year is loading. */
 export type TerrainSurface = {
@@ -36,10 +37,10 @@ const relief = {
   } relief;
   uniform sampler2D eraLower;
   uniform sampler2D eraUpper;
+  ${TERRARIUM_GLSL}
   float elevationAt(sampler2D dem, vec2 p) {
-    // Linear RGB weights commute with bilinear filtering: four hardware
-    // samples per slope instead of sixteen manual texelFetch operations.
-    return dot(texture(dem, p).rgb, vec3(65280.0, 255.0, 0.99609375)) - 32768.0;
+    // lib/demTiles.ts: four hardware samples per slope instead of sixteen manual texelFetch operations.
+    return terrariumHeight(texture(dem, p).rgb);
   }
   float grain(vec2 p) {
     p = fract(p * vec2(0.1031, 0.1030));
@@ -256,7 +257,7 @@ export default class TerrainReliefLayer extends CompositeLayer<TerrainSurface> {
           seaLevel: this.props.seaLevel,
           tileIndex: [x, y, z],
           pickable: false,
-          parameters: { depthWriteEnabled: false, depthCompare: 'less-equal' },
+          parameters: LAID_FLAT,
         });
       },
     });

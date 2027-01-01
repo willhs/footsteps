@@ -1,5 +1,6 @@
 import { decodeRivers, riversForTile, smooth, RIVER_WIDTH_M } from './rivers';
 import { EXAGGERATION, type Ground } from './close3d';
+import { worldFrom } from './worldAt';
 
 const ground = (biome = 21): Ground => ({ colourAt: () => [0, 0, 0], biomeAt: () => biome, tempAt: () => 25, precipAt: () => 20 });
 const flat = (h: number) => new Float32Array(256 * 256).fill(h);
@@ -16,7 +17,7 @@ test('smoothing keeps the ends and cuts the corners', () => {
 
 test('a river crossing a tile is draped on its ground, densified, with its rank width', () => {
   const rivers = decodeRivers(file);
-  const paths = riversForTile(rivers, flat(20), bbox, 0, ground());
+  const paths = riversForTile(rivers, flat(20), bbox, worldFrom({ seaLevel: 0 }), ground());
   expect(paths).toHaveLength(1);
   const { path, width } = paths[0];
   expect(width).toBe(RIVER_WIDTH_M[1]);
@@ -31,15 +32,15 @@ test('a river crossing a tile is draped on its ground, densified, with its rank 
 
 test('no river under the sea, under the ice or off the tile', () => {
   const rivers = decodeRivers(file);
-  expect(riversForTile(rivers, flat(-5), bbox, 0, ground())).toEqual([]);
-  expect(riversForTile(rivers, flat(20), bbox, 0, ground(28))).toEqual([]);
-  expect(riversForTile(rivers, flat(20), { west: 40, east: 40.1, south: 30, north: 30.1 }, 0, ground())).toEqual([]);
+  expect(riversForTile(rivers, flat(-5), bbox, worldFrom({ seaLevel: 0 }), ground())).toEqual([]);
+  expect(riversForTile(rivers, flat(20), bbox, worldFrom({ seaLevel: 0 }), ground(28))).toEqual([]);
+  expect(riversForTile(rivers, flat(20), { west: 40, east: 40.1, south: 30, north: 30.1 }, worldFrom({ seaLevel: 0 }), ground())).toEqual([]);
 });
 
 test('a river breaks where it crosses past water', () => {
   const rivers = decodeRivers(file);
   const lake = { key: 'k', levelAt: (_lon: number, lat: number) => (lat > 30.04 && lat < 30.06 ? 25 : null) };
-  const paths = riversForTile(rivers, flat(20), bbox, 0, ground(), lake);
+  const paths = riversForTile(rivers, flat(20), bbox, worldFrom({ seaLevel: 0, lake }), ground());
   expect(paths).toHaveLength(2);
 });
 

@@ -1,8 +1,9 @@
 import { FLAGS } from './flagRegistry';
 import { flags, parseFlags, resetFlags } from './flags';
-import { applyFlagChoices, FLAG_CHOICES_KEY, MENU_FLAGS } from './flagChoices';
+import { applyFlagChoices, numberIn, VIEW_KEYS } from './address';
+import { FLAG_CHOICES_KEY, MENU_FLAGS } from './flagChoices';
 import { preloadScript, firstLoadUrls, PRELOAD_TABLES } from './firstLoadPreload';
-import { bracketIn } from './time';
+import { bracketIn, drawnYears } from './time';
 
 afterEach(() => {
   resetFlags();
@@ -52,8 +53,8 @@ it('parses the browser URL once and keeps that page snapshot after history chang
 
 it('uses remembered choices in the head, with explicit URL values winning, and reuses the head snapshot', () => {
   window.localStorage.setItem(FLAG_CHOICES_KEY, JSON.stringify({ sky: false, trees: false }));
-  window.history.replaceState(null, '', '/?trees=1&year=1900');
-  applyFlagChoices(MENU_FLAGS.map((f) => [f.name, f.on, Boolean(f.defaultOn)]), FLAG_CHOICES_KEY);
+  window.history.replaceState(null, '', '/?trees=1');
+  applyFlagChoices(MENU_FLAGS.map((f) => [f.name, f.on, Boolean(f.defaultOn)]), FLAG_CHOICES_KEY, VIEW_KEYS);
   const Parser = globalThis.URLSearchParams;
   const parser = jest.spyOn(globalThis, 'URLSearchParams').mockImplementation((query) => new Parser(query));
   const added: { href: string }[] = [];
@@ -65,5 +66,5 @@ it('uses remembered choices in the head, with explicit URL values winning, and r
   expect(flags().enabled('trees')).toBe(true);
   expect(flags().enabled('sky')).toBe(false);
   expect(parser).toHaveBeenCalledTimes(1);
-  expect(added.map((link) => link.href)).toEqual(firstLoadUrls(window.location.search, PRELOAD_TABLES, bracketIn));
+  expect(added.map((link) => link.href)).toEqual(firstLoadUrls(window.location.search, PRELOAD_TABLES, { bracket: bracketIn, drawn: drawnYears, number: numberIn }));
 });

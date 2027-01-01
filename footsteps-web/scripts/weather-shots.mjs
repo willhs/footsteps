@@ -7,7 +7,7 @@
 // and prints how many pixels differ between the first and last frame of the sequence. With --fps it also loads zoom 14 of each scene
 // with and without the flag and prints frames per second while the camera wiggles (a headed browser: headless Chromium throttles
 // animation frames; the frame limit is lifted so a cheaper shader shows as more fps).
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,9 +33,9 @@ fs.mkdirSync(outDir, { recursive: true });
 const dataRoot = findDataRoot(WEB, arg('data') ?? process.env.FOOTSTEPS_DATA);
 if (!dataRoot) throw new Error('No real data: need a folder holding data/tiles/grid');
 const { server, base } = await serveStatic([path.join(WEB, 'out'), ...dataRoots(dataRoot)]);
-const browser = await chromium.launch({
+const browser = await launch({
   headless: !headed,
-  args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', ...(argv.includes('--fps') ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])],
+  args: argv.includes('--fps') ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [],
 });
 const context = await browser.newContext({ viewport: VIEWPORT });
 await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => console.log('DEM tile not fetched', url));
@@ -43,19 +43,12 @@ await cacheElevationTiles(context, path.join(WEB, 'visual-cache'), (url) => cons
 /** Open a scene with these extra flags and wait until the ground has been drawn and the network is quiet. */
 async function open(scene, query, zoom = scene.zoom) {
   const page = await context.newPage();
-  let inflight = 0;
-  let lastEnd = Date.now();
-  page.on('request', () => inflight++);
-  const done = () => { inflight = Math.max(0, inflight - 1); lastEnd = Date.now(); };
-  page.on('requestfinished', done);
-  page.on('requestfailed', done);
+  const net = watchNetwork(page);
   page.on('pageerror', (e) => console.log('pageerror', e.message));
   page.on('console', (m) => m.type() === 'error' && console.log('console.error', m.text().slice(0, 300)));
   const q = new URLSearchParams({ year: String(scene.year), lat: String(scene.lat), lon: String(scene.lon), zoom: String(zoom), ...query });
   await page.goto(`${base}/?${q}`, { waitUntil: 'commit' });
-  await page.waitForFunction(() => document.querySelector('main')?.getAttribute('data-loading') === 'false', undefined, { timeout: 120_000 }).catch(() => {});
-  const started = Date.now();
-  while (Date.now() - started < 90_000 && (inflight > 0 || Date.now() - lastEnd < 2500)) await page.waitForTimeout(250);
+  await mapReady(page, net, { quietMs: 2500, timeout: 120_000 });
   await page.waitForTimeout(2500);
   return page;
 }

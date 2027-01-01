@@ -1,4 +1,4 @@
-import { FIRST_SETTLEMENTS, unsettledAt, unsettledCells } from './firstSettlement';
+import { ABANDONMENT_FADE_KM, FIRST_SETTLEMENTS, abandonmentShares, unsettledAt, unsettledCells } from './firstSettlement';
 
 describe('firstSettlement', () => {
   it('empties islands before their first settlers and not after', () => {
@@ -18,6 +18,26 @@ describe('firstSettlement', () => {
     expect(unsettledAt(144.8, 13.4, -2000)?.name).toBe('Mariana Islands');
     expect(unsettledAt(-16.9, 32.65, 1400)?.name).toBe('Madeira');
     expect(unsettledAt(-16.9, 32.65, 1500)).toBeNull();
+  });
+
+  it('empties the Lucayan islands until 700 CE and leaves northern Cuba peopled', () => {
+    const islands: [string, number, number][] = [
+      ['Grand Bahama', -78.4, 26.6],
+      ['Andros', -78, 24.5],
+      ['Ragged Island', -75.73, 22.2],
+      ['Great Inagua', -73.3, 21.05],
+      ['Grand Turk', -71.14, 21.47],
+    ];
+    for (const [name, lon, lat] of islands) expect([name, unsettledAt(lon, lat, 600)?.name]).toEqual([name, expect.stringMatching(/Bahamas/)]);
+
+    const cuba: [string, number, number][] = [
+      ['Havana', -82.38, 23.1],
+      ['Cayo Coco', -78.4, 22.5],
+      ['Nuevitas', -77.26, 21.55],
+      ['Gibara', -76.13, 21.11],
+      ['Baracoa', -74.5, 20.35],
+    ];
+    for (const [name, lon, lat] of cuba) expect([name, unsettledAt(lon, lat, 600)]).toEqual([name, null]);
   });
 
   it('never touches a mainland coast', () => {
@@ -64,6 +84,25 @@ describe('firstSettlement', () => {
     }
     expect(wrong.slice(0, 5)).toEqual([]);
     expect(marked).toBeGreaterThan(100);
+  });
+
+  it('thins people out toward the regions left empty, with no step at their edges', () => {
+    const [width, height] = [720, 360];
+    const shares = abandonmentShares(-20000, width, height)!;
+    const at = (lon: number, lat: number) => shares[Math.floor((90 - lat) * 2) * width + Math.floor((lon + 180) * 2)];
+    expect(at(-1.5, 52)).toBe(0); // Britain
+    expect(at(-0.6, 44.8)).toBe(1); // Bordeaux
+    for (const lon of [-3.25, 1.25, 4.25]) {
+      let last = at(lon, 53);
+      for (let lat = 52.5; lat > 45; lat -= 0.5) {
+        const here = at(lon, lat);
+        expect(here).toBeGreaterThanOrEqual(last);
+        expect(here - last).toBeLessThan((1.6 * 0.5 * 111.2) / ABANDONMENT_FADE_KM); // a smoothstep's steepest is 1.5 times its average
+        last = here;
+      }
+      expect(last).toBe(1);
+    }
+    expect(abandonmentShares(-12000, width, height)).toBeNull();
   });
 
   it('has nothing to mark once the last islands are settled', () => {

@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import past_water as pw
 import past_water_lgm as lgm
 import past_water_mesopotamia as meso
-import past_water_texcoco as tex
 import water_distance as wd
+from past_water_places import LGM_EUROPE, MESOPOTAMIA, TEXCOCO
 
 STATIC = wd.OUT / "water_distance.webp"
 REACH = 3  # cells the ranker adds round an epoch's patches (siteRanking.ts)
@@ -89,13 +89,13 @@ def test_active_epochs_by_year(year, ids):
 # --- European LGM ----------------------------------------------------------------------------------------------------------
 
 def test_lgm_is_one_snapshot_26_5_to_19_ka_bp():
-    (e,) = pw.load_manifest(lgm.NAME)["epochs"]
+    (e,) = pw.load_manifest(LGM_EUROPE.id)["epochs"]
     assert (e["from_year"], e["to_year"]) == (-24550, -17050)
     assert e["level"]["kind"] == "pixel" and e["paint"] == "lake"
 
 
 def test_lgm_lakes_are_wet_and_the_black_sea_is_not_modelled():
-    e = epoch(lgm.NAME, 2)
+    e = epoch(LGM_EUROPE.id, 2)
     assert wet_at(e, 47.0, 48.0)  # the north Caspian lowland, inside the LGM Caspian outline (land today)
     assert wet_at(e, 45.0, 60.0)  # the Aral outline
     assert not wet_at(e, 43.0, 34.0)  # the Black Sea: no polygon in the source
@@ -103,7 +103,7 @@ def test_lgm_lakes_are_wet_and_the_black_sea_is_not_modelled():
 
 
 def test_lgm_levels_are_per_lake_and_carried_in_the_mask():
-    m = pw.load_manifest(lgm.NAME)
+    m = pw.load_manifest(LGM_EUROPE.id)
     patch, wet, level = pw.load_mask(m["epochs"][0])
     assert level is not None and (level[~wet] == -pw.LEVEL_OFFSET).all()
     caspian = next(r for r in m["lakes"] if r["name"] == "Caspian Sea")
@@ -113,7 +113,7 @@ def test_lgm_levels_are_per_lake_and_carried_in_the_mask():
 
 
 def test_lgm_fresh_water_never_makes_water_farther_and_skips_the_saline_lakes():
-    e = epoch(lgm.NAME, 2)
+    e = epoch(LGM_EUROPE.id, 2)
     dpatch, codes = pw.load_distance(e)
     base = pw.read_gray(STATIC)
     sub = base[dpatch.y0:dpatch.y0 + dpatch.height, dpatch.x0:dpatch.x0 + dpatch.width]
@@ -125,16 +125,16 @@ def test_lgm_fresh_water_never_makes_water_farther_and_skips_the_saline_lakes():
 
 @pytest.fixture(scope="module")
 def lgm_source():
-    if not all((lgm.SRC / name).exists() for name in lgm.FILES):
-        pytest.skip("CRC806 zips not downloaded (footstep-generator/past_water_lgm.py fetches them)")
-    return lgm.read(lgm.fetch())
+    if not all((pw.SRC / name).exists() for name in LGM_EUROPE.shape.files):
+        pytest.skip("CRC806 zips not downloaded (footstep-generator/past_water_build.py lgm_europe fetches them)")
+    return lgm.read(lgm.fetch(LGM_EUROPE.shape, pw.SRC))
 
 
 def test_lgm_mask_matches_the_source_polygons(lgm_source):
     """Pixel centres against the shapefile itself (shapely), not through the rasteriser's own bookkeeping."""
     import shapely
     lakes, _ = lgm_source
-    patch, wet, _ = pw.load_mask(epoch(lgm.NAME, 2))
+    patch, wet, _ = pw.load_mask(epoch(LGM_EUROPE.id, 2))
     rng = np.random.default_rng(5)
     rows, cols = rng.integers(0, patch.height, 4000), rng.integers(0, patch.width, 4000)
     lon = -180 + (patch.x0 + cols + 0.5) * pw.PIXEL_DEG
@@ -148,7 +148,7 @@ def test_lgm_mask_matches_the_source_polygons(lgm_source):
 def test_lgm_rivers_are_fresh_water_cells(lgm_source):
     from shapely.geometry import mapping
     _, rivers = lgm_source
-    dpatch, codes = pw.load_distance(epoch(lgm.NAME, 2))
+    dpatch, codes = pw.load_distance(epoch(LGM_EUROPE.id, 2))
     po = rivers[rivers["Name"] == "Po"].geometry
     lines = [line for g in po for line in wd._lines_and_polygons(mapping(g))[0]]
     lon, lat = np.array(lines[0]).T[:2]
@@ -165,8 +165,8 @@ BAGHDAD = (33.3, 44.4)
 
 
 def test_mesopotamia_stages_are_sea_inside_the_region_with_no_fresh_water():
-    m = pw.load_manifest(meso.NAME)
-    south, north, west, east = meso.REGION
+    m = pw.load_manifest(MESOPOTAMIA.id)
+    south, north, west, east = MESOPOTAMIA.shape.region
     for e in m["epochs"]:
         assert e["distance"] is None and e["level"]["kind"] == "sea" and e["paint"] == "sea"
         p = e["mask"]
@@ -177,14 +177,14 @@ def test_mesopotamia_stages_are_sea_inside_the_region_with_no_fresh_water():
 
 
 def test_mesopotamia_the_bay_covers_basra_at_6_ka_and_has_closed_by_4_ka():
-    assert wet_at(epoch(meso.NAME, 4), *BASRA)
-    assert not wet_at(epoch(meso.NAME, 5), *BASRA)
-    assert wet_at(epoch(meso.NAME, 3), *UR)  # ~7-8 ka: the Gulf's head reached Ur's latitude band in Fig 6a
-    assert not wet_at(epoch(meso.NAME, 5), *UR)
+    assert wet_at(epoch(MESOPOTAMIA.id, 4), *BASRA)
+    assert not wet_at(epoch(MESOPOTAMIA.id, 5), *BASRA)
+    assert wet_at(epoch(MESOPOTAMIA.id, 3), *UR)  # ~7-8 ka: the Gulf's head reached Ur's latitude band in Fig 6a
+    assert not wet_at(epoch(MESOPOTAMIA.id, 5), *UR)
 
 
 def test_mesopotamia_georeference_fits_the_graticule_within_a_pixel():
-    for ticks in (meso.TICKS_X, meso.TICKS_Y):
+    for ticks in (MESOPOTAMIA.shape.ticks_x, MESOPOTAMIA.shape.ticks_y):
         slope, intercept = meso.fit(ticks)
         assert all(abs(slope * d + intercept - p) < 1.0 for p, d in ticks)
         assert abs(slope - 76.17) < 0.1 or abs(slope + 76.17) < 0.1
@@ -206,16 +206,17 @@ TOLUCA = (19.29, -99.66)  # the next valley west: its own basin, never joined to
 
 
 def test_texcoco_lakes_fill_the_basin_floor_and_spare_the_island_city():
-    e = epoch(tex.NAME, 6)
+    e = epoch(TEXCOCO.id, 6)
     assert (e["from_year"], e["to_year"]) == (-2050, 1600) and e["paint"] == "lake" and e["level"]["kind"] == "plane"
     assert wet_at(e, *TEXCOCO_BED) and wet_at(e, *CHALCO)
     assert not wet_at(e, *TENOCHTITLAN)
     assert not wet_at(e, *TOLUCA)
-    assert tex.AREA_RANGE[0] <= pw.load_manifest(tex.NAME)["area_km2"] <= tex.AREA_RANGE[1]
+    low, high = TEXCOCO.shape.area_range_km2
+    assert low <= pw.load_manifest(TEXCOCO.id)["area_km2"] <= high
 
 
 def test_texcoco_fresh_water_comes_only_from_the_southern_lakes():
-    e = epoch(tex.NAME, 6)
+    e = epoch(TEXCOCO.id, 6)
     dpatch, codes = pw.load_distance(e)
     base = pw.read_gray(STATIC)
     sub = base[dpatch.y0:dpatch.y0 + dpatch.height, dpatch.x0:dpatch.x0 + dpatch.width]

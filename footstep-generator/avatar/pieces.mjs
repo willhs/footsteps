@@ -1,4 +1,4 @@
-// Garment pieces for the 3D person (docs/ops/avatar.md, footsteps-web/lib/wardrobe.ts `PIECE_FILES`), made from each body
+// Garment pieces for the 3D person (docs/ops/avatar.md, footsteps-web/lib/wardrobe/pieces.ts `PIECE_FILES`), made from each body
 // in its bind pose (metres, y up, facing +z, T-pose arms along x at y ~1.455, 1.81 m tall):
 //
 //   shells  fitted parts (tops, trousers, hood): the body's own triangles inside a region, pushed out along their normals.

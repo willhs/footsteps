@@ -3,7 +3,7 @@
 # docs_fragments: jobs write docs/log.d/<job-id>.md instead of editing
 # docs/log.md; the land step stitches it in. Every job inserted at the top of
 # log.md, so two jobs conflicted on it by construction (agent-experience scan
-# 2026-11-15, ax-006). There is no docs/index.md, so there is no index.d/.
+# 2026-11-15, ax-006). docs/index.md lines go in docs/index.d/<job-id>.md the same way.
 docs_fragments = true
 
 # bootstrap: provision the gitignored deps a fresh worktree lacks, once, before
@@ -13,5 +13,17 @@ docs_fragments = true
 # pre-existing (agent-experience scan 2026-11-15, ax-005).
 #   data/raw: symlinked from the main checkout (the inputs are read-only and big);
 #             data/tiles and the other outputs stay per-worktree.
+#   .venv: in the worktree, so Manager's workspace clean-up removes it. In poetry's own cache
+#             each worktree left a 0.5 GB venv behind for good (71 of them, 38 GB, 2026-12-25).
 # The 5 minute bootstrap cap applies; a failure is logged and never fails the job.
-bootstrap = "main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); mkdir -p data && { [ -e data/raw ] || ln -s $main/data/raw data/raw; }; poetry install --no-interaction; pnpm --dir footsteps-web install --frozen-lockfile && pnpm --dir footsteps-web exec playwright install chromium"
+bootstrap = "main=$(git worktree list --porcelain | sed -n '1s/^worktree //p'); mkdir -p data && { [ -e data/raw ] || ln -s $main/data/raw data/raw; }; POETRY_VIRTUALENVS_IN_PROJECT=true poetry install --no-interaction; pnpm --dir footsteps-web install --frozen-lockfile && pnpm --dir footsteps-web exec playwright install chromium"
+
+# test_affected / check: what the daemon runs before anything lands here, and on a branch back from the
+# work machine, which is refused without them. The script skips the slow Python tests when nothing they read changed.
+test_affected = "scripts/test-affected.sh"
+check = "pnpm --dir footsteps-web exec tsc --noEmit"
+check = "pnpm --dir footsteps-web lint"
+
+# cloud: `manager offload send --cloud` may give a spec here to a Claude cloud session, which pushes claude/<task-dir>; home
+# tests, reviews and lands it (manager ADR 0152, accepted by Will on 2026-12-26).
+cloud = true

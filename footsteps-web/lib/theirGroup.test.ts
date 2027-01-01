@@ -2,7 +2,8 @@
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import fs from 'fs';
 import path from 'path';
-import { peopleForMorph, personCard, type Person } from '@/components/footsteps/layers/people';
+import { peopleForMorph, type Person } from '@/components/footsteps/layers/peopleGen';
+import { personCard } from '@/components/footsteps/layers/personCard';
 import { UnitKind } from '@/components/footsteps/layers/units';
 import { NO_SOCIETY, parseDwellings, type DwellingFile } from './dwellings';
 import { LEVELS_ABOVE_WORDS, RESIDENCE_WORDS, COMMUNITY_SIZE_WORDS, parseGroups, type GroupFile } from './theirGroup';
@@ -44,7 +45,7 @@ describe('their group on the person card', () => {
     );
     const p = someone(farmer, UnitKind.Village, 300);
     expect(card(p)!.household!.text).toBe(`Household of ${p.householdSize} in a village of 300`);
-    expect(texts(p)[0]).toBe(`Communities of ${COMMUNITY_SIZE_WORDS[groups.societies[farmer]!.communitySize!]} people`);
+    expect(texts(p)[0]).toBe(COMMUNITY_SIZE_WORDS[groups.societies[farmer]!.communitySize!]);
     expect(texts(p)).toHaveLength(3); // no moves recorded: no moves line
   });
 
@@ -70,9 +71,24 @@ describe('their group on the person card', () => {
   });
 
   it('does not claim a household larger than the group it is said to be in', () => {
-    const p = someone(indexOf('!Kung'), UnitKind.Band, 1);
+    // Generated groups are never this small (peopleGen.ts draws a thin cell as a typical group), so set the size by hand.
+    const p = { ...someone(indexOf('!Kung'), UnitKind.Band, 1), groupPeople: 1 };
     expect(card(p)!.household).toBeUndefined();
     expect(card(p)!.rows.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    [6, /^Communities over 1,000; no town over 5,000$/],
+    [7, /^Had towns of 5,000–50,000$/],
+    [8, /^Had cities over 50,000$/],
+  ])('says EA031 code %i marks a town or city, not a typical community size', (code, pattern) => {
+    expect(COMMUNITY_SIZE_WORDS[code]).toMatch(pattern);
+    expect(COMMUNITY_SIZE_WORDS[code]).not.toMatch(/^Communities of/);
+  });
+
+  it('says EA012 code 4 names the mother’s brother, not a plain uncle (avunculocal, not patrilocal)', () => {
+    expect(RESIDENCE_WORDS[4]).toMatch(/mother’s brother/);
+    expect(RESIDENCE_WORDS[4]).not.toMatch(/uncle/);
   });
 
   it('has the table in step with the dwelling table, with words for every code in it', () => {

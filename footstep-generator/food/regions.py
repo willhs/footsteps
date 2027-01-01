@@ -115,6 +115,17 @@ NORTH_MEXICO: Box = (-120, -85, 20, 30)
 LOWLAND_SOUTH_AMERICA: Box = (-68, -45, -31, 10)  # south edge short of the Pampas, which were never farmed before Europeans
 CHAD_BASIN: Box = (10, 25, 8, 18)
 ICELAND: Box = (-25, -12, 60, 68)
+AZORES: Box = (-32, -24, 36, 40)  # uninhabited until the Portuguese
 STEPPE_BELT_E: Box = (60, 120, 44, 55)  # Kazakh and Mongolian steppe farming edge
 SW_CHINA: Box = (95, 108, 22, 32)  # Yunnan, Sichuan basin
 UPPER_MIDWEST: Box = (-100, -85, 43, 49)  # Minnesota, Wisconsin, Michigan
+# --- herd-animal fill-ins: places the gate had no herd animal although herding is attested (research 0027) ---
+ATLANTIC_SAHARA: Box = (-20, -10, 17, 30)  # Mauritanian Adrar and Western Sahara, west of the green-Sahara box (SAHARA starts at 10 W)
+HORN_SOMALIA: Box = (45, 55, -2, 12)  # Somalia east of the Ethiopian box (ETHIOPIA ends at 48 E), from the Jubba to Cape Guardafui
+SOUTH_CAUCASUS: Box = (38, 50, 38, 42)  # herding only: CAUCASUS also takes in the Kuban, Kalmykia and Mangyshlak (research 0029)
+FATYANOVO_VOLGA: Box = (35, 65, 44, 60)  # herding only: RUSSIA_VOLGA_URALS stops at 60 N, about where Fatyanovo-Balanovo did (recalled)
+RUSSIA_NORTH: Box = (35, 65, 60, 66)  # Vologda, Arkhangelsk and the Komi lands, north of FATYANOVO_VOLGA; south of the Tersky coast
+EAST_KOLA: Box = (35, 43, 66, 70)  # the Kola Peninsula east of N_FENNOSCANDIA; to 43 E, where the Nenets reindeer claim starts
+WEST_NORWAY: Box = (4, 10, 58, 66)  # the coast from Rogaland to Trondelag, west of N_FENNOSCANDIA (which starts at 10 E)
+LOW_COUNTRIES: Box = (2, 8, 50, 56)  # the Dutch and Flemish coast, between BRITAIN_IRELAND (to 2 E) and CENTRAL_EUROPE (from 5 E); the Wadden coast north of 55 N is Danish
+NW_RUSSIA_BALTIC: Box = (20, 40, 55, 62)  # the Baltic states, Pskov, Novgorod and Tver, the strip west of RUSSIA_VOLGA_URALS (which starts at 35 E)

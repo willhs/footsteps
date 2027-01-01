@@ -2,15 +2,15 @@
 id: ice-sheets
 datasets: [paleomist, krapp, hyde]
 type: ops
-purpose: "The dated ice sheets behind ?ice=1 (PaleoMIST 1.0 margins): source and licence, the epoch rule, the masks and manifest, how each consumer reads them, how to regenerate and measure them"
+purpose: "The dated ice sheets on by default, ?ice=0 off (PaleoMIST 1.0 margins): source and licence, the epoch rule, the masks and manifest, how each consumer reads them, how to regenerate and measure them"
 scope: [terrain, placement, close-up, hover]
 tags: [modelled, experimental]
 related: ["past-water.md", "site-terrain.md", "close-up-scene.md", "terrain-images.md", "../research/0014-past-terrain/research.md", "../tasks/0013-ice-sheets-dated-extent/task.md"]
 ---
 
-# Ice sheets at their dated extent (`?ice=1`)
+# Ice sheets at their dated extent
 
-Off by default until Will has reviewed it on prod. With `?ice=1` the Laurentide (with the Cordilleran, Innuitian and Greenland ice),
+On by default since 2026-11-28; `?ice=0` turns it off (where this page says `?ice=1`, it means on). The Laurentide (with the Cordilleran, Innuitian and Greenland ice),
 Fennoscandian (Eurasian complex) and Patagonian ice sheets are drawn at the extent a dated reconstruction gives for the year, and groups are
 kept off them.
 
@@ -78,26 +78,33 @@ years 1950 − E − 1249 … 1950 − E + 1250. The windows tile with no gaps; 
 (21,950 BP) shows 22.5 ka, 15,000 BCE shows 17.5 ka, 25,000 BCE 27.5 ka, 10,000 BCE 12.5 ka. Before 81,249 BP (app year −79299) there is
 no reconstruction: the layer draws nothing and the note says "unknown, not ice-free".
 
+**Drawn hand-over (2026-12-06).** Only the picture eases: within `ICE_HANDOVER_YEARS` (500) either side of a window edge the overlay draws both
+epochs (`iceHandoverAt` in `lib/iceSheets.ts`, `hooks/useTerrainLayers.ts`), the older below. The one handing over rises to full by the edge
+while the other stays full, then the roles swap, so ice in both epochs never dims and a margin moves as a dissolve over 1,000 years instead of a
+jump. No in-between margin is invented, and everything that counts (groups kept off the ice, the hover row, the note, the close-up's ice) still
+reads the nearest epoch. While an epoch's pictures load, the ice last drawn stays.
+
 ## Consumers (`footsteps-web/lib/iceSheets.ts`)
 
-- **Earth image** (`hooks/useTerrainLayers.ts`): one `BitmapLayer` per patch over the terrain relief: ice white (slightly translucent),
-  a solid blue-grey 2-pixel edge drawn inside the margin, `magFilter: nearest` so the edge stays sharp. Not under the close-up (its ground is the ice).
-- **Close-up** (`lib/close3d.ts` `withIce`, `buildTerrainMesh(..., ice)`; `Close3DLayer` prop `ice`): a vertex whose bilinear ice share
-  is ≥ 0.5 is ice: Krapp biome 28 (snow white, the ground shader's ice cover, no plants), never sea or past water; where the bed is below the
-  year's sea (Barents, Baltic, Hudson Bay) the ice is drawn flat at sea level. **No ice-surface height**: PaleoMIST has thickness under
+- **Earth image** (`hooks/useTerrainLayers.ts`): one `IceLayer` (`layers/IceLayer.ts`) per patch over the terrain relief: ice white (slightly translucent)
+  with a thin blue-grey rim, 2 screen pixels at every zoom. The texture is the mask lightly smoothed into a cover share (`iceCoverPixels`), and the shader
+  draws the margin where the share is half, so it is a smooth line close in, not the 2.5′ pixels as steps. Only the picture is smoothed: everything that counts reads the mask. Not under the close-up (its ground is the ice).
+- **Close-up** (`lib/worldAt.ts`: the year's `WorldAt` takes the epoch's masks, `dress` puts the ice on the ground and `tile`/`at` say where it is;
+  `Close3DLayer` prop `world`): a point or vertex whose bilinear ice share is ≥ 0.5 (`ICE_EDGE_SHARE`) is ice: Krapp biome 28 (snow white, the ground shader's ice cover, no plants), never sea or past water; where the bed is below the
+  year's sea (Barents, Baltic, Hudson Bay) the ice is drawn flat at sea level. Trees, rivers, fields, dwellings, hearths and their smoke keep off it (they ask the same `WorldAt`). **No ice-surface height**: PaleoMIST has thickness under
   CC BY 4.0, but this build keeps height out (follow-up).
-- **Groups** (`siteRanking.ts`): ice patches are extra exclusions in the same `epochs` list as past water (`gridData.ts` appends
-  `iceIds(year)` when `?ice=1`). A spot an ice pixel touches is never used; a cell the ice leaves with no usable spot is `unresolved` (its
+- **Groups** (`siteRanking.ts`): ice patches are extra exclusions in the same `epochs` list as past water (`lib/worldAt.ts` `exclusionsAt`
+  appends `iceIds(year)` when `?ice=1`; the ranker reads it through `siteRanking.ts` `sitesAt`). A spot an ice pixel touches is never used; a cell the ice leaves with no usable spot is `unresolved` (its
   people stay in the totals, its groups are not drawn, the note's hover text counts them). A cell that is all sea or today's lake anyway is not
   `unresolved`, even inside a patch's box. An ice patch and a past-water epoch can share a cell (LGM proglacial lakes):
   every matching exclusion is live and the per-cell cache key packs their ids. Masks load per epoch (`loadIceAt`) before the year's Units are built.
 - **Hover card** (`hooks/useIceAt.ts`, `lib/hoverCard.ts` row `ice`): on an ice pixel, "Ice sheet (PaleoMIST 1.0, 22.5 ka)" with
   "Eurasia: after DATED-1, most credible · nearest 2.5 ka epoch, edges step, not interpolated · modelled".
-- **Note** (`SupportingText`, `data-testid="ice-note"`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with enough ice on screen to see (0.05 % of it)
+- **Note** (a line of "How we know this", `lib/howWeKnow.ts`): "Ice sheets: PaleoMIST 1.0, 22.5 ka", only with enough ice on screen to see (0.05 % of it)
   and never for today's ice (the 0 ka epoch, about 700 CE on) (`hooks/useScenariosInView.ts`, `lib/inView.ts`). The hover text gives the whole-map number of **people** not drawn ("about 2,700 people"), never groups:
   every populated cell counts at least one group however little it holds, so GHS-POP's dust on Greenland read as ~9,000 groups (research 0022).
-  Those modern years now have no note at all (today's ice), so the ~2,700 people are not reported anywhere on screen; they stay in the totals.
-  Grid places nobody, Dots is a static archive and says the ice is not applied.
+  Those modern years have no note at all (today's ice), so the ~2,700 people are not reported anywhere on screen; they stay in the totals.
+  Grid places nobody and says so.
 
 ### Who is "under the ice" in the late Holocene
 
@@ -134,7 +141,8 @@ pnpm --dir footsteps-web build && node footsteps-web/scripts/ice-shots.mjs --out
 
 `ice.real.test.ts` builds the real Units for every 1 ka year 25,000-10,000 BCE with and without the ice and checks: no group on an ice
 pixel (nearest-pixel test of the mask files, not the ranker's bilinear one), placed + unresolved people = flag-off people, and no group
-outside the ice regions moved. Results (2026-11-22): see the table below.
+outside the ice regions moved. Results (2026-11-22): see the table below. The group counts are from before 2026-12-25, when every populated cell got a
+group; now thin cells share them ([settlements](settlements.md)), so there are about a tenth as many at 20,000 BCE.
 
 | Year | Epoch | Groups off | On ice (off) | On ice (on) | Unresolved groups (people) | People off = placed + unresolved | Outside moved |
 |---|---|---|---|---|---|---|---|
@@ -164,7 +172,9 @@ edge in north-west Ohio (15,000 BCE, where Krapp's biome is tundra), each flag o
 
 ## Known limits
 
-- A reconstruction every 2.5 ka, not an observation; the nearest-epoch rule makes edges jump at window boundaries.
+- A reconstruction every 2.5 ka, not an observation. The drawn margins dissolve across a window edge, but the groups kept off the ice still switch
+  epoch at the edge, where both epochs are drawn at full opacity. So the dissolve runs ±500 years round the edge and a group can sit under drawn
+  ice it is not kept off: the newer ice fading in before the edge, the older ice fading out (from full) after it.
 - Eurasia's in-between epochs and North America's whole history are Gowan's compilations; DATED-1 min/max and the a1 scenario are not drawn.
 - The Earth image under the overlay still carries Krapp's 0.5° ice biome, which does not match the margins exactly; the overlay is on top.
 - Antarctica is left out (no people; the ice biome covers it; an 8640-pixel-wide patch).

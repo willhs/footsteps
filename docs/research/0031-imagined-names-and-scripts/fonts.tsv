@@ -1,0 +1,46 @@
+script	family	files	all_subsets_bytes	largest_file_bytes	text_subset_bytes	rule_glyphs	rule_subset_bytes	sample
+Latn	Noto Sans	8	159308	55800	-	-	-	-
+Grek	Noto Sans	8	159308	55800	2324	39	3840	ΙδικοΜβΚαρσυμΤλνε
+Cyrl	Noto Sans	8	159308	55800	1636	52	4968	КаришумТлоне
+Xsux	Noto Sans Cuneiform	3	315504	299528	3136	71	16228	𒁹𒁍𒄿𒌷𒅗𒊑𒋗𒌝𒋫𒇻𒉈
+Xpeo	Noto Sans Old Persian	3	20732	9764	1968	35	3492	𐎢𐎸𐎠𐎶𐎱𐎿𐎴𐎣𐎼𐏁𐎫𐎾
+Egyp	Noto Sans Egyptian Hieroglyphs	3	286460	269756	4948	26	6692	𓍿𓇋𓊪𓄿𓀀𓏏𓅱𓅓𓎡𓎼𓃀𓊖𓂋𓈙𓃭𓈖
+Copt	Noto Sans Coptic	3	30672	13592	1428	47	3400	ⲔⲁⲣⲓϣⲟⲩⲙⲦⲗⲛⲉ
+Linb	Noto Sans Linear B	3	43472	27408	1552	60	6352	𐀪𐀝𐀇𐀓𐀏𐀱𐀲𐀫𐀚
+Phnx	Noto Sans Phoenician	3	19268	9756	1380	21	2660	𐤐𐤌𐤊𐤓𐤔𐤕𐤋𐤍
+Armi	Noto Sans Imperial Aramaic	3	19392	10088	1612	21	2500	𐡍𐡄𐡉𐡅𐡊𐡓𐡔𐡌𐡕𐡋
+Sarb	Noto Sans Old South Arabian	3	19576	10536	948	25	1768	𐩫𐩧𐩦𐩣𐩩𐩡𐩬
+Hebr	Noto Sans Hebrew	5	26136	10808	1416	21	2312	כארישוםתלנ
+Syrc	Noto Sans Syriac	3	34192	16924	3664	21	6492	ܟܐܪܝܫܘܡܬܠܢ
+Arab	Noto Naskh Arabic	5	84492	52836	4956	24	7588	يوساكرشمتلن
+Tfng	Noto Sans Tifinagh	3	29388	11496	1760	24	3216	ⴳⵡⴱⵎⴽⵔⵛⵜⵍⵏ
+Ethi	Noto Sans Ethiopic	3	92500	75264	2184	196	21808	ፈመዌኤላካሪሹምታሎኔ
+Runr	Noto Sans Runic	3	19692	9788	1112	23	1504	ᛖᚲᛒᚨᛚᛈᚱᛁᛊᚢᛗᛏᛟᚾ
+Ogam	Noto Sans Ogham	3	17324	9752	932	22	936	᚛ᚔᚐᚌ᚜ᚆᚇᚅᚉᚏᚄᚒᚋᚈᚂᚑᚓ
+Geor	Noto Sans Georgian	7	46952	16500	3252	28	7216	ქარიშუმთლონე
+Armn	Noto Sans Armenian	3	25832	10740	1892	61	5948	ԿարիշումՏլնե
+Brah	Noto Sans Brahmi	5	45772	17672	2072	29	3796	𑀧𑁄𑀏𑀫𑁆𑀮𑀓𑀗𑀺𑀭𑀰𑀼𑀢𑀦𑁂
+Khar	Noto Sans Kharoshthi	3	32548	16492	-	-	-	-
+Deva	Noto Sans Devanagari	3	66096	49896	6432	29	15376	करिशुम्तलोने
+Beng	Noto Sans Bengali	3	60860	44448	11352	28	23560	করিশুম্তলোনে
+Taml	Noto Sans Tamil	3	31808	14512	3436	26	6028	கரிஷும்தலொநெ
+Sinh	Noto Sans Sinhala	3	51588	35564	-	-	-	-
+Tibt	Noto Serif Tibetan	3	177788	159332	5852	29	11864	ཀ་རིཤུམཏལོནེ
+Hani	Noto Sans TC	108	2298416	45692	3280	87	15304	卡庫那伊基斯法克利舒姆塔洛內
+Hang	Noto Sans KR	124	1867940	34284	8156	756	45364	카리숨타로네
+Hira	Noto Sans JP	124	2935108	49012	9008	73	23692	ぢくぎびぷゐみにかりすんたろね
+Mong	Noto Sans Mongolian	28	132204	69584	-	-	-	-
+Orkh	Noto Sans Old Turkic	3	19900	10052	-	-	-	-
+Khmr	Noto Sans Khmer	3	40104	22968	-	-	-	-
+Mymr	Noto Sans Myanmar	3	64264	47176	-	-	-	-
+Thai	Noto Sans Thai	3	25484	10300	-	-	-	-
+Kawi	Noto Sans Kawi	3	33900	15440	-	-	-	-
+Tglg	Noto Sans Tagalog	3	20440	10392	1596	19	2936	ᜃᜎᜒᜐᜓᜆᜈ
+Merc	Noto Sans Meroitic	5	41968	12928	-	-	-	-
+Cher	Noto Sans Cherokee	3	39580	23808	1496	83	11276	ᎧᎵᏑᏔᎶᏁ
+Cans	Noto Sans Canadian Aboriginal	5	51500	21488	1144	52	2888	ᑲᕆᔓᑕᓗᓀ
+Vaii	Noto Sans Vai	3	31844	15812	-	-	-	-
+Hluw	Noto Sans Anatolian Hieroglyphs	3	126464	110396	-	-	-	-
+Ital	Noto Sans Old Italic	3	18460	9468	-	-	-	-
+Maya	(none)	0	-	-	-	-	-	-
+Inds	(none)	0	-	-	-	-	-	-

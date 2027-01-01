@@ -1,4 +1,4 @@
-import type { Person } from '@/components/footsteps/layers/people';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import { personKey, pickFeatured, samePerson } from './featuredPerson';
 
 const p = (lon: number, lat: number) => ({ position: [lon, lat] as [number, number] });
@@ -46,5 +46,8 @@ describe('featured person', () => {
     const a = { id: 1, position: [1, 2] as [number, number], age: 30, ageStructure: 'forager', female: true, role: 'gatherer', groupKind: 0, groupPeople: 25, color: [0, 0, 0, 255], radius: 2, footwear: 1, gait: 0.3 } as unknown as Person;
     expect(samePerson(a, { ...a, id: 9, radius: 8, color: [1, 1, 1, 255] } as Person)).toBe(true);
     expect(samePerson(a, { ...a, age: 31 })).toBe(false);
+    // Scrubbed to before the horse or the first goat: the card must be read afresh.
+    expect(samePerson(a, { ...a, noMount: true })).toBe(false);
+    expect(samePerson(a, { ...a, noGoat: true })).toBe(false);
   });
 });

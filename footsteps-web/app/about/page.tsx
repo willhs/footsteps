@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ABOUT_LINES, KINDS, KINDS_NOTE, SOURCES_NOTE } from '@/lib/aboutText';
 import { DATASETS, type Licence } from '@/lib/datasets';
 
@@ -22,13 +21,13 @@ function LicenceName({ licence }: { licence: Licence }) {
 /** A static page: no client code of its own. The body never scrolls (globals.css), so this does. */
 export default function About() {
   return (
-    <main className="overflow-y-auto bg-[#0a0a0a] text-[var(--ov-text-2)]">
+    <main className="overflow-y-auto bg-[var(--background)] text-[var(--ov-text-2)]">
       <div className="mx-auto flex max-w-2xl flex-col gap-8 px-5 py-8">
         <header className="flex flex-col gap-3">
-          {/* Not prefetched: reading the sources should not download the map. */}
-          <Link href="/" prefetch={false} className={`ov-note ov-tap self-start ${linkClass}`}>
+          {/* A plain link, so the map is a page load and reads its address afresh (lib/flags.ts); nothing of it loads with the sources. */}
+          <a href="/" className={`ov-note ov-tap self-start ${linkClass}`}>
             ← Back to the map
-          </Link>
+          </a>
           <h1 className="text-2xl font-semibold tracking-tight text-[var(--ov-text)]">Footsteps of Time</h1>
           <div className="flex flex-col gap-1.5 text-[15px] leading-relaxed">
             {ABOUT_LINES.map((line) => (

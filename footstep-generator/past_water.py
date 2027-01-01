@@ -1,39 +1,22 @@
-"""A dated, basin-connected Mega-Chad highstand, shared by every consumer of past water (`?pastwater=1`).
+"""What every past-water place shares: the grids, the flood, the files, and the readers every consumer uses.
 
-One scenario, one mask, one epoch function. The terrain paint (`terrain_image.py --pastwater`), the wet exclusion that keeps groups
-out of the lake (`siteRanking.ts`), the freshwater-distance patch (`siteRanking.ts` reads it instead of the static image) and the
-close-up lake plane (`lib/close3d.ts`) all read what this script writes to `footsteps-web/public/pastwater/`. See docs/ops/past-water.md.
+The places are data entries in past_water_places.py; past_water_build.py writes them to `footsteps-web/public/pastwater/`. The terrain
+paint (`terrain_image.py --pastwater`), the wet exclusion that keeps groups out of the water and the freshwater distance
+(`siteRanking.ts`) and the close-up water (`lib/worldAt.ts`) all read those files. See docs/ops/past-water.md.
 
-What is modelled
-  * LAKE: every 2.5' pixel that is connected, through pixels at or below LEVEL_M, to a seed in today's Lake Chad, inside the
-    FILL_WINDOW box (a lid on the flood, not a mask: the lake is asserted to stay clear of the window's edge). Heights are Terrarium
-    zoom 6 (SRTM/GMTED/ETOPO1; mean of 3 x 3 samples per pixel, the same relief `site_terrain.py` bakes), metres above the geoid
-    (mean sea level datum) Terrarium and ETOPO1 share. It is NOT relative to the year's global ocean level: the lake plane is at
-    329 m on this datum whatever the ocean does.
-  * LEVEL: 329 m, the height `terrain_image.py` already used for the Mega-Chad highstand shoreline (Drake & Bristow 2006, The Holocene 16: 901-911, who
-    put the lake's spill into the Benue at ~330 m). The area this gives is checked against the 361,000 km2 of Armitage et al. 2015.
-  * DATES: a highstand reached by ~11.5 ka BP and kept until ~5 ka BP (Armitage, Bristow & Drake 2015, PNAS 112: 8543). Calendar BP
-    from 1950: 11,500 BP = app year -9550, 5,000 BP = -3050. Inside the window the lake is the highstand, full stop (no fade, no
-    partial stage); outside it the scenario is INACTIVE: the geography is unknown, which is not the same as a dry lakebed.
-  * WATER: fresh, assumed. A basin that overflowed to the Benue was open, so its water is taken as drinkable at the highstand. This
-    is an assumption, not a measurement; shore salinity, the stage during interruptions (the lake is known to have fallen and risen
-    inside the window) and sediment since are not modelled.
-
-Outputs (public/pastwater/)
-  mega_chad.json         manifest: scenario, epochs, datum, patches (window, sha256, bytes), area, assumptions
-  mega_chad_mask.webp    lake mask on the 2.5' world grid (8640 x 4320, row 0 north, column 0 180 W), cropped to the lake's box; red 255 = lake
-  mega_chad_water.webp   distance to fresh water on the HYDE 5' grid (water_distance.py's encoding), cropped to the box where the lake
-                         is the nearest water; min(static image, distance to the lake). Cells outside the box are the static image's.
+A place (a "scenario" in the app) is a manifest grouping dated epochs with its sources, licence and uncertainty. The EPOCH is the unit
+every consumer reads: an id unique across places (so one cached byte names it), a mask patch on the 2.5' world grid, an optional
+freshwater-distance patch on the HYDE 5' grid, and the rule for the level its water stands at. Outside its epochs a place is INACTIVE:
+the geography is unknown, which is not the same as dry.
 """
 
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
-import sys
 from collections import deque
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -41,64 +24,34 @@ from PIL import Image
 
 import site_terrain as st
 import water_distance as wd
+from past_water_places import BP_ZERO, MEGA_CHAD, PLACES, Epoch, Flood
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "footsteps-web" / "public" / "pastwater"
+SRC = ROOT / "data" / "pastwater_src"  # downloaded sources (git-ignored)
 TERRARIUM = Path(st.TERRARIUM)
-NAME = "mega_chad"
-
-BP_ZERO = 1950  # calendar year of 0 BP
-LEVEL_M = 329.0
-SEED = (13.0, 14.3)  # lat, lon: inside today's Lake Chad, so the fill starts in the basin's own floor
-FILL_WINDOW = (5.0, 26.0, 6.0, 27.0)  # south, north, west, east (degrees): the lid on the flood
-FILL_MARGIN = 2  # pixels of margin kept round the lake in its patch
+NAME = MEGA_CHAD.id  # the first place: terrain_image.py and past_water_check.py single it out
+SCENARIOS = tuple(p.id for p in PLACES)
+SCHEMA_VERSION = 2
 SAMPLES = st.SAMPLES
 
 NX, NY = st.NX, st.NY  # the 2.5' world grid
 PIXEL_DEG = st.PIXEL_DEG
 CELL = 2  # 2.5' pixels per HYDE 5' cell, across
+LEVEL_OFFSET = 32768  # a "pixel" level mask carries metres as green * 256 + blue - LEVEL_OFFSET (whole metres)
 
 
-@dataclass(frozen=True)
-class Epoch:
-    """A span of years in which the scenario holds. `id` 0 is reserved for "scenario inactive"."""
-    id: int
-    name: str
-    from_bp: int  # calendar years BP (from 1950), the older end
-    to_bp: int  # the younger end
+# --- the relief and the flood -----------------------------------------------------------------------------------------
 
-    @property
-    def from_year(self) -> int:
-        return BP_ZERO - self.from_bp
-
-    @property
-    def to_year(self) -> int:
-        return BP_ZERO - self.to_bp
-
-
-EPOCHS = (Epoch(1, "highstand", 11_500, 5_000),)
-INACTIVE = 0
-
-
-def epoch_at(year: float) -> int:
-    """The epoch a calendar year falls in (both ends inclusive), or INACTIVE (0): the scenario says nothing about that date."""
-    for e in EPOCHS:
-        if e.from_year <= year <= e.to_year:
-            return e.id
-    return INACTIVE
-
-
-# --- the lake ---------------------------------------------------------------------------------------------------------
-
-def window_pixels(window: tuple[float, float, float, float] | None = None) -> tuple[int, int, int, int]:
-    """A (south, north, west, east) box, FILL_WINDOW by default, as (row0, row1, col0, col1) on the 2.5' world grid."""
-    south, north, west, east = window or FILL_WINDOW
+def window_pixels(window: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
+    """A (south, north, west, east) box as (row0, row1, col0, col1) on the 2.5' world grid."""
+    south, north, west, east = window
     return int((90 - north) / PIXEL_DEG), int((90 - south) / PIXEL_DEG), int((west + 180) / PIXEL_DEG), int((east + 180) / PIXEL_DEG)
 
 
-def fetch_window_tiles(folder: Path = TERRARIUM, window: tuple[float, float, float, float] | None = None) -> None:
-    """Only the zoom-6 Terrarium tiles the fill window (FILL_WINDOW by default) needs, into `folder`. Idempotent."""
-    south, north, west, east = window or FILL_WINDOW
+def fetch_window_tiles(folder: Path, window: tuple[float, float, float, float]) -> None:
+    """Only the zoom-6 Terrarium tiles a window needs, into `folder`. Idempotent."""
+    south, north, west, east = window
     xs = range(int((west + 180) / 360 * st.TILES), int((east + 180) / 360 * st.TILES) + 1)
     top, bottom = st.mercator_row(np.array([north, south]))
     ys = range(int(top / 256), int(bottom / 256) + 1)
@@ -108,9 +61,9 @@ def fetch_window_tiles(folder: Path = TERRARIUM, window: tuple[float, float, flo
             st._get_tile((x, y, folder))
 
 
-def window_elevation(folder: Path = TERRARIUM, window: tuple[float, float, float, float] | None = None) -> np.ndarray:
-    """Terrarium metres on the 2.5' grid inside FILL_WINDOW: the mean of SAMPLES x SAMPLES zoom-6 pixels per output pixel, the
-    same resampling as `site_terrain.resample`. Shape is (rows, cols) of `window_pixels(window)`."""
+def window_elevation(folder: Path, window: tuple[float, float, float, float]) -> np.ndarray:
+    """Terrarium metres on the 2.5' grid inside a window: the mean of SAMPLES x SAMPLES zoom-6 pixels per output pixel, the same
+    resampling as `site_terrain.resample`. Shape is (rows, cols) of `window_pixels(window)`."""
     r0, r1, c0, c1 = window_pixels(window)
     s = (np.arange(SAMPLES) + 0.5) / SAMPLES
     col_f = ((np.arange(c0, c1)[:, None] + s[None, :]) / NX).ravel() * st.MOSAIC
@@ -152,21 +105,24 @@ def connected_below(elev: np.ndarray, level: float, seed: tuple[int, int]) -> np
     return seen
 
 
-def highstand_lake(elev: np.ndarray) -> np.ndarray:
-    """The Mega-Chad highstand inside the fill window (bool). Raises if the flood reaches the window's edge: it would have leaked."""
-    r0, _, c0, _ = window_pixels()
-    seed = (int((90 - SEED[0]) / PIXEL_DEG) - r0, int((SEED[1] + 180) / PIXEL_DEG) - c0)
-    lake = connected_below(elev, LEVEL_M, seed)
-    if lake[0].any() or lake[-1].any() or lake[:, 0].any() or lake[:, -1].any():
+def flood_lake(elev: np.ndarray, lake: Flood) -> np.ndarray:
+    """A flooded place's water inside its window (bool), islands carved out. Raises if the flood reaches the window's edge (it would
+    have leaked) or the area leaves the entry's range."""
+    r0, _, c0, _ = window_pixels(lake.window)
+    pixel = lambda lat, lon: (int((90 - lat) / PIXEL_DEG) - r0, int((lon + 180) / PIXEL_DEG) - c0)  # noqa: E731
+    wet = connected_below(elev, lake.level_m, pixel(*lake.seed))
+    if wet[0].any() or wet[-1].any() or wet[:, 0].any() or wet[:, -1].any():
         raise ValueError("the flood reaches the fill window's edge: the lake leaked out of its basin")
-    return lake
+    for lat, lon, _name in lake.islands:
+        wet[pixel(lat, lon)] = False
+    if lake.area_range_km2:
+        area = float(pixel_area_km2(np.nonzero(wet)[0] + r0).sum())
+        if not lake.area_range_km2[0] <= area <= lake.area_range_km2[1]:
+            raise ValueError(f"the lake covers {area:.0f} km2, outside {lake.area_range_km2}")
+    return wet
 
 
-def pixel_area_km2(row: np.ndarray) -> np.ndarray:
-    """Area (km2) of a 2.5' pixel in each world row index `row`."""
-    lat = np.radians(90 - (row + 0.5) * PIXEL_DEG)
-    return (np.radians(PIXEL_DEG) * wd.EARTH_RADIUS_M / 1000) ** 2 * np.cos(lat)
-
+# --- patches ----------------------------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Patch:
@@ -177,13 +133,30 @@ class Patch:
     height: int
 
 
-def lake_patch(lake: np.ndarray) -> tuple[Patch, np.ndarray]:
-    """The lake cropped to its bounding box plus FILL_MARGIN pixels, in 2.5' world coordinates: (patch, uint8 0/255)."""
-    r0, _, c0, _ = window_pixels()
-    rows, cols = np.nonzero(lake)
-    top, bottom = rows.min() - FILL_MARGIN, rows.max() + FILL_MARGIN + 1
-    left, right = cols.min() - FILL_MARGIN, cols.max() + FILL_MARGIN + 1
-    return Patch(c0 + int(left), r0 + int(top), int(right - left), int(bottom - top)), (lake[top:bottom, left:right] * 255).astype(np.uint8)
+def crop(wet: np.ndarray, window: tuple[float, float, float, float], margin: int) -> tuple[Patch, np.ndarray]:
+    """Water found inside a window cropped to its bounding box plus `margin` pixels, in 2.5' world coordinates: (patch, bool)."""
+    r0, _, c0, _ = window_pixels(window)
+    rows, cols = np.nonzero(wet)
+    top, bottom = rows.min() - margin, rows.max() + margin + 1
+    left, right = cols.min() - margin, cols.max() + margin + 1
+    return Patch(c0 + int(left), r0 + int(top), int(right - left), int(bottom - top)), wet[top:bottom, left:right]
+
+
+def pixel_area_km2(row: np.ndarray) -> np.ndarray:
+    """Area (km2) of a 2.5' pixel in each world row index `row`."""
+    lat = np.radians(90 - (row + 0.5) * PIXEL_DEG)
+    return (np.radians(PIXEL_DEG) * wd.EARTH_RADIUS_M / 1000) ** 2 * np.cos(lat)
+
+
+def area_km2(patch: Patch, wet: np.ndarray) -> float:
+    """Area of a mask patch's wet pixels."""
+    return float(pixel_area_km2(np.nonzero(wet)[0] + patch.y0).sum())
+
+
+def south_of(patch: Patch, wet: np.ndarray, latitude: float) -> np.ndarray:
+    """A mask's pixels whose centre is south of a latitude."""
+    lat = 90 - (patch.y0 + np.arange(patch.height) + 0.5) * PIXEL_DEG
+    return wet & (lat < latitude)[:, None]
 
 
 def place_on_world(patch: Patch, values: np.ndarray, width: int = NX, height: int = NY) -> np.ndarray:
@@ -209,22 +182,33 @@ def write_rgb(path: Path, rgb: np.ndarray) -> None:
     Image.fromarray(rgb.astype(np.uint8)).save(path, lossless=True, quality=100, method=6)
 
 
-def load_lake(out: Path = OUT) -> tuple[Patch, np.ndarray, dict]:
-    """The committed Mega-Chad mask: (patch, bool mask of the patch, manifest). What every flag-on consumer reads."""
-    manifest = load_manifest(NAME, out)
-    patch, wet, _ = load_mask(manifest["epochs"][0], out)
-    return patch, wet, manifest
+# --- what a shape's tracer hands the build ------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Water:
+    """One stage's water, traced on the 2.5' world grid."""
+    patch: Patch
+    image: np.ndarray  # the mask as written: uint8, grey 0/255, or RGB when green and blue carry levels
+    mask_facts: dict  # what the manifest says of the mask beyond its file
+    fresh_cells: np.ndarray | None = None  # HYDE 5' cells holding its fresh water (bool); None: it adds none
+    distance_facts: dict = field(default_factory=dict)
+    shore: tuple[Patch, np.ndarray, float] | None = None  # the close-up's finer shore: patch, image, area km2
+    tag: str = ""  # tells the files of a place with several stages apart
 
 
-# --- every scenario: manifests, epochs, patches -------------------------------------------------------------------------
-# A scenario is a manifest (public/pastwater/{name}.json) grouping dated epochs with its sources, licence and uncertainty. The
-# EPOCH is the unit every consumer reads: an id unique across scenarios (so one cached byte names it), a mask patch on the 2.5'
-# world grid, an optional freshwater-distance patch on the HYDE 5' grid, and the rule for the level its water stands at.
+@dataclass(frozen=True)
+class Traced:
+    """A place's shape, traced."""
+    waters: list[Water]  # one per stage, in the entry's order
+    paint: str  # "lake" or "sea"
+    level: dict  # where the water stands, for the close-up
+    facts: dict  # manifest fields measured from the water
+    digest: Callable[[list[dict]], list]  # from the finished epoch entries: what the manifest's digest is taken over
+    distance_to: str = ""  # in words, what the freshwater distance is measured to
+    build: dict | None = None  # settings and readings worth keeping beside the output
 
-SCHEMA_VERSION = 2
-SCENARIOS = ("mega_chad", "lgm_europe", "mesopotamia", "texcoco")
-LEVEL_OFFSET = 32768  # a "pixel" level mask carries metres as green * 256 + blue - LEVEL_OFFSET (whole metres)
 
+# --- the written places: manifests, epochs, patches ---------------------------------------------------------------------
 
 def mask_meta(path: Path, patch: Patch) -> dict:
     """The manifest entry of a mask patch file (2.5' world grid)."""
@@ -252,12 +236,12 @@ def load_manifest(name: str, out: Path = OUT) -> dict:
 
 
 def manifests(out: Path = OUT) -> list[dict]:
-    """Every scenario's manifest, in SCENARIOS order."""
+    """Every place's manifest, in SCENARIOS order."""
     return [load_manifest(name, out) for name in SCENARIOS]
 
 
 def active_epochs(year: float, out: Path = OUT) -> list[tuple[dict, dict]]:
-    """(manifest, epoch) of every scenario epoch holding at a calendar year (both ends inclusive). Empty: no scenario says anything."""
+    """(manifest, epoch) of every place's epoch holding at a calendar year (both ends inclusive). Empty: no place says anything."""
     return [(m, e) for m in manifests(out) for e in m["epochs"] if e["from_year"] <= year <= e["to_year"]]
 
 
@@ -270,6 +254,13 @@ def load_mask(epoch: dict, out: Path = OUT) -> tuple[Patch, np.ndarray, np.ndarr
     wet = rgb[:, :, 0] > 127
     level = (rgb[:, :, 1] * 256 + rgb[:, :, 2] - LEVEL_OFFSET).astype(np.float32) if epoch["level"]["kind"] == "pixel" else None
     return patch, wet, level
+
+
+def load_lake(out: Path = OUT) -> tuple[Patch, np.ndarray, dict]:
+    """The committed Mega-Chad mask: (patch, bool mask of the patch, manifest)."""
+    manifest = load_manifest(NAME, out)
+    patch, wet, _ = load_mask(manifest["epochs"][0], out)
+    return patch, wet, manifest
 
 
 def load_distance(epoch: dict, out: Path = OUT) -> tuple[Patch, np.ndarray] | None:
@@ -299,8 +290,8 @@ def lake_cells(patch: Patch, mask: np.ndarray) -> np.ndarray:
 
 
 def distance_patch(cells: np.ndarray, baseline: np.ndarray) -> tuple[Patch, np.ndarray, int]:
-    """The distance image where the lake is the nearest fresh water: min(static code, code of the distance to the lake) over the box
-    of cells that change (plus one cell round it). `cells` are the lake's 5' cells; `baseline` the static image's codes (2160 x 4320).
+    """The distance image where the new water is the nearest fresh water: min(static code, code of the distance to it) over the box
+    of cells that change (plus one cell round it). `cells` are its 5' cells; `baseline` the static image's codes (2160 x 4320).
     Returns (patch, codes, cells changed). Cells outside the patch are exactly the static image's."""
     lake_codes = wd.quantise(wd.distance_metres(cells))
     new = np.minimum(baseline, lake_codes)
@@ -311,95 +302,5 @@ def distance_patch(cells: np.ndarray, baseline: np.ndarray) -> tuple[Patch, np.n
     return Patch(int(c0), int(r0), int(c1 - c0), int(r1 - r0)), new[r0:r1, c0:c1].astype(np.uint8), int(changed.sum())
 
 
-# --- run --------------------------------------------------------------------------------------------------------------
-
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def manifest_for(
-    lake: np.ndarray, mask_patch: Patch, mask_file: Path, dist_patch: Patch, dist_file: Path, changed: int, elev: np.ndarray,
-) -> dict:
-    r0, _, _, _ = window_pixels()
-    rows = np.nonzero(lake)[0]
-    area = float(pixel_area_km2(rows + r0).sum())
-    mask_entry = {**mask_meta(mask_file, mask_patch), "red": "255 = lake, 0 = not", "lake_pixels": int(lake.sum())}
-    distance_entry = {**distance_meta(dist_file, dist_patch, changed),
-                      "rule": "min(static distance image, distance to the lake's cells); outside the patch the static image is exact"}
-    return {
-        "id": NAME,
-        "version": SCHEMA_VERSION,
-        "label": "Mega-Chad highstand (modelled, experimental)",
-        "short": "Mega-Chad lake",
-        "summary": "Lake Mega-Chad: the basin-connected 329 m contour of a modern DEM (metres above the geoid, not the year's ocean), "
-                   "highstand 11.5–5 ka BP (calendar years BP from 1950), modelled; its water is assumed fresh.",
-        "evidence": "modelled",
-        "flag": "?pastwater=1",
-        "level_m": LEVEL_M,
-        "datum": "metres above the geoid (mean sea level) as in Terrarium and ETOPO1 heights; not relative to the year's global ocean level",
-        "epochs": [
-            {"id": e.id, "name": e.name, "from_bp": e.from_bp, "to_bp": e.to_bp, "from_year": e.from_year, "to_year": e.to_year,
-             "state": "highstand at level_m, no fade or partial stage", "water": "fresh (assumed)", "paint": "lake",
-             "level": {"kind": "plane", "m": LEVEL_M, "clip_to_dem": True}, "mask": mask_entry, "distance": distance_entry}
-            for e in EPOCHS
-        ],
-        "outside_epochs": "scenario inactive: the geography is unknown at that date, which is not the same as a dry lakebed; "
-                          "the app draws and places as it does without the flag",
-        "area_km2": round(area),
-        "area_reference_km2": {"value": 361_000, "source": "Armitage, Bristow & Drake 2015 (early to mid-Holocene Mega-Chad area)"},
-        "digest": sha256_bytes(json.dumps([LEVEL_M, [vars(e) for e in EPOCHS], vars(mask_patch), hashlib.sha256(mask_file.read_bytes()).hexdigest()]).encode())[:16],
-        "sources": {
-            "height": f"AWS Terrarium elevation tiles, zoom {st.ZOOM}, mean of {SAMPLES} x {SAMPLES} samples per 2.5' pixel (as site_terrain.py)",
-            "level": "Drake & Bristow 2006, The Holocene 16: 901-911 (shorelines of palaeolake Chad; spill to the Benue at ~330 m); 329 m is the level terrain_image.py already used",
-            "chronology": "Armitage, Bristow & Drake 2015, PNAS 112 (28): highstand by ~11.5 ka BP, held to ~5 ka BP; calendar BP from 1950",
-            "freshwater": "assumed: the overflowing highstand lake is counted as fresh water (Natural Earth rivers and lakes stay as they are)",
-            "static_water": "footsteps-web/public/water/water_distance.webp (Natural Earth 10m v5.1.2)",
-        },
-        "uncertainty": [
-            "The shoreline is the 329 m contour of a modern 2.4 km DEM connected to Lake Chad: sediment, tectonics and DEM error since move it by km on flat ground.",
-            "The highstand was not constant between ~11.5 and ~5 ka BP; fluctuations inside the window are not modelled.",
-            "Dates are the published highstand window, not dated shorelines at every year.",
-            "Whether the shore water was fresh, brackish or seasonal is assumed, not measured.",
-            "Nothing is said outside the window: not dry, not wet.",
-        ],
-        "build": {"fill_window": list(FILL_WINDOW), "seed": list(SEED), "window_min_m": float(elev.min()), "window_max_m": float(elev.max())},
-    }
-
-
-def run(tiles: Path, out: Path, baseline_image: Path) -> dict:
-    fetch_window_tiles(tiles)
-    elev = window_elevation(tiles)
-    lake = highstand_lake(elev)
-    patch, mask = lake_patch(lake)
-    mask_file = out / f"{NAME}_mask.webp"
-    write_gray(mask_file, mask)
-    # Distances come from the written mask (what the browser reads), against the committed static image.
-    cells = lake_cells(patch, read_gray(mask_file) > 127)
-    with Image.open(baseline_image) as im:
-        baseline = np.asarray(im.convert("RGB"))[:, :, 0]
-    dpatch, dcodes, changed = distance_patch(cells, baseline)
-    dist_file = out / f"{NAME}_water.webp"
-    write_gray(dist_file, dcodes)
-    manifest = manifest_for(lake, patch, mask_file, dpatch, dist_file, changed, elev)
-    import terrain_image  # the years whose Earth picture differs under the flag (a manifest field, so the app has no second list)
-    manifest["terrain"] = {
-        "years": terrain_image.scenario_years(manifest, old_lake=True),
-        "path": "/terrain/pastwater/earth_{year}.webp (terrain_image.py --pastwater); other years use the ordinary images",
-    }
-    (out / f"{NAME}.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"lake {int(lake.sum())} pixels, {manifest['area_km2']:,} km2; mask patch {patch} {mask_file.stat().st_size} B; "
-          f"distance patch {dpatch} {dist_file.stat().st_size} B, {changed} cells nearer than the static image")
-    return manifest
-
-
-def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Bake the Mega-Chad highstand scenario (mask, distance patch, manifest)")
-    ap.add_argument("--tiles", type=Path, default=TERRARIUM, help="where the Terrarium tiles are cached")
-    ap.add_argument("--out", type=Path, default=OUT)
-    ap.add_argument("--baseline", type=Path, default=wd.OUT / "water_distance.webp", help="the static distance image the patch improves on")
-    args = ap.parse_args(argv)
-    run(args.tiles, args.out, args.baseline)
-
-
-if __name__ == "__main__":
-    sys.exit(main())

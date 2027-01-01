@@ -1,6 +1,7 @@
 import { GREY_HAIR, personSeed, portraitLooks, SKIN_DEEP, SKIN_LIGHT } from './avatar';
 import { avatarSpec } from './avatarSpec';
-import type { Person } from '@/components/footsteps/layers/people';
+import { wayWord } from '@/components/footsteps/layers/units';
+import type { Person } from '@/components/footsteps/layers/peopleGen';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 const base: Person = {
@@ -8,6 +9,8 @@ const base: Person = {
   position: [31.2, 26.1],
   age: 30,
   ageStructure: 'forager',
+  home: [0, 0],
+  member: 0,
   female: true,
   role: 'farmer',
   groupKind: 1,
@@ -147,6 +150,13 @@ describe('avatarSpec', () => {
     const neanderthal = spec(person({ position: [-3, 43.3], groupKind: 0, role: 'toolmaker', kindOfHuman: 'neanderthals' }), -60000, 43.3);
     expect(neanderthal.wardrobeRow).toBe('other-human');
     expect(neanderthal.loop).toBe('knap');
+  });
+
+  it('dresses each kind of group by its own way of life, a town\'s people as town people', () => {
+    // UnitKind: Band 0, Village 1, Glow (a town) 2, Camp 3.
+    expect([0, 1, 2, 3].map(wayWord)).toEqual(['forager', 'farmer', 'town', 'herder']);
+    const town = spec(person({ position: [44.4, 32.5], groupKind: 2, role: 'potter' }), -2000, 32.5);
+    expect(town.wardrobeRow).toBe('near-east-town');
   });
 
   it('follows the routine state when given one', () => {

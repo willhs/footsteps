@@ -3,8 +3,21 @@
 // Caribbean before their first settlers (checked on the served grid images, 2026-11-28). Before an island's first settlement
 // its cells are left empty (components/footsteps/hooks/gridData.ts); after it, HYDE's people stand.
 //
+// The islands are in firstSettlement.json, which the climate-adjusted spread (footstep-generator/hyde_climate_spread.py) reads
+// too: it moves nobody into or out of a box before its year, so emptying the cells here takes the same people from both images.
+// After changing a box or year, regenerate and republish the adjusted images and bump adjustedSpread's version (lib/dataFiles.json);
+// docs/ops/hyde-climate-spread.md.
+//
 // Boxes are drawn tight round the islands so no mainland coast falls inside one. `year` is the first HYDE year that keeps
 // people: a calendar year (negative = BCE) at or after the first dated settlement, rounded to the HYDE years.
+// The anthropology atlas behind the person cards applies the same boxes (footstep-generator/world_corrections.py); after a change,
+// see lib/worldCorrections.test.ts.
+import firstSettlements from './firstSettlement.json';
+import { smoothstep } from './math';
+
+/** The boxes of the island, abandonment and farmer-island tables are finer than a coarse image's cells: those steps apply only
+ * to images at least as fine as the forager model's 0.5° (720 wide); a smaller test image is drawn as it is. */
+export const MIN_WORLD_WIDTH = 720;
 
 export type FirstSettlement = {
   name: string;
@@ -12,34 +25,12 @@ export type FirstSettlement = {
   box: readonly [number, number, number, number];
   /** First calendar year with people; HYDE's cells in the box are emptied before it. */
   year: number;
+  /** The first settlers brought farming, so nobody here is read as a forager (lib/farmerIslands.ts). */
+  settled_by_farmers?: boolean;
   source: string;
 };
 
-export const FIRST_SETTLEMENTS: readonly FirstSettlement[] = [
-  { name: 'Iceland', box: [-25, -13, 63, 67], year: 874, source: 'Norse settlement ~870s CE (Landnámabók; the 871±2 tephra under the first farms). Earlier Irish monks are possible but undated.' },
-  { name: 'Faroe Islands', box: [-8, -6, 61, 63], year: 500, source: 'Sheep DNA and fecal biomarkers in lake sediment from ~500 CE, before the Norse (Curtin et al. 2021, Commun Earth Environ 2:253).' },
-  { name: 'Svalbard', box: [10, 30, 76, 81], year: 1600, source: 'Found by Barentsz in 1596; no people lived there before European whalers.' },
-  { name: 'Galápagos', box: [-92, -89, -1.6, 0.8], year: 1600, source: 'Found by Tomás de Berlanga in 1535; no sign of earlier people (Heyerdahl\'s claimed pre-Columbian sherds are not accepted).' },
-  { name: 'Falkland Islands', box: [-62, -57, -53, -51], year: 1764, source: 'First settled by the French at Port Louis, 1764; no securely dated earlier occupation.' },
-  { name: 'Hawaii', box: [-161, -154, 18, 23], year: 1200, source: 'East Polynesia settled in one pulse ~1190-1290 CE (Wilmshurst et al. 2011, PNAS 108:1815).' },
-  { name: 'New Zealand', box: [166, 179, -48, -34], year: 1300, source: 'Pacific rat bones and rat-gnawed seeds date the first people to ~1280 CE, matching the earliest sites (Wilmshurst et al. 2008, PNAS 105:7676); HYDE has people from 1200.' },
-  { name: 'Madagascar and Comoros', box: [43, 51, -26, -11], year: 400, source: 'Settlement in the first millennium CE (the arrival table\'s central 2.3 ka BP, prehistory/arrivals.yaml); earlier forager traces (Dewar et al. 2013, ~4 ka) are debated.' },
-  { name: 'Canary Islands', box: [-18.5, -13.35, 27.5, 29.5], year: -500, source: 'First settlers from North Africa in the first millennium BCE (radiocarbon, e.g. Velasco-Vázquez et al. 2021, the earliest secure ~500 BCE-0 CE).' },
-  { name: 'Greater Antilles', box: [-85, -60, 17.5, 24], year: -3800, source: 'First settlement ~5.8 ka BP (the arrival table\'s Caribbean central; Napolitano et al. 2019, Sci Adv 5:eaar7806).' },
-  { name: 'Bahamas', box: [-79.3, -72, 21, 27.5], year: 700, source: 'Lucayan settlement from ~700 CE (Berman & Gnivecki 1995).' },
-  { name: 'Lesser Antilles', box: [-63, -59, 12.8, 17.5], year: -3800, source: 'Archaic settlers from ~5 ka BP at the earliest; held to the Caribbean date so no real occupation is cut.' },
-  { name: 'Mariana Islands', box: [144.5, 146.2, 13, 21], year: -1500, source: 'First settlement ~3,500 years ago, the earliest crossing into Remote Oceania (Carson et al. 2013, J Isl Coast Archaeol 8:17; Carson 2014).' },
-  { name: 'Vanuatu', box: [166, 171, -21, -13], year: -1000, source: 'Lapita settlers ~3,000 years ago (Teouma; Bedford, Spriggs & Regenvanu 2006, Antiquity 80:812).' },
-  { name: 'New Caledonia', box: [163, 169, -23, -19.5], year: -1000, source: 'Lapita settlers ~3,000 years ago (Sand 2010, Lapita calédonien); held to the Vanuatu date.' },
-  { name: 'Fiji (west of 180°)', box: [176.8, 180, -21, -15.5], year: -1000, source: 'Lapita settlement ~2,900-2,800 BP; held at HYDE\'s -1000 so no real occupation is cut (Burley, Weisler & Zhao 2012, PLoS ONE 7:e48769).' },
-  { name: 'Fiji (east of 180°) and Tonga', box: [-180, -173.5, -22.5, -15.5], year: -1000, source: 'Tonga settled 2838±8 BP by U/Th on coral files (Burley, Weisler & Zhao 2012, PLoS ONE 7:e48769); held at HYDE\'s -1000.' },
-  { name: 'Samoa', box: [-173, -168, -15, -13], year: -1000, source: 'Lapita at Mulifanua ~2,800 BP, the only Lapita site in Samoa (Petchey 2001); held at HYDE\'s -1000.' },
-  { name: 'Madeira', box: [-17.4, -16.2, 32.3, 33.2], year: 1420, source: 'Uninhabited until Portuguese settlement from 1420 (Zarco and Teixeira).' },
-  { name: 'Cape Verde', box: [-25.5, -22.5, 14.7, 17.3], year: 1462, source: 'Uninhabited until Portuguese settlement at Ribeira Grande, 1462.' },
-  { name: 'Bermuda', box: [-65, -64.5, 32.2, 32.5], year: 1612, source: 'Uninhabited until the Virginia Company\'s settlers of 1612 (wrecked there in 1609).' },
-  { name: 'St Helena', box: [-6, -5.5, -16.2, -15.8], year: 1659, source: 'Found uninhabited by the Portuguese in 1502; settled by the East India Company in 1659.' },
-  { name: 'Seychelles', box: [55, 56.5, -5, -4], year: 1770, source: 'Uninhabited until French settlers on Ste Anne, 1770.' },
-];
+export const FIRST_SETTLEMENTS = firstSettlements as unknown as readonly FirstSettlement[];
 
 /** Places people left for a while: the ice-age north of Europe. The pre-HYDE model (prehistory_population.py) thins west
  * Europe's people to half at the glacial maximum but still has bands right up to the ice in Denmark, north Germany and Britain;
@@ -62,6 +53,37 @@ export const ABANDONMENTS: readonly Abandonment[] = [
     source: 'North of ~52°N between the Rhine and the Vistula, no sites from ~25 to ~16 ka cal BP; Magdalenian and Hamburgian recolonisation from ~16-15 ka (Maier et al. 2016, Quat Int 425:49; Grimm et al. 2020).',
   },
 ];
+
+/** People thin out over this distance outside an abandoned region, from nobody at its box to the model's count. The dated sites say
+ * which side of a rough line was empty, not where the last camp stood; cut off at the box, the crowd ended in straight lines
+ * across France and the North Sea. The width is a drawing choice, not a finding. */
+export const ABANDONMENT_FADE_KM = 300;
+const KM_PER_DEG = 111.195; // a degree of latitude on a sphere of 6,371 km
+
+/** What share (0..1) of the model's people stay in each cell round the regions left empty in `year` (`width` × `height`, as
+ * `unsettledCells`): 0 in the boxes, rising to 1 ABANDONMENT_FADE_KM outside them. Null when no region was empty. */
+export function abandonmentShares(year: number, width: number, height: number): Float64Array | null {
+  const left = ABANDONMENTS.filter((a) => year >= a.from && year < a.to);
+  if (!left.length) return null;
+  const shares = new Float64Array(width * height).fill(1);
+  const deg = 360 / width;
+  for (let row = 0; row < height; row++) {
+    const lat = 90 - (row + 0.5) * deg;
+    const kmPerDegLon = KM_PER_DEG * Math.cos((lat * Math.PI) / 180);
+    for (const { box: [west, east, south, north] } of left) {
+      const dy = Math.max(south - lat, lat - north, 0) * KM_PER_DEG;
+      if (dy >= ABANDONMENT_FADE_KM) continue;
+      for (let col = 0; col < width; col++) {
+        const lon = -180 + (col + 0.5) * deg;
+        const dx = Math.max(west - lon, lon - east, 0) * kmPerDegLon;
+        const share = smoothstep(0, ABANDONMENT_FADE_KM, Math.sqrt(dx * dx + dy * dy));
+        const i = row * width + col;
+        if (share < shares[i]) shares[i] = share;
+      }
+    }
+  }
+  return shares;
+}
 
 /** Why nobody should be at a point in a year: before its first settlers, or in a window when the region was left, else null. */
 export function unsettledAt(lon: number, lat: number, year: number): FirstSettlement | Abandonment | null {
@@ -89,6 +111,12 @@ export function unsettledCells(year: number, width: number, height: number): Uin
   if (!boxes.length) return null;
 
   const cells = new Uint8Array(width * height);
+  markBoxes(cells, boxes, width, height);
+  return cells;
+}
+
+/** Set to 1 the cells of a whole-world image (row 0 north, column 0 at 180° W) whose centre is in any box, edges included. */
+export function markBoxes(cells: Uint8Array, boxes: readonly FirstSettlement['box'][], width: number, height: number): void {
   const deg = 360 / width;
   for (const [west, east, south, north] of boxes) {
     const rowEnd = Math.min(height, Math.ceil((90 - south) / deg));
@@ -102,5 +130,4 @@ export function unsettledCells(year: number, width: number, height: number): Uin
       }
     }
   }
-  return cells;
 }

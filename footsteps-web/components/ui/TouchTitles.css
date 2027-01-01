@@ -1,0 +1,15 @@
+/* A note with a `title=` explanation: on a touch screen a tap shows it (TouchTitles.tsx), and the dotted line says so. */
+@layer components {
+  @media (pointer: coarse) {
+    .ov-tip {
+      text-decoration: underline dotted var(--ov-text-4);
+      text-underline-offset: 3px;
+    }
+    /* The single words on the time bar get a taller target that takes no room. Whole lines are easy enough to hit, and
+       their margins would not cancel the padding. */
+    span.ov-tip {
+      padding-block: 4px;
+      margin-block: -4px;
+    }
+  }
+}

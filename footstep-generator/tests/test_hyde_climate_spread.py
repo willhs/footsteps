@@ -85,6 +85,23 @@ def test_empty_block_gains_spread_evenly_and_a_block_with_no_land_still_conserve
     assert blocks(0.0, 36.0, hyde5, np.zeros((B, B), bool)).sum() == pytest.approx(36.0)
 
 
+def test_gain_never_lands_on_a_closed_cell_even_where_no_open_cell_is_dry():
+    hyde5 = np.zeros((B, B))
+    may = np.ones((B, B), bool)
+    may[:, 3:] = False
+    out = hs.spread_to_cells(hyde5, np.array([[0.0]]), np.array([[36.0]]), ~may, may)  # the only dry land is closed
+    assert out.sum() == pytest.approx(36.0) and np.all(out[~may] == 0)
+
+
+# --- islands before their first settlers ----------------------------------------------
+
+def test_an_island_is_unsettled_until_its_first_year_by_cell_centre():
+    cell = lambda lon, lat: (int((90 - lat) * 12), int((lon + 180) * 12))  # noqa: E731
+    iceland = cell(-19, 64.5)
+    assert hs.unsettled_cells(873)[iceland] and not hs.unsettled_cells(874)[iceland]
+    assert not hs.unsettled_cells(-10_000)[cell(2, 48)]  # Paris
+
+
 # --- Green Sahara ---------------------------------------------------------------------
 
 def grids():
@@ -161,6 +178,16 @@ def test_real_nobody_is_added_on_the_sea_at_that_years_sea_level(model):
     hyde5, adj5, _ = hs.adjusted_people(model, -10_000, hs.STRENGTH)
     sea = hs.elevation5() <= terrain_image.sea_level(-10_000)
     assert adj5[sea & (hyde5 == 0)].sum() < 0.002 * adj5.sum()
+
+
+@REAL
+def test_real_nobody_is_moved_into_or_out_of_an_island_before_its_first_settlers(model):
+    hyde5, adj5, _ = hs.adjusted_people(model, -10_000, hs.STRENGTH)
+    lon = -180 + (np.arange(4320) + 0.5) / 12
+    lat = 90 - (np.arange(2160) + 0.5) / 12
+    box = lambda w, e, s, n: np.outer((lat >= s) & (lat <= n), (lon >= w) & (lon <= e))  # noqa: E731
+    for name, island in {"Greater Antilles": box(-85, -60, 17.5, 24), "New Zealand": box(166, 179, -48, -34)}.items():
+        assert adj5[island].sum() == pytest.approx(hyde5[island].sum()), name
 
 
 @REAL

@@ -20,7 +20,7 @@
 #                 Abstract-level means the abstract (Europe PMC, Crossref, publisher page); full text was not read
 #                 except where `source` says so.
 #   source      the papers or books behind the entry, with DOIs
-# Selection (atlas.py): of the entries holding the cell centre, those overlapping the era; the one
+# Selection (atlas_modelled.py): of the entries holding the cell centre, those overlapping the era; the one
 # overlapping the most wins, the one with the smaller box on a tie (then the earlier in this file).
 #
 # Where a field is empty the archaeology is silent or this table has not covered it: the atlas says

@@ -37,7 +37,7 @@ def test_every_terrain_year_has_a_step():
 
 def test_hyde_years_are_the_target_years():
     ts = (ROOT / "footsteps-web/lib/constants.ts").read_text()
-    block = re.search(r"TARGET_YEARS = \[(.*?)\];", ts, re.S).group(1)
+    block = re.search(r"HYDE_YEARS = \[(.*?)\];", ts, re.S).group(1)
     assert [int(n) for n in re.findall(r"-?\d+", re.sub(r"//.*", "", block))] == hl.HYDE_YEARS
 
 
@@ -119,7 +119,9 @@ def test_smoke_checks_every_step():
     smoke = (ROOT / "scripts/smoke.sh").read_text()
     # The full smoke walks every step; --quick narrows HABITAT_LAST_BP to 0.
     assert f"HABITAT_LAST_BP={hl.MAX_KA}" in smoke and "seq 0 $HABITAT_LAST_BP" in smoke
-    assert "habitat/bp_" in smoke and "habitat/use_" in smoke
+    # Both images, at the app's own addresses (footsteps-web/lib/dataFiles.json).
+    assert "$(address habitat biome)" in smoke and "${HABITAT_BIOME/\\{ka\\}/$k}" in smoke
+    assert "$(address habitat landUse)" in smoke and "${HABITAT_LAND_USE/\\{year\\}/$y}" in smoke
 
 
 @pytest.mark.skipif(not HAVE_INPUTS, reason="needs data/raw krapp2021 and beyer2020")

@@ -1,12 +1,12 @@
 // Drapes the land patches (fields.ts) on one close-up ground tile: each patch whose middle lies in the tile is cut into pieces about a ground
 // vertex apart, each piece's corners stand at the highest ground vertex within a piece of them (lib/close3d.ts buildTerrainMesh: vertex every
-// MESH_STEP pixels), so no piece dips under the ground, and are lifted a little, and any piece touching water, past water or ice is left out. Steep farmland turns into
+// MESH_STEP pixels), so no piece dips under the ground, and are lifted a little, and any piece touching water, past water, ice or a drawn river is left out (tracks and lanes cross rivers: a ford is not drawn). Steep farmland turns into
 // terraces along the contour; too steep is not farmed. Wash patches (grazed grass) are not laid as shapes but painted into the ground's
 // own vertex colours (`paint`), so they are soft and follow every fold. Built once per tile and land set (Close3DLayer caches it), never per frame.
-import { EXAGGERATION, ICE_EDGE_SHARE, MESH_STEP, metersPerPixel, type Bbox, type IceCover } from '@/lib/close3d';
-import type { LakePlane } from '@/lib/pastWater';
+import { EXAGGERATION, MESH_STEP, metersPerPixel, type Bbox } from '@/lib/close3d';
+import type { WorldAt } from '@/lib/worldAt';
 import { offsetByMetres } from './households';
-import type { AreaPatch, Corner, LandPatch } from './fields';
+import type { AreaPatch, Corner, LandPatch } from './fieldShapes';
 
 /** Farmland steeper than this (degrees) is terraced along the contour (imagined). */
 export const TERRACE_FROM_DEG = 8;
@@ -17,6 +17,10 @@ const PATH_MIN_M = 5;
 const PATH_MIN_PX = 1.3;
 /** Lift above the ground surface, as a share of the ground's vertex spacing. */
 const LIFT_SHARE = 0.08;
+/** Tracks and a town's lanes lie this many times higher than fields, and stand on the ground over at least PATH_REACH vertex units (as a
+ * field piece about a cell across does), so where a lane runs through the fields it is drawn over them, not under. */
+const PATH_LIFT = 2;
+const PATH_REACH = 2;
 /** How strongly a wash recolours the ground under it (0..1). */
 export const PAINT_WEIGHT = 0.4;
 /** Pieces are about this many ground cells across, at most MAX_CUTS each way. A big field is then cut into pieces wider than a cell,
@@ -32,7 +36,7 @@ const SUN = [-0.5, 0.5, Math.SQRT1_2];
 export type DrapedMesh = { positions: Float32Array; normals: Float32Array; colors: Float32Array; texCoords: Float32Array; indices: Uint32Array };
 
 /** Kind code per patch kind, read by the field shader (groundDetail.ts FIELD_FS). Terraces are farmed beds: 'field'. */
-export const FIELD_KIND: Record<string, number> = { field: 0, fallow: 1, pasture: 2, garden: 3, corral: 4, clearing: 5, grazed: 5, path: 6 };
+export const FIELD_KIND: Record<string, number> = { field: 0, fallow: 1, pasture: 2, garden: 3, corral: 4, clearing: 5, grazed: 5, path: 6, market: 4 };
 /** Per ground vertex (the tile mesh's n × n grid, row by row from the north-west): how much a wash recolours it and to what (0..1, lit). */
 export type GroundPaint = { weight: Float32Array; rgb: Float32Array };
 export type DrapedLand = { solid: DrapedMesh | null; paint: GroundPaint | null; pieces: number };
@@ -72,6 +76,7 @@ export function tileLandKey(patches: readonly LandPatch[], bbox: Bbox): string {
       mix(Math.round(y * 1e6) | 0);
     }
     mix(((Math.round(p.rgb[0]) << 16) | (Math.round(p.rgb[1]) << 8) | Math.round(p.rgb[2])) ^ (p.kind.charCodeAt(0) << 24) ^ p.kind.length);
+    if (p.kind === 'path' && p.width) mix(Math.round(p.width * 100));
   });
   return `${count}:${h >>> 0}`;
 }
@@ -97,10 +102,9 @@ class Builder {
   }
 }
 
-/** The patches of one ground tile, draped on its heights (a 256 × 256 Terrarium tile at zoom `z`). `sea`: the year's sea level (m). */
-export function drapeLand(
-  heights: Float32Array, bbox: Bbox, z: number, patches: readonly LandPatch[], sea: number, lake: LakePlane | null = null, ice: IceCover | null = null,
-): DrapedLand {
+/** The patches of one ground tile, draped on its heights (a 256 × 256 Terrarium tile at zoom `z`). `world`: the year's sea, past water and
+ * ice (lib/worldAt.ts). */
+export function drapeLand(heights: Float32Array, bbox: Bbox, z: number, patches: readonly LandPatch[], world: WorldAt): DrapedLand {
   const n = 256 / MESH_STEP + 1;
   const last = n - 1;
   const { west, south, east, north } = bbox;
@@ -111,14 +115,12 @@ export function drapeLand(
   const hv = (i: number, j: number) => heights[Math.min(255, j * MESH_STEP) * 256 + Math.min(255, i * MESH_STEP)];
   const lonOf = (fx: number) => west + (fx / last) * (east - west);
   const latOf = (fy: number) => north - (fy / last) * (north - south);
-  // Wet vertices, worked out on first use: sea (at or below the year's level), past water, or ice.
+  // Wet vertices, worked out on first use: sea (at or below the year's level), past water, or ice (the world's point query).
   const wetCache = new Int8Array(n * n).fill(-1);
   const wetVertex = (i: number, j: number) => {
     const v = j * n + i;
     if (wetCache[v] < 0) {
-      const h = hv(i, j);
-      const [lon, lat] = [lonOf(i), latOf(j)];
-      wetCache[v] = h <= sea || (lake && lake.levelAt(lon, lat, h) !== null) || (ice && ice.shareAt(lon, lat) >= ICE_EDGE_SHARE) ? 1 : 0;
+      wetCache[v] = world.wet(lonOf(i), latOf(j), hv(i, j)) ? 1 : 0;
     }
     return wetCache[v] === 1;
   };
@@ -155,6 +157,14 @@ export function drapeLand(
     const [i, j] = [cell(fx), cell(fy)];
     return wetVertex(i, j) || wetVertex(i + 1, j) || wetVertex(i, j + 1) || wetVertex(i + 1, j + 1);
   };
+  /** Whether a piece (its four corners, lon and lat) may lie in a river: its middle within the circle round its corners of one, so
+   * a stream narrower than the piece is not missed between them. */
+  const inRiver = (...piece: [number, number][]) => {
+    const lon = (piece[0][0] + piece[1][0] + piece[2][0] + piece[3][0]) / 4;
+    const lat = (piece[0][1] + piece[1][1] + piece[2][1] + piece[3][1]) / 4;
+    const radius = Math.max(...piece.map(([x, y]) => Math.hypot((x - lon) * mPerLon, (y - lat) * 110_540)));
+    return world.banks.inRiver(lon, lat, radius);
+  };
   /** Ground gradient (metres per metre, east and north) at a point. */
   const gradient = (fx: number, fy: number): [number, number] => [
     (surf(fx + 0.5, fy) - surf(fx - 0.5, fy)) / dxM,
@@ -188,7 +198,7 @@ export function drapeLand(
     for (let j = y0; j <= y1; j++) {
       for (let i = x0; i <= x1; i++) {
         if (!inTri(q[0], q[1], q[2], i, j) && !inTri(q[0], q[2], q[3], i, j)) continue;
-        if (wetVertex(i, j)) continue;
+        if (wetVertex(i, j) || world.banks.inRiver(lonOf(i), latOf(j))) continue;
         paint ??= { weight: new Float32Array(n * n), rgb: new Float32Array(n * n * 3) };
         const v = j * n + i;
         const k = lit(i, j);
@@ -204,7 +214,8 @@ export function drapeLand(
   };
 
   /** One quad (corners in vertex units) cut into pieces and laid on the ground. */
-  const lay = (quad: [number, number][], rgb: [number, number, number], out: Builder, up: number, kind: number) => {
+  const lay = (quad: [number, number][], rgb: [number, number, number], out: Builder, up: number, kind: number, minReach = 0) => {
+    const crosses = kind === FIELD_KIND.path;
     const [p0, p1, p2, p3] = quad;
     const len = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     // The patch's sides in metres (mean of opposite sides), and a seed from its first corner, for the field shader.
@@ -216,9 +227,10 @@ export function drapeLand(
     const nu = Math.min(MAX_CUTS, Math.max(1, Math.ceil(Math.max(len(p0, p1), len(p3, p2)) / PIECE_CELLS)));
     const nv = Math.min(MAX_CUTS, Math.max(1, Math.ceil(Math.max(len(p0, p3), len(p1, p2)) / PIECE_CELLS)));
     // How far a piece reaches from each of its corners, in vertex units (over one cell, the ground under it is read from all of it).
-    const reach = Math.max(len(p0, p1), len(p3, p2)) / nu + Math.max(len(p0, p3), len(p1, p2)) / nv;
+    const reach = Math.max(minReach, Math.max(len(p0, p1), len(p3, p2)) / nu + Math.max(len(p0, p3), len(p1, p2)) / nv);
     const base = out.vertices;
     const wet: boolean[] = [];
+    const corner: [number, number][] = [];
     // One shade for the whole patch, at its middle: a field is one colour, lit like the slope it lies on.
     const k = lit((p0[0] + p1[0] + p2[0] + p3[0]) / 4, (p0[1] + p1[1] + p2[1] + p3[1]) / 4);
     const [r, g, b] = [(rgb[0] * k) / 255, (rgb[1] * k) / 255, (rgb[2] * k) / 255];
@@ -229,6 +241,7 @@ export function drapeLand(
         const fy = (1 - tv) * ((1 - su) * p0[1] + su * p1[1]) + tv * ((1 - su) * p3[1] + su * p2[1]);
         const h = reach > 1 ? topOver(fx, fy, reach, reach) : top(fx, fy);
         wet.push(wetAt(fx, fy));
+        corner.push([lonOf(fx), latOf(fy)]);
         out.positions.push(lonOf(fx) - west, latOf(fy) - south, h * EXAGGERATION + up);
         out.colors.push(r, g, b);
         out.uvs.push(su * lu, tv * lv);
@@ -240,7 +253,7 @@ export function drapeLand(
       for (let s = 0; s < nu; s++) {
         const a = t * row + s;
         const [b, c, d] = [a + 1, a + row, a + row + 1];
-        if (wet[a] || wet[b] || wet[c] || wet[d]) continue;
+        if (wet[a] || wet[b] || wet[c] || wet[d] || (!crosses && inRiver(corner[a], corner[b], corner[c], corner[d]))) continue;
         out.indices.push(base + a, base + c, base + b, base + b, base + c, base + d);
         pieces++;
       }
@@ -258,9 +271,10 @@ export function drapeLand(
       if (mx < 0 || mx >= last || my < 0 || my >= last) continue;
       const [ex, ey] = [(b[0] - a[0]) * mPerLon, (b[1] - a[1]) * 110_540];
       const el = Math.hypot(ex, ey) || 1;
-      const [px, py] = [(-ey / el) * (pathWidth / 2), (ex / el) * (pathWidth / 2)];
+      const half = Math.max(pathWidth, patch.width ?? 0) / 2;
+      const [px, py] = [(-ey / el) * half, (ex / el) * half];
       const quad = [offsetByMetres(a[0], a[1], px, py), offsetByMetres(b[0], b[1], px, py), offsetByMetres(b[0], b[1], -px, -py), offsetByMetres(a[0], a[1], -px, -py)].map(toF);
-      lay(quad, patch.rgb, solid, lift, FIELD_KIND.path);
+      lay(quad, patch.rgb, solid, lift * PATH_LIFT, FIELD_KIND.path, PATH_REACH);
       continue;
     }
     const lon = (patch.corners[0][0] + patch.corners[1][0] + patch.corners[2][0] + patch.corners[3][0]) / 4;

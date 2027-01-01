@@ -1,6 +1,7 @@
 // Ages from modelled life-course profiles (research 0006, recommendation 6), tested through real people.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
-import { describePerson, peopleForGroups, type GroupInView } from './people';
+import { peopleForGroups, type GroupInView } from './peopleGen';
+import { describePerson } from './personCard';
 import { UnitKind } from './units';
 import { ageStructureFor, farmingOnsetYear, sampleLivingAge, type AgeStructureId } from '@/lib/demography';
 

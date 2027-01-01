@@ -123,7 +123,7 @@ export function demSamplePx(zoom, tileZoom) {
 
 /** Terrarium tile zoom from an elevation tile URL, or null. */
 export function demTileZoom(url) {
-  // Either of the bucket's two hostnames (lib/close3d.ts DEM_TILE_URLS).
+  // Either of the bucket's two hostnames (lib/demTiles.ts DEM_TILE_URLS).
   const m = /elevation-tiles-prod(?:\.s3\.amazonaws\.com)?\/terrarium\/(\d+)\//.exec(url);
   return m ? Number(m[1]) : null;
 }

@@ -9,8 +9,19 @@ GET /api/anthropology?lat=-20&lon=21&year=-8000
 
 Every field is `{"value", "source", "note"?}`. `source` is a dataset name (several joined by
 `; `), `model` (gap-filled by Claude), `derived` (confidence only) or `none` (unknown).
-The rules that turn data into fields live in `deploy/budgie/api/atlas.py`; this directory
-builds the data they read (`deploy/budgie/api/anthropology.json.gz`, committed, ~0.3 MB).
+The rules that turn data into fields live in `deploy/budgie/api/atlas_measured.py` and `atlas_modelled.py` (the record's
+shape and source names in `atlas_record.py`, which this build imports too); this directory builds the data they read
+(`deploy/budgie/api/anthropology.json.gz`, committed, ~0.3 MB).
+
+`build.py` says which steps each command runs; the steps are in `atlas_build/`: `read.py` (images, zips, workbook),
+`check.py` (what an input must be, and the message when it is not), `fill.py` (HYDE per cell, then what HYDE lacks from
+D-PLACE and Seshat) and `write.py` (sources, version, the file).
+
+Editing a fact file (the YAML here, `prehistory/arrivals.yaml`, `other_humans/bands.yaml`)? Run
+`poetry run python footstep-generator/claims_check.py`: every claim needs a source, dates that make sense, a place with
+land in it and no other entry contradicting it. `claims_baseline.json` holds what was already wrong on 27/12/2026
+([the list](../../docs/tasks/0033-footsteps-script-glyphs-py-and-anthropology/findings.md)); fix a new finding in the
+fact file, and delete a line from the baseline when you fix an old one.
 
 ## Cells and eras
 
@@ -40,9 +51,24 @@ The task notes called D-PLACE CC-BY; the current D-PLACE datasets are CC BY-NC.
 
 ## How the rules use the data
 
+- **The map's corrections first** (`footstep-generator/world_corrections.py`): before any rule below, the people and land use
+  get the same cited corrections the map draws with, as the same named steps in the same order (`correct_world`,
+  `CORRECTION_STEPS` in `correctWorld.ts`): islands empty before their first settlers and the ice-age abandonments, the
+  islands HYDE misses, Australia and the Congo moved toward published totals, the continental shares of 13,000-4,000 BCE,
+  and no cropland or grazing before a crop or herd animal had arrived. A cell counts as settled on the people the map
+  classifies, before the shares' world total is scaled back. The tables are the app's
+  own (`footsteps-web/lib/`; `worldCorrections.json` is exported from the TS ones), so the person card's way of life and
+  head count agree with the map. The atlas stores a digest of those tables and a test fails when they change without a
+  rebuild. After changing one, refresh the counts without the D-PLACE or Seshat downloads:
+  `poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
+
 - **Way of life** (HYDE): farming when the cell has ≥ 0.1 ha of cropland per person; herding
-  when ≥ 5% of its land is grazed and grazing is ≥ 20× cropland; both → mixed; neither →
-  foraging. Eras ≥ 1800 with a D-PLACE fishing society within 500 km turn foraging into fishing.
+  when ≥ 5% of its land is grazed and grazing is ≥ 20× cropland; both → mixed. With neither, the map's rule for crowded
+  cells: **farming** when at least half the cell's people live in 5′ cells holding ≥ `SETTLED_MIN_CELL` (600) people where a
+  crop had arrived (`classifyCell`; the record's note says so), else foraging. On islands first settled by farmers
+  everyone counts, however thin the population (`docs/ops/grid-images.md`): that is how Polynesia, with no HYDE land use,
+  reads farming. The density rule also covers places where HYDE records only a little cropland for many people
+  (Japan, the Nile). Eras ≥ 1800 with a D-PLACE fishing society within 500 km turn foraging into fishing.
 - **Settlement** (HYDE): from way of life and the *lived* density (people-weighted: the people
   per km² the average person lives among, so empty desert does not dilute it). Eras ≥ 1800 with a
   same-way-of-life D-PLACE society within 500 km use its recorded settlement pattern instead.
@@ -106,8 +132,9 @@ poetry run pytest footstep-generator/tests/test_anthropology.py -q
 API_ONLY=1 scripts/deploy-budgie.sh
 ```
 
-Changing the record's meaning for existing cells? Bump `VERSION` in `build.py`: the gap-fill
-cache key includes it, so old model answers are not reused.
+No version bump is needed to retire old gap-fills. The cache key (`cache_key` in `gapfill.py`) hashes what the
+model is asked, so a changed fact or prompt asks again. Head counts and land shares are not hashed: a people
+refresh keeps a gap-fill unless the way of life or settlement type changes.
 
 Not in the atlas: D-PLACE's Binford hunter-gatherer and SCCS datasets. They are in a separate export with a
 similarity-scored "nearest known analog" (`ethnography.py` builds `deploy/budgie/api/ethnography.json.gz`; `analogs.py` ranks it). The day API reads it, and

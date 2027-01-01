@@ -5,6 +5,8 @@
 // Portraits appear as the visitor moves about, so the lookup passes `fill=0`
 // and never starts one. One record per 5-degree cell x era, cached by that key.
 import { useEffect, useState } from 'react';
+import type { Tier } from '@/lib/provenance';
+import { loads } from '@/lib/loadOnce';
 
 type Field<T> = { value: T | null; source: string; note?: string };
 
@@ -27,7 +29,8 @@ export type AtlasRecord = {
     [name: string]: Field<unknown> | undefined;
   };
   confidence?: { value: string };
-  evidence?: 'measured' | 'modelled';
+  /** The record's tier (lib/provenance.ts): the API says measured or modelled, never imagined. */
+  evidence?: Exclude<Tier, 'imagined'>;
 };
 
 // The atlas reaches back to the start of the modelled population (100,000 BCE); before 10,000 BCE
@@ -44,30 +47,25 @@ export function atlasKey(lat: number, lon: number, year: number) {
   return `${Math.floor(lat / 5) * 5},${Math.floor(lon / 5) * 5},${era}`;
 }
 
-const cache = new Map<string, Promise<AtlasRecord | null>>();
+const cache = loads<string, AtlasRecord>();
 
 function fetchRecord(
   lat: number,
   lon: number,
   year: number,
 ): Promise<AtlasRecord | null> {
-  const key = atlasKey(lat, lon, year);
-  let p = cache.get(key);
-  if (!p) {
-    const y = Math.round(
-      Math.min(ATLAS_LAST_YEAR, Math.max(ATLAS_FIRST_YEAR, year)),
-    );
-    const q = `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&year=${y}&fill=0`;
-    p = fetch(`/api/anthropology?${q}`)
-      .then((r) => (r.ok ? (r.json() as Promise<AtlasRecord>) : null))
-      .then((rec) => (rec && rec.fields ? rec : null))
-      .catch(() => null);
-    p.then((rec) => {
-      if (!rec) cache.delete(key); // retry next time rather than remember a failure
-    });
-    cache.set(key, p);
-  }
-  return p;
+  return cache
+    .get(atlasKey(lat, lon, year), async () => {
+      const y = Math.round(
+        Math.min(ATLAS_LAST_YEAR, Math.max(ATLAS_FIRST_YEAR, year)),
+      );
+      const q = `lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&year=${y}&fill=0`;
+      const response = await fetch(`/api/anthropology?${q}`);
+      const rec = response.ok ? ((await response.json()) as AtlasRecord) : null;
+      if (!rec?.fields) throw new Error(`no atlas record: HTTP ${response.status}`); // retry next time rather than remember a failure
+      return rec;
+    })
+    .catch(() => null);
 }
 
 export type AtlasState =

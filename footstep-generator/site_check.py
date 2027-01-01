@@ -1,6 +1,6 @@
 """Count group positions that fall in the sea or on a lake, against Natural Earth's own polygons.
 
-An independent check on `?settlements=1` placement (docs/ops/site-terrain.md "Measure"): the app's own mask is the baked 2.5'
+An independent check on the settlement model's placement (docs/ops/site-terrain.md "Measure"): the app's own mask is the baked 2.5'
 image, so a count made with that image grades its own homework. This reads the positions the real builder wrote
 (`settlementSites.real.test.ts` writes `positions_1900_before.bin` and `_after.bin`, float32 lon,lat pairs) and tests each
 against the exact 10m land and lake polygons. 1900 CE has today's sea level, so the polygons are the right coast.

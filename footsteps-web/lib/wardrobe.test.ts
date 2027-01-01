@@ -1,4 +1,11 @@
-import { atlasPieces, climateOf, pieceFiles, regionOf, rowFor, WARDROBE, wardrobeFor, type WardrobeQuery } from './wardrobe';
+import { atlasPieces } from './wardrobe/atlas';
+import { rowFor, wardrobeFor, type WardrobeQuery } from './wardrobe/choose';
+import { FIGURES, PAINT, type Figure } from './wardrobe/figures';
+import { pieceFiles } from './wardrobe/pieces';
+import { climateOf, regionOf } from './wardrobe/regions';
+import { SRC } from './wardrobe/sources';
+import { WARDROBE } from './wardrobe/table';
+import type { Source } from './wardrobe/types';
 import type { AtlasRecord } from '@/components/footsteps/hooks/useAnthropology';
 
 const q = (over: Partial<WardrobeQuery>): WardrobeQuery => ({ year: 0, lat: 0, lon: 0, way: 'farmer', female: false, age: 30, otherHuman: false, roll: 0.3, ...over });
@@ -21,10 +28,40 @@ describe('the table', () => {
     }
   });
 
+  it('says what each row\'s years rest on, and calls them checked only when a checked source backs them', () => {
+    for (const row of WARDROBE) {
+      expect(row.era.basis.length).toBeGreaterThan(20);
+      if (row.era.status === 'checked') expect(row.sources.some((s) => s.status === 'checked')).toBe(true);
+    }
+  });
+
+  it('gives every source in SRC a verdict, and a note when it is unverified', () => {
+    for (const [key, s] of Object.entries(SRC) as [string, Source][]) {
+      if (key !== 'general' && s.status === 'unverified') expect(s.note).toBeTruthy();
+    }
+  });
+
+  it('names every number it rests on, with its source or the plain statement that it is chosen', () => {
+    const figures: Figure[] = [...Object.values(FIGURES), ...Object.values(PAINT)];
+    for (const f of figures) {
+      expect(f.basis.length).toBeGreaterThan(20);
+      expect(f.unit).toBeTruthy();
+      if (f.status === 'checked') expect(f.sources.some((s) => s.status === 'checked')).toBe(true);
+    }
+    // The years the rows use are the named ones (no second copy to drift).
+    const named = new Set([...Object.values(FIGURES).map((f) => f.value), 1900, 1600, 500, 400, -30, -300, -330, -800, -1200, -1500, -2000, -2200, -3800, -4000, -5000, -9500, -13_000]);
+    for (const row of WARDROBE) {
+      expect(named.has(row.from)).toBe(true);
+      expect(named.has(row.to)).toBe(true);
+    }
+    const paints = new Set(Object.values(PAINT).map((f) => f.value));
+    for (const row of WARDROBE) if (row.paint !== undefined) expect(paints.has(row.paint)).toBe(true);
+  });
+
   it('has a row for anyone, anywhere, any year', () => {
     for (const year of [-90000, -45000, -20000, -9000, -3000, 0, 1500])
       for (const [lat, lon] of [[60, 10], [0, 20], [-30, 140], [40, -100], [70, -50]])
-        for (const way of ['forager', 'farmer', 'herder'] as const) expect(wardrobeFor(q({ year, lat, lon, way })).outfit.label).toBeTruthy();
+        for (const way of ['forager', 'farmer', 'herder', 'town'] as const) expect(wardrobeFor(q({ year, lat, lon, way })).outfit.label).toBeTruthy();
   });
 });
 
@@ -118,4 +155,26 @@ test('piece files: one per worn slot; coats and parkas get tails', () => {
   expect(pieceFiles({ top: 'short', bottom: 'knee', over: 'drape', head: 'none', material: 'wool', label: '' })).toEqual(['shortsleeve', 'skirt_knee', 'drape']);
   expect(pieceFiles({ top: 'long', bottom: 'trousers', over: 'none', head: 'hood', material: 'fur', label: '' })).toEqual(['longsleeve', 'trousers', 'hood', 'skirt_short']);
   expect(pieceFiles({ top: 'none', bottom: 'loin', over: 'none', head: 'cap', material: 'hide', label: '' })).toEqual(['loin']);
+});
+
+describe('town people', () => {
+  it('dress as town people, not as the fields round the town', () => {
+    expect(rowFor(q({ year: -2000, lat: 32.5, lon: 44.4, way: 'town' })).id).toBe('near-east-town');
+    expect(rowFor(q({ year: -2000, lat: 32.5, lon: 44.4, way: 'farmer' })).id).toBe('near-east-farmers');
+    expect(rowFor(q({ year: -1500, lat: 25.7, lon: 32.6, way: 'town' })).id).toBe('nile-town');
+    expect(rowFor(q({ year: 800, lat: 34.3, lon: 108.9, way: 'town' })).id).toBe('east-asia-town');
+    expect(rowFor(q({ year: 1300, lat: 16.8, lon: -3, way: 'town' })).id).toBe('africa-town');
+    expect(rowFor(q({ year: 1950, lat: 50, lon: 10, way: 'town' })).id).toBe('town');
+    expect(rowFor(q({ year: 1950, lat: 50, lon: 10, way: 'farmer' })).id).toBe('farmer-later');
+    expect(rowFor(q({ year: 1950, lat: 5, lon: 100, way: 'town' })).id).toBe('town-hot');
+  });
+  it('keep a region\'s own row where it dresses everyone (Rome), and the farmers\' row before there are towns', () => {
+    expect(rowFor(q({ year: 100, lat: 41.9, lon: 12.5, way: 'town' })).id).toBe('rome');
+    expect(rowFor(q({ year: -6000, lat: 32.5, lon: 44.4, way: 'town' })).id).toBe('near-east-farmers');
+  });
+  it('never put a farmer, herder or forager in a town row', () => {
+    for (const year of [-3000, 0, 1200, 1950])
+      for (const [lat, lon] of [[50, 10], [32.5, 44.4], [25.7, 32.6], [34.3, 108.9], [10, 0], [40, -90], [5, 100]])
+        for (const way of ['forager', 'farmer', 'herder'] as const) expect(rowFor(q({ year, lat, lon, way })).way ?? []).not.toContain('town');
+  });
 });

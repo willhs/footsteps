@@ -74,7 +74,7 @@ poetry run python footstep-generator/terrain_image.py -6000    # one year
    (10.5–19.5N, 12.5–20.5E) between 150 m and 329 m (Drake & Bristow 2006 highstand
    shoreline), with the same weight. Guide: Li, Dallmeyer et al. 2025 megabiomes.
    **That lake is a box-and-elevation approximation and fades with `sahara_weight`; with `?pastwater=1` it is replaced by the shared, basin-connected
-   highstand of `past_water.py` (`terrain_image.py --pastwater` writes `data/tiles/terrain/pastwater/`, 7 frames, -9000…-3000): [past water](past-water.md).**
+   highstand built by `past_water_build.py` (`terrain_image.py --pastwater` writes `data/tiles/terrain/pastwater/`, 7 frames, -9000…-3000): [past water](past-water.md).**
 7. **Farmland.** Calibrated to reality: Blue Marble (July 2004) is a photo of farmed
    Earth, so step 2's removed "farm look" (photo minus natural colour) is put back in
    proportion to how farmed a cell was then versus 1900 (`farm_weight`), with
@@ -82,7 +82,7 @@ poetry run python footstep-generator/terrain_image.py -6000    # one year
    real photo colour; nothing is tinted beyond what the photo shows. An earlier
    invented field tan overstated farming (greener July crops read as tan sheets).
 
-The client dims the images (`tintColor` 230, `desaturate` 0.1) and puts the source note in the legend.
+The client dims the images (`tintColor` 230, `desaturate` 0.1) and puts the source note in "How we know this".
 The faint modern coastline (`world-simple.geojson`, Natural Earth 110m land, stroked) is off since
 2026-11-20 (coarse straight segments close in; inland in the Ice Age); `?coast=1` draws it.
 
@@ -121,7 +121,7 @@ isostasy, sediment or erosion, so it is the global sea level on today's terrain.
 Fine, world-anchored grain fades in over zoom 6–8, with derivative filtering to
 avoid subpixel shimmer. Sand/grass/forest-like classes are inferred from era
 colour, **not** a high-resolution biome map; this grain is illustrative and does
-not locate real plants, fields or settlements. Snow suppresses it. The legend
+not locate real plants, fields or settlements. Snow suppresses it. "How we know this"
 states this distinction. A new per-era image pyramid was rejected because it
 would increase generation work and scrub bandwidth; a separate elevation cutoff
 was rejected because it would disagree with Krapp's land/ice overrides.
@@ -130,18 +130,14 @@ To capture the requested Alps/coast scenes (20,000 BCE and 1500 CE at zoom 6/8/1
 an exposed Channel shelf, all people modes, and scrub timings on a real GPU:
 
 ```bash
-# Serve a production export first; data can also be supplied locally.
-DATA_ORIGIN=https://footsteps.willhs.me node footsteps-web/scripts/verify-terrain.mjs \
-  http://localhost:4600 /absolute/path/to/evidence/terrain
+# In footsteps-web/. --data-from fetches the data this checkout lacks; leave it off with local data.
+pnpm check:browser --build --only terrain --data-from https://footsteps.willhs.me
 ```
 
-`DATA_ORIGIN` is a verification-only browser route for fresh checkouts. Production
-still serves era/population data from the same origin. The script asserts that
-scrubbing issues zero further DEM requests and records browser errors.
+The check asserts that scrubbing issues zero further DEM requests and records browser errors.
 Set `BASELINE_ORIGIN=https://footsteps.willhs.me` to record the same scrub against
-the deployed version. Timings use a headed Chromium with Metal, not software
-rendering. The existing query-driven view-state hydration mismatch is retained
-separately as `knownHydrationErrors`; shader and other runtime errors fail the run.
+the deployed version. Timings use Chromium on the graphics card (`HEADED=1` to watch), not software
+rendering. Shader and other runtime errors fail the run.
 
 ## Detail tiles: the colour pyramid (2026-11-21)
 
@@ -170,14 +166,14 @@ following the era image's 20 km pixel grid.
 **What is sharp and what is not.** Only the photo is finer than the era image. The era's colour change comes from
 Krapp biomes (0.5°, ~55 km), HYDE land use (5′, ~9 km) and the era coast (ETOPO 4′ / Krapp, ~7 km); inside
 `era ÷ ref` they stay at their own resolution. So the fine texture on a past era (valleys, river plains, field
-patchwork, towns in July 2004) is **today's ground, imagined for then**; the legend says so. Biome and ice edges are
+patchwork, towns in July 2004) is **today's ground, imagined for then**; "How we know this" says so. Biome and ice edges are
 no sharper than before; the past coast below today's is still the relief layer's DEM coast from zoom 5.
-**Behind `?terrain_tiles=1`, off by default** until Will has looked. The first benchmark (`terrain-bench.md`, 2026-11-21)
+**On by default** since 2026-11-28 (`?terrain_tiles=0` off). The first benchmark (`terrain-bench.md`, 2026-11-21)
 showed zoom-4 time to detail +0.4–0.7 s and tilted pan fps down by up to ~15. Task 0009 (`terrain-bench.md` "Close-up time
 to detail") cleared the tilted costs: the flat tiles are no longer drawn under the close-up 3D, and the close-up fetches each
 ground tile's colour tile with its heights. Below zoom 4.5 the flat map draws the pyramid one zoom coarser (2 screen px per
 texel from a quarter of the tiles, `detailZoomOffset`). Zoom 4 still reaches full detail ~0.37 s after the era image alone
-(0.57 s against 0.20 s, headless); flipping the default is Will's call.
+(0.57 s against 0.20 s, headless); Will turned it on anyway.
 
 **Bytes.** The whole pyramid is 138 MB (47,662 tiles), for every terrain year at once: per terrain year it adds
 nothing beyond the ~200 KB era image the year already has, so the total for the 120 `TERRAIN_YEARS` is 138 MB.
@@ -207,7 +203,7 @@ done; cd -
 poetry run python footstep-generator/terrain_tiles.py     # ~4 min, 4 workers, fetches Natural Earth if missing
 ```
 
-Bump `DETAIL_VERSION` in `lib/terrainDetail.ts` when the tiles change (Cloudflare caches `/terrain` for a day).
+Bump `terrainDetail`'s version in `footsteps-web/lib/dataFiles.json` when the tiles change (Cloudflare caches `/terrain` for a day).
 `node footsteps-web/scripts/terrain-detail-shots.mjs footsteps-web/out <dir>` takes before/after screenshots (tiles off/on).
 
 ## Publish
@@ -220,6 +216,14 @@ scripts/smoke.sh https://footsteps.willhs.me   # checks terrain/earth_{year}.web
 ## Known limits
 
 - Krapp is 0.5°: ice-sheet and biome edges are soft; coasts are sharper (ETOPO).
+- **The blocky blur at zoom 7 in deep time (diagnosed 2026-12-06; `?year=-50000&lat=54&lon=-2&zoom=7`, the `uk-50000bce-empty`
+  baseline).** The blocks are the Krapp biome grid, not the pyramid, the ice overlay or a shader bug: `terrain_image.py` blurs the
+  0.5° biome colour with sigma 1.2 cells (`era = blur(colour, 1.2)`, ~40 km), so each biome cell is a soft ~90 px rectangle at
+  zoom 7 (0.0055°/px), and the ratio `era ÷ ref` carries it through the pyramid's `photo × ratio`. Where today's photo is uniformly
+  green (Britain) the ratio is the only structure, so the blocks show. The ice overlay (2.5′, nearest) is ~4 px and is not the
+  cause. Anything finer than 0.5° would be invented, so the honest fixes are to label it or add imagined sub-cell texture
+  (elevation- or noise-dithered biome edges, behind a flag); shrinking the blur only sharpens the squares. Not done: it needs a
+  regenerate and `GRID_ONLY=1 scripts/deploy-budgie.sh`, and a look from Will.
 - Isostatic depression is not modelled beyond what Krapp's mask carries. The coast uses
   one global sea level against today's elevation, so regional sea level (ice loading,
   rebound) is not modelled.

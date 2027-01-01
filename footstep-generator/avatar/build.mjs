@@ -18,7 +18,7 @@
 // to its typical skin (or hair) pixel, garment is 1 where the person's garment colour goes (the pack's painted underwear
 // on the body; all of a garment piece), trim marks a piece's hem, cuffs and neck. The body also carries `_COVER`: which
 // fitted pieces cover each vertex, so the viewer can hide skin under them. Eyes keep real RGB. The viewer turns these
-// into per-person colours on the CPU (footsteps-web/components/footsteps/overlays/avatarScene.ts).
+// into per-person colours on the CPU (footsteps-web/components/footsteps/overlays/avatarPaint.ts).
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, resample, weld } from '@gltf-transform/functions';
@@ -228,7 +228,7 @@ async function bakeBody(io, dir, sex) {
 }
 
 /**
- * One garment piece as its own file: the body's skeleton and skin, and one skinned mesh (lib/wardrobe.ts PIECE_FILES).
+ * One garment piece as its own file: the body's skeleton and skin, and one skinned mesh (lib/wardrobe/pieces.ts PIECE_FILES).
  * Read the body afresh, drop its meshes, add the piece bound to the same skin.
  */
 async function bakePiece(io, dir, sex, name) {

@@ -1,6 +1,9 @@
 import type { GridData } from '@/components/footsteps/hooks/gridData';
+import { distanceKm } from './geo';
 import { readHabitat } from './habitat';
 import { WayOfLife } from './waysOfLife';
+import { yearSource } from './provenance';
+import { once } from './loadOnce';
 
 export type SettlementComponent = {
   weight: number;
@@ -18,6 +21,9 @@ export type HistoricalCity = {
   lon: number;
   lat: number;
   observations: [number, number][];
+  /** A city with no figure before its first one (GHS-only, 1975) fades in on a straight line from 0 in this year, instead of
+   * switching on at its first figure. Not a measured figure: the people are in the cell grid until the city takes them. */
+  fadeFrom?: number;
   source: string;
 };
 export type SettlementCatalog = {
@@ -57,28 +63,29 @@ export function blendCities(from: AllocatedCity[], to: AllocatedCity[], progress
   });
 }
 
-/** No extrapolation and no interpolation across a gap over 500 years. */
+/** From this year a city's figures grow at a constant rate between two observations (a straight line in log population),
+ * not along a straight line in people. Reba's 1900 figure runs 75 years to GHS's 1975 one: a straight line puts Dhaka
+ * (0.09 M in 1900, 8.9 M in 1975) at 6 M in 1950; constant growth puts it at 1.9 M. A modelled path (docs/ops/settlements.md). */
+export const CONSTANT_GROWTH_FROM = 1900;
+
+/** No extrapolation and no interpolation across a gap over 500 years. Straight line in people before 1900; from
+ * 1900 constant growth between two figures. Only `fadeFrom` lets a city have people before its first figure. */
 export function cityPopulation(city: HistoricalCity, year: number): number {
   const obs = city.observations;
   for (let i = 0; i < obs.length; i++) {
     const [date, count] = obs[i];
     if (date === year) return count;
     if (date > year) {
-      if (!i) return 0;
+      if (!i) return city.fadeFrom !== undefined && year > city.fadeFrom ? count * (year - city.fadeFrom) / (date - city.fadeFrom) : 0;
       const [before, previous] = obs[i - 1];
-      return date - before <= 500
-        ? previous + (count - previous) * (year - before) / (date - before)
-        : 0;
+      if (date - before > 500) return 0;
+      const along = (year - before) / (date - before);
+      return before >= CONSTANT_GROWTH_FROM
+        ? previous * (count / previous) ** along
+        : previous + (count - previous) * along;
     }
   }
   return 0;
-}
-
-function distanceKm(lon: number, lat: number, x: number, y: number) {
-  const rad = Math.PI / 180;
-  const a = Math.sin((y - lat) * rad / 2) ** 2
-    + Math.cos(lat * rad) * Math.cos(y * rad) * Math.sin((x - lon) * rad / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
 /** Names the catalog (Reba et al. 2016) files under a later city: Cahokia's 1000 CE figure sits under "St. Louis", Tenochtitlan's
@@ -172,7 +179,7 @@ function climateProfile(catalog: SettlementCatalog, lon: number, lat: number, ha
 
 /** Whether a Holocene forager cell takes the climate mix (its region's forager analogs are far away). Needs no habitat. */
 export function foragerUsesClimate(catalog: SettlementCatalog, lon: number, lat: number, way: number, year: number): boolean {
-  if (year < -10000) return true;
+  if (yearSource(year) === 'model') return true;
   if (way !== WayOfLife.Forager) return false;
   return (regionalProfile(catalog, lon, lat, way).km ?? 0) > FAR_FORAGER_KM;
 }
@@ -187,7 +194,7 @@ export function profileAt(
   catalog: SettlementCatalog, lon: number, lat: number, way: number,
   year: number, habitat: Uint8ClampedArray | null,
 ): SettlementProfile {
-  if (year < -10000) {
+  if (yearSource(year) === 'model') {
     if (!habitat) throw new Error('Settlement model requires prehistory habitat');
     return climateProfile(catalog, lon, lat, habitat);
   }
@@ -199,14 +206,11 @@ export function profileAt(
   return regionalProfile(catalog, lon, lat, way);
 }
 
-let catalogRequest: Promise<SettlementCatalog> | undefined;
 /** The catalog (`/settlements.json`, about 4 MB), fetched once per page and thread. A failed fetch is retried by the next caller. */
-export function loadSettlementCatalog(): Promise<SettlementCatalog> {
-  if (!catalogRequest) catalogRequest = fetch('/settlements.json').then(async (response) => {
-    if (!response.ok) throw new Error(`Settlements: HTTP ${response.status}`);
-    const catalog: SettlementCatalog = await response.json();
-    if (catalog.version !== 1) throw new Error('Unsupported settlement catalog');
-    return catalog;
-  }).catch((error) => { catalogRequest = undefined; throw error; });
-  return catalogRequest;
-}
+export const loadSettlementCatalog = once(async (): Promise<SettlementCatalog> => {
+  const response = await fetch('/settlements.json');
+  if (!response.ok) throw new Error(`Settlements: HTTP ${response.status}`);
+  const catalog: SettlementCatalog = await response.json();
+  if (catalog.version !== 1) throw new Error('Unsupported settlement catalog');
+  return catalog;
+});

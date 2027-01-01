@@ -70,6 +70,10 @@ export const DATASETS: readonly Dataset[] = [
     licence: { name: 'CC BY (version not stated)' }, url: 'https://doi.org/10.5880/SFB806.14',
   },
   {
+    id: 'crc806-core-areas', name: 'Ice age core areas and site lists', by: 'Schmidt et al., University of Cologne, CRC806 Database', use: 'Where ice age camps in Europe were densest',
+    licence: { name: 'CC BY (3.0 or 4.0, by file)' }, url: 'https://doi.org/10.1098/rstb.2019.0714',
+  },
+  {
     id: 'giosan-goodman', name: 'Mesopotamian coastline stages', by: 'Giosan & Goodman 2025, PLOS ONE', use: 'The old head of the Persian Gulf',
     licence: CC_BY_4, url: 'https://doi.org/10.1371/journal.pone.0329084',
   },
@@ -104,6 +108,18 @@ export const DATASETS: readonly Dataset[] = [
   {
     id: 'glottolog', name: 'Glottolog 5.4', by: 'Hammarström et al.', use: 'Languages recorded around a place',
     licence: CC_BY_4, url: 'https://glottolog.org/',
+  },
+  {
+    id: 'phoible', name: 'PHOIBLE 2.0', by: 'Moran & McCloy (eds.)', use: 'The sounds imagined names are built from',
+    licence: { name: 'CC BY-SA 3.0', url: 'https://creativecommons.org/licenses/by-sa/3.0/' }, url: 'https://phoible.org/',
+  },
+  {
+    id: 'wals', name: 'WALS Online: syllable structure (12A)', by: 'Maddieson; Dryer & Haspelmath (eds.)', use: 'The syllables of imagined names',
+    licence: CC_BY_4, url: 'https://wals.info/chapter/12',
+  },
+  {
+    id: 'noto', name: 'Noto fonts (subsets)', by: 'The Noto Project Authors', use: 'The scripts imagined names are drawn in',
+    licence: { name: 'SIL OFL 1.1', url: 'https://openfontlicense.org/' }, url: 'https://fonts.google.com/noto',
   },
   {
     id: 'phylacine', name: 'PHYLACINE 1.2.1', by: 'Faurby et al. 2018', use: 'Where large animals ranged',

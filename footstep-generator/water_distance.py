@@ -28,6 +28,8 @@ from typing import Iterable
 import numpy as np
 from PIL import Image, ImageDraw
 
+import image_tiles
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 NATURAL_EARTH = Path(os.environ.get("NATURAL_EARTH_DIR", RAW / "naturalearth"))  # env: a job workspace that cannot write data/raw
@@ -285,6 +287,7 @@ def write(distance: np.ndarray, out: Path = OUT, extra: list[str] | None = None)
         "sources": sources_note(),
     }
     (out / f"{NAME}.json").write_text(json.dumps(meta, indent=2) + "\n")
+    image_tiles.cut(path)
     return path
 
 

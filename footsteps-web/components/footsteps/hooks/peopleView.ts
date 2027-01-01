@@ -1,10 +1,13 @@
 import { WebMercatorViewport } from '@deck.gl/core';
+import { smoothstep } from '@/lib/math';
 import { WORLD, type Region } from './unitRegion';
 
 /** How people are drawn. `auto` (the default) picks the look from zoom; the
  * others are debug overrides reached with `?mode=`. */
-export type PeopleMode = 'auto' | 'units' | 'grid' | 'dots';
-export const PEOPLE_MODES: PeopleMode[] = ['auto', 'units', 'grid', 'dots'];
+export type PeopleMode = 'auto' | 'units' | 'grid';
+export const PEOPLE_MODES: PeopleMode[] = ['auto', 'units', 'grid'];
+/** The look draws groups and people (the zoom-chosen view, or `units`), not one dot per cell (`grid`). */
+export const showsGroups = (mode: PeopleMode): boolean => mode === 'auto' || mode === 'units';
 
 /** Everything zoom decides about the people layers; all continuous in zoom,
  * so zooming changes uniforms and opacities, never the uploaded marks. */
@@ -32,10 +35,31 @@ export const ZOOM = {
   peopleFull: 12.5, // people fully drawn, group marks gone
 } as const;
 
-const smoothstep = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+/** Zoom levels before the groups start to fade in (ZOOM.unitsIn) at which their data starts building, so it is ready on arrival. */
+const UNITS_PREFETCH_ZOOMS = 0.8;
+/** From this zoom the auto view builds the groups, which morph between both data years either side of the time. */
+export const GROUPS_BUILD_ZOOM = ZOOM.unitsIn - UNITS_PREFETCH_ZOOMS;
+
+/** From this zoom every group is drawn: where the close-up starts (lib/closeUp.ts) and homes, fields and names stand round groups. */
+export const ALL_GROUPS_ZOOM = 8;
+
+/** Groups that take a fire's place. The cross-fade (ZOOM.unitsIn to unitsFull) shrinks the ground on screen this many times (4 a
+ * zoom level), so this many groups for each fire leave as many marks on screen after it as before. */
+const GROUPS_PER_FIRE = 4 ** (ZOOM.unitsFull - ZOOM.unitsIn);
+
+/** The share of groups drawn at a zoom: GROUPS_PER_FIRE for each fire where they take over (ZOOM.unitsIn), the rest added at a
+ * steady rate as you zoom in, all of them from ALL_GROUPS_ZOOM. Drawing all at once put 15 or more groups where one fire had stood,
+ * and thin country looked settled all over at one turn of the wheel. */
+export function groupsShown(zoom: number, peoplePerGroup: number, peoplePerFire: number): number {
+  const atHandover = Math.min(1, (GROUPS_PER_FIRE * peoplePerGroup) / peoplePerFire);
+  if (!(atHandover > 0)) return 1;
+  const left = Math.min(1, Math.max(0, (ALL_GROUPS_ZOOM - zoom) / (ALL_GROUPS_ZOOM - ZOOM.unitsIn)));
+  return atHandover ** left;
+}
+
+/** The brightness of a mark when only a `shown` share of the groups is drawn: fewer marks, each brighter, up
+ * to full strength, so a lone band in empty country can still be seen. */
+export const brightnessWhenThinned = (brightness: number, shown: number): number => Math.min(1, brightness / Math.sqrt(shown));
 
 /** Piecewise-linear through [zoom, value] stops, clamped at both ends. */
 function ramp(stops: [number, number][], zoom: number) {

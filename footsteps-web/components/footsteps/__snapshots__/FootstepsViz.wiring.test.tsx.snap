@@ -1,0 +1,544 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Grid mode 1`] = `
+{
+  "address": "?mode=grid",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":15},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":true,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":true,"humans":true,"ice":true,"knew":false,"lived":false,"names":true,"pastwater":true,"pixelRatio":true,"renderMode":"grid","routine":true,"sheet":true,"sound":false,"spread":true,"tags":true,"theirgroup":false}",
+  "given": [
+    "FirstHints: {"personOpen":false,"someoneOnScreen":false,"time":1000,"zoom":15}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":false,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0.8,"villages":"<villages>","villagesOnGround":true,"year":1000}",
+    "OtherHumansKey: {"names":["Neanderthals"]}",
+    "PlaceCard: {"grid":"<grid>","largest":"<largest>","point":"<hoverPoint>","region":"<region>","time":1000,"year":1000}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"grid","on":"<page flags>","unresolved":"<unresolved>","year":1000}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"grid","year":1000,"zoom":15}",
+    "useCloseUpGround: 1000, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", false",
+    "useGridLayer: {"ctx":"<ctx>","mode":"grid","nameVillages":true,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1000,"year":1000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1000, "<hoverPoint>", false",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useNameBook: true",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":1000}",
+    "usePresenceLayers: {"enabled":false,"far":0.2,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useRegionalGroup: "<grid>", "<hoverPoint>", false",
+    "useScenariosInView: 1000, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":true,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":15}",
+    "useTerrainLayers: 1000, "backdrop", 15",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":1000,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="15.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="OtherHumansKey"></i><i data-part="PlaceCard"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div><button type="button" class="ov-panel ov-seg-btn !px-2.5 !py-1" title="Auto: look chosen by zoom. Units: bands, villages and city glow at every zoom. Grid: one dot per HYDE cell.">Grid</button></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`a dwelling pointed at 1`] = `
+{
+  "address": "",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":15},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":true,"humans":true,"ice":true,"knew":false,"lived":false,"names":true,"pastwater":true,"pixelRatio":true,"renderMode":"auto","routine":true,"sheet":true,"sound":false,"spread":true,"tags":true,"theirgroup":false}",
+  "given": [
+    "FirstHints: {"personOpen":false,"someoneOnScreen":false,"time":1000,"zoom":15}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":false,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0.8,"villages":"<villages>","villagesOnGround":true,"year":1000}",
+    "OtherHumansKey: {"names":["Neanderthals"]}",
+    "PlaceCard: {"grid":"<grid>","largest":"<largest>","point":"<hoverPoint>","region":"<region>","time":1000,"year":1000}",
+    "ShelterTooltip: {"hover":"<shelterHover>","table":"<dwellings>"}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":1000}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"auto","year":1000,"zoom":15}",
+    "useCloseUpGround: 1000, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", true",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":true,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1000,"year":1000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1000, null, true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useNameBook: true",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":1000}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useRegionalGroup: "<grid>", null, true",
+    "useScenariosInView: 1000, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":true,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":15}",
+    "useTerrainLayers: 1000, "backdrop", 15",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":1000,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="15.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="OtherHumansKey"></i><div class="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">No one here</div><i data-part="ShelterTooltip"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`a panel, a click, Escape and a followed person each render the page once more 1`] = `
+{
+  "Escape: the card": 1,
+  "Escape: the panel": 1,
+  "follow": 1,
+  "open a panel": 1,
+  "open a person": 1,
+  "sound on in the menu": 1,
+}
+`;
+
+exports[`a panel, a click, Escape and a followed person each render the page once more: the person open 1`] = `
+[
+  "PersonPanel: {"day":"<day request>","knew":null,"modelled":false,"names":"<names>","onClose":"<function>","onHow":"<function>","person":"<person card>","place":{"grid":"<grid>","largest":"<largest>","point":{"lat":20,"lon":10,"x":0,"y":0},"region":"<region>","time":1000,"year":1000},"portrait":{"lat":20,"person":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"year":1000}}",
+  "dayRequest: {"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]}, [10,20], "<grid>", 1000, 1000",
+  "personCard: {"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]}, 5, null, {"group":false,"lived":false}",
+  "useLargestSettlement: "<grid>", 1000, {"lat":20,"lon":10,"x":0,"y":0}, true",
+  "useRegionalGroup: "<grid>", {"lat":20,"lon":10,"x":0,"y":0}, true",
+]
+`;
+
+exports[`a phone, by touch 1`] = `
+{
+  "address": "?sound=1",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":15},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":true,"humans":true,"ice":true,"knew":false,"lived":false,"names":true,"pastwater":true,"pixelRatio":true,"renderMode":"auto","routine":true,"sheet":true,"sound":true,"spread":true,"tags":true,"theirgroup":false}",
+  "given": [
+    "CameraButtons: {"actions":{"north":false,"tilt":"flatten"},"onCamera":"<function>"}",
+    "FeaturedPerson: {"names":"<names>","onOpen":"<function>","person":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"routineMs":5,"year":1000}",
+    "FirstHints: {"personOpen":false,"someoneOnScreen":true,"time":1000,"zoom":15}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":true,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0.8,"villages":"<villages>","villagesOnGround":true,"year":1000}",
+    "SoundButton: {"herds":"<wild.herds>","inView":"<inView>","startNow":false,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15},"world":"<world>"}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":1000}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"auto","year":1000,"zoom":15}",
+    "useCloseUpGround: 1000, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", true",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":true,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1000,"year":1000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1000, null, true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useNameBook: true",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":1000}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useRegionalGroup: "<grid>", null, true",
+    "useScenariosInView: 1000, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":true,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":15}",
+    "useTerrainLayers: 1000, "backdrop", 15",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":1000,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="15.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><div class="ov-sheet" data-snap="peek" data-testid="phone-sheet"><button type="button" class="ov-sheet-handle" aria-label="Details panel, peek: tap or drag to resize" data-testid="sheet-handle"><span aria-hidden="true"></span></button><div class="ov-sheet-body"><i data-part="FeaturedPerson"></i></div></div></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Map options" title="Map options" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button></div><div class="ov-panel ov-rail"><i data-part="SoundButton"></i></div><i data-part="CameraButtons"></i></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`between years, before HYDE 1`] = `
+{
+  "address": "",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":9},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":true,"humans":true,"ice":true,"knew":false,"lived":false,"names":true,"pastwater":true,"pixelRatio":true,"renderMode":"auto","routine":true,"sheet":true,"sound":false,"spread":true,"tags":true,"theirgroup":false}",
+  "given": [
+    "FeaturedPerson: {"names":"<names>","onOpen":"<function>","person":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"routineMs":5,"year":-20300}",
+    "FirstHints: {"personOpen":false,"someoneOnScreen":true,"time":-20300,"zoom":9}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":false,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0,"villages":"<villages>","villagesOnGround":true,"year":-20300}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":-20000}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"auto","year":-20000,"zoom":9}",
+    "useCloseUpGround: -20300, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "model", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", true",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":false,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":-20300,"year":-20000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", -20000, null, true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":9}}",
+    "useNameBook: false",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":-20300}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":-20300,"view":{"latitude":2,"longitude":1,"zoom":9}}",
+    "useRegionalGroup: "<grid>", null, true",
+    "useScenariosInView: -20000, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":true,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":9}",
+    "useTerrainLayers: -20300, "backdrop", 9",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":-20300,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="9.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="FeaturedPerson"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`each panel of the controls, on a screen and on a phone: phone 1`] = `
+{
+  "draw": {
+    "given": [
+      {
+        "hour": 10,
+        "onChange": "<turnDial>",
+        "phase": "day",
+      },
+      {
+        "live": {
+          "isOn": "<function>",
+          "set": "<function>",
+        },
+        "view": "<function>",
+      },
+      {
+        "adjusted": false,
+        "counts": {
+          "marks": 0,
+          "what": "groups on the map",
+          "zoom": 15,
+        },
+        "on": {
+          "closeUp": {
+            "imagined": [
+              "light",
+              "wild herds",
+            ],
+            "label": "3D: ground measured, light and wild herds imagined",
+            "title": "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level. The sun stands where the local sun clock puts it, but the light's colour, the haze, the sky and the moving water are imagined presentation, not data. Ground colour comes from the year's biome. Wild herds passing the camps are imagined: which animal comes from the natural ranges and extinction dates of large animals (modelled), but that a herd came by, its size, its looks and its path are invented.",
+          },
+          "dated": "<dated>",
+          "names": true,
+          "otherHumans": true,
+          "settlements": true,
+          "shelters": true,
+          "smoke": true,
+          "terrainTiles": true,
+        },
+        "place": {
+          "lat": 44,
+          "lon": 33,
+        },
+        "time": 1000,
+      },
+    ],
+    "page": "<div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-40" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><section class="ov-panel ov-panel-strong flex flex-col gap-[8px] px-[16px] pt-[8px] pb-[14px] max-h-[calc(100dvh-var(--ov-top)-var(--ov-timeline-h)-8px)] phone:max-h-[calc(100dvh-var(--ov-top)-var(--ov-bottom)-var(--ov-phone-controls))] phone:w-[min(320px,calc(100vw-var(--ov-left)-var(--ov-right)))] w-[248px]" aria-label="What to draw" data-panel="draw"><header class="flex shrink-0 items-center justify-between gap-3"><h2 class="text-[14px] font-semibold text-[var(--ov-text)]">Map options</h2><button type="button" aria-label="Close" title="Close" class="ov-icon-btn -mr-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></header><div class="min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]"><div class="mb-3 flex items-center justify-between gap-3 border-b border-[var(--ov-divider)] pb-3"><div class="inline-flex gap-[2px] rounded-[9px] border border-[var(--ov-divider)] bg-[var(--ov-wash-faint)] p-[2px]" role="group" aria-label="View mode"><button type="button" class="ov-seg-btn " title="Flat map" aria-pressed="true" aria-label="Map view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4Z"></path><path d="M9 4v13M15 6.5v13"></path></svg></button><button type="button" class="ov-seg-btn " title="3D globe" aria-pressed="false" aria-label="Globe view"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button></div><i data-part="TimeOfDayDial"></i></div><i data-part="WhatToDraw"></i><button type="button" class="ov-how-link ov-tap" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg> How we know this</button></div></section><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Map options" title="Map options" aria-expanded="true" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button></div></div></div>",
+  },
+  "how": {
+    "given": [
+      {
+        "hour": 10,
+        "onChange": "<turnDial>",
+        "phase": "day",
+      },
+      {
+        "live": {
+          "isOn": "<function>",
+          "set": "<function>",
+        },
+        "view": "<function>",
+      },
+      {
+        "adjusted": false,
+        "counts": {
+          "marks": 0,
+          "what": "groups on the map",
+          "zoom": 15,
+        },
+        "on": {
+          "closeUp": {
+            "imagined": [
+              "light",
+              "wild herds",
+            ],
+            "label": "3D: ground measured, light and wild herds imagined",
+            "title": "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level. The sun stands where the local sun clock puts it, but the light's colour, the haze, the sky and the moving water are imagined presentation, not data. Ground colour comes from the year's biome. Wild herds passing the camps are imagined: which animal comes from the natural ranges and extinction dates of large animals (modelled), but that a herd came by, its size, its looks and its path are invented.",
+          },
+          "dated": "<dated>",
+          "names": true,
+          "otherHumans": true,
+          "settlements": true,
+          "shelters": true,
+          "smoke": true,
+          "terrainTiles": true,
+        },
+        "place": {
+          "lat": 44,
+          "lon": 33,
+        },
+        "time": 1000,
+      },
+    ],
+    "page": "<div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-40" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><section class="ov-panel ov-panel-strong flex flex-col gap-[8px] px-[16px] pt-[8px] pb-[14px] max-h-[calc(100dvh-var(--ov-top)-var(--ov-timeline-h)-8px)] phone:max-h-[calc(100dvh-var(--ov-top)-var(--ov-bottom)-var(--ov-phone-controls))] phone:w-[min(320px,calc(100vw-var(--ov-left)-var(--ov-right)))] w-[300px]" aria-label="How we know this" data-panel="how"><header class="flex shrink-0 items-center justify-between gap-3"><h2 class="text-[14px] font-semibold text-[var(--ov-text)]">How we know this</h2><button type="button" aria-label="Close" title="Close" class="ov-icon-btn -mr-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></header><div class="min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]"><i data-part="HowWeKnow"></i></div></section><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Map options" title="Map options" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button></div></div></div>",
+  },
+}
+`;
+
+exports[`each panel of the controls, on a screen and on a phone: screen 1`] = `
+{
+  "dial": {
+    "given": [
+      {
+        "hour": 10,
+        "onChange": "<turnDial>",
+        "phase": "day",
+      },
+      undefined,
+      undefined,
+    ],
+    "page": "<div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-40" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><section class="ov-panel ov-panel-strong flex flex-col gap-[8px] px-[16px] pt-[8px] pb-[14px] max-h-[calc(100dvh-var(--ov-top)-var(--ov-timeline-h)-8px)] phone:max-h-[calc(100dvh-var(--ov-top)-var(--ov-bottom)-var(--ov-phone-controls))] phone:w-[min(320px,calc(100vw-var(--ov-left)-var(--ov-right)))] w-[248px]" aria-label="Time of day" data-panel="dial"><header class="flex shrink-0 items-center justify-between gap-3"><h2 class="text-[14px] font-semibold text-[var(--ov-text)]">Time of day</h2><button type="button" aria-label="Close" title="Close" class="ov-icon-btn -mr-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></header><div class="min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]"><div class="flex items-center gap-4"><i data-part="TimeOfDayDial"></i><p class="ov-note">Drag the sun round. People sleep, work and travel by it.</p></div></div></section><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="true" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div>",
+  },
+  "draw": {
+    "given": [
+      {
+        "hour": 10,
+        "onChange": "<turnDial>",
+        "phase": "day",
+      },
+      {
+        "live": {
+          "isOn": "<function>",
+          "set": "<function>",
+        },
+        "view": "<function>",
+      },
+      undefined,
+    ],
+    "page": "<div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-40" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><section class="ov-panel ov-panel-strong flex flex-col gap-[8px] px-[16px] pt-[8px] pb-[14px] max-h-[calc(100dvh-var(--ov-top)-var(--ov-timeline-h)-8px)] phone:max-h-[calc(100dvh-var(--ov-top)-var(--ov-bottom)-var(--ov-phone-controls))] phone:w-[min(320px,calc(100vw-var(--ov-left)-var(--ov-right)))] w-[248px]" aria-label="What to draw" data-panel="draw"><header class="flex shrink-0 items-center justify-between gap-3"><h2 class="text-[14px] font-semibold text-[var(--ov-text)]">What to draw</h2><button type="button" aria-label="Close" title="Close" class="ov-icon-btn -mr-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></header><div class="min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]"><i data-part="WhatToDraw"></i></div></section><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="true" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div>",
+  },
+  "how": {
+    "given": [
+      {
+        "hour": 10,
+        "onChange": "<turnDial>",
+        "phase": "day",
+      },
+      {
+        "live": {
+          "isOn": "<function>",
+          "set": "<function>",
+        },
+        "view": "<function>",
+      },
+      {
+        "adjusted": false,
+        "counts": {
+          "marks": 0,
+          "what": "groups on the map",
+          "zoom": 15,
+        },
+        "on": {
+          "closeUp": {
+            "imagined": [
+              "light",
+              "wild herds",
+            ],
+            "label": "3D: ground measured, light and wild herds imagined",
+            "title": "Relief is measured elevation, drawn 1.6 times taller; water sits at the year's sea level. The sun stands where the local sun clock puts it, but the light's colour, the haze, the sky and the moving water are imagined presentation, not data. Ground colour comes from the year's biome. Wild herds passing the camps are imagined: which animal comes from the natural ranges and extinction dates of large animals (modelled), but that a herd came by, its size, its looks and its path are invented.",
+          },
+          "dated": "<dated>",
+          "names": true,
+          "otherHumans": true,
+          "settlements": true,
+          "shelters": true,
+          "smoke": true,
+          "terrainTiles": true,
+        },
+        "place": {
+          "lat": 44,
+          "lon": 33,
+        },
+        "time": 1000,
+      },
+    ],
+    "page": "<div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-40" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><section class="ov-panel ov-panel-strong flex flex-col gap-[8px] px-[16px] pt-[8px] pb-[14px] max-h-[calc(100dvh-var(--ov-top)-var(--ov-timeline-h)-8px)] phone:max-h-[calc(100dvh-var(--ov-top)-var(--ov-bottom)-var(--ov-phone-controls))] phone:w-[min(320px,calc(100vw-var(--ov-left)-var(--ov-right)))] w-[300px]" aria-label="How we know this" data-panel="how"><header class="flex shrink-0 items-center justify-between gap-3"><h2 class="text-[14px] font-semibold text-[var(--ov-text)]">How we know this</h2><button type="button" aria-label="Close" title="Close" class="ov-icon-btn -mr-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></header><div class="min-h-0 -mr-[8px] pr-[8px] overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--ov-scroll-thumb)_transparent]"><i data-part="HowWeKnow"></i></div></section><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="true" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div>",
+  },
+}
+`;
+
+exports[`every trial on 1`] = `
+{
+  "address": "?knew=1&follow=1&sound=1&fps=1&wild=1&herds=1&theirgroup=1&lived=1&dpr=1",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":15},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":true,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":true},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":true,"fps":true,"globe":false,"hover":true,"humans":true,"ice":true,"knew":true,"lived":true,"names":true,"pastwater":true,"pixelRatio":1,"renderMode":"auto","routine":true,"sheet":true,"sound":true,"spread":true,"tags":true,"theirgroup":true}",
+  "given": [
+    "FeaturedPerson: {"names":"<names>","onOpen":"<function>","person":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"routineMs":5,"year":1000}",
+    "FirstHints: {"personOpen":false,"someoneOnScreen":true,"time":1000,"zoom":15}",
+    "FollowDay: {"camera":"<camera>","ctx":"<ctx>","names":"<names>","onFollow":"<function>","onLayers":"<function>","target":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"turnDial":"<turnDial>","year":1000}",
+    "FrameRate: {}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":1,"touch":false,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0.8,"villages":"<villages>","villagesOnGround":true,"year":1000}",
+    "SoundButton: {"herds":"<wild.herds>","inView":"<inView>","startNow":false,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15},"world":"<world>"}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":1000}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":true,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":true},"globe":false,"mode":"auto","year":1000,"zoom":15}",
+    "useCloseUpGround: 1000, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", true",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":true,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1000,"year":1000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1000, null, true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useNameBook: true",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":1000}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useRegionalGroup: "<grid>", null, true",
+    "useScenariosInView: 1000, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":true,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":15}",
+    "useTerrainLayers: 1000, "backdrop", 15",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":1000,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="15.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><button data-testid="follow"></button><i data-part="FrameRate"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="FeaturedPerson"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div><div class="ov-panel ov-rail"><i data-part="SoundButton"></i></div></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`far out, nothing in the close-up 1`] = `
+{
+  "address": "",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":false,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":3},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":true,"humans":true,"ice":true,"knew":false,"lived":false,"names":true,"pastwater":true,"pixelRatio":true,"renderMode":"auto","routine":true,"sheet":true,"sound":false,"spread":true,"tags":true,"theirgroup":false}",
+  "given": [
+    "FirstHints: {"personOpen":false,"someoneOnScreen":false,"time":1850,"zoom":3}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":false,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0,"villages":"<villages>","villagesOnGround":false,"year":1850}",
+    "OtherHumansKey: {"names":["Neanderthals"]}",
+    "PlaceCard: {"grid":"<grid>","largest":"<largest>","point":"<hoverPoint>","region":"<region>","time":1850,"year":1900}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":1900}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"auto","year":1900,"zoom":3}",
+    "useCloseUpGround: 1850, false, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", false",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":false,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1850,"year":1900}",
+    "useGroundWet: "<world>", false",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1900, "<hoverPoint>", true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":3}}",
+    "useNameBook: false",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":1850}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":1850,"view":{"latitude":2,"longitude":1,"zoom":3}}",
+    "useRegionalGroup: "<grid>", "<hoverPoint>", true",
+    "useScenariosInView: 1900, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":false,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":3}",
+    "useTerrainLayers: 1850, "whole", 3",
+    "useWildHerds: {"ctx":"<ctx>","enabled":false,"inView":"<inView>","now":"<now>","time":1850,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="3.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="OtherHumansKey"></i><div class="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">No one here</div><i data-part="PlaceCard"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`most things off 1`] = `
+{
+  "address": "?humans=0&tags=0&names=0&routine=0&hover=0&smoke=0&shelters=0&avatar=0&pastwater=0&ice=0",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":null,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":15},"wet":"<wet>"}",
+  "flags": "{"avatar":false,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":false,"sky":true,"smoke":false,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":false,"humans":false,"ice":false,"knew":false,"lived":false,"names":false,"pastwater":false,"pixelRatio":true,"renderMode":"auto","routine":false,"sheet":true,"sound":false,"spread":true,"tags":false,"theirgroup":false}",
+  "given": [
+    "FeaturedPerson: {"names":"<names>","onOpen":"<function>","person":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"year":1000}",
+    "FirstHints: {"personOpen":false,"someoneOnScreen":true,"time":1000,"zoom":15}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":false}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0.8,"villages":"<villages>","villagesOnGround":true,"year":1000}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":1000}",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":false,"sky":true,"smoke":false,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"auto","year":1000,"zoom":15}",
+    "useCloseUpGround: 1000, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", true",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":false,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1000,"year":1000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":false,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1000, null, true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useNameBook: false",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":false,"time":1000}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useRegionalGroup: "<grid>", null, true",
+    "useScenariosInView: 1000, "<ctx>", false, false",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":false,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":15}",
+    "useTerrainLayers: 1000, "backdrop", 15",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":1000,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="15.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="FeaturedPerson"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`says which years are loading, once per change, and the mode button writes the address 1`] = `"?mode=grid"`;
+
+exports[`street zoom, everyone default 1`] = `
+{
+  "address": "",
+  "ctx": "{"camera":"<drawn view>","globe":false,"onGround":true,"routineEpoch":0,"size":{"height":768,"width":1024},"view":{"latitude":2,"longitude":1,"zoom":15},"wet":"<wet>"}",
+  "flags": "{"avatar":true,"closeUp":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"debugModes":false,"dwellingLook":{"big":false,"roofs":false,"yard":false},"follow":false,"fps":false,"globe":false,"hover":true,"humans":true,"ice":true,"knew":false,"lived":false,"names":true,"pastwater":true,"pixelRatio":true,"renderMode":"auto","routine":true,"sheet":true,"sound":false,"spread":true,"tags":true,"theirgroup":false}",
+  "given": [
+    "FeaturedPerson: {"names":"<names>","onOpen":"<function>","person":{"age":30,"female":true,"groupKind":1,"groupPeople":30,"id":"someone","position":[10,20]},"routineMs":5,"year":1000}",
+    "FirstHints: {"personOpen":false,"someoneOnScreen":true,"time":1000,"zoom":15}",
+    "MapCanvas: {"animate":true,"camera":"<camera>","containerProps":"<hoverBind>","globe":false,"layers":["ground","other humans below","wild","groups","smoke","firelight","other humans above"],"light":"<light>","onAfterRender":"<function>","onClick":"<function>","pixelRatio":true,"touch":false,"unprojectRef":{"current":null}}",
+    "MapLabels: {"book":"<names>","ctx":"<ctx>","people":"<people>","personOpacity":0,"villageOpacity":0.8,"villages":"<villages>","villagesOnGround":true,"year":1000}",
+    "datedNotes: {"grid":"<grid>","inView":"<scenarios>","mode":"units","on":"<page flags>","unresolved":"<unresolved>","year":1000}",
+    "prefetch avatar: ",
+    "prefetch how: ",
+    "useCloseUp: {"dwellingLook":{"big":false,"roofs":false,"yard":false},"flags":{"close3d":true,"fields":true,"ground":true,"herds":false,"rivers":true,"shelters":true,"sky":true,"smoke":true,"terrain_tiles":true,"trees":true,"weather":true,"wild":false},"globe":false,"mode":"auto","year":1000,"zoom":15}",
+    "useCloseUpGround: 1000, true, "<era>", "<banks>"",
+    "useCloseUpScene: {"backdrop":"<terrain.layers>","closeUp":"<closeUp>","era":"<era>","grid":"<grid>","ground":"<closeUpGround>","inView":"<inView>","latitude":2.2,"lift":12,"longitude":1.1,"now":"<now>","shelters":"<shelters>"}",
+    "useEmptyViewNote: "<grid>", "<ctx>", "<bands>", "hyde", "<anyGroupIn>"",
+    "useFeaturedPerson: "<people>", "<ctx>", true",
+    "useGridLayer: {"ctx":"<ctx>","mode":"auto","nameVillages":true,"setFeatureCount":"<function>","smoke":"from closeUp.people","time":1000,"year":1000}",
+    "useGroundWet: "<world>", true",
+    "useHoverPoint: {"enabled":true,"suspended":true,"unprojectRef":{"current":null}}",
+    "useLargestSettlement: "<grid>", 1000, null, true",
+    "useMapCamera: {"heightPx":768,"onViewStateChange":"<moveView>","rules":"<closeUp.rules>","rulesAt":"<closeUp.rulesAt>","view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useNameBook: true",
+    "useOtherHumansInView: "<marks>", "<ctx>"",
+    "useOtherHumansLayer: {"banks":"<banks>","ctx":"<ctx>","enabled":true,"time":1000}",
+    "usePresenceLayers: {"enabled":true,"far":0.2,"time":1000,"view":{"latitude":2,"longitude":1,"zoom":15}}",
+    "useRegionalGroup: "<grid>", null, true",
+    "useScenariosInView: 1000, "<ctx>", true, true",
+    "useSmokeLayer: {"ctx":"<ctx>","enabled":true,"hearths":"<hearths>","world":"<world>"}",
+    "useSunDial: {"latitude":2,"longitude":1,"zoom":15}",
+    "useTerrainLayers: 1000, "backdrop", 15",
+    "useWildHerds: {"ctx":"<ctx>","enabled":true,"inView":"<inView>","now":"<now>","time":1000,"world":"<world>"}",
+  ],
+  "page": "<div class="relative w-full h-full" data-marks="0" data-look="groups" data-zoom="15.0"><i data-part="MapCanvas"></i><i data-part="MapLabels"></i><i data-part="wild labels"></i><div class=" ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]" style="left: var(--ov-column-left, var(--ov-left)); right: var(--ov-right); bottom: var(--ov-column-bottom, calc(var(--ov-timeline-h) + 8px));"><i data-part="FirstHints"></i><i data-part="FeaturedPerson"></i></div><div role="group" aria-label="Map controls" class="ov-controls absolute flex items-start gap-[8px] phone:flex-col-reverse phone:items-end z-30" style="top: var(--ov-top); right: var(--ov-clear-right, var(--ov-right));"><div class="flex flex-col items-end gap-2"><div class="ov-panel ov-rail"><button type="button" aria-label="Globe view" title="3D globe" class="ov-rail-btn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"></path></svg></button><button type="button" aria-label="Time of day" title="Time of day" aria-expanded="false" class="ov-rail-btn" data-testid="controls-dial"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"></path></svg></button><button type="button" aria-label="What to draw" title="What to draw" aria-expanded="false" class="ov-rail-btn" data-testid="controls-draw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5 9-5Z"></path><path d="m3 14 9 5 9-5"></path></svg></button><button type="button" aria-label="How we know this" title="How we know this" aria-expanded="false" class="ov-rail-btn" data-testid="controls-how"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"></path><path d="M12 17.5v.01"></path></svg></button></div></div></div></div>",
+  "renders": 2,
+}
+`;
+
+exports[`the camera buttons turn the drawn view, as a right-drag would 1`] = `
+[
+  [
+    {
+      "interactionState": {
+        "isRotating": true,
+      },
+      "viewState": {
+        "bearing": 0,
+        "latitude": 2,
+        "longitude": 1,
+        "pitch": 30,
+        "zoom": 15,
+      },
+    },
+  ],
+]
+`;

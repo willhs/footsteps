@@ -6,7 +6,7 @@
 //
 // Views: UK 50,000 BCE zoom 7, Nile 3000 BCE zoom 8 (flat and tilted), Doggerland 10,000 BCE zoom 6 and the globe.
 // Each shot waits for the network to be quiet for 2 s, then 1 s more for the frames.
-import { chromium } from '@playwright/test';
+import { launch, mapReady, watchNetwork } from './browser.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -42,28 +42,17 @@ const VIEWS = [
   { name: 'globe-20000bce', q: { lat: 45, lon: 10, zoom: 1.6, year: -20000 }, globe: true },
 ];
 
-const browser = await chromium.launch({ channel: 'chrome', headless: !process.env.HEADED, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launch();
 for (const view of VIEWS) {
   for (const [label, tiles] of [['before', '0'], ['after', '1']]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const host = new URL(base).hostname;
     if (view.globe) await context.addCookies([{ name: 'globe-view-mode', value: 'true', domain: host, path: '/' }]);
     const page = await context.newPage();
-    let inflight = 0;
-    let last = Date.now();
-    page.on('request', () => {
-      inflight++;
-      last = Date.now();
-    });
-    for (const ev of ['requestfinished', 'requestfailed'])
-      page.on(ev, () => {
-        inflight--;
-        last = Date.now();
-      });
+    const net = watchNetwork(page);
     const q = new URLSearchParams(Object.entries({ ...view.q, terrain_tiles: tiles }).map(([k, v]) => [k, String(v)]));
     await page.goto(`${base.replace(/\/$/, '')}/?${q}`, { waitUntil: 'load' });
-    const t0 = Date.now();
-    while (Date.now() - t0 < 60_000 && !(inflight <= 0 && Date.now() - last > 2000)) await page.waitForTimeout(200);
+    await mapReady(page, net, { quietMs: 2000, timeout: 60_000 });
     await page.waitForTimeout(1000);
     const file = path.join(outDir, `${view.name}-${label}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 85 });

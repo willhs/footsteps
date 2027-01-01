@@ -24,7 +24,7 @@ So the code is set up to replace them gradually, one name at a time, without tou
   the icon stands alone and must be announced. `className` sizes and places it.
 - **`iconGlyph(name)`** returns the emoji where only a string fits (a `title`, a canvas label, a log line).
 - **Data carries names, not emoji.** A row or note that wants an icon has an `icon: IconName` field (for example `BiomeNote`, the hover
-  card's `CardRow`, `LINE_ICON` in `lib/estimate.ts`, `SKY_PHASE_ICON` in `lib/timeOfDay.ts`).
+  card's `CardRow`, `LINE_ICON` in `lib/estimatePanel.ts`, `SKY_PHASE_ICON` in `lib/timeOfDay.ts`).
 - **A guard test** (`lib/icons.test.tsx`) fails if an emoji appears in any source file under `app/`, `components/` or `lib/` other than
   `lib/icons.ts`. Arrows and maths signs in comments are fine.
 

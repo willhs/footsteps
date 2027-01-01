@@ -7,6 +7,7 @@ the pinned CC BY 4.0 source files and verifies their checksums.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 import csv
 import hashlib
 import json
@@ -18,7 +19,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "deploy/budgie/api"))
-from analogs import load, nearest_analogs  # noqa: E402
+from analogs import Analog, load, nearest_analogs  # noqa: E402
 from modern_cities import merge_catalog  # noqa: E402
 
 RAW = ROOT / "data/raw/reba"
@@ -112,21 +113,25 @@ def binford_components(society: dict) -> list[dict]:
             {**base, "weight": 0.5, "size": aggregated, "mode": "aggregation"}]
 
 
-def profile(analogs, *, binford: bool = False, km: bool = False) -> dict:
+def profile(analogs: Sequence[Analog], *, binford: bool = False, km: bool = False) -> dict:
     """`km`: also record how far the nearest analog lives from the place (regional profiles). The app uses it to
     swap a Holocene forager profile drawn from far away (Mesolithic Britain was drawn from Greenland Inuit) for a
     climate-matched one."""
-    components = []
+    components: list[dict] = []
     total = sum(a.score for a in analogs)
     if total <= 0:
         raise ValueError("No supported settlement analogs")
     for analog in analogs:
-        parts = binford_components(analog.society) if binford else [ea_component(analog.society)]
+        parts: Sequence[dict | None]
+        if binford:
+            parts = binford_components(analog.society)
+        else:
+            parts = [ea_component(analog.society)]
         for part in parts:
             if part is None:
                 raise ValueError("Analog pool contains a society without a settlement size")
             components.append({**part, "weight": part["weight"] * analog.score / total})
-    out = {"components": components, "storage": None}
+    out: dict = {"components": components, "storage": None}
     if km:
         out["km"] = min(a.distance_km for a in analogs)
     return out
@@ -205,12 +210,18 @@ def drawn_societies(catalog: dict, export: dict) -> list[dict]:
 
 
 GROUP_VALUES = ("camp_size_aggregated", "mobility", "moves_per_year", "community_size", "marital_residence",
-                "levels_beyond_local")
+                "levels_beyond_local",
+                # How they lived (`?lived=1`, a trial): EA034 high gods; SCCS891 fighting within, SCCS893 attacked from
+                # outside; SCCS1 food from trade, SCCS1734 markets beyond the community. Appended so older columns keep their place.
+                "high_gods", "internal_war", "external_war_attacked", "trade_as_food", "market_outside",
+                # The rows that replaced that trial's icons: EA112 trance and possession; SCCS892 raiding others; SCCS1733 markets at home.
+                "trance", "external_war_attacking", "market_within")
 
 
 def build_groups(catalog: dict, export: dict) -> dict:
     """What was recorded about each drawn society's groups (Binford B011, B009, B013; Ethnographic Atlas EA031, EA012,
-    EA033), for the person card's "their group" block (`?theirgroup=1`). Codes only (the words are in
+    EA033), for the person card's "their group" block (`?theirgroup=1`), and its high god, conflict and trade (EA034, SCCS891,
+    SCCS893, SCCS1, SCCS1734; then EA112, SCCS892, SCCS1733) for the "how they lived" rows (`?lived=1`). Codes only (the words are in
     `lib/theirGroup.ts`); null means not recorded. Looked up by society id."""
     rows = [[s["id"], s["name"], s.get("year"), s["region"], *(s["values"].get(key) for key in GROUP_VALUES)]
             for s in drawn_societies(catalog, export)]

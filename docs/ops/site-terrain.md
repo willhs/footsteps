@@ -2,22 +2,42 @@
 id: site-terrain
 datasets: [terrain-tiles, natural-earth, hyde]
 type: reference
-purpose: "Where a group sits inside its cell under ?settlements=1: the baked terrain image, the ranking rule, how to regenerate and measure it, and what it cannot do"
-updated: 2026-11-20
+purpose: "Where a group sits inside its cell: the baked terrain image, the ranking rule, how to regenerate and measure it, and what it cannot do"
+updated: 2026-12-28
 ---
 
-# Site terrain and ranked spots (`?settlements=1`)
+# Site terrain and ranked spots
 
 Part 2 of research 0012 "Recommended first build" ([research](../research/0012-group-structure/research.md)). Part of the settlement model,
-the default Units view since 2026-11-20: with `?settlements=0` the Units path is byte-for-byte the old one. The rule is **modelled**; the exact spot a
-group takes is **imagined** (the on-screen legend says so).
+the Units view since 2026-11-20. The rule is **modelled**; the exact spot a
+group takes is **imagined** ("How we know this" says so).
 
-Before this, the two Units builders put groups at seeded random points in the cell and never asked whether the point was land.
+Before this, groups sat at seeded random points in the cell and nothing asked whether the point was land.
+The `?settlements=0` and `?sites=0` switches that showed the old way were removed on 2026-12-28; the measurements
+below that name them are from before then.
 
 ## The rule
 
 Each populated 5′ cell has a fixed list of **16 candidate spots** (a jittered 4 × 4 grid covering the whole cell, each spot in the middle 80 % of its
-stratum, a pure function of the cell id). The list is ranked by
+stratum, a pure function of the cell id). Each spot belongs to the first rule of `SPOT_RULES` (`layers/siteRules.ts`) that claims it,
+and the list is ranked in the rules' order:
+
+| Rule | Claims a spot when | Order among its spots | Groups may use it |
+|---|---|---|---|
+| dry land | under 5 % of the area around it is sea or lake | highest score first | yes |
+| doubtful shore | under half wet, and no modelled lake or ice reaches it | driest first | only when the cell has no dry land |
+| sea or lake | no modelled lake or ice reaches it | driest first | never |
+| modelled lake or ice | any other spot | driest first | never |
+
+Ties keep the candidates' own order. A new case is a new rule in that list, with its test; `lib/guards/spotRules.test.ts` fails on a
+branch added outside it. A cell with no usable spot is **unresolved** (no group drawn, counted in the note) when the modelled lake or ice
+reaches every spot, or took one that is above today's water.
+
+**Why is a group there?** `ranker.why(cellId, spot, seaLevelM, epochs)` gives one candidate's rule, rank, sort key and what the rule saw
+(wet share, slope, metres to fresh water and to the sea, noise). `siteRanking.pins.test.ts` pins the choice for real cells; a change
+there moves groups on the map.
+
+Dry land's score is
 
 ```
 score = flat × near water × near coast × noise
@@ -34,22 +54,21 @@ about one group a cell read as rows (see "Regularity"). ±0.35 is the smallest t
 Real preferences still win: a river 3 km away changes the score by far more than 35 %.
 
 The slope scale (3°) is from the Yangshao/Longshan site studies in research 0012 (slope about 2–3°); the water and coast decay lengths are
-**invented**, because the literature gave nothing to fit foragers to. Sea and lakes are left out: a spot is **surely dry** when under 5 %
-of the area around it is sea or lake; only a cell with no surely dry spot uses the doubtful shore spots (under half wet), driest first.
+**invented**, because the literature gave nothing to fit foragers to.
 
 - **Group k sits at spot k** of its cell's list, whatever the group count. Adding people adds groups without moving the ones already there.
   A cell with more groups than usable spots stacks the extra ones on usable spots, never in the sea.
 - **Sea level**: `seaLevelAt(year)` (`lib/climate.ts`) says how far the sea is below today's. A baked sea pixel whose depth is at most that
   drop is dry land, so the exposed shelf at 21,000 BCE takes people. The list changes only when the cell's coast does: it is cached by cell
-  id with a 36-bit signature of which pixels around the cell are under water that year. Today's coast, 1900 CE and 0 CE (sea level 0 m)
+  id with the number of pixels around the cell that are under water that year (the sets at two sea levels are nested, so the number is
+  the coast). Today's coast, 1900 CE and 0 CE (sea level 0 m)
   share one list; so do 5000 BCE (−6 m) and 1000 CE for a cell whose shelf is deeper than 6 m.
 - **Cities**: a city's glow (an urban cell) stays on the cell centre unless the centre is under water, then it takes the first spot.
-- Cell totals, group ids (`cell × 32 + slot + ordinal`), group counts and sizes are unchanged: only the position moves. `?sites=0` keeps the
-  old invented positions with the flag on, to compare.
-- If the baked images fail to load the groups fall back to the old positions (a failed fetch never loses people).
+- Cell totals, group ids (`cell × 32 + slot + ordinal`), group counts and sizes are unchanged: only the position moves.
+- If the baked images fail to load the groups fall back to random positions in the cell (a failed fetch never loses people).
 
-Code: `footsteps-web/components/footsteps/layers/siteRanking.ts` (the ranker), `settlementUnits.ts` (uses it), `hooks/gridData.ts`
-(`loadSiteRanker`, one per worker so the cache outlives each year), `hooks/gridWorker.ts` (`sites` flag).
+Code: `footsteps-web/components/footsteps/layers/siteRules.ts` (the choice), `siteRanking.ts` (measures the ground, caches), `settlementUnits.ts` (uses it), `hooks/gridData.ts`
+(`loadSiteRanker`, one per worker so the cache outlives each year).
 
 ## Why a baked image and not Terrarium tiles
 
@@ -75,7 +94,25 @@ beside it. 2.5′ grid (8640 × 4320), row 0 = north, column 0 = 180° W; each H
 A pixel's sea is dry when `depth ≤ drop`; the wet share of a point is the bilinear mix of `sea share` over the four pixels around it, counting
 only those whose sea is still under water. Sixteen unfiltered slope classes took the file to 4.6 MB (nearly all speckle); eight classes and a
 median filter give 2.4 MB, a little over the water layer's 872 KB and below `settlements.json` (4 MB). In the worker it is read in 256-row
-bands into two byte planes (75 MB for terrain, 9 MB for water) plus the cache (about 25 bytes a cell, 33 MB for 1.3 million cells, and a 37 MB slot table indexed by cell id): about 155 MB in all, only with the flag on.
+bands into two byte planes (75 MB for terrain, 9 MB for water) plus the cache (about 25 bytes a cell, 33 MB for 1.3 million cells, and a 37 MB slot table indexed by cell id): about 155 MB in all.
+
+## Tiles
+
+A view close in needs only the ground under it, so this image and the [water distance](water-distance.md) one are also cut into
+30° squares, pixel for pixel: `sites/site_terrain/{row}_{col}.webp` (720 pixels a side) and `water/water_distance/{row}_{col}.webp`
+(360), row 0 = 90° N, column 0 = 180° W; `tile_degrees` in each JSON says the size. Rome's pair is 120 KB against 3.3 MB whole.
+
+- `lib/tiledRaster.ts` reads either into one world-sized raster per worker: the tiles under a region (with a 0.25° margin), or the
+  whole image for a whole-year build, a modelled year's decode (its land sub-cells), a region over 12 tiles, or a tile that fails.
+  A pixel that is not in reads as land, so the ranker is only asked about cells of a covered region (`readYearGrid(...).inputs(region)`).
+- A link that opens on the groups builds the view from tiles first; the whole-year builds, which need the whole images, start
+  when the view is built (`holdBuilds`, `hooks/gridLoader.ts`).
+- `footstep-generator/image_tiles.py` cuts them. Both build scripts call it; run it by path to cut the committed images again.
+  `tests/test_image_tiles.py` fails when a tile differs from its whole image;
+  `FOOTSTEPS_VIEW_REAL=1 FOOTSTEPS_DATA=.../data/tiles pnpm test viewTiles.real` checks a view from tiles places every group where
+  the whole map does.
+- Rebuilding either image changes files under the same address: give `siteImages` (and `water`) a `?v=` in `lib/dataFiles.json`
+  then, and keep the old files for open tabs.
 
 ## Regenerate
 
@@ -100,7 +137,7 @@ FOOTSTEPS_SITES_REAL=1 FOOTSTEPS_DATA=/path/to/data/tiles FOOTSTEPS_SITES_OUT=/a
 NATURAL_EARTH_DIR=/some/dir poetry run python footstep-generator/site_check.py /abs/out
 ```
 
-It builds the `?settlements=1` Units for 1900, 1000, 0 CE, 5000, 10,000 and 21,000 BCE with the old positions ("before") and the ranked spots
+It builds the Units for 1900, 1000, 0 CE, 5000, 10,000 and 21,000 BCE with random positions ("before") and the ranked spots
 ("after") and counts groups whose position is in the sea at that year's sea level or on a lake, by the nearest 2.5′ terrain pixel
 (a stricter and coarser test than the ranker's own, which interpolates). For 1900 CE it also writes the positions, and `site_check.py` tests
 them against Natural Earth's exact land and lake polygons, which the baked image only approximates.
@@ -147,7 +184,7 @@ Numbers are from a loaded machine and a Node worker, not the browser; they are f
 names the output). Three numbers: the nearest-neighbour spread `cv` (0.52 for a random scatter, 0 for a lattice), the Clark-Evans ratio (1 random, above 1
 more even than random; density is groups per occupied cell), and the **square order** (|mean exp(4iθ)| of the directions to nearest neighbours: about 0.11-0.13 for the
 old random positions, near 1 for rows and columns). Box: Italy 7-19° E, 36-47.5° N at 1000 BCE; the Nile 29-35° E, 22-31.5° N at 1500 CE. The screenshots are zoom 7 flat and zoom 9.5 tilted 3D
-(`scripts/verify-regularity.mjs`).
+(taken by a one-off script, removed 2026-12-29: it only took pictures; `settlementRegularity.real.test.ts` counts the rows).
 
 | Place, way of placing | Groups in box | cv | Clark-Evans | Square order | Spot candidates 0/3/12/15 |
 |---|---|---|---|---|---|
@@ -178,5 +215,4 @@ is written up as research 0012 follow-up 5 and not built.
   and the ranking there reduces to flat × coast.
 - The coast is known to a 2.5′ pixel (about 4.6 km). A spot named "dry" can be on a beach or a spit a few hundred metres inside the sea.
 - Slope is regional (2.4 km pixels, median-filtered); flat means "a plain", not "a terrace".
-- Seasonal scenarios (`?seasons=1`) move mobile bands to illustrative gathering sites that are **not** checked against the sea.
 - Candidate spots are a 4 × 4 jittered grid over the whole cell, so two groups of different cells can stand close across a cell edge (as close as the jitter allows); a cell with more groups than usable spots stacks them (rare: it takes 20 bands, 600 foragers in a cell).

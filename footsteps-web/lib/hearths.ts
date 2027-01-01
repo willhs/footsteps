@@ -2,7 +2,7 @@
 // and at night (the local sun clock) each hearth casts a warm flickering pool of light on the ground.
 //
 // The data shape is `Hearth`: one per household (or per roof of a town), standing where the household's dwelling does
-// (layers/shelters.ts, which takes them from layers/households.ts `householdsOf`, the order people.ts fills them in). Everything
+// (layers/shelters.ts, which takes them from layers/households.ts `householdsOf`, the order peopleGen.ts fills them in). Everything
 // here is pure and a function of the hearth's place, so the same place always smokes the same way. IMAGINED: where a hearth is,
 // how it burns and which way the wind blows. Nothing is measured; the note says so.
 //
@@ -10,8 +10,13 @@
 // wobble, size, strength) and the place's wind; the vertex shader (layers/SmokeLayer.ts) turns a time uniform into a
 // position, size and fade, so a frame costs no CPU work.
 import { UnitKind } from '@/components/footsteps/layers/units';
-import { HOUSEHOLD_SPACING_M } from '@/components/footsteps/layers/households';
+import { HOUSEHOLD_SPACING_M, stands, type Wet } from '@/components/footsteps/layers/households';
 import { snowHousesAt } from './dwellings';
+import { smoothstep } from './math';
+import { NO_RIVERS, type RiverBanks } from './riverBanks';
+import { hash2, hash32 } from './rng';
+import { WAKE_BEFORE_SUNRISE_H } from './routineFacts';
+import { KEPT_DAY_HOURS, keptSunrise } from './sunTime';
 import { sheltersForGroups, sheltersForTown, type ShelterGroup, type TownInView } from '@/components/footsteps/layers/shelters';
 
 /** `lamp`: a household of the treeless Inuit Arctic, which burned seal or whale oil in a soapstone lamp (the qulliq) for heat, light and
@@ -28,7 +33,12 @@ export type Hearth = {
   kind: HearthKind;
   /** Households it stands for: 1 in a camp or village, more for a town roof. */
   homes: number;
+  /** Where its household's dwelling stands: the hearth and its smoke go with it (households.ts `stands`). */
+  home: [number, number];
 };
+
+/** The hearths that stand: none under water or ice, nor of a home that is. */
+export const standingHearths = (hearths: readonly Hearth[], wet: Wet): Hearth[] => hearths.filter((h) => stands(wet, [h.lon, h.lat], h.home));
 
 /** A hearth with the height it stands at, metres: 0, where the people are drawn (the close-up ground is raised above that; see `Close3DLayer`'s `hearthsStandingOn`). */
 export type StandingHearth = Hearth & { z: number };
@@ -66,15 +76,6 @@ export function smokeCloseFade(zoom: number): number {
   return 1 - (1 - SMOKE_CLOSE_SHARE) * t * t * (3 - 2 * t);
 }
 
-/** Hash of integers to uint32. */
-function hash32(a: number, b: number): number {
-  let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return h >>> 0;
-}
-const unit = (a: number, b: number) => hash32(a, b) / 4294967296;
-
 /** The seed of a place: its position to about a metre. */
 export function hearthSeed(lon: number, lat: number): number {
   return hash32(Math.round(lon * 1e5), Math.round(lat * 1e5));
@@ -92,8 +93,8 @@ export function lampsAt(lon: number, lat: number, year: number, kind: number): b
 /** The hearths of the groups and towns in view: one per household, where `sheltersForGroups` / `sheltersForTown` stand a dwelling
  * (they need no dwelling table for the places, so smoke works without `?shelters=1`). The same call as the dwellings, so a roof and its
  * smoke always agree. */
-export function hearthsForView(groups: readonly ShelterGroup[], towns: readonly TownInView[], year: number): Hearth[] {
-  const shelters = [...sheltersForGroups(groups, year, null), ...towns.flatMap((town) => sheltersForTown(town, year, null))];
+export function hearthsForView(groups: readonly ShelterGroup[], towns: readonly TownInView[], year: number, banks: RiverBanks = NO_RIVERS): Hearth[] {
+  const shelters = [...sheltersForGroups(groups, year, null, banks), ...towns.flatMap((town) => sheltersForTown(town, year, null, banks))];
   return capHearths(
     shelters.map((s) => ({
       // An open hearth outside the door where the camp has one (shelters.ts `hearth`), else the fire inside under the roof.
@@ -102,6 +103,7 @@ export function hearthsForView(groups: readonly ShelterGroup[], towns: readonly 
       seed: hearthSeed(s.position[0], s.position[1]),
       kind: lampsAt(s.position[0], s.position[1], year, s.group.kind) ? 'lamp' : KIND_OF[s.group.kind] ?? 'camp',
       homes: s.homes,
+      home: s.position,
     })),
   );
 }
@@ -124,6 +126,49 @@ export function strengthOf(h: Pick<Hearth, 'kind' | 'homes'>): number {
  * household spacing (12 m) so each family's fire reads on its own rather than merging into one glow. Imagined. */
 export const CAMP_FIRELIGHT_M = 3.5;
 
+/** How a family's fire burns through the night, by local sun time. Ju/'hoansi families eat at their own fires in the late afternoon and
+ * evening; after the evening's talk "as the fire faded to coals, people returned to their respective hearths to settle in for the night",
+ * and around 2 am some adults get up to stoke it a little against predators (Wiessner 2014, Embers of society, PNAS 111:14027,
+ * doi:10.1073/pnas.1404212111, read 2026-12-09). So: full fires in the evening, coals from about bedtime, flames again when people wake
+ * (`WAKE_BEFORE_SUNRISE_H`, lib/routineFacts.ts, so the hour moves with latitude and season: full by the mean wake, rekindling over
+ * the half hour before). Before 2026-12-09 every family's fire blazed all night, which at dawn read as far more fire than people.
+ * Hours are imagined; the pattern is recorded for one people.
+ *
+ * The evening's two hours are fixed all year, while the routine's bedtime moves with the season: they disagree, left for Will
+ * (docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md). */
+const REKINDLING_H = 0.5;
+export const FIRE_HOURS = {
+  embersFrom: 22,
+  coalsBy: 23.5,
+  rekindleBeforeSunrise: WAKE_BEFORE_SUNRISE_H + REKINDLING_H,
+  fullBeforeSunrise: WAKE_BEFORE_SUNRISE_H,
+} as const;
+/** How bright a bed of coals is, and how far its glow reaches, against a fire in flame. Imagined. */
+export const EMBER_LIGHT_SHARE = 0.35;
+export const EMBER_REACH_SHARE = 0.5;
+
+/** 1 for coals, 0 for a fire in flame, at a local sun hour (0-24), a latitude and a solar declination (degrees). `FIRE_GLSL` is the same
+ * function for the shader: change both. */
+export function emberShareAt(hour: number, lat: number, declination: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  // Hours after noon, so the night is one stretch: 22 h is 10, 5 h is 17.
+  const n = (h - 12 + 24) % 24;
+  const { embersFrom, coalsBy, rekindleBeforeSunrise, fullBeforeSunrise } = FIRE_HOURS;
+  const sunrise = keptSunrise(lat, declination) + 12; // hours after noon
+  return smoothstep(embersFrom - 12, coalsBy - 12, n) * (1 - smoothstep(sunrise - rekindleBeforeSunrise, sunrise - fullBeforeSunrise, n));
+}
+
+/** GLSL twin of `emberShareAt` (smoothstep is the same curve; `keptSunrise` inlined, the declination in radians as the uniform holds it). */
+export const FIRE_GLSL = `
+  float emberShare(float hour, float lat, float declination) {
+    float n = mod(hour - 12.0 + 24.0, 24.0);
+    float c = -tan(radians(lat)) * tan(declination);
+    float dayHours = clamp(${(24 / Math.PI).toFixed(6)} * acos(clamp(c, -1.0, 1.0)), ${KEPT_DAY_HOURS.min.toFixed(1)}, ${KEPT_DAY_HOURS.max.toFixed(1)});
+    float sunrise = 24.0 - 0.5 * dayHours; // hours after noon
+    return smoothstep(${(FIRE_HOURS.embersFrom - 12).toFixed(2)}, ${(FIRE_HOURS.coalsBy - 12).toFixed(2)}, n)
+      * (1.0 - smoothstep(sunrise - ${FIRE_HOURS.rekindleBeforeSunrise.toFixed(2)}, sunrise - ${FIRE_HOURS.fullBeforeSunrise.toFixed(2)}, n));
+  }`;
+
 export function poolRadiusOf(h: Pick<Hearth, 'kind'>): number {
   if (h.kind === 'lamp') return 8; // a lamp's glow through a snow-house wall
   if (h.kind === 'camp') return CAMP_FIRELIGHT_M;
@@ -135,7 +180,7 @@ export function poolRadiusOf(h: Pick<Hearth, 'kind'>): number {
 export function windAt(lon: number, lat: number): { angle: number; phase: number } {
   const x = Math.floor(lon / WIND_CELL_DEG);
   const y = Math.floor(lat / WIND_CELL_DEG);
-  return { angle: unit(x, y) * Math.PI * 2, phase: unit(y + 7919, x - 104729) * Math.PI * 2 };
+  return { angle: hash2(x, y) * Math.PI * 2, phase: hash2(y + 7919, x - 104729) * Math.PI * 2 };
 }
 
 /** One puff of a plume, as the shader reads it. */
@@ -156,16 +201,16 @@ export type Puff = {
  * neighbouring hearths do not breathe together. A function of the hearth's seed and index alone. */
 export function puffsOf(h: StandingHearth): Puff[] {
   if (h.kind === 'lamp') return [];
-  const offset = unit(h.seed, 1);
+  const offset = hash2(h.seed, 1);
   const wind = windAt(h.lon, h.lat);
   const strength = strengthOf(h);
   const puffs: Puff[] = [];
   for (let k = 0; k < PUFFS_PER_HEARTH; k++) {
     puffs.push({
       position: [h.lon, h.lat, h.z],
-      phase: (offset + (k + 0.3 * (unit(h.seed, 10 + k) - 0.5)) / PUFFS_PER_HEARTH) % 1,
-      wobble: unit(h.seed, 20 + k) * Math.PI * 2,
-      size: 0.8 + 0.4 * unit(h.seed, 30 + k),
+      phase: (offset + (k + 0.3 * (hash2(h.seed, 10 + k) - 0.5)) / PUFFS_PER_HEARTH) % 1,
+      wobble: hash2(h.seed, 20 + k) * Math.PI * 2,
+      size: 0.8 + 0.4 * hash2(h.seed, 30 + k),
       strength,
       wind: [wind.angle, wind.phase],
     });
@@ -177,5 +222,5 @@ export function puffsOf(h: StandingHearth): Puff[] {
 export type Pool = { position: [number, number, number]; radius: number; seed: number };
 
 export function poolOf(h: StandingHearth): Pool {
-  return { position: [h.lon, h.lat, h.z], radius: poolRadiusOf(h), seed: unit(h.seed, 2) };
+  return { position: [h.lon, h.lat, h.z], radius: poolRadiusOf(h), seed: hash2(h.seed, 2) };
 }

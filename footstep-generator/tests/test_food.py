@@ -14,7 +14,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "deploy" / "budgie" / "api"))
-import atlas  # noqa: E402
+import atlas_record  # noqa: E402
 import habitat_lookup as hl  # noqa: E402
 from food import animals, build, crops, foragers, lookup  # noqa: E402
 from food import regions as R  # noqa: E402
@@ -36,12 +36,12 @@ def arrival(tid: str, box: tuple) -> float | None:
 # --- eras and cells agree with the atlas -------------------------------------------------
 
 def test_eras_are_the_atlas_eras_and_the_habitat_years():
-    assert ERAS == atlas.ERAS == hl.HYDE_YEARS
+    assert ERAS == atlas_record.ERAS == hl.HYDE_YEARS
 
 
 def test_a_year_maps_to_the_atlas_era_bucket():
     for y in (-10000, -9999, -2500, -1000, -1, 0, 99, 100, 1850, 1900):
-        assert ERAS[era_index(y)] == atlas.era_of(y)
+        assert ERAS[era_index(y)] == atlas_record.era_of(y)
 
 
 def test_years_before_the_first_era_use_the_first_era():
@@ -51,7 +51,7 @@ def test_years_before_the_first_era_use_the_first_era():
 def test_cells_use_the_atlas_convention():
     for lat, lon in ((33.2, 36.1), (-0.1, -0.1), (90, 180), (-90, -180), (51.5, -0.12)):
         lat0, lon0 = cell_origin(lat, lon)
-        assert atlas.cell_of(lat, lon) == f"{lat0},{lon0}"
+        assert atlas_record.cell_of(lat, lon) == f"{lat0},{lon0}"
 
 
 def test_cell_centre_is_lon_lat():

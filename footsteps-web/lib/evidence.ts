@@ -1,5 +1,8 @@
 // Dated archaeological sites (p3k14c), for the "evidence nearby" list in the details panel.
-// Drawn on the map only behind ?evidence=1 (lib/evidenceMarks.ts). The file is large (~1 MB gzip), so it loads only when the panel opens.
+// The file is large (~1 MB gzip), so it loads only when the panel opens.
+
+import { dataUrl } from './dataFiles';
+import { once } from './loadOnce';
 
 export interface EvidenceDoc {
   meta: { dataset: string; licence: string; caveat: string };
@@ -36,11 +39,14 @@ export interface NearbySite {
   uncertainCarbon: boolean;
 }
 
-export const EVIDENCE_URL = '/evidence/p3k14c_sites.json.gz';
+export const EVIDENCE_URL = dataUrl('evidence', 'sites');
 export const DEFAULT_RADIUS_KM = 150;
 export const DEFAULT_HALF_WINDOW_YEARS = 500;
 
 const KM_PER_DEG = 111.195;
+
+/** p3k14c holds one name in the wrong encoding, "Osteria dell‰ÛªOsa Necropolis": its curly apostrophe. */
+const readableName = (name: string) => name.replace(/‰Ûª/g, '’');
 
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
@@ -78,7 +84,7 @@ export function nearbySites(
     if (d > radiusKm) continue;
     found.push({
       id: s.id,
-      name: s.n || 'Unnamed site',
+      name: readableName(s.n) || 'Unnamed site',
       distanceKm: d,
       fromYear: 1950 - old,
       toYear: 1950 - young,
@@ -92,35 +98,16 @@ export function nearbySites(
   return found.slice(0, limit);
 }
 
-/** "12,300–11,800 BCE" or "2,100 BCE – 40 CE"; the unit is dropped from the first year when shared. */
-export function formatYearRange(from: number, to: number): string {
-  const one = (y: number) => `${Math.abs(Math.round(y)).toLocaleString('en-US')} ${y < 1 ? 'BCE' : 'CE'}`;
-  if (Math.round(from) === Math.round(to)) return one(from);
-  const sameEra = from < 1 === to < 1;
-  const a = one(from);
-  return sameEra ? `${a.replace(/ (BCE|CE)$/, '')}–${one(to)}` : `${a} – ${one(to)}`;
-}
-
 /** A DOI link when the citation carries one; otherwise null (show the citation as text). */
 export function referenceUrl(reference: string): string | null {
   const m = reference.match(/\b(10\.\d{4,9}\/[^\s"<>]+?)[.,;)]*(?=\s|$)/);
   return m ? `https://doi.org/${m[1]}` : null;
 }
 
-let loading: Promise<EvidenceDoc> | null = null;
-
 /** Fetch and unzip the site file once; a failure is not cached, so reopening the panel retries. */
-export function loadEvidence(): Promise<EvidenceDoc> {
-  if (!loading) {
-    loading = (async () => {
-      const res = await fetch(EVIDENCE_URL);
-      if (!res.ok || !res.body) throw new Error(`evidence file: HTTP ${res.status}`);
-      const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
-      return (await new Response(stream).json()) as EvidenceDoc;
-    })().catch((e) => {
-      loading = null;
-      throw e;
-    });
-  }
-  return loading;
-}
+export const loadEvidence = once(async (): Promise<EvidenceDoc> => {
+  const res = await fetch(EVIDENCE_URL);
+  if (!res.ok || !res.body) throw new Error(`evidence file: HTTP ${res.status}`);
+  const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+  return (await new Response(stream).json()) as EvidenceDoc;
+});

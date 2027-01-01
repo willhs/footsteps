@@ -1,3 +1,4 @@
+import { headCount } from '@/lib/estimate';
 import { lastSeenLabel, siteAgeLabel } from '@/lib/otherHumans';
 import type { OtherHumansHover } from '../hooks/useOtherHumansLayer';
 
@@ -32,7 +33,7 @@ function Band({ band }: { band: Extract<OtherHumansHover, { kind: 'band' }>['ban
       <p className="ov-eyebrow">
         {band.human.name} · another kind of human, {lastSeenLabel(band.human)}
       </p>
-      <p className="ov-body text-[var(--ov-text)]">A guessed band of about {band.people} people</p>
+      <p className="ov-body text-[var(--ov-text)]">A guessed band of about {headCount(band.people)} people</p>
       <p className="ov-note">
         Imagined: how many and where are guesses, placed by climate and habitat inside a rough range, not a find.
         {band.hinted && ' This area is hinted at only by Denisovan DNA in people living today.'}

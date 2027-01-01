@@ -1,3 +1,4 @@
+import { lowerBound } from '@/lib/geo';
 import type { Units } from '../layers/units';
 import type { GridData } from './gridData';
 
@@ -8,17 +9,6 @@ export type Region = { west: number; south: number; east: number; north: number 
 export const WORLD: Region = { west: -180, south: -90, east: 180, north: 90 };
 
 const ID_SLOTS = 32; // units.ts: id = cell * 32 + slot
-
-function lowerBound(ids: Uint32Array, value: number) {
-  let lo = 0;
-  let hi = ids.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (ids[mid] < value) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
 
 /** Column ranges [first, last] covered by west..east, split at the antimeridian. */
 function columnRanges(region: Region, width: number): [number, number][] {

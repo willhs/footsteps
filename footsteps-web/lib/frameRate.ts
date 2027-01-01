@@ -4,10 +4,13 @@
 /** What deck.gl's `useDevicePixels` takes: `true` draws at the screen's own pixel ratio (deck's default). */
 export type PixelRatio = true | number;
 
-/** `?dpr=`: a positive number, anything else keeps the screen's own. */
+/** Below this the canvas rounds to a few pixels or none (a blank map); above it (no phone draws past 3) the graphics memory runs out. */
+const PIXEL_RATIO_LIMITS = { min: 0.5, max: 4 } as const;
+
+/** `?dpr=`: a positive number, held to PIXEL_RATIO_LIMITS; anything else keeps the screen's own. */
 export function pixelRatioFrom(value: string | null): PixelRatio {
   const ratio = Number(value);
-  return Number.isFinite(ratio) && ratio > 0 ? ratio : true;
+  return Number.isFinite(ratio) && ratio > 0 ? Math.min(PIXEL_RATIO_LIMITS.max, Math.max(PIXEL_RATIO_LIMITS.min, ratio)) : true;
 }
 
 /** The readout: frames over the elapsed time, and the canvas as drawn (backing pixels against CSS pixels). */

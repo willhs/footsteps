@@ -1,4 +1,4 @@
-// How regular a set of group positions looks (a measurement, not used by the app): the "rows and grid" Will saw under ?settlements=1.
+// How regular a set of group positions looks (a measurement, not used by the app): the "rows and grid" Will saw in November 2026.
 // Two numbers, both read off the positions alone:
 //
 //  - Nearest-neighbour spread: `cv` is the standard deviation of each group's distance to its nearest neighbour over the mean.

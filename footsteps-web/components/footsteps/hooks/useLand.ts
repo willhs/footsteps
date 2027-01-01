@@ -1,42 +1,36 @@
 'use client';
 
 // The land round the groups in view (`?fields=1`; layers/fields.ts): reads what each group's place says (HYDE cropland and grazing shares of
-// its 0.5° cell, the crops around its 5° cell, distance and way to fresh water) and builds the patches once per view box (useGridLayer's
-// `inView`), never per frame. Nothing is fetched while the flag is off.
+// its 0.5° cell and the crops around its 5° cell) and builds the patches once per view box (useGridLayer's `inView`), never per frame.
+// Nothing is fetched while the flag is off.
 import { useEffect, useMemo, useState } from 'react';
-import { cropsAround, herdsAround } from '@/lib/food';
-import { landUseUrl, type GridData } from './gridData';
-import { HYDE_MIN } from '@/lib/time';
-import type { LandSet } from '../layers/Close3DLayer';
-import { landPatches, WATER_CELL_DEG, waterHere, type Season } from '../layers/fields';
+import { cropsAround } from '@/lib/food';
+import { herdsAround } from '@/lib/waysOfLife';
+import { fetchDataBitmap } from '@/lib/dataImage';
+import { loads } from '@/lib/loadOnce';
+import type { GridData } from './gridData';
+import { landUseUrl, WATER_CELL_DEG } from './landUseGrid';
+import { hasLandUse } from '@/lib/provenance';
+import type { LandSet } from '../layers/close3d/landFeature';
+// The fields code (layers/field*.ts) is the close-up's: loaded when the flag is on and groups are in view, not in the first chunk.
 import { UnitKind } from '../layers/units';
-import type { GroupsInView } from './useGridLayer';
+import type { GroupsInView } from '../layers/groupsInView';
 import useFood from './useFood';
 
 type GridImage = { width: number; height: number; ctx: OffscreenCanvasRenderingContext2D };
-const images = new Map<string, Promise<GridImage>>();
 /** A 5′ grid image (4320 × 2160, row 0 at 90°N, column 0 at 180°W), drawn once into a canvas; windows are read from it per view box (a few
- * dozen cells, not 9 million). The water image is kept for the page; land-use images only for the latest year. */
-function loadGridImage(url: string, keep = false): Promise<GridImage> {
-  let p = images.get(url);
-  if (!p) {
-    p = (async () => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-      const bmp = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-      const canvas = new OffscreenCanvas(bmp.width, bmp.height);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new Error('grid images need a 2D canvas');
-      ctx.drawImage(bmp, 0, 0);
-      bmp.close();
-      return { width: canvas.width, height: canvas.height, ctx };
-    })();
-    p.catch(() => images.delete(url));
-    if (!keep) for (const key of [...images.keys()]) if (key.startsWith('/grid/landuse_')) images.delete(key);
-    images.set(url, p);
-  }
-  return p;
+ * dozen cells, not 9 million). */
+async function readGridImage(url: string): Promise<GridImage> {
+  const bmp = await fetchDataBitmap(url, 'Land grid');
+  const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('grid images need a 2D canvas');
+  ctx.drawImage(bmp, 0, 0);
+  bmp.close();
+  return { width: canvas.width, height: canvas.height, ctx };
 }
+// Land-use images are kept only for the latest year asked for.
+const landUseImages = loads<string, GridImage>(1);
 
 type GridWindow = { col0: number; row0: number; width: number; height: number; r: Uint8Array; g: Uint8Array };
 /** The cells of a grid image under a lon/lat box, with a margin of two cells. */
@@ -82,20 +76,23 @@ function cellPeople(grid: GridData, lon: number, lat: number): number | null {
 }
 
 /** `grid`: the year's cells (useGridLayer), for each group's share of its cell's people; null shares the whole cell's cropland with each. */
-export default function useLand({ enabled, inView, season, grid }: { enabled: boolean; inView: GroupsInView | null; season: Season; grid: GridData | null }): LandSet | null {
+export default function useLand({ enabled, inView, grid }: { enabled: boolean; inView: GroupsInView | null; grid: GridData | null }): LandSet | null {
   const food = useFood(enabled, enabled);
-  const [water, setWater] = useState<GridImage | null>(null);
+  const [fields, setFields] = useState<typeof import('../layers/fields') | null>(null);
+  const wantFields = enabled && inView !== null;
   useEffect(() => {
-    if (enabled) loadGridImage('/water/water_distance.webp', true).then(setWater).catch((error) => console.warn('[fields] no water distance; no paths to water', error));
-  }, [enabled]);
+    if (wantFields) import('../layers/fields').then(setFields).catch((error) => console.warn('[fields] no fields code', error));
+  }, [wantFields]);
   // HYDE land use of the year at 5′ (the image the grid worker classes ways of life by; the browser has it cached), not the hover card's 0.5°
   // average, which blurs a river valley's fields into the desert beside it.
-  const useYear = enabled && inView && inView.year >= HYDE_MIN ? inView.year : null;
+  const useYear = enabled && inView && hasLandUse(inView.year) ? inView.year : null;
   const [landUse, setLandUse] = useState<{ year: number; img: GridImage } | null>(null);
   useEffect(() => {
     if (useYear === null) return;
     let live = true;
-    loadGridImage(landUseUrl(useYear))
+    const url = landUseUrl(useYear);
+    landUseImages
+      .get(url, () => readGridImage(url))
       .then((img) => live && setLandUse({ year: useYear, img }))
       .catch((error) => console.warn('[fields] no land use', useYear, error));
     return () => {
@@ -104,30 +101,28 @@ export default function useLand({ enabled, inView, season, grid }: { enabled: bo
   }, [useYear]);
   const use = landUse && landUse.year === useYear ? landUse.img : null;
   return useMemo(() => {
-    if (!enabled || !inView || !use) return null;
+    if (!enabled || !inView || !use || !fields) return null;
     const { groups, towns, year } = inView;
     const all = [...groups, ...towns];
     if (!all.length) return null;
     const box = [Math.min(...all.map((g) => g.lon)), Math.min(...all.map((g) => g.lat)), Math.max(...all.map((g) => g.lon)), Math.max(...all.map((g) => g.lat))] as const;
-    const wet = water ? gridWindow(water, ...box) : null;
-    const w = wet && { col0: wet.col0, row0: wet.row0, width: wet.width, height: wet.height, code: wet.r };
     const shares = gridWindow(use, ...box);
     const cellShare = (lon: number, lat: number, people: number) => {
       const cell = grid ? cellPeople(grid, lon, lat) : null;
       return cell && cell > 0 ? Math.min(1, people / cell) : 1;
     };
-    const patches = landPatches(
+    const patches = fields.landPatches(
       groups.map((g) => {
         const u = landUseAt(shares, g.lon, g.lat);
         return {
           lon: g.lon, lat: g.lat, kind: g.kind, people: g.people, crop: g.kind === UnitKind.Village ? u.crop : 0, grazing: u.grazing,
-          cellShare: cellShare(g.lon, g.lat, g.people), water: w && waterHere(w, g.lon, g.lat),
+          cellShare: cellShare(g.lon, g.lat, g.people),
         };
       }),
-      towns.map((t) => ({ ...t, crop: landUseAt(shares, t.lon, t.lat).crop, cellShare: cellShare(t.lon, t.lat, t.people), water: w && waterHere(w, t.lon, t.lat) })),
-      { season, crops: (lon, lat) => (food ? cropsAround(food, lon, lat, year) : []), herds: food ? (lon, lat) => herdsAround(food, lon, lat, year) : undefined },
+      towns.map((t) => ({ ...t, crop: landUseAt(shares, t.lon, t.lat).crop, cellShare: cellShare(t.lon, t.lat, t.people) })),
+      { crops: (lon, lat) => (food ? cropsAround(food, lon, lat, year) : []), herds: food ? (lon, lat) => herdsAround(food, lon, lat, year) : undefined },
     );
     // A new key for every new set of patches: the close-up drapes a tile again only when its key changes.
     return { key: `land${++landVersion}`, patches };
-  }, [enabled, inView, use, water, food, season, grid]);
+  }, [enabled, inView, use, food, grid, fields]);
 }

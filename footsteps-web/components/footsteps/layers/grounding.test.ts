@@ -1,5 +1,5 @@
 import { groundingFacts } from './grounding';
-import type { GridData } from '../hooks/useGridLayer';
+import type { GridData } from '../hooks/gridData';
 
 function grid(entries: [number, number][]): GridData {
   entries.sort((a, b) => a[0] - b[0]);

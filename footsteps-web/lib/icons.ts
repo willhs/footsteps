@@ -26,7 +26,19 @@ export const ICON_GLYPHS = {
   dusk: '🌇',
   'sun-clock': '☀',
 
-  // How we estimate this (lib/estimate.ts)
+  // The place card's lines (lib/hoverCard.ts); drawn as line icons (components/ui/icons.tsx)
+  'fact-people': '👥',
+  'fact-land': '🌲',
+  'fact-ice': '🧊',
+  'fact-climate': '🌡️',
+  'fact-region': '⭕',
+  'fact-settlement': '🏠',
+  'fact-animals': '🐾',
+  'fact-food': '🍲',
+  'fact-language': '💬',
+  'fact-site': '⛏️',
+
+  // How we estimate this (lib/estimatePanel.ts)
   people: '👥',
   continents: '🌍',
   spread: '🗺️',
@@ -35,10 +47,9 @@ export const ICON_GLYPHS = {
   groups: '🏕️',
   land: '🌊',
   climate: '🌡️',
-  corrections: '🛠️',
   place: '📍',
 
-  // A person on the card: role, kind of human, what they do now (components/footsteps/layers/people.ts)
+  // A person on the card: role, kind of human, what they do now (components/footsteps/layers/personCard.ts)
   forager: '🧺',
   gatherer: '🧺',
   hunter: '🏹',
@@ -47,6 +58,8 @@ export const ICON_GLYPHS = {
   band: '🔥',
   fisher: '🎣',
   herder: '🐐',
+  // A herder where no goat had arrived (lib/waysOfLife.ts `keptAt`).
+  'herd-animal': '🐾',
   shepherd: '🐑',
   milker: '🥛',
   weaver: '🧵',
@@ -67,6 +80,12 @@ export const ICON_GLYPHS = {
   residence: '🤝',
   authority: '👑',
 
+  // Trials (off until reviewed): who they knew (lib/whoTheyKnew.ts) and how they lived (lib/howTheyLived.ts)
+  gathering: '🫂',
+  belief: '✨',
+  conflict: '⚔️',
+  trade: '🔁',
+
   // Footwear (lib/footwear.ts)
   barefoot: '👣',
   wraps: '🥾',
@@ -80,6 +99,12 @@ export const ICON_GLYPHS = {
   close: '✕',
   warning: '⚠️',
   performance: '⚡',
+
+  // Close-up prototypes (docs/ops/close-up-alive.md)
+  'wild-herd': '🐾',
+  play: '▶',
+  'sound-on': '🔊',
+  'sound-off': '🔇',
 } as const;
 
 export type IconName = keyof typeof ICON_GLYPHS;

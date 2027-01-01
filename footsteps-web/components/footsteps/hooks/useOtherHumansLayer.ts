@@ -3,7 +3,7 @@
 // Other kinds of human (Neanderthals, Denisovans, H. floresiensis, H. luzonensis), drawn like our own people:
 // each guessed band is a flickering fire (FireLayer), thinned far out by the same one-fire-per-so-many-people
 // rule, all bands shown once the people view switches to groups, and at street zoom each band in view becomes
-// its people walking in footprints (layers/people.ts), as ours do. Colour is the only difference. Key dated
+// its people walking in footprints (layers/PeopleLayer.ts), as ours do. Colour is the only difference. Key dated
 // sites sit above them. On by default; the View panel or ?humans=0 turns it off.
 // Data and sources: lib/otherHumans.ts, lib/otherHumanBands.ts.
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -12,10 +12,16 @@ import type { LayersList } from '@deck.gl/core';
 import { kaToYear, otherHumansAt, type OtherHuman, type Site } from '@/lib/otherHumans';
 import { BANDS_URL, bandStepKa, bandsAt, type Band, type BandsFile } from '@/lib/otherHumanBands';
 import { populationAt } from '@/lib/time';
-import FireLayer, { FIRE_BLEND, fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
+import { NO_RIVERS, type RiverBanks } from '@/lib/riverBanks';
+import FireLayer, { fireRadius, fireVisibleFraction, peoplePerFire } from '../layers/FireLayer';
 import { viewBlend, viewBounds } from './peopleView';
-import { PeopleLayer, footprintData, peopleForGroups, routineProps, type Person } from '../layers/people';
+import type { ViewContext } from './viewContext';
+import { PeopleLayer, footprintData, routineProps } from '../layers/PeopleLayer';
+import { isChild, isElder } from '@/lib/ageBands';
+import { peopleForGroups, type Person } from '../layers/peopleGen';
 import { UnitKind } from '../layers/units';
+import { stands } from '../layers/households';
+import { GLOWING, OVER_ALL } from '../layers/stacking';
 
 // Lavender: cool like the evidence marks (blue, teal) but distinct; our own people are the warm colours.
 export const OTHER_HUMANS_RGB: [number, number, number] = [190, 150, 255];
@@ -23,6 +29,7 @@ const RGB = OTHER_HUMANS_RGB;
 
 export type BandDatum = Band & { human: OtherHuman; people: number };
 type SiteDatum = Site & { human: OtherHuman; presence: number; active: boolean };
+const NO_MARKS: (BandDatum | SiteDatum)[] = [];
 const SITES_ID = 'other-humans-sites';
 const BANDS_ID = 'other-humans-bands';
 
@@ -45,10 +52,9 @@ export function bandShare(bandPeople: number, year: number, zoom: number, far: n
 }
 
 // On the flat map (and its close-up 3D relief, which writes depth) bands and sites always draw over the ground, as our own
-// group marks do (people.ts). On the globe they stay depth-tested so the far side does not show through.
-const OVER_GROUND = { depthCompare: 'always', depthWriteEnabled: false } as const;
+// group marks do (PeopleLayer.ts). On the globe they stay depth-tested so the far side does not show through.
 
-/** Walkers' colours by age, as ours (people.ts) but lavender: child, elder, adult. */
+/** Walkers' colours by age, as ours (peopleGen.ts) but lavender: child, elder, adult. */
 const WALKER_RGBA = {
   child: [238, 228, 255, 235],
   elder: [212, 202, 232, 235],
@@ -59,20 +65,21 @@ const WALKER_ID_BASE = 50_000_000;
 /** Cap on walkers in view (ours: MAX_PEOPLE). */
 const MAX_WALKERS = 6_000;
 
-/** The people of each guessed band in `box`, generated as ours are (people.ts) and tinted lavender. */
+/** The people of each guessed band in `box`, generated as ours are (peopleGen.ts) and tinted lavender. */
 export function walkersOf(
   bands: readonly BandDatum[],
   box: { west: number; south: number; east: number; north: number },
   year: number,
+  banks: RiverBanks = NO_RIVERS,
 ): Person[] {
   const out: Person[] = [];
   const pad = 0.05;
   for (const b of bands) {
     const [lon, lat] = b.position;
     if (lon < box.west - pad || lon > box.east + pad || lat < box.south - pad || lat > box.north + pad) continue;
-    for (const p of peopleForGroups([{ lon, lat, kind: UnitKind.Band, people: b.people }], year)) {
+    for (const p of peopleForGroups([{ lon, lat, kind: UnitKind.Band, people: b.people }], year, 'hearths', banks)) {
       if (out.length >= MAX_WALKERS) return out;
-      const rgba = p.age < 13 ? WALKER_RGBA.child : p.age >= 55 ? WALKER_RGBA.elder : WALKER_RGBA.adult;
+      const rgba = isChild(p.age) ? WALKER_RGBA.child : isElder(p.age) ? WALKER_RGBA.elder : WALKER_RGBA.adult;
       out.push({ ...p, id: WALKER_ID_BASE + out.length, color: [...rgba], kindOfHuman: b.human.id });
     }
   }
@@ -82,22 +89,19 @@ export function walkersOf(
 export default function useOtherHumansLayer({
   enabled,
   time,
-  zoom,
-  globe = false,
-  view,
-  size,
-  routineEpoch = null,
+  ctx,
+  banks = NO_RIVERS,
 }: {
   enabled: boolean;
   time: number;
-  zoom: number;
-  globe?: boolean;
-  /** The flat map's view and screen size: which bands' people to walk at street zoom. */
-  view?: { longitude: number; latitude: number; zoom: number };
-  size?: { width: number; height: number };
-  /** The daily routine's plan hour, or null (`?routine=1`; see useGridLayer). */
-  routineEpoch?: number | null;
+  /** The view (its zoom, and on the flat map which bands' people to walk at street zoom), the screen, the globe and the
+   * routine's plan hour (viewContext.ts). */
+  ctx: ViewContext;
+  /** The drawn rivers' banks (lib/riverBanks.ts). */
+  banks?: RiverBanks;
 }) {
+  const { view, size, globe, routineEpoch, wet } = ctx;
+  const zoom = view.zoom;
   const [hover, setHover] = useState<OtherHumansHover | null>(null);
   const year = Math.round(time);
   // Rebuild only when someone's presence changes, not every slider frame.
@@ -130,7 +134,7 @@ export default function useOtherHumansLayer({
       }
       for (const s of human.sites) sites.push({ ...s, human, presence, active: siteActive(s, year) });
     }
-    return { bands, sites };
+    return { bands, sites, marks: [...bands, ...sites] };
     // `key`, the band step and the rounded thousand capture every change that matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, bandsFile, stepKa, Math.round(year / 1000)]);
@@ -185,7 +189,7 @@ export default function useOtherHumansLayer({
               id: BANDS_ID,
               data: fires as never,
               visibleFraction: 1,
-              parameters: globe ? FIRE_BLEND : { ...FIRE_BLEND, ...OVER_GROUND },
+              parameters: globe ? GLOWING : { ...GLOWING, ...OVER_ALL },
               pickable: true,
               onHover: onHover as never,
             }),
@@ -195,17 +199,19 @@ export default function useOtherHumansLayer({
   );
 
   // Street zoom: each band in view becomes its people, as ours do (useGridLayer).
-  const walkersOn = !globe && blend.people > 0 && !!view && !!size && data.bands.length > 0;
+  const walkersOn = !globe && blend.people > 0 && !!size && data.bands.length > 0;
   const snap = (v: number) => Math.round(v / 0.02) * 0.02;
-  const box = walkersOn ? viewBounds(view!, size!.width, size!.height) : null;
+  const box = walkersOn ? viewBounds(view, size!.width, size!.height) : null;
   const boxKey = box ? [box.west, box.south, box.east, box.north].map(snap).join() : '';
-  const walkers = useMemo(
-    () => (box ? walkersOf(data.bands, box, year) : []),
+  const placed = useMemo(
+    () => (box ? walkersOf(data.bands, box, year, banks) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, boxKey, Math.round(year / 1000)],
+    [data, boxKey, Math.round(year / 1000), banks],
   );
+  // As our own people: none under water or ice on the close-up ground (layers/households.ts `stands`).
+  const walkers = useMemo(() => (wet ? placed.filter((p) => stands(wet, p.position)) : placed), [placed, wet]);
   const walkerLayer = useMemo(
-    // The id starts with 'people', so a click picks a walker as it picks one of ours (FootstepsViz).
+    // The id starts with 'people', so a click picks a walker as it picks one of ours (selection.ts).
     () => (walkers.length ? new PeopleLayer({ id: 'people-other-humans', data: footprintData(walkers), ...routineProps(routineEpoch) }) : null),
     [walkers, routineEpoch],
   );
@@ -227,7 +233,7 @@ export default function useOtherHumansLayer({
               stroked: true,
               filled: true,
               radiusUnits: 'pixels',
-              parameters: globe ? {} : OVER_GROUND,
+              parameters: globe ? {} : OVER_ALL,
               pickable: true,
               onHover,
               updateTriggers: { getRadius: year, getLineColor: [key, year], getLineWidth: year },
@@ -249,6 +255,8 @@ export default function useOtherHumansLayer({
     hover: enabled ? hover : null,
     pick,
     shown: shown.length > 0,
+    /** Every mark drawn now, bands and dated sites (hooks/useOtherHumansInView.ts). */
+    marks: enabled ? data.marks : NO_MARKS,
     /** Guessed bands drawn now (positions only matter to the empty-view check). */
     bands: enabled ? data.bands : [],
   };

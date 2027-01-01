@@ -121,8 +121,8 @@ function farmCatalog(pattern: number): SettlementCatalog {
 }
 function farmGrid(): GridData {
   const ids = [899 * 3600 + 1800, 899 * 3600 + 1801];
-  return { length: 2, cellIds: new Uint32Array(ids), positions: new Float32Array([0.05, 0.05, 0.15, 0.05]), people: new Float32Array([330, 50]),
-    ways: new Uint8Array([WayOfLife.Farmer, WayOfLife.Forager]), cellDeg: 0.1, total: 380 };
+  return { length: 2, cellIds: new Uint32Array(ids), positions: new Float32Array([0.05, 0.05, 0.15, 0.05]), people: new Float32Array([330, 100]),
+    ways: new Uint8Array([WayOfLife.Farmer, WayOfLife.Forager]), cellDeg: 0.1, total: 430 };
 }
 const centre = (u: ReturnType<typeof buildSettlementUnits>, from: number, to: number) => {
   const xs = Array.from(u.positions.slice(from * 2, to * 2).filter((_, i) => i % 2 === 0));
@@ -137,7 +137,7 @@ describe('farming layouts through buildSettlementUnits', () => {
     expect(Array.from(laid.ids)).toEqual(Array.from(plain.ids));
     expect(Array.from(laid.people)).toEqual(Array.from(plain.people));
     expect(Array.from(laid.kind)).toEqual(Array.from(plain.kind));
-    expect(Array.from(laid.people).reduce((a, b) => a + b, 0)).toBeCloseTo(380, 3);
+    expect(Array.from(laid.people).reduce((a, b) => a + b, 0)).toBeCloseTo(430, 3);
     expect(centre(laid, 0, laid.length)).toBe(laid.length);
   });
 

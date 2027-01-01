@@ -1,0 +1,135 @@
+/* The kinds of button more than one part uses, and the finger-sized target they share. */
+@layer components {
+  /* A card's link to "How we know this", and a line that opens more. */
+  .ov-how-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--ov-divider);
+    font-size: 12px;
+    color: var(--ov-text-3);
+  }
+  .ov-more {
+    font-size: 12px;
+    text-align: left;
+    color: var(--ov-text-3);
+    cursor: pointer;
+  }
+  .ov-how-link:hover,
+  .ov-more:hover {
+    color: var(--ov-text);
+  }
+
+  /* A strip of icon buttons beside the map. */
+  .ov-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+  }
+  .ov-rail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    border-radius: var(--ov-radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ov-text-2);
+    transition: background-color var(--ov-transition), color var(--ov-transition);
+  }
+  .ov-rail-btn:hover {
+    color: var(--ov-text);
+    background: var(--ov-wash);
+  }
+  .ov-rail-btn[aria-expanded='true'],
+  .ov-rail-btn[aria-pressed='true'] {
+    color: var(--ov-ink);
+    background: var(--ov-text);
+  }
+
+  /* One option of a segmented control (the row itself: ToggleButton.tsx) */
+  .ov-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 30px;
+    min-width: 32px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ov-text-3);
+    white-space: nowrap;
+    transition: background-color var(--ov-transition), color var(--ov-transition);
+  }
+  .ov-seg-btn:hover {
+    color: var(--ov-text);
+    background: var(--ov-wash-faint);
+  }
+  .ov-seg-btn[aria-pressed='true'] {
+    color: var(--ov-ink);
+    background: var(--ov-text);
+  }
+
+  /* Text button (secondary action) */
+  .ov-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: var(--ov-radius-sm);
+    border: 1px solid var(--ov-warm-line);
+    color: var(--ov-warm);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color var(--ov-transition);
+  }
+  .ov-btn:hover {
+    background: var(--ov-warm-wash);
+  }
+
+  /* Square icon button (close etc.) */
+  .ov-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ov-radius-sm);
+    color: var(--ov-text-3);
+    transition: background-color var(--ov-transition), color var(--ov-transition);
+  }
+  .ov-icon-btn:hover {
+    color: var(--ov-text);
+    background: var(--ov-wash);
+  }
+
+  .ov-how-link:focus-visible,
+  .ov-more:focus-visible,
+  .ov-rail-btn:focus-visible,
+  .ov-seg-btn:focus-visible,
+  .ov-btn:focus-visible,
+  .ov-icon-btn:focus-visible {
+    outline: 2px solid var(--ov-data);
+    outline-offset: 2px;
+  }
+
+  /* A finger needs a 44 px target (--ov-tap). `.ov-tap` for controls with no other class. */
+  @media (pointer: coarse) {
+    .ov-seg-btn,
+    .ov-btn,
+    .ov-icon-btn,
+    .ov-rail-btn,
+    .ov-tap {
+      min-width: var(--ov-tap);
+      min-height: var(--ov-tap);
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // Generation only; the layer classes need WebGL and are not imported here.
 jest.mock('@deck.gl/layers', () => ({ ScatterplotLayer: class {} }));
 import { UnitKind } from '@/components/footsteps/layers/units';
-import { groupSeed } from '@/components/footsteps/layers/people';
+import { groupSeed } from '@/components/footsteps/layers/peopleGen';
 import { HOUSEHOLD_SPACING_M, householdsOf } from '@/components/footsteps/layers/households';
 import { sheltersForGroups } from '@/components/footsteps/layers/shelters';
 import {
@@ -11,10 +11,11 @@ import {
   MAX_HEARTHS, MAX_STRENGTH, PUFFS_PER_HEARTH, SMOKE_ZOOM, capHearths, hearthsForView, hearthSeed, poolOf, poolRadiusOf, puffsOf, smokeOpacity,
   strengthOf, windAt, type Hearth,
 } from './hearths';
+import { emberShareAt } from './hearths';
 
 const band = { lon: 20.5, lat: -20.2, kind: UnitKind.Band, people: 30, society: 0 };
 const village = { lon: -3.7, lat: 40.4, kind: UnitKind.Village, people: 180, society: -1 };
-const hearth = (over: Partial<Hearth> = {}): Hearth => ({ lon: -3.7, lat: 40.4, seed: hearthSeed(-3.7, 40.4), kind: 'village', homes: 1, ...over });
+const hearth = (over: Partial<Hearth> = {}): Hearth => ({ lon: -3.7, lat: 40.4, seed: hearthSeed(-3.7, 40.4), kind: 'village', homes: 1, home: [-3.7, 40.4], ...over });
 
 describe('hearths of the groups in view', () => {
   it('stand at the households of a group, before the doors of its dwellings in a camp (under the roof in a village), with no dwelling table', () => {
@@ -153,4 +154,39 @@ describe('smoke close in', () => {
     expect(smokeCloseFade((SMOKE_CLOSE_ZOOM.from + SMOKE_CLOSE_ZOOM.full) / 2)).toBeLessThan(1);
     expect(smokeCloseFade((SMOKE_CLOSE_ZOOM.from + SMOKE_CLOSE_ZOOM.full) / 2)).toBeGreaterThan(SMOKE_CLOSE_SHARE);
   });
+});
+
+const JUNE = 23.44; // solar declination at the June solstice, degrees
+const DECEMBER = -23.44;
+
+test('family fires blaze in the evening, burn to coals through the night and flare again in the morning (Wiessner 2014)', () => {
+  const at = (hour: number) => emberShareAt(hour, 0, 0); // the equator: sunrise 6 h
+  expect(at(19)).toBe(0); // the evening meal and talk
+  expect(at(21.5)).toBe(0);
+  expect(at(0)).toBe(1); // coals
+  expect(at(3)).toBe(1);
+  expect(at(7)).toBe(0); // morning fire
+  expect(at(12)).toBe(0);
+  const turning = at(22.75);
+  expect(turning).toBeGreaterThan(0);
+  expect(turning).toBeLessThan(1);
+  expect(at(24 + 3)).toBe(at(3));
+});
+
+// The mean wake (lib/routine.ts: half an hour before the kept sunrise), by latitude and season.
+test.each([
+  ['the equator', 0, 0, 5.5],
+  ['52°N in June', 52, JUNE, 3.5],
+  ['52°N in December', 52, DECEMBER, 7.5],
+  ['66°N in June', 66, JUNE, 3.5],
+  ['66°N in December', 66, DECEMBER, 7.5],
+])('at %s the fire is up when people are, and coals an hour before', (_, lat, declination, wake) => {
+  expect(emberShareAt(wake, lat, declination)).toBeLessThanOrEqual(0.2);
+  expect(emberShareAt(wake - 1, lat, declination)).toBe(1);
+});
+
+// 5:10 am was Will's dawn view. It is coals where nobody is up yet (a winter sunrise); in a late-spring north people have been up since 5.
+test('at 5:10 am the fire is coals only where people still sleep', () => {
+  expect(emberShareAt(5.17, 52, DECEMBER)).toBe(1);
+  expect(emberShareAt(5.17, 52, JUNE)).toBe(0);
 });

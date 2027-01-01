@@ -2,7 +2,7 @@
 id: food
 datasets: [hyde, krapp, dplace]
 type: reference
-purpose: "Method, outputs and limits of the food-over-time lookup (cited domestication table + spread fronts + HYDE land use + forager staples); opt-in hover row"
+purpose: "Method, outputs and limits of the food-over-time lookup (cited domestication table + spread fronts + HYDE land use + forager staples); the hover card's food row"
 ---
 
 # Food over time: which domesticates were around each place
@@ -10,7 +10,7 @@ purpose: "Method, outputs and limits of the food-over-time lookup (cited domesti
 Food is one of the human constants ([human-constants](../philosophy/human-constants.md)). The atlas has one "staple
 crop" from the ethnographic present. This dataset adds a time-aware view: for a 5° cell and an era, which crops and
 domestic animals could be there, whether HYDE sees any farming, and what foragers lived on where it does not.
-It is **modelled from a hand-compiled, cited table**, and the hover card reads it only with **`?food=1`**.
+It is **modelled from a hand-compiled, cited table**, and the hover card shows it by default (`?food=0` off).
 Code: `footstep-generator/food/`. Tests: `footstep-generator/tests/test_food.py`. Findings: [research 0008](../research/0008-food-over-time/research.md).
 
 ```bash
@@ -25,13 +25,31 @@ poetry run pytest footstep-generator/tests/test_food.py -q
 
 Inputs are the habitat tiles in `data/tiles/habitat/` (`bp_{ka}.webp` for biome, `use_{year}.webp` for HYDE cropland and
 grazing), made by [habitat_lookup.py](habitat-lookup.md). The cited table needs no download: it is the Python in
-`food/crops.py` and `food/animals.py`. Everything under `data/` is git-ignored.
+`food/crops/` and `food/animals/`. Everything under `data/` is git-ignored.
+
+Where a claim lives (each package's `__init__.py` lists every taxon in output order; a new taxon goes in a file and in that
+list, and in `TAXON_ORDER` in `tests/test_food_tables.py`):
+
+| File | Holds |
+|---|---|
+| `crops/near_east.py` | wheat, barley, the pulses, and the Neolithic front they share |
+| `crops/asia_africa.py` | rice, millets, sorghum, pearl millet, African rice, soybean |
+| `crops/americas.py` | maize, potato, cassava, squash, common bean, sweet potato |
+| `crops/tropics.py` | taro, banana, yam, sugarcane |
+| `animals/herds.py` | sheep, goats, cattle, zebu, water buffalo |
+| `animals/fronts.py` | the fronts sheep, goats and cattle share (Neolithic Europe, the herd-gate fill-ins) |
+| `animals/pack.py` | horse, donkey, both camels, llama, reindeer |
+| `animals/household.py` | dog, pig, guinea pig, chicken, turkey |
+| `exchange.py`, `sources.py` | the post-1492 fronts both tables use; citations shared by several files |
+
+`test_food_tables.py` pins what eight places hold and from when (a claim edit that moves one changes its line), and keeps
+every `food/` module under 25 KB.
 
 ## The model
 
 A **domesticate** (`food.model.Taxon`) is a list of dated **claims**: "by *ka* thousand years BP (calibrated), this
 domesticate was present in these boxes". Claims are either an `origin` (an independent domestication centre) or a
-`spread` (arrival by diffusion). 34 domesticates (19 crops, 15 animals), 531 claims (45 origins).
+`spread` (arrival by diffusion). 35 domesticates (19 crops, 16 animals), 586 claims (46 origins).
 
 | Rule | Detail |
 |---|---|
@@ -80,6 +98,27 @@ before 1493 CE; the modern horse at the Don-Volga 4.2 ka; chickens no older than
 helpers on synthetic arrays; and the whole pipeline over a synthetic world in `tmp_path`. With real habitat tiles
 present it also checks sample places and that fewer than 10% of HYDE-cropland cells at year 0 have no crop claimed.
 
+## The Azores (research 0029)
+
+Wheat, sheep, goats and cattle reach the Azores with the Portuguese settlement (from 1439; `AZORES` box). Before, the gate
+had no crop there, so the map and the person cards called 100,000 settlers in 1700 foragers. Recalled, not checked.
+
+## Herd-gate fill-ins (research 0027)
+
+`food/gate.py` reads this table for its herd grid, so a place with no herd animal in it loses HYDE's grazing on the map and the person
+cards. Fronts for sheep, goats and cattle (`herd_fillins` in `animals/fronts.py`, boxes at the end of `regions.py`) now cover the Atlantic
+Sahara, Somalia, the Caucasus, the Baltic and Volga-Oka forest zone, the Russian north, western Norway and the Low Countries;
+dromedaries the Atlantic Sahara and Somalia; and dated arrivals Hawaii (1778-1803) and New Zealand (1814). The Caucasus has two dates,
+~8 ka south of 42°N and ~6.5 ka north of it; the Fatyanovo forest-zone claim stops at 60°N and the Russian north (~1150 CE)
+runs from there to 66°N, short of the Tersky coast (research 0029; herding boxes only, crops unchanged). Only western Norway
+(Hjelle et al. 2006), Hawaii (NPS) and the Dhar Tichitt neighbour date are read; the rest are low-confidence fronts. Still without a
+herd animal where herding was real (1900 HYDE people with grazing, measured by reading the live images): Yunnan, Sichuan, Tibet
+(no yak in the table), Fiji and other Pacific colonies, Papua, Shetland and the Atlantic isles.
+The Kola Peninsula east of 35°E (`EAST_KOLA` box) has Sami reindeer from ~1450 CE: Istomin 2023 (doi:10.1186/s13570-023-00273-9, read)
+has small transport herds there "for centuries" before Komi-Izhma and Nenets herders arrived in 1884; the date itself is recalled.
+After a change here: `poetry run python footstep-generator/food/gate.py`, `UPDATE_WORLD_CORRECTIONS=1 pnpm --dir footsteps-web exec jest lib/worldCorrections`,
+`poetry run python footstep-generator/anthropology/build.py people --base https://footsteps.willhs.me`.
+
 ## Limits (read before using it)
 
 - **The origins are now mostly read; the fronts are not.** 37 of the 45 origin claims have their figure checked against an
@@ -100,13 +139,13 @@ present it also checks sample places and that fewer than 10% of HYDE-cropland ce
   and a rough plant weight, not a diet. They use the Krapp biome of the era (so ice-age Europe is steppe-tundra), not
   Binford's effective temperature.
 - **Gaps in the animal and crop list**: oats, rye, teff, finger millet, olive, grape, date palm, coconut, quinoa, cotton and
-  the other fibre crops; yak, reindeer, ducks and geese, cat, silkworm, honeybee. See research 0008.
+  the other fibre crops; yak, ducks and geese, cat, silkworm, honeybee. See research 0008.
 - **Licences.** The cited table is facts and short citations. Derived cells use HYDE 3.5 (CC BY 3.0) and Krapp 2021
   (CC BY 4.0); credit both if shown.
 
-## Opt-in hover row
+## Hover row
 
-`?food=1` fetches `/food/food.json?v=1` on first hover. Up to four possible foods,
+On by default (`?food=0` off). The card fetches `/food/food.json?v=2` on first hover (`useFood.ts`; bump `food`'s version in `lib/dataFiles.json` when the export is republished). Up to four possible foods,
 with two crops and two food animals preferred, carry individual confidence and
 “checked” or “not verified” labels; the whole row is modelled. Availability
 comes from the arrival table, not HYDE's farming gate: early Levantine farming
@@ -164,3 +203,8 @@ Cape, Near East horse, Hyksos and Anyang dates. The forager table is generalisat
 
 Published data: the built `food.json.gz` and the web export are git-ignored. After this lands, publish with
 `GRID_ONLY=1 scripts/deploy-budgie.sh` from the home network (see above).
+
+**Published 2026-12-06 (Steady d357b4fd).** Prod's `food.json` was the 28 Nov 21:48 export, older than `13dad3a`: 31 of 1,370 cells differed
+(the 5° cells at 35-55°N, 10°W-25°E; `confidence`/`checked` on wheat, barley and pulses). `food/build.py` + `food/export_web.py` from main,
+`rsync` of `footsteps-web/public/food/food.json` to budgie, `useFood.ts` `?v=1` → `?v=2`. The public file (`?v=2`) is now equal to the build
+(0 cells differ, same non-cell keys). Cloudflare did not cache `/food/food.json` (`cf-cache-status: DYNAMIC`).

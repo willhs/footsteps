@@ -19,13 +19,14 @@ Pure code, no network per hover: `footsteps-web/lib/groundScene.ts`.
 1. The habitat lookup gives the Krapp biome at the cursor. `lib/groundScenes.json` groups the 27 land biomes into 9
    **landscapes** (ice, tundra, boreal, temperate-forest, steppe, savanna, rainforest, desert, scrub). A test fails if a
    biome has no landscape or two.
-2. The **era** is `farming` or `herding` where HYDE says people live there (same rule as the card's way-of-life row),
+2. The **era** is `farming` or `herding` where the map draws farmers (or townspeople) or herders (`lib/waysOfLife.ts`, the same answer as the card's way-of-life row),
    else `glacial` before 9,700 BCE (`GLACIAL_END`), else `holocene`. Before HYDE, people are assumed to be foragers
    (modelled), so the era comes from the date alone.
 3. Scene id = `landscape-era`. 19 scenes are listed; when the exact one is not painted the nearest era stands in
    (`rainforest-farming` shows `rainforest-holocene`) and the caption says "Nearest picture: warm-period".
 4. Open sea gets no picture. The card first fetches `/ground/index.json` (once, on first hover). A scene not listed there
-   shows no picture and no tag, so a half-generated set is safe.
+   shows no picture and no tag, so a half-generated set is safe. A 404 means there are no pictures; any other failure is asked
+   again the next time the card opens.
 
 Animals are deliberately **not** in the pictures (research 0004: models draw them badly and the picture would claim more than the
 data does), and neither are people. The caption lists only measured or modelled inputs. The fauna dataset ([fauna](fauna.md)) is not read by the

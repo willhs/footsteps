@@ -1,7 +1,7 @@
 import { allocateCities, blendCities, cityNameAt, cityPopulation, FAR_FORAGER_KM, profileAt, type HistoricalCity, type SettlementCatalog } from './settlements';
 import type { GridData } from '@/components/footsteps/hooks/gridData';
 import { prepareYearGrid } from '@/components/footsteps/hooks/gridData';
-import { buildSettlementUnits } from '@/components/footsteps/layers/settlementUnits';
+import { buildSettlementUnits, groupsIn } from '@/components/footsteps/layers/settlementUnits';
 import { sliceUnits, WORLD } from '@/components/footsteps/hooks/unitRegion';
 import { buildUnitMorph } from '@/components/footsteps/hooks/unitMorph';
 import { cellOffset } from './habitat';
@@ -23,6 +23,20 @@ const sum = (values: Float32Array) => Array.from(values).reduce((a, b) => a + b,
 test('city dates interpolate within support, never bridge large gaps or extrapolate', () => {
   expect([-1, 0, 50, 100, 500, 1000, 1001].map((year) => cityPopulation(city, year)))
     .toEqual([0, 100, 150, 200, 0, 400, 0]);
+});
+
+test('from 1900 a city grows at a constant rate between figures, and a city with fadeFrom fades in on a straight line', () => {
+  const dhaka: HistoricalCity = { ...city, observations: [[1850, 60_000], [1900, 90_000], [1975, 8_915_061], [1980, 10_665_165]] };
+  const at = (year: number) => cityPopulation(dhaka, year);
+  expect(at(1875)).toBeCloseTo(75_000, -2); // before 1900: a straight line in people
+  expect(at(1900)).toBe(90_000);
+  expect(at(1950)).toBeCloseTo(90_000 * (8_915_061 / 90_000) ** (2 / 3), -2);
+  expect(at(1950)).toBeLessThan(2_000_000); // a straight line gave 6 M
+  expect(at(1925)).toBeLessThan(at(1950) / 2); // equal steps in growth, not in people
+  expect(at(1977)).toBeGreaterThan(8_915_061);
+  expect(at(1977)).toBeLessThan(10_665_165);
+  const fade: HistoricalCity = { ...city, observations: [[1975, 1_000_000]], fadeFrom: 1950 };
+  expect([1949, 1950, 1960, 1970, 1975].map((year) => cityPopulation(fade, year))).toEqual([0, 0, 400_000, 800_000, 1_000_000]);
 });
 
 test('overlapping city claims debit cells once and expose shortfall without mutating the grid', () => {
@@ -52,32 +66,49 @@ test('city and residual interpolation retain the same budget halfway through a t
   expect((sum(before.residual.people) + sum(after.residual.people)) / 2 + cities[0].people).toBe(500);
 });
 
-test('long-tail groups conserve sparse and dense cells and retain sorted stable IDs for slicing and morphs', () => {
-  const data = grid([0.25, 600]);
-  const units = buildSettlementUnits(data, catalog(), 0, null);
-  expect(units.people[0]).toBe(0.25);
-  expect(sum(units.people)).toBeCloseTo(600.25, 3);
-  expect(new Set(units.people.slice(1)).size).toBeGreaterThan(1);
-  expect(Array.from(units.ids)).toEqual([...units.ids].sort((a, b) => a - b));
-  expect(new Set(units.ids).size).toBe(units.length);
-  expect(sum(sliceUnits(units, 3600, WORLD).people)).toBeCloseTo(600.25, 3);
-  const grown = buildSettlementUnits(grid([0.25, 900]), catalog(), 0, null);
-  expect(grown.positions).toEqual(units.positions);
-  const morph = buildUnitMorph(units, grown, true);
-  expect(sum(morph.info.people)).toBeCloseTo(900.25, 3);
-  expect(sum(morph.info.fromPeople)).toBeCloseTo(600.25, 3);
+test('thin cells hold whole groups in proportion to their people, each cell by its own fixed draw', () => {
+  const cells = Array.from({ length: 20_000 }, (_, i) => 5_000_000 + i);
+  const groups = (people: number) => cells.map((id) => groupsIn(id, 0, people, 30));
+  const count = (people: number) => groups(people).reduce((a, b) => a + b, 0);
+  for (const people of [0.3, 3, 15]) expect(count(people) / cells.length / (people / 30)).toBeCloseTo(1, people < 1 ? 0 : 1);
+  // More people only ever adds groups: none jumps to another cell between years.
+  const [thin, fuller] = [groups(3), groups(12)];
+  expect(thin.every((n, i) => n <= fuller[i])).toBe(true);
+  expect(count(30)).toBe(cells.length); // a group's worth of people is a group
+  expect(groupsIn(1, 2, 0.5, 30)).toBe(1); // a town's glow is its cell
+  // The group a thin cell holds is a whole one.
+  const units = buildSettlementUnits(grid(Array(49).fill(15)), catalog(), 0, null);
+  expect(units.length).toBeGreaterThan(12);
+  expect(units.length).toBeLessThan(37);
+  expect(Array.from(units.people).every((n) => n === 30)).toBe(true);
 });
 
-test('regional size analog changes counts without changing population or the default path', () => {
+test('long-tail groups conserve cells with a group or more and retain sorted stable IDs for slicing and morphs', () => {
+  const data = grid([45, 600]);
+  const units = buildSettlementUnits(data, catalog(), 0, null);
+  expect(sum(units.people)).toBeCloseTo(645, 3);
+  expect(new Set(units.people).size).toBeGreaterThan(1);
+  expect(Array.from(units.ids)).toEqual([...units.ids].sort((a, b) => a - b));
+  expect(new Set(units.ids).size).toBe(units.length);
+  expect(sum(sliceUnits(units, 3600, WORLD).people)).toBeCloseTo(645, 3);
+  const grown = buildSettlementUnits(grid([45, 900]), catalog(), 0, null);
+  expect(grown.positions).toEqual(units.positions);
+  const morph = buildUnitMorph(units, grown);
+  expect(sum(morph.info.people)).toBeCloseTo(945, 3);
+  expect(sum(morph.info.fromPeople)).toBeCloseTo(645, 3);
+});
+
+test('regional size analog changes counts without changing population or the grid', () => {
   const data = grid([120, 120]);
   expect(buildSettlementUnits(data, catalog(30), 0, null).length).toBe(8);
   expect(buildSettlementUnits(data, catalog(120), 0, null).length).toBe(2);
-  const baseline = prepareYearGrid(0, data);
-  const modelled = prepareYearGrid(0, data, { catalog: { ...catalog(), cities: [city] }, habitat: null });
-  expect(sum(baseline.units.people)).toBe(240);
-  expect(sum(modelled.units.people) + modelled.cities![0].people).toBeCloseTo(240, 4);
-  expect(modelled.gridPoints).toEqual(baseline.gridPoints);
-  expect(modelled.data).toEqual(baseline.data);
+  const crowded = grid([240, 120]); // with the city's people taken out, still groups' worth in both cells
+  const cellsOnly = prepareYearGrid(0, crowded);
+  const modelled = prepareYearGrid(0, crowded, { catalog: { ...catalog(), cities: [city] }, habitat: null });
+  expect(cellsOnly.units.length).toBe(0);
+  expect(sum(modelled.units.people) + modelled.cities![0].people).toBeCloseTo(360, 4);
+  expect(modelled.gridPoints).toEqual(cellsOnly.gridPoints);
+  expect(modelled.data).toEqual(cellsOnly.data);
 });
 
 test('Beyer climate chooses a different forager residential scenario, including sedentary mobility', () => {
@@ -97,7 +128,7 @@ test('Beyer climate chooses a different forager residential scenario, including 
   expect(Array.from(b.people)).toEqual([120]);
   expect(Array.from(b.mobility!)).toEqual([0]);
   expect(Array.from(sliceUnits(b, 3600, WORLD).mobility!)).toEqual([0]);
-  const morph = buildUnitMorph(b, b, true);
+  const morph = buildUnitMorph(b, b);
   expect(Array.from(morph.attributes.getCrowd.value)).toEqual([0, 1]);
 });
 

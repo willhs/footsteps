@@ -13,7 +13,8 @@ interface ToggleButtonProps {
 }
 
 /** Container for a row of ToggleButtons: a segmented control. */
-export const TOGGLE_CONTAINER_TW = 'ov-seg';
+export const TOGGLE_CONTAINER_TW =
+  'inline-flex gap-[2px] rounded-[9px] border border-[var(--ov-divider)] bg-[var(--ov-wash-faint)] p-[2px]';
 
 export default function ToggleButton({
   pressed,

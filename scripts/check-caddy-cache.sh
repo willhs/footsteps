@@ -9,8 +9,7 @@ cleanup() {
   rm -rf "$fixture"
 }
 trap cleanup EXIT
-mkdir -p "$fixture/app" "$fixture/pmtiles"
-printf '0123456789' > "$fixture/pmtiles/existing.pmtiles"
+mkdir -p "$fixture/app"
 for path in grid terrain habitat ground water; do
   mkdir -p "$fixture/app/$path"
   printf 'image fixture' > "$fixture/app/$path/existing.png"
@@ -18,7 +17,6 @@ done
 container=$(docker create -p 127.0.0.1::80 caddy:2.8-alpine)
 docker cp "$repo/deploy/budgie/Caddyfile" "$container:/etc/caddy/Caddyfile" >/dev/null
 docker cp "$fixture/app" "$container:/srv/app" >/dev/null
-docker cp "$fixture/pmtiles" "$container:/srv/pmtiles" >/dev/null
 docker start "$container" >/dev/null
 docker exec "$container" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 port=$(docker port "$container" 80/tcp | sed 's/.*://')
@@ -38,9 +36,6 @@ for path in grid terrain habitat ground water; do
   check "$path/missing.png" 404 no-store
   check "$path/existing.png" 200 "$long"
 done
-check pmtiles/missing.pmtiles 404 no-store
-check pmtiles/existing.pmtiles 200 "$long"
-check pmtiles/existing.pmtiles 206 "$long" --header 'Range: bytes=0-3'
 # The same URL must become cacheable immediately after a previously absent file is published.
 docker cp "$fixture/app/terrain/existing.png" "$container:/srv/app/terrain/missing.png" >/dev/null
 check terrain/missing.png 200 "$long"

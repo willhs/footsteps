@@ -11,13 +11,16 @@
 // `recolour` is the rule both the flat map's shader (layers/TerrainDetailLayer.ts, `RECOLOUR_GLSL`) and the
 // close-up 3D ground (lib/close3d.ts via useCloseUpGround.ts) apply: change one, change the other.
 
+import { bitmapPixels, dataBitmap, readDataImage } from './dataImage';
+import { dataUrl } from './dataFiles';
+import { loads, once } from './loadOnce';
+import { smoothstep } from './math';
+
 export const DETAIL_MIN_ZOOM = 3;
 export const DETAIL_MAX_ZOOM = 8;
-/** Bump when the pyramid is regenerated: Cloudflare caches /terrain for a day. */
-export const DETAIL_VERSION = 2;
-export const detailTileUrl = (z: number, x: number, y: number) => `/terrain/detail/${z}/${x}/${y}.webp?v=${DETAIL_VERSION}`;
-export const DETAIL_REF_URL = `/terrain/detail/ref.webp?v=${DETAIL_VERSION}`;
-export const DETAIL_MANIFEST_URL = `/terrain/detail/manifest.png?v=${DETAIL_VERSION}`;
+export const detailTileUrl = (z: number, x: number, y: number) => dataUrl('terrainDetail', 'tile', { z, x, y });
+export const DETAIL_REF_URL = dataUrl('terrainDetail', 'ref');
+export const DETAIL_MANIFEST_URL = dataUrl('terrainDetail', 'manifest');
 /** Below this view zoom the flat map draws the pyramid one zoom coarser (`zoomOffset` -1): 2 screen px per texel, the goal's
  * limit, from a quarter of the tiles. At zoom 4 that is ~8 tiles instead of ~32, so the globe-to-continent zooms are not kept
  * waiting for tiles; from 4.5 up the tiles are 1:1 again. */
@@ -68,11 +71,6 @@ export function mercatorY(lat: number): number {
 }
 
 type Rgb = [number, number, number];
-const smoothstep = (e0: number, e1: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
-  return t * t * (3 - 2 * t);
-};
-
 /** 1 for land colours, 0 for blue water (the relief shader's `landAt`), on 0..1 colours. */
 export function landOf(c: Rgb): number {
   const m = Math.max(c[0], c[1]);
@@ -145,60 +143,28 @@ vec3 recolour(vec3 era, vec3 ref, vec4 detail, float seaLevel, float weight) {
 
 export type DetailPixels = { z: number; x: number; y: number; rgba: Uint8ClampedArray };
 
-async function imagePixels(url: string, signal?: AbortSignal): Promise<{ rgba: Uint8ClampedArray; width: number; height: number }> {
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
-  return blobPixels(await r.blob());
-}
-
-/** An image's RGBA bytes as stored (no colour-space conversion, alpha not premultiplied). */
+/** An image's RGBA bytes as stored. */
 export async function blobPixels(blob: Blob): Promise<{ rgba: Uint8ClampedArray; width: number; height: number }> {
-  const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(bitmap, 0, 0);
-  const out = { rgba: ctx.getImageData(0, 0, bitmap.width, bitmap.height).data, width: bitmap.width, height: bitmap.height };
-  bitmap.close();
-  return out;
+  const { data: rgba, width, height } = bitmapPixels(await dataBitmap(blob));
+  return { rgba, width, height };
 }
 
-let manifestPromise: Promise<DetailManifest> | null = null;
-export function loadDetailManifest(): Promise<DetailManifest> {
-  manifestPromise ??= imagePixels(DETAIL_MANIFEST_URL)
-    .then(({ rgba, width }) => {
-      const bits = new Uint8Array(width * width);
-      for (let i = 0; i < bits.length; i++) bits[i] = rgba[i * 4] > 127 ? 1 : 0;
-      return manifestFrom(bits, Math.log2(width));
-    })
-    .catch((err) => {
-      manifestPromise = null;
-      throw err;
-    });
-  return manifestPromise;
-}
+export const loadDetailManifest = once(async (): Promise<DetailManifest> => {
+  const { data, width } = await readDataImage(DETAIL_MANIFEST_URL, 'Detail manifest');
+  const bits = new Uint8Array(width * width);
+  for (let i = 0; i < bits.length; i++) bits[i] = data[i * 4] > 127 ? 1 : 0;
+  return manifestFrom(bits, Math.log2(width));
+});
 
-const pixelCache = new Map<string, Promise<DetailPixels | null>>();
 const PIXEL_CACHE = 48;
+const tiles = loads<string, DetailPixels>(PIXEL_CACHE);
 /** The decoded pyramid tile covering tile (z, x, y), or null where the pyramid has none (open ocean). */
 export function loadDetailPixels(manifest: DetailManifest, z: number, x: number, y: number): Promise<DetailPixels | null> {
   const [zd, xd, yd] = detailTileFor(z, x, y);
   if (zd < DETAIL_MIN_ZOOM || !hasDetailTile(manifest, zd, xd, yd)) return Promise.resolve(null);
-  const key = `${zd}/${xd}/${yd}`;
-  let p = pixelCache.get(key);
-  if (p) {
-    pixelCache.delete(key); // most recently used last
-    pixelCache.set(key, p);
-    return p;
-  }
-  p = imagePixels(detailTileUrl(zd, xd, yd))
-    .then(({ rgba }) => ({ z: zd, x: xd, y: yd, rgba }))
-    .catch(() => {
-      pixelCache.delete(key);
-      return null;
-    });
-  pixelCache.set(key, p);
-  while (pixelCache.size > PIXEL_CACHE) pixelCache.delete(pixelCache.keys().next().value!);
-  return p;
+  return tiles
+    .get(`${zd}/${xd}/${yd}`, async () => ({ z: zd, x: xd, y: yd, rgba: (await readDataImage(detailTileUrl(zd, xd, yd), 'Detail tile')).data }))
+    .catch(() => null);
 }
 
 /** Bilinear photo colour and today's-land alpha (0..1) of a decoded pyramid tile at a point. */

@@ -4,8 +4,9 @@ import vs from './unitMorphVertex';
 import { animSeconds } from '@/lib/still';
 
 /** `homes`: 0..1, how much of a group's households (and a town's roofs) to draw close in; 0 where the close-up stands 3D dwellings
- * in their place (`?shelters=1`), which the flat house icons, added on top, turned into a glowing cream pancake. */
-type MorphProps = { progress: number; brightness: number; settle: number; halo: number; homes: number };
+ * in their place (`?shelters=1`), which the flat house icons, added on top, turned into a glowing cream pancake.
+ * `shown`: 0..1, the share of groups drawn at this zoom (hooks/peopleView.ts `groupsShown`). */
+type MorphProps = { progress: number; brightness: number; settle: number; halo: number; homes: number; shown: number };
 const block = /* glsl */ `uniform morphUniforms {
   float progress;
   float brightness;
@@ -13,13 +14,14 @@ const block = /* glsl */ `uniform morphUniforms {
   float settle;
   float halo;
   float homes;
+  float shown;
 } morph;
 `;
 const morph = {
   name: 'morph',
   vs: block,
   fs: block,
-  uniformTypes: { progress: 'f32', brightness: 'f32', time: 'f32', settle: 'f32', halo: 'f32', homes: 'f32' },
+  uniformTypes: { progress: 'f32', brightness: 'f32', time: 'f32', settle: 'f32', halo: 'f32', homes: 'f32', shown: 'f32' },
 } as const;
 
 // Shapes, in a frame where |p| <= 1 is the shape's box; `aa` is about a pixel in that frame.
@@ -78,7 +80,10 @@ const shapesFs = /* glsl */ `
       float edge = 0.8 + 0.2 * hash12(cell * 0.41 + vSeed * 17.0);
       float roof = step(hash12(cell + vSeed * 91.0), 0.9 - 0.4 * rc) * (1.0 - step(edge, rc));
       float aaC = 2.4 / vCellPx;
-      float roofs = roof * boxMask(q, vec2(0.0), vec2(0.6), aaC) * smoothstep(6.0, 12.0, vCorePx) * morph.homes;
+      // At street zoom (a roof cell wider than ~6 px) the square grid of roofs gives way to the town's lanes, its 3D roofs and its
+      // people (lib/townPlan.ts): drawn on, a flat grid ran straight across the lanes and read as graph paper (seen 2026-12-18).
+      float street = 1.0 - smoothstep(5.0, 9.0, vCellPx);
+      float roofs = roof * boxMask(q, vec2(0.0), vec2(0.6), aaC) * smoothstep(6.0, 12.0, vCorePx) * morph.homes * street;
       float signW = (1.0 - morph.settle) * (1.0 - smoothstep(5.0, 10.0, vCorePx));
       float sign = townMask(geometry.uv / 0.55, aaUv / 0.55) * signW;
       a = max(max(glow, built), max(roofs * 0.95, sign));
@@ -149,6 +154,7 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
     settle: 1,
     halo: 0,
     homes: 1,
+    shown: 1,
   } as DefaultProps<Props>;
 
   initializeState() {
@@ -184,9 +190,9 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
   }
 
   draw(params: Parameters<ScatterplotLayer['draw']>[0]) {
-    const { progress, brightness, settle, halo, homes } = this.props;
+    const { progress, brightness, settle, halo, homes, shown } = this.props;
     this.state.model?.shaderInputs.setProps({
-      morph: { progress, brightness, settle, halo, homes, time: animSeconds(1000) },
+      morph: { progress, brightness, settle, halo, homes, shown, time: animSeconds(1000) },
     });
     super.draw(params);
   }

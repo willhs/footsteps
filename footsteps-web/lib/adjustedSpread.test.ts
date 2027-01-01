@@ -10,7 +10,7 @@ test('covers 10,000 to 4,000 BCE, every one a HYDE year with a world total', () 
   }
   expect(adjustedSpreadYear(-3000)).toBe(false);
   expect(adjustedSpreadYear(-11000)).toBe(false);
-  expect(adjustedGridUrl(-6000)).toBe('/grid/adjusted/humans_-6000.webp?v=2');
+  expect(adjustedGridUrl(-6000)).toBe('/grid/adjusted/humans_-6000.webp?v=3');
 });
 
 test('the world total must be HYDE\'s, within rounding', () => {
@@ -22,21 +22,18 @@ test('the world total must be HYDE\'s, within rounding', () => {
 
 describe('the note says what is drawn', () => {
   test('adjusted on screen: the label', () => {
-    expect(spreadNote(-8000, 'units', true)!.label).toBe(ADJUSTED_SPREAD_LABEL);
-    expect(spreadNote(-6000, 'grid', true)!.label).toBe('Adjusted spread (modelled on HYDE)');
-    expect(spreadNote(-8000, 'units', true)!.title).toMatch(/world total is HYDE/);
-  });
-  test('Dots: not applied', () => {
-    expect(spreadNote(-8000, 'dots', true)!.label).toBe('Adjusted spread: not applied to Dots');
+    expect(spreadNote(-8000, true)!.label).toBe(ADJUSTED_SPREAD_LABEL);
+    expect(spreadNote(-6000, true)!.label).toBe('Adjusted spread (modelled on HYDE)');
+    expect(spreadNote(-8000, true)!.title).toMatch(/world total is HYDE/);
   });
   test('outside its years: no note (nothing changes there)', () => {
-    expect(spreadNote(-3000, 'units', undefined)).toBeNull();
-    expect(spreadNote(1900, 'grid', undefined)).toBeNull();
+    expect(spreadNote(-3000, undefined)).toBeNull();
+    expect(spreadNote(1900, undefined)).toBeNull();
   });
   test('the file could not be read: says HYDE is shown, never the label', () => {
-    expect(spreadNote(-8000, 'units', false)!.label).toBe("Adjusted spread unavailable: showing HYDE's");
+    expect(spreadNote(-8000, false)!.label).toBe("Adjusted spread unavailable: showing HYDE's");
   });
   test('still loading', () => {
-    expect(spreadNote(-8000, 'units', undefined)!.label).toMatch(/loading/);
+    expect(spreadNote(-8000, undefined)!.label).toMatch(/loading/);
   });
 });

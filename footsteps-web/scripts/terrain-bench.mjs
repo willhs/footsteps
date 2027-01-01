@@ -20,7 +20,7 @@
 // --max-load N makes it wait (up to --max-wait seconds, default 300) for the load to fall to N before each variant.
 // Headless by default (measured 2026-11-21: headless Chrome gets 60 rAF/s and the Metal GPU); HEADED=1 shows the window.
 // Compare runs made in the same mode: the committed baselines were headed.
-import { chromium } from '@playwright/test';
+import { launch } from './browser.mjs';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -254,7 +254,8 @@ const commit = git('rev-parse', '--short', 'HEAD') || 'unknown';
 const outDir = path.resolve(args.values.out ?? path.join(WEB, 'terrain-bench-out', `${stamp}-${commit}`));
 fs.mkdirSync(path.join(outDir, 'shots'), { recursive: true });
 
-const browser = await chromium.launch({ channel: 'chrome', headless, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+// Google Chrome, as the recorded baselines were (docs/ops/terrain-bench.md).
+const browser = await launch({ channel: 'chrome', headless });
 const probe = await browser.newPage();
 const renderer = await probe.evaluate(() => {
   const gl = document.createElement('canvas').getContext('webgl2');

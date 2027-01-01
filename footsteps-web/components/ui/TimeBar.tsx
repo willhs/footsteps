@@ -1,32 +1,52 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MOMENTS, type Moment } from '@/lib/moments';
-import { HYDE_MIN, TIME_MAX, TIME_MIN, agoLabel, calendarLabel, clampTime, evidenceAt } from '@/lib/time';
+import { MOMENTS, momentAt, type Moment } from '@/lib/moments';
+import { calendarLabel } from '@/lib/estimate';
+import { clampTime } from '@/lib/time';
+import { HYDE_MIN, tierAt } from '@/lib/provenance';
 import {
   BAR_LABELS,
+  BAR_SCALE,
   WHEEL_GAIN,
   dragMove,
   dragStart,
+  isShortcut,
+  keyTime,
+  momentNear,
   parseYear,
   posAt,
+  pressAt,
   scrubLevel,
-  stepTime,
+  sliderAria,
   timeAt,
   yearsPerPos,
   type Drag,
 } from '@/lib/timeScale';
 import TimeReadout from './TimeReadout';
+import { stillOn } from '@/lib/still';
+
+/** How long a click, key step or typed year takes to slide the time there, instead of jumping (Will, 2026-12-12: dragging
+ * felt smooth, clicking nearby points did not). Short enough to feel immediate. */
+export const GLIDE_MS = 450;
+
+/** The time `share` (0..1) of the way from `from` to `to`, moving evenly along the bar (its log scale), eased out. */
+export function glideAt(from: number, to: number, share: number): number {
+  const t = Math.min(1, Math.max(0, share));
+  const eased = 1 - (1 - t) ** 3;
+  if (eased >= 1) return to;
+  return timeAt(posAt(from) + (posAt(to) - posAt(from)) * eased);
+}
 
 /**
- * The time bar: one fixed track, 100,000 BCE to 1900, log of years ago (the deep
+ * The time bar: one fixed track, 100,000 BCE to today, log of years ago (the deep
  * past compressed, recent history roomy). Rough by default, precise on demand:
  * - click or drag anywhere: the needle follows the pointer (one gesture spans all of it)
  * - while dragging, slide up off the bar for 1/4 then 1/16 speed, labelled (lib/timeScale.ts dragMove)
  * - arrow keys step by round years (Shift or PageUp/PageDown for 10x), Home/End
  * - click the calendar year (or press Enter on the bar) and type a year
  * Quietly inside the track: measured years a shade lighter than modelled ones, with a hairline at
- * 10,000 BCE, and named moments above it. Population over time is the counter's chart (?chart=1), not the bar.
+ * 10,000 BCE, and named moments above it.
  */
 interface Props {
   time: number;
@@ -53,7 +73,6 @@ const COLORS = {
   loading: '#5fd4e8',
   moment: '#f2b56b',
 };
-const NEEDLE_GRAB_PX = 16; // pressing this close to the needle grabs it without jumping
 
 function useWidth(ref: React.RefObject<HTMLElement | null>) {
   const [w, setW] = useState(800);
@@ -145,7 +164,7 @@ function draw(
     ctx.fillStyle = COLORS.hover;
     ctx.fillRect(Math.round(hoverX) - 0.5, TOP, 1, BAR);
     const at = timeAt(hoverX / w);
-    const text = `${calendarLabel(at)}${at < HYDE_MIN ? ' · modelled' : ''}`;
+    const text = `${calendarLabel(at)}${tierAt(Math.round(at)) === 'modelled' ? ' · modelled' : ''}`;
     const tw = ctx.measureText(text).width;
     const left = Math.min(w - tw, Math.max(0, hoverX - tw / 2));
     ctx.fillStyle = COLORS.hoverText;
@@ -202,16 +221,43 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
   usePublishPanelHeight(panelRef);
 
   const [hover, setHover] = useState<{ x: number; moment: Moment | null } | null>(null);
-  const [pinnedMoment, setPinnedMoment] = useState<Moment | null>(null);
   const [scrub, setScrub] = useState<{ label: string } | null>(null); // set while dragging
   const fine = !!scrub?.label;
   const [editing, setEditing] = useState<string | null>(null); // the typed text while editing
-  const note = hover?.moment ?? pinnedMoment;
+  
 
   const timeRef = useRef(time);
   timeRef.current = time;
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
+  // A click, key step or typed year slides the time there over GLIDE_MS; a drag or the wheel stops the slide and takes over.
+  const glide = useRef(0);
+  const glideTarget = useRef(time);
+  const stopGlide = () => {
+    cancelAnimationFrame(glide.current);
+    glide.current = 0;
+  };
+  const glideTo = (target: number) => {
+    stopGlide();
+    glideTarget.current = target;
+    const from = timeRef.current;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (from === target || stillOn() || reduced) {
+      changeRef.current(target);
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const share = (now - t0) / GLIDE_MS;
+      changeRef.current(glideAt(from, target, share));
+      glide.current = share < 1 ? requestAnimationFrame(step) : 0;
+    };
+    glide.current = requestAnimationFrame(step);
+  };
+  useEffect(() => stopGlide, []);
+  // The moment under the pointer, else the one the slider stands on or is sliding to: leaving it puts its note away.
+  const standingOn = momentAt(glide.current ? glideTarget.current : time);
+  const note = hover?.moment ?? standingOn;
 
   useEffect(() => {
     const c = canvasRef.current;
@@ -226,6 +272,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       e.preventDefault();
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const t = timeRef.current;
+      stopGlide();
       changeRef.current(clampTime(t + (d * WHEEL_GAIN * yearsPerPos(t)) / (el.clientWidth || 800)));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -239,84 +286,84 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     const offBar = Math.max(0, TOP - y, y - (TOP + BAR));
     return { px: e.clientX - r.left, width: r.width, offBar };
   };
-  const momentNear = (px: number, width: number, slop: number): Moment | null => {
-    let best: Moment | null = null;
-    let bestD = slop;
-    for (const m of MOMENTS) {
-      const d = Math.abs(posAt(m.year) * width - px);
-      if (d < bestD) {
-        best = m;
-        bestD = d;
-      }
-    }
-    return best;
-  };
 
-  const drag = useRef<Drag | null>(null);
+  // One pointer drags at a time: a second finger is ignored until the first lifts.
+  const drag = useRef<(Drag & { id: number }) | null>(null);
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || drag.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     sliderRef.current?.focus({ preventScroll: true });
     const { px, width } = local(e);
-    const onNeedle = Math.abs(posAt(time) * width - px) <= NEEDLE_GRAB_PX;
-    const m = onNeedle ? null : momentNear(px, width, e.pointerType === 'mouse' ? 7 : 11);
-    let start = time;
-    if (m) start = clampTime(m.year);
-    else if (!onNeedle) start = timeAt(px / width);
-    setPinnedMoment(m);
+    const { time: start, hold } = pressAt(BAR_SCALE, px, width, e.pointerType, time);
     setHover(null);
-    if (start !== time) onChange(start);
-    drag.current = dragStart(start, e.clientX);
+    if (start !== time) glideTo(start);
+    drag.current = { ...dragStart(start, e.clientX, hold), id: e.pointerId };
   };
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const { px, width, offBar } = local(e);
     const d = drag.current;
     if (!d) {
-      if (e.pointerType === 'mouse') setHover({ x: px, moment: momentNear(px, width, 7) });
+      if (e.pointerType === 'mouse') setHover({ x: px, moment: momentNear(BAR_SCALE, px, width, 'mouse') });
       return;
     }
+    if (e.pointerId !== d.id) return;
     const next = dragMove(d, e.clientX, offBar, width, px / width);
-    drag.current = next;
+    drag.current = { ...next, id: d.id };
     const label = scrubLevel(offBar).label;
     if (label !== scrub?.label) setScrub({ label });
-    if (next.pos !== d.pos) onChange(timeAt(next.pos));
+    if (next.pos !== d.pos) {
+      stopGlide();
+      onChange(timeAt(next.pos));
+    }
   };
-  const endDrag = () => {
+  const endDrag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerId !== drag.current?.id) return;
     drag.current = null;
     setScrub(null);
   };
 
-  const commitEdit = (text: string, keepOpen: boolean) => {
+  // The year field. Closing it moves the focus, which blurs it: a closed field takes nothing more, so Escape cancels.
+  const editorOpen = useRef(false);
+  const openEditor = () => {
+    editorOpen.current = true;
+    setEditing('');
+  };
+  const closeEditor = (refocus: boolean) => {
+    editorOpen.current = false;
+    setEditing(null);
+    if (refocus) sliderRef.current?.focus({ preventScroll: true });
+  };
+  /** Enter keeps an unreadable year open to be fixed; leaving the field drops it, and keeps the focus where it went. */
+  const commitEdit = (text: string, onBlur: boolean) => {
+    if (!editorOpen.current) return;
     const y = parseYear(text);
     if (y !== null) {
-      onChange(y);
-      setEditing(null);
-      sliderRef.current?.focus({ preventScroll: true });
-    } else if (!keepOpen) setEditing(null);
+      glideTo(y);
+      closeEditor(!onBlur);
+    } else if (onBlur) closeEditor(false);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    const big = e.shiftKey;
-    let next: number | null = null;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = stepTime(time, -1, big);
-    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = stepTime(time, 1, big);
-    else if (e.key === 'PageDown') next = stepTime(time, -1, true);
-    else if (e.key === 'PageUp') next = stepTime(time, 1, true);
-    else if (e.key === 'Home') next = TIME_MIN;
-    else if (e.key === 'End') next = TIME_MAX;
-    else if (e.key === 'Enter') setEditing('');
-    else return;
+    if (e.key === 'Enter' && !isShortcut(e)) {
+      e.preventDefault();
+      openEditor();
+      return;
+    }
+    // Held keys step on from where the slide is heading, not from where it has got to.
+    const next = keyTime(e, glide.current ? glideTarget.current : timeRef.current);
+    if (next === null) return;
     e.preventDefault();
-    if (next !== null) onChange(next);
+    glideTo(next);
   };
 
+  const aria = sliderAria(time);
   const invalid = editing !== null && editing.trim() !== '' && parseYear(editing) === null;
   const calendar =
     editing === null ? (
       <button
         type="button"
-        onClick={() => setEditing('')}
-        className="ov-tap rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline pointer-coarse:-my-3 decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
+        onClick={openEditor}
+        className="ov-tap rounded-sm text-[13px] text-[var(--ov-text-2)] tabular-nums underline max-sm:text-[17px] max-sm:font-semibold max-sm:text-[var(--ov-text)] max-sm:no-underline pointer-coarse:-my-3 decoration-dotted decoration-[var(--ov-text-4)] underline-offset-4 hover:text-[var(--ov-text)] hover:decoration-[var(--ov-text-2)] focus:outline-none focus-visible:outline-1 focus-visible:outline-[var(--ov-data)]"
         title="Type a year, e.g. 1347, 500 BCE or 12k BCE"
         data-testid="year-label"
       >
@@ -333,13 +380,10 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
         onChange={(e) => setEditing(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (e.key === 'Enter') commitEdit(editing, true);
-          else if (e.key === 'Escape') {
-            setEditing(null);
-            sliderRef.current?.focus({ preventScroll: true });
-          }
+          if (e.key === 'Enter') commitEdit(editing, false);
+          else if (e.key === 'Escape') closeEditor(true);
         }}
-        onBlur={() => commitEdit(editing, false)}
+        onBlur={() => commitEdit(editing, true)}
         className={`w-[11ch] rounded-sm border-b bg-transparent text-[13px] text-[var(--ov-text)] tabular-nums outline-none placeholder:text-[var(--ov-text-4)] ${
           invalid ? 'border-[var(--ov-text-4)] border-dashed' : 'border-[var(--ov-data)]'
         }`}
@@ -350,18 +394,15 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     <div
       ref={panelRef}
       className="ov-panel absolute z-10 px-4 pb-2 pt-3 sm:px-5"
-      style={{ left: 'var(--ov-left)', right: 'var(--ov-right)', bottom: 'var(--ov-bottom)' }}
+      style={{ left: 'var(--ov-left)', right: 'var(--ov-clear-right, var(--ov-right))', bottom: 'var(--ov-bottom)' }}
     >
-      <TimeReadout time={time} loading={loading} note={note} calendar={calendar} />
+      <TimeReadout time={time} loading={loading} note={note} calendar={calendar} onMoment={note === standingOn ? (moment) => glideTo(clampTime(moment.year)) : undefined} />
       <div
         ref={sliderRef}
         tabIndex={0}
         role="slider"
-        aria-label="Time"
-        aria-valuemin={TIME_MIN}
-        aria-valuemax={TIME_MAX}
-        aria-valuenow={Math.round(time)}
-        aria-valuetext={`${agoLabel(time)}, ${calendarLabel(time)}${evidenceAt(Math.round(time)) === 'modelled' ? ', modelled' : ''}`}
+        {...aria}
+        aria-valuenow={aria['aria-valuenow']} // named again for the lint rule, which cannot see into a spread
         aria-keyshortcuts="ArrowLeft ArrowRight Shift+ArrowLeft Shift+ArrowRight PageUp PageDown Home End Enter"
         onKeyDown={onKeyDown}
         className="relative rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ov-data)]"
@@ -385,6 +426,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
           onPointerLeave={() => setHover(null)}
         />
       </div>

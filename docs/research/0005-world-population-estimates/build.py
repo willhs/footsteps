@@ -17,7 +17,7 @@ OUTPUT = ROOT / 'footsteps-web/lib/population_estimates.json'
 
 def derive(corpus):
     constants = (ROOT / 'footsteps-web/lib/constants.ts').read_text()
-    years = list(map(int, re.findall(r'-?\d+', constants.split('export const TARGET_YEARS = [')[1].split(']')[0])))
+    years = list(map(int, re.findall(r'-?\d+', constants.split('export const HYDE_YEARS = [')[1].split(']')[0])))
     assert len(years) == len(set(years)) and years == sorted(years)
     anchors = {}
     for key, source in corpus['sources'].items():

@@ -3,7 +3,7 @@ id: prehistory-population
 datasets: [tallavaara, krapp, beyer, natural-earth, hyde]
 type: reference
 purpose: "Method, sources, choices and limits of the modelled pre-HYDE population (100,000-11,000 BCE)"
-updated: 2026-11-19
+updated: 2026-12-27
 ---
 
 # Modelled population before HYDE
@@ -25,8 +25,8 @@ rsyncs `data/tiles/prehistory/`; `scripts/smoke.sh` checks all 90), and `gridDat
 under half of its 2 × 2 terrain pixels are sea (a pixel's sea counts only while `depth > drop`, as in `siteRanking.ts`). The block's people are then split equally
 over those sub-cells, as exact floats (the old equal share re-rounded each part to an encoding level, so block totals drifted by a few percent). If no sub-cell is
 mostly land, the ones with any land take them; a block that is **all sea** at that level keeps its people on every sub-cell, where the model put them
-(`GridData.seaBlocks` counts them: 1 block at 21,000 BCE, 4 at 40,000, 8 at 12,000). The terrain image (2.4 MB) is now fetched for every modelled year, not only
-under `?settlements=1`, and shared with the group ranker; if it fails to load people are shared equally as before. The encoding constants are untouched, so no image
+(`GridData.seaBlocks` counts them: 1 block at 21,000 BCE, 4 at 40,000, 8 at 12,000). The terrain image (2.4 MB) is fetched for every modelled year
+and shared with the group ranker; if it fails to load people are shared equally as before. The encoding constants are untouched, so no image
 was regenerated or republished. The mask is app-side: `prehistory_population.py` and its totals are unchanged.
 Measured on the shipped images (`landSubcells.real.test.ts`; people on sub-cells that are wholly sea at that year's level):
 
@@ -42,9 +42,9 @@ Beringia 476 → 336 because its blocks are partly sea).
 `totals.json` is also written to `footsteps-web/public/prehistory_totals.json` (a full default run only) and bundled:
 `lib/time.ts` (`PEOPLE_TOTALS`, `populationRangeAt`) turns it into the counter's range, e.g. "~1.9–7.4 million, modelled".
 Where it shows "modelled": counter and its note (top left), the timeline header chip and the pale people bars with a
-"modelled | HYDE, measured" boundary, the legend (with a link to research 0002), and the grounding panel (read per 0.5° block).
+"modelled | HYDE, measured" boundary, "How we know this" (with a link to the model), and the place card (read per 0.5° block).
 "Imagine their day" and the portrait work for these years too: the anthropology atlas has a modelled record per 5° cell × 1,000-year era
-(`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people". Dots mode draws nothing for these years.
+(`footstep-generator/anthropology/deep.py`, see its README), and the day card is labelled "Speculative · modelled people".
 A band is drawn only where a block holds about 540+ people (15 per HYDE cell), so before ~12,000 BCE clickable people are rare (e.g. around Lake Victoria and Sri Lanka at 20,000 BCE).
 
 ## Run
@@ -67,14 +67,26 @@ documented alternatives (`alt`) are not wired to a switch.
 When regeneration runs in a worktree, copy its entire `data/tiles/prehistory/` directory
 into the main checkout before deploying from main. Compare SHA-256 hashes against the
 regeneration manifest; merging code does not copy these gitignored images.
-`GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`)
-and does not resend PMTiles. If image URLs are reused, purge those exact URLs in Cloudflare
-(Caching → Configuration → Custom Purge → URL, at most 30 per request), then compare
-the public response bytes with the regenerated files. The one-day image cache can otherwise
-serve the old population even after the origin files are replaced. Visitors with images
-already in their browser cache may also need to reload with the cache disabled.
-Run `scripts/smoke.sh https://footsteps.willhs.me` and the browser arrival check
-(`node footsteps-web/scripts/verify-prehistory-arrivals.mjs <base-url> <evidence-dir>`).
+`GRID_ONLY=1 scripts/deploy-budgie.sh` publishes the population images (the app and API deploy themselves from `main`). The one-day image cache would otherwise serve the old population even after the origin
+files are replaced, so the app asks for these images as `/grid/humans_{year}.webp?v=N` (`modelledGrids` in
+`footsteps-web/lib/dataFiles.json`, one version per dataset; years from 10,000 BCE have their own, `hydeGrids`). **After
+regenerating and publishing, bump `modelledGrids`' version**, then compare the public response bytes of the versioned URLs
+with the regenerated files (`curl .../grid/humans_-40000.webp?v=N | cmp - data/tiles/prehistory/humans_-40000.webp`).
+The bare URLs stay cached at the edge until they expire (a day) or are purged in Cloudflare
+(Caching → Configuration → Custom Purge → URL, at most 30 per request); only an old tab or a script still asks for them.
+`scripts/smoke.sh` asks with the same version.
+Run `scripts/smoke.sh https://footsteps.willhs.me`. Arrival dates in the images are pinned by
+`footstep-generator/tests/test_prehistory_population.py`, and that a browser decodes them by `pnpm check:browser --only webp-decode`.
+
+**Published 2026-12-06 (Steady d357b4fd).** Prod's images dated from 28 Nov 21:47 NZDT, before the Philippines row (`91eb9cf`,
+23:44): 48 of 90 years differed from a build of main (every step 58,000-11,000 BCE). Rebuilt from main (`prehistory_population.py --verify`,
+~11 min; `holocene_shares.py --check`, `anthropology/deep.py` and `evidence/model_vs_evidence.py` re-run: `holoceneShares.json`, the atlas,
+`prehistory_totals.json` and research 0009's results were already current, no diff), then the 90 images were copied with the `rsync` line of
+`deploy-budgie.sh`'s `sync_grid` (the script itself also resends the HYDE grid, which this job did not rebuild), and `MODELLED_GRID_VERSION`
+went 1 → 2. Public bytes under `?v=2`: all 90 identical to the build; Philippines box (116.9-127 E, 7.5-21 N, cell centres) at
+40,000 BCE 1,339 people in 14 cells → 26,514 in 139. The bare `/grid/humans_{-58000..-11000}.webp` URLs were still cached at the edge
+(`cf-cache-status: HIT`, age ~1 h of a 1-day max-age) and will expire by themselves; purge is Steady 70d2801a. `scripts/smoke.sh`
+against prod: 346 ok, no warnings or failures.
 
 The arrival corrections from commit `66b5c2d` were published on 2026-11-14: all 90
 regenerated images were copied into main, deployed to budgie, and their Cloudflare URLs
@@ -104,31 +116,35 @@ range 2.3–8.0 M → 1.8–11.2 M), and Madagascar, the Caribbean and Arctic Ca
 
 ## Method
 
-For each slider year (BP = 1950 − year), on the 0.5° grid of Krapp and Beyer (row 0 = 90°N):
+**Every number has a basis.** In the code each constant is declared with a `Source` or a `Guess` (`footstep-generator/provenance.py`);
+`arrivals.yaml` carries the same in `field_basis`, `<field>_basis`, `basis` and `source`. `test_prehistory_sources.py` fails when a number has
+neither. How the results compare with published estimates: [findings](../tasks/0042-footsteps-prehistory-population-sourced-steps/findings.md).
+
+Each step below is the function named in brackets (`STEPS` lists them in order; `Model.step` runs them). For each slider year (BP = 1950 − year), on the 0.5° grid of Krapp and Beyer (row 0 = 90°N):
 
 1. **Climate.** Beyer et al. 2020 annual mean temperature and annual precipitation, linearly
    interpolated between its 1–2 ka steps. Cells Beyer has no data for (shelf, south of 60°S)
    borrow their neighbours' values.
-2. **NPP.** The Miami model (Lieth 1975) from those two: the lesser of
+2. **NPP** (`climate_npp`, with step 1). The Miami model (Lieth 1975) from those two: the lesser of
    `3000 / (1 + exp(1.315 − 0.119 T))` and `3000 (1 − exp(−0.000664 P))`, g/m²/yr.
    It knows nothing of CO₂ or seasonality (a glacial CO₂ penalty would lower NPP everywhere).
    Beyer's own `npp` layer is not used.
-3. **Density.** Tallavaara, Eronen & Luoto 2018 (PNAS 115:1232), NPP-only fit from their
+3. **Density** (`forager_density`). Tallavaara, Eronen & Luoto 2018 (PNAS 115:1232), NPP-only fit from their
    published script (Zenodo 1167852, `Tallavaara_Data_analyses.pdf` section 4.1, CC BY 4.0):
    `ln(people / 100 km²) = −0.13527 + 0.0028623 · NPP` up to NPP 1,371.7, then slope −0.000212.
    n = 299 ethnographic groups, R² = 0.45. It is the fit's median; the scale step removes the
    level, so only the shape (where is it denser) survives.
-4. **Habitat** (multipliers, `habitat_rules` in `arrivals.yaml`):
+4. **Habitat** (`habitat_multiplier`; the sizes are guesses, `habitat_rules` in `arrivals.yaml`):
    - cold: coldest-month mean temperature from Beyer's monthly layers, 0 below −35 °C, 1 above −20 °C;
    - aridity: NPP 0 below 100, linear to 1 at 300;
    - coast ×1.5 (land cell touching sea; the 20 km rule is applied to the whole 0.5° cell);
    - river ×1.3 and lake ×1.3 (cell holds a Natural Earth 10m river or lake; present-day courses stand in for the past);
    - ecotone ×1.2 (the 3×3 neighbourhood has a second Krapp biome);
    - multipliers stack (at most ×3).
-5. **Ice and sea.** Krapp's land, sea and ice (`terrain_image.biome`), interpolated between
+5. **Ice and sea** (`potential_and_climate`, which also multiplies steps 2-5 into people per cell). Krapp's land, sea and ice (`terrain_image.biome`), interpolated between
    1 ka steps, so the masks match the terrain images. Habitable area = land − ice; shelf
    exposed at low sea level counts as land.
-6. **Who was there.** Each cell belongs to the first `arrivals.yaml` region whose box holds its
+6. **Who was there** (`presence`). Each cell belongs to the first `arrivals.yaml` region whose box holds its
    centre, else the nearest box. Density ramps 0 → 1 over `ramp_ka` after the region's central arrival
    date (`ramp_ka` 0 is a step). The mask is blurred by 1.5 cells so box edges are not rulers,
    then zeroed in cells whose region has not arrived. Smoothing must not create an early arrival.
@@ -136,11 +152,11 @@ For each slider year (BP = 1950 − year), on the 0.5° grid of Krapp and Beyer 
    southern Iberia/Sicily before Africa, Tibet before South/East Asia, and the Japanese island boxes
    before East Asia. Primorye/Sakhalin explicitly use continental East Asian dates; Honduras/Nicaragua
    use North America's dates. Siberia's central onset is 40 ka BP with an 8 ka ramp (research 0009 P4).
-   A row's optional `density_multiplier` ([[ka BP, m], ...], linear) scales its occupancy before the blur: west Europe is
-   halved 26-20 ka (research 0009 P5), so the glacial maximum shows the contraction the dated sites show.
-7. **Scale.** One multiplier per step so the world total equals the central curve below (so what P5 removes from
+   A row's optional `density_multiplier` ([[ka BP, m], ...], linear) scales its occupancy before the blur: west Europe falls
+   to ×0.27 at 23 ka (research 0009 P5, deepened by 0016), so the glacial maximum shows the contraction the dated sites show.
+7. **Scale** (`world_range`, then `scale_to_world`). One multiplier per step so the world total equals the central curve below (so what P5 removes from
    west Europe goes to every other region).
-8. **Hand-over.** `weight = clip((year + 14000) / 4000, 0, 1)`; each cell is
+8. **Hand-over** (`hand_over`). `weight = clip((year + 14000) / 4000, 0, 1)`; each cell is
    `(1 − weight) · model + weight · HYDE`, with HYDE's 10,000 BCE people summed 6 × 6 to 0.5°.
    At 12,000 BCE it is half and half; at 10,000 BCE it is HYDE itself. The low and high totals
    blend toward HYDE's total the same way, so the range closes at the join. The window starts at
@@ -228,6 +244,8 @@ rewrites both copies of `totals.json`. The default interval has **90** images; 1
 | Natural Earth 10m rivers and lakes v5.1.2: rivers sha256 `bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a`, lakes sha256 `2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9` | `data/raw/naturalearth/` | public domain |
 
 ## Tests
+
+`footstep-generator/tests/test_prehistory_sources.py`: every number in the code and in `arrivals.yaml` has a source or is marked a guess.
 
 `footstep-generator/tests/test_prehistory_population.py`: the curve and its HYDE anchor, the NPP and density
 functions against their published forms, arrival ramps, region assignment, a synthetic world (each step's total equals

@@ -1,5 +1,5 @@
 import type { GridData } from '@/components/footsteps/hooks/gridData';
-import { REGION_MAX_PEOPLE, REGION_MIN_PEOPLE, aboutPeople, blockOf, regionalGroupAt } from './regionalGroup';
+import { REGION_MAX_PEOPLE, REGION_MIN_PEOPLE, blockOf, regionalGroupAt } from './regionalGroup';
 
 const W = 4320;
 const CELL = 1 / 12;
@@ -85,9 +85,4 @@ describe('regionalGroupAt', () => {
     expect(regionalGroupAt(grid([[1, 1, 500]]), 10, 95)).toBeNull();
     expect(regionalGroupAt(grid([[1, 1, 500]]), NaN, 0)).toBeNull();
   });
-});
-
-it('says "about" with two figures', () => {
-  expect(aboutPeople(1234)).toBe('1,200');
-  expect(aboutPeople(838.7)).toBe('840');
 });

@@ -18,7 +18,7 @@ import atlas_record  # noqa: E402
 import habitat_lookup as hl  # noqa: E402
 from food import animals, build, crops, foragers, lookup  # noqa: E402
 from food import regions as R  # noqa: E402
-from food.model import ERAS, Basis, Claim, Taxon, cell_centre, cell_origin, claim, era_bp, era_index  # noqa: E402
+from food.model import ERAS, Basis, Claim, Taxon, cell_centre, cell_origin, claim, era_index  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 META = json.loads((ROOT / "footsteps-web/public/habitat_meta.json").read_text())

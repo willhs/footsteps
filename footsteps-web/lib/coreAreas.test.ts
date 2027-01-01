@@ -1,5 +1,7 @@
-import { coreAreaFactors, gatheringStrength, inCoreAreaAt, PERIOD_IDS, periodWeights, studiedAt } from './coreAreas';
+import { coreAreaFactors, gatheringStrength, inCoreAreaAt, periodWeights, studiedAt } from './coreAreas';
+import table from './coreAreas.json';
 
+const PERIOD_IDS = table.periods.map((period) => period.id); // in periodWeights' order
 const MODEL_YEARS = Array.from({ length: 90 }, (_, i) => -100_000 + i * 1000); // every modelled image
 const GLACIAL_MAXIMUM = -20_000;
 

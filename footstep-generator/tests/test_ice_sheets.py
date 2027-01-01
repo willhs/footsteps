@@ -61,7 +61,12 @@ def test_rasterise_fills_the_outer_ring_and_leaves_the_hole():
 @pytest.mark.parametrize("year,epoch", [(-20000, 22500), (-25000, 27500), (-15000, 17500), (-10000, 12500), (1900, 0), (0, 2500),
                                         (-79299, 80000), (-79300, None), (-100000, None)])
 def test_a_year_shows_the_nearest_native_epoch(year, epoch):
-    assert ice.epoch_at(year) == epoch
+    assert epoch_shown(year) == epoch
+
+
+def epoch_shown(year):
+    """As the app picks one from the manifest (lib/iceSheets.ts): the epoch whose window holds the year."""
+    return next((a for a in ice.AGES_BP if ice.epoch_window(a)[0] <= year <= ice.epoch_window(a)[1]), None)
 
 
 def test_epoch_windows_tile_the_years_with_no_gaps():
@@ -81,7 +86,7 @@ def test_manifest_windows_match_the_rule_and_cover_25000_to_10000_bce():
     for bp, e in by_bp.items():
         assert (e["from_year"], e["to_year"]) == ice.epoch_window(bp)
     for year in range(-25000, -9999, 500):
-        e = by_bp[ice.epoch_at(year)]
+        e = by_bp[epoch_shown(year)]
         assert {p["region"] for p in e["patches"]} == set(ice.REGIONS), year
 
 

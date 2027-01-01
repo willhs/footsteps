@@ -75,10 +75,6 @@ def year_to_ka(year: float) -> int:
     return int(min(MAX_KA, max(0, math.floor(bp / STEP_YEARS + 0.5))))
 
 
-def ka_to_year(ka: float) -> float:
-    return BP_ZERO - ka * STEP_YEARS
-
-
 def year_to_last_ka(year: float) -> float:
     """last_ka for a written-record loss in calendar `year`. Anything after the app's last year (1900)
     counts as alive through it, so the step that stands for 1900 still shows the species."""
@@ -90,14 +86,10 @@ def year_to_last_ka(year: float) -> float:
 # --- the rule -------------------------------------------------------------------
 
 def first_present_step(last_ka: float | None) -> int:
-    """Youngest step at which a species with this last_ka is shown: ceil(last_ka - 0.5); 0 when never
-    lost. Present at step k iff k >= this (the step's span k +/- 0.5 reaches back to the last record)."""
+    """The one presence rule: the youngest step at which a species with this last_ka is shown, ceil(last_ka - 0.5); 0 when
+    never lost (None: no loss before the end of the series). Present at step k iff k >= this (the step's span k +/- 0.5
+    reaches back to the last record)."""
     return 0 if last_ka is None else max(0, int(math.ceil(last_ka - 0.5 - 1e-9)))
-
-
-def is_present(last_ka: float | None, ka_step: int) -> bool:
-    """The one presence rule. `last_ka` None = no loss before the end of the series."""
-    return ka_step >= first_present_step(last_ka)
 
 
 def matching_loss(losses: tuple[Loss, ...], lat: float, lon: float) -> Loss | None:

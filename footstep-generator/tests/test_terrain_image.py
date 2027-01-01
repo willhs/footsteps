@@ -87,11 +87,12 @@ def test_pastwater_years_are_where_the_picture_differs():
     assert terrain.pastwater_years() == list(range(-24000, -17000, 1000)) + list(range(-9000, -2000, 1000)) + [-2000]
 
 
-def test_pastwater_lake_is_the_shared_mask_at_output_resolution():
+def test_the_mega_chad_mask_keeps_its_area_at_output_resolution():
     import past_water
-    lake = terrain.pastwater_lake()
+    epoch = past_water.load_manifest(past_water.NAME)["epochs"][0]  # Mega-Chad's highstand
+    lake = terrain.pastwater_mask(epoch)
     assert lake.shape == (terrain.H, terrain.W) and 0 <= lake.min() and lake.max() <= 1
-    _, mask, _ = past_water.load_lake()
+    _, mask, _ = past_water.load_mask(epoch)
     # an output pixel is 10.5' = 4.2 mask pixels across: the shared lake's area survives the resampling within a pixel's rim
     per_pixel = (past_water.PIXEL_DEG * 60 / (360 * 60 / terrain.W)) ** 2
     assert abs(lake.sum() - mask.sum() * per_pixel) / (mask.sum() * per_pixel) < 0.01

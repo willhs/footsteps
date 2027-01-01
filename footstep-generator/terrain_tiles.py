@@ -29,7 +29,6 @@ Usage: python footstep-generator/terrain_tiles.py [--source DIR] [--out DIR] [--
 """
 import argparse
 import json
-import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -59,11 +58,6 @@ SHORE_RAMP_PX = 4.0  # Gaussian sigma (z8 px) of the inland ramp of today's land
 
 # --- pure helpers (tested) ---------------------------------------------------
 
-def tile_lat(y: float, z: int) -> float:
-    """Latitude (deg) of the top edge of XYZ tile row y (fractional rows give interior latitudes)."""
-    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / 2 ** z))))
-
-
 def tile_lon(x: float, z: int) -> float:
     return x / 2 ** z * 360.0 - 180.0
 
@@ -71,12 +65,6 @@ def tile_lon(x: float, z: int) -> float:
 def source_name(col: int, row: int) -> str:
     """Blue Marble 500 m file for quadrant column 0..3 (from 180W) and row 0 (north) or 1 (south)."""
     return f"world.200407.3x21600x21600.{'ABCD'[col]}{row + 1}.jpg"
-
-
-def block_quadrant(bx: int, by: int, z: int = BLOCK_ZOOM) -> tuple[int, int]:
-    """Which source quadrant a tile at zoom z (>= 2) lies in."""
-    n = 2 ** z
-    return bx * 4 // n, by * 2 // n
 
 
 def is_uniform_ocean(tile: np.ndarray) -> bool:

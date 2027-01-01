@@ -48,9 +48,9 @@ GIT_URL = "https://github.com/MegaPast2Future/PHYLACINE_1.2.git"
 SPARSE = ("Data/Traits", "Data/Ranges/Present_natural", "Data/PHYLACINE_1.2.1_Release_notes.pdf")
 
 # PHYLACINE range raster: 360 x 142 cells, Behrmann equal-area (standard parallel 30), north at the
-# top, 90N to about 60S. Tiepoint y and pixel size are read from the TIFF tags (research 0004).
+# top, 90N to about 60S. Tiepoint y and pixel height are read from the TIFF tags (research 0004).
 RH, RW = 142, 360
-Y0, PX, PY = 7348382.0, 96486.27222222222, 96514.95774647887
+Y0, PY = 7348382.0, 96514.95774647887
 
 # Output grid: 1 degree, north up, row 0 = 90N..89N, column 0 = 180W. cell id = row * 360 + col.
 GW, GH = 360, 180

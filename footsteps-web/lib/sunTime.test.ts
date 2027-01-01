@@ -1,4 +1,4 @@
-import { dayLengthHours, partOfDay, solarAltitude, sunHours, sunPosition, sunTimeLabel } from './sunTime';
+import { dayLengthHours, solarAltitude, sunHours, sunPosition } from './sunTime';
 
 const noonUtc = new Date(Date.UTC(2026, 10, 14, 12, 0, 0));
 
@@ -20,15 +20,13 @@ test('UTC noon and midnight put the sun on opposite meridians', () => {
   expect(sunPosition(new Date('2026-03-20T00:00:00Z')).longitude).toBe(180);
 });
 
-test('solstices give opposite polar days and latitude-aware clock labels', () => {
+test('solstices give opposite polar days', () => {
   const june = new Date('2026-06-21T00:00:00Z');
   const december = new Date('2026-12-21T12:00:00Z');
   expect(sunPosition(june).declination).toBeCloseTo(23.44, 0);
   expect(sunPosition(december).declination).toBeCloseTo(-23.44, 0);
   expect(solarAltitude(0, 90, sunPosition(june))).toBeCloseTo(0.398, 2);
   expect(solarAltitude(0, -90, sunPosition(june))).toBeCloseTo(-0.398, 2);
-  expect(sunTimeLabel(0, june, 80)).toBe('12:00 am · daylight');
-  expect(sunTimeLabel(0, december, 80)).toBe('12:00 pm · night');
 });
 
 test('longitude wraps across the dateline and leap-day solar position stays continuous', () => {
@@ -38,14 +36,6 @@ test('longitude wraps across the dateline and leap-day solar position stays cont
   expect(after.declination - before.declination).toBeCloseTo(0.38, 1);
   expect(solarAltitude(-180, 40, before)).toBeCloseTo(solarAltitude(180, 40, before), 10);
   expect(sunHours(360, noonUtc)).toBe(12);
-});
-
-test('labels read as a clock and a part of the day', () => {
-  expect(sunTimeLabel(0, noonUtc)).toBe('12:00 pm · midday');
-  expect(sunTimeLabel(55, noonUtc)).toBe('3:40 pm · afternoon');
-  expect(sunTimeLabel(-180, noonUtc)).toBe('12:00 am · night');
-  expect(partOfDay(6)).toBe('dawn');
-  expect(partOfDay(18.5)).toBe('dusk');
 });
 
 describe('dayLengthHours', () => {

@@ -5,9 +5,9 @@
 // called is lib/provenance.ts's (`yearSource`). See docs/ops/hyde-climate-spread.md.
 import { dataUrl } from './dataFiles';
 import { HYDE_TOTALS } from './time';
-import { ADJUSTED_SPREAD_LABEL, ADJUSTED_SPREAD_YEARS, yearSource } from './provenance';
+import { ADJUSTED_SPREAD_LABEL, yearSource } from './provenance';
 
-export { ADJUSTED_SPREAD_LABEL, ADJUSTED_SPREAD_YEARS };
+export { ADJUSTED_SPREAD_LABEL };
 
 /** The adjusted image must keep HYDE's world total. HYDE_TOTALS is rounded to 3 significant figures (≤ 0.5%) and the generator keeps
  * totals to grid_image.TOTAL_RTOL (3e-4), so a miss beyond 1% is a wrong file, never rounding. */

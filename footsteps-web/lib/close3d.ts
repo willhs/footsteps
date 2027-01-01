@@ -7,8 +7,6 @@
 
 /** Zoom at which the landscape replaces the flat map. */
 export const CLOSE3D_ZOOM = 8;
-/** A typical close-up tilt (the touch tilt button's, lib/touchCamera.ts): the horizon stays out of frame. */
-export const CLOSE3D_PITCH = 55;
 /** Relief is drawn this many times taller than it is, so hills read from above. */
 export const EXAGGERATION = 1.6;
 /** Terrarium pixels between the ground mesh's vertices. Close3DLayer fetches tiles one zoom coarser than the screen

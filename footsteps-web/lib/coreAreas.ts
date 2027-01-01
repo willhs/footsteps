@@ -57,8 +57,6 @@ export function periodWeights(year: number): number[] {
   return weights;
 }
 
-export const PERIOD_IDS: readonly string[] = TABLE.periods.map((period) => period.id);
-
 /** Run-length rows to weights 0..1, row 0 = north. */
 function decode(rows: string[]): Float64Array {
   const out = new Float64Array(GRID.width * GRID.height);

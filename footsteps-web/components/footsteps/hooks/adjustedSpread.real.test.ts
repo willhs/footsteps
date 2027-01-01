@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { gridDataFrom, type GridData, type Pixels } from './gridData';
-import { ADJUSTED_SPREAD_YEARS, spreadTotalOk } from '@/lib/adjustedSpread';
+import { spreadTotalOk } from '@/lib/adjustedSpread';
+import { ADJUSTED_SPREAD_YEARS } from '@/lib/provenance';
 
 const run = process.env.FOOTSTEPS_SPREAD_REAL === '1' ? describe : describe.skip;
 const DATA = process.env.FOOTSTEPS_DATA ?? '';

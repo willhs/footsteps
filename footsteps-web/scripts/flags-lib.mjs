@@ -13,7 +13,6 @@ import sharp from 'sharp';
 
 export const VIEWPORT = { width: 1280, height: 800 };
 
-export { FLAGS, FLAG_NAMES } from '../lib/flagRegistry.js';
 import { FLAGS } from '../lib/flagRegistry.js';
 
 /** Six places and years where flags meet different code: the whole globe, a dense city, the 3D ground, empty ice-age land, a green Sahara, other humans. */

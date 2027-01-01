@@ -7,15 +7,11 @@
 import prehistory from '../public/prehistory_totals.json';
 import { PEOPLE_YEARS, TERRAIN_YEARS } from './constants';
 import type { PopulationRange } from './estimate';
-import { HYDE_MIN } from './provenance';
 
 /** The slider reaches back to the oldest terrain image (100,000 BCE)... */
 export const TIME_MIN = TERRAIN_YEARS[0];
 /** ...and forward to the last people image (today). */
 export const TIME_MAX = PEOPLE_YEARS[PEOPLE_YEARS.length - 1];
-/** ...HYDE population data starts here; before it people are modelled (lib/provenance.ts decides). */
-export { HYDE_MIN };
-
 /** World totals per data year from the population images (grid_image.py). */
 export const HYDE_TOTALS: Record<number, number> = {
   [-10000]: 4.59e6, [-9000]: 5.8e6, [-8000]: 7.46e6, [-7000]: 9.84e6,

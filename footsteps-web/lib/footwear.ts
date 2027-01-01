@@ -38,7 +38,6 @@ import { isChild } from './ageBands';
 import { NEEDS } from './roleFacts';
 
 export const FOOTWEAR = ['barefoot', 'hide wraps', 'sandals', 'stitched shoes'] as const;
-export type Footwear = (typeof FOOTWEAR)[number];
 
 /** Index into FOOTWEAR (what the footprint shader draws). */
 export const FOOT = { barefoot: 0, wraps: 1, sandals: 2, shoes: 3 } as const;

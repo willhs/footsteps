@@ -103,8 +103,6 @@ export const LOOKS: Record<WayOfLifeValue, Look> = {
   [WayOfLife.Urban]: { word: 'town', name: 'Towns and cities', mark: 'glow', rgb: [60, 230, 255] },
 };
 
-export const cssRgb = (way: WayOfLifeValue) => `rgb(${LOOKS[way].rgb.join(',')})`;
-
 // --- what had arrived --------------------------------------------------------------------------------------------------------------
 //
 // Two tables, both from the food model's dated claims (footstep-generator/food, research 0008), for two questions:

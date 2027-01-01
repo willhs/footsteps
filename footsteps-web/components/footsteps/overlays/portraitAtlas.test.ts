@@ -1,5 +1,5 @@
-import { hairStylesFrom } from './Portrait';
 import { atlasKey } from '../hooks/useAnthropology';
+import { hairStylesFrom, saysNone } from '@/lib/avatar';
 
 describe('portrait atlas mapping', () => {
   it('maps atlas hair phrases to drawable styles', () => {
@@ -23,7 +23,6 @@ describe('portrait atlas mapping', () => {
 
 describe('atlas absence phrases', () => {
   it('treats "none recorded" as no body paint', () => {
-    const { saysNone } = jest.requireActual('./Portrait');
     expect(saysNone('none recorded')).toBe(true);
     expect(saysNone('No evidence')).toBe(true);
     expect(saysNone(null)).toBe(true);

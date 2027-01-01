@@ -53,6 +53,3 @@ export function afterFirstView(): Promise<void> {
     new Promise<void>((resolve) => setTimeout(resolve, FIRST_VIEW_WAIT_MS)),
   ]);
 }
-
-/** True once the mark is set. */
-export const marked = (name: FirstLoadMark) => done.has(name);

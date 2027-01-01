@@ -253,15 +253,6 @@ def epoch_window(age_bp: int) -> tuple[int, int]:
     return pw.BP_ZERO - (age_bp + HALF_STEP - 1), pw.BP_ZERO - (age_bp - HALF_STEP)
 
 
-def epoch_at(year: float, ages=AGES_BP) -> int | None:
-    """The epoch (ka BP x 1000) a calendar year shows, or None before the oldest window."""
-    for age in ages:
-        lo, hi = epoch_window(age)
-        if lo <= year <= hi or (age == ages[0] and year > hi):
-            return age
-    return None
-
-
 def ka(age_bp: int) -> str:
     return f"{age_bp / 1000:g}"
 

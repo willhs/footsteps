@@ -235,8 +235,6 @@ export function clearOfLanes(plan: TownPlan, x: number, y: number, margin: numbe
   return [px, py];
 }
 
-/** The usual share of a town's roofs packed round the market (each town draws its own, `TownPlan.core`: 0.2 to 0.55). */
-export const TOWN_CORE_SHARE = 0.45;
 /** Ground per roof in the packed middle, square metres: about 25 m apart, house and yard (imagined). */
 const CORE_M2_PER_ROOF = 625;
 

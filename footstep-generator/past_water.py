@@ -256,29 +256,12 @@ def load_mask(epoch: dict, out: Path = OUT) -> tuple[Patch, np.ndarray, np.ndarr
     return patch, wet, level
 
 
-def load_lake(out: Path = OUT) -> tuple[Patch, np.ndarray, dict]:
-    """The committed Mega-Chad mask: (patch, bool mask of the patch, manifest)."""
-    manifest = load_manifest(NAME, out)
-    patch, wet, _ = load_mask(manifest["epochs"][0], out)
-    return patch, wet, manifest
-
-
 def load_distance(epoch: dict, out: Path = OUT) -> tuple[Patch, np.ndarray] | None:
     """An epoch's freshwater-distance patch (patch, codes), or None when the epoch adds no fresh water."""
     d = epoch.get("distance")
     if not d:
         return None
     return Patch(d["x0"], d["y0"], d["width"], d["height"]), read_gray(out / d["file"])
-
-
-def epoch_region(epoch: dict) -> tuple[int, int, int, int]:
-    """(row0, row1, col0, col1) on the HYDE 5' grid that an epoch can change: its patches (not the ranker's extra reach)."""
-    m = epoch["mask"]
-    boxes = [(m["y0"] // CELL, -(-(m["y0"] + m["height"]) // CELL), m["x0"] // CELL, -(-(m["x0"] + m["width"]) // CELL))]
-    d = epoch.get("distance")
-    if d:
-        boxes.append((d["y0"], d["y0"] + d["height"], d["x0"], d["x0"] + d["width"]))
-    return min(b[0] for b in boxes), max(b[1] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes)
 
 
 # --- fresh water distance ---------------------------------------------------------------------------------------------

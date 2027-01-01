@@ -180,10 +180,6 @@ def col_lons(w: int) -> np.ndarray:
     return -180 + (np.arange(w) + 0.5) * 360 / w
 
 
-def lum(rgb: np.ndarray) -> np.ndarray:
-    return rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
-
-
 # --- sources -----------------------------------------------------------------
 
 @lru_cache(maxsize=1)
@@ -321,12 +317,6 @@ def pastwater_mask(epoch: dict) -> np.ndarray:
     patch, wet, _ = past_water.load_mask(epoch)
     world = past_water.place_on_world(patch, wet.astype(np.float32), past_water.NX, past_water.NY)
     return resize(world, W, H, Image.BOX)
-
-
-def pastwater_lake() -> np.ndarray:
-    """The shared Mega-Chad highstand mask at output resolution, 0..1."""
-    import past_water
-    return pastwater_mask(past_water.load_manifest(past_water.NAME)["epochs"][0])
 
 
 def scenario_years(manifest: dict, old_lake: bool = False) -> list[int]:

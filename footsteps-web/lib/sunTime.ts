@@ -56,27 +56,3 @@ export const KEPT_DAY_HOURS = { min: 8, max: 16 } as const;
 export function keptSunrise(lat: number, declination: number): number {
   return 12 - clamp(dayLengthHours(lat, declination), KEPT_DAY_HOURS.min, KEPT_DAY_HOURS.max) / 2;
 }
-
-/** Rough part of the day, from the sun's local hour (equinox-like; ignores latitude and season). */
-export function partOfDay(hours: number): string {
-  if (hours < 5) return 'night';
-  if (hours < 7) return 'dawn';
-  if (hours < 11) return 'morning';
-  if (hours < 14) return 'midday';
-  if (hours < 17.5) return 'afternoon';
-  if (hours < 19.5) return 'dusk';
-  return 'night';
-}
-
-/** e.g. "3:40 pm · afternoon". */
-export function sunTimeLabel(lon: number, now: Date, lat?: number): string {
-  const h = sunHours(lon, now);
-  const total = Math.round(h * 60) % 1440;
-  const hh = Math.floor(total / 60);
-  const mm = total % 60;
-  const h12 = hh % 12 === 0 ? 12 : hh % 12;
-  const altitude = lat === undefined ? null : solarAltitude(lon, lat, sunPosition(now));
-  const part = altitude === null ? partOfDay(h) : altitude < -0.104528 ? 'night'
-    : altitude < 0 ? (h < 12 ? 'dawn' : 'dusk') : 'daylight';
-  return `${h12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'} · ${part}`;
-}

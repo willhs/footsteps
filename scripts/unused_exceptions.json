@@ -1,0 +1,153 @@
+{
+  "about": "What the unused-code checks report that stays, and why. footsteps-web/lib/guards/unusedCode.test.ts reads `web`, footstep-generator/tests/test_unused_code.py reads `python`. An item the checks no longer report fails them: delete its line. Items are `path` (a whole file) or `path#name`.",
+  "web": [
+    {
+      "reason": "Read off a module loaded on first use (`scene.X` in hooks/useCloseUp.ts), which knip cannot follow.",
+      "items": [
+        "components/footsteps/layers/Close3DLayer.ts#closeUpFeatures",
+        "components/footsteps/layers/Close3DLayer.ts#SKY_BACKDROP",
+        "components/footsteps/layers/close3d/features.ts#closeUpFeatures",
+        "components/footsteps/layers/close3d/look.ts#SKY_BACKDROP"
+      ]
+    },
+    {
+      "reason": "Read off a module loaded on first use (`treeModule` in layers/close3d/treeFeature.ts), which knip cannot follow.",
+      "items": [
+        "components/footsteps/layers/TreeLayer.ts#treesForTile",
+        "components/footsteps/layers/TreeLayer.ts#clearedMask",
+        "components/footsteps/layers/TreeLayer.ts#clearingsKey",
+        "components/footsteps/layers/TreeLayer.ts#treeLodShare",
+        "components/footsteps/layers/TreeLayer.ts#TREE_MAPPING"
+      ]
+    },
+    {
+      "reason": "Read off a module loaded on first use (`code.herds.X` in hooks/useWildHerds.ts), which knip 6.58 cannot follow.",
+      "items": [
+        "lib/wildHerds.ts#herdSeed",
+        "lib/wildHerds.ts#passingAnimal",
+        "lib/wildHerds.ts#routePast",
+        "lib/wildHerds.ts#wildHerd"
+      ]
+    },
+    {
+      "reason": ".eslintrc.json extends these by short name (`next/core-web-vitals`, `prettier`, `plugin:react/recommended`, `plugin:@typescript-eslint/recommended`), which knip does not read.",
+      "items": [
+        "package.json#@typescript-eslint/eslint-plugin",
+        "package.json#@typescript-eslint/parser",
+        "package.json#eslint-config-next",
+        "package.json#eslint-config-prettier",
+        "package.json#eslint-plugin-react"
+      ]
+    },
+    {
+      "reason": "Test support: only tests import it.",
+      "items": ["components/footsteps/hooks/unitFixtures.ts"]
+    },
+    {
+      "reason": "The measure of how regular group positions are, run on the shipped data by settlementRegularity.real.test.ts (docs/ops/site-terrain.md).",
+      "items": ["components/footsteps/layers/siteRegularity.ts"]
+    },
+    {
+      "reason": "Lets tests reset state kept for the life of the page, or swap the network out.",
+      "items": ["lib/demTiles.ts#setDemFetcher", "lib/solarClock.ts#resetSolarClock", "lib/still.ts#resetStill"]
+    },
+    {
+      "reason": "Lets tests ask about one point or one cell of what the app works out in bulk.",
+      "items": ["components/footsteps/layers/siteRanking.ts#candidateOffsets", "lib/coreAreas.ts#inCoreAreaAt"]
+    },
+    {
+      "reason": "The TypeScript twin of GLSL in the same file: tests pin the shader's maths through it.",
+      "items": ["lib/hearths.ts#emberShareAt"]
+    },
+    {
+      "reason": "Names continentAt's answer in the cases world_corrections.py is checked against (lib/worldCorrections.test.ts writes them).",
+      "items": ["lib/holoceneShares.ts#continentId"]
+    },
+    {
+      "reason": "The design system's way to get an icon where only text fits (docs/design-system.md). Nothing needs one today.",
+      "items": ["lib/icons.ts#iconGlyph"]
+    },
+    {
+      "reason": "The other scripts in the registry: lib/browserChecks.test.ts pins that no script is left out of it.",
+      "items": ["scripts/registry.mjs#LIBRARIES"]
+    }
+  ],
+  "python": [
+    {
+      "reason": "Called by http.server or socketserver, by name.",
+      "items": [
+        "deploy/budgie/api/day_api.py#do_GET",
+        "deploy/budgie/api/day_api.py#do_POST",
+        "deploy/budgie/api/day_api.py#request_queue_size",
+        "footstep-generator/tests/test_day_api_faults.py#daemon_threads",
+        "footstep-generator/tests/test_day_api_faults.py#do_POST",
+        "footstep-generator/tests/test_day_api_faults.py#handle_error",
+        "footstep-generator/tests/test_day_api_faults.py#protocol_version"
+      ]
+    },
+    {
+      "reason": "The file interface of io.RawIOBase, which its readers call.",
+      "items": [
+        "footstep-generator/ice_sheets.py#readable",
+        "footstep-generator/ice_sheets.py#readinto",
+        "footstep-generator/ice_sheets.py#seek",
+        "footstep-generator/ice_sheets.py#seekable",
+        "footstep-generator/ice_sheets.py#tell"
+      ]
+    },
+    {
+      "reason": "A setting Pillow reads (lets it open images this large).",
+      "items": [
+        "footstep-generator/image_tiles.py#MAX_IMAGE_PIXELS",
+        "footstep-generator/site_terrain.py#MAX_IMAGE_PIXELS",
+        "footstep-generator/terrain_tiles.py#MAX_IMAGE_PIXELS",
+        "footstep-generator/tests/test_image_tiles.py#MAX_IMAGE_PIXELS"
+      ]
+    },
+    {
+      "reason": "Filled by unpacking a tuple the test only partly needs.",
+      "items": ["footstep-generator/tests/test_check_data_drift.py#gen"]
+    },
+    {
+      "reason": "What each claim check is for, in plain English, for whoever reads the list of checks.",
+      "items": ["footstep-generator/claim_checks/model.py#purpose"]
+    },
+    {
+      "reason": "docs/ops/ethnography.md: prints a result for a person to read.",
+      "items": ["deploy/budgie/api/analogs.py#describe"]
+    },
+    {
+      "reason": "The words a day record may use, written where the record is built; tests hold records to them.",
+      "items": ["deploy/budgie/api/atlas_record.py#SUBSISTENCE", "deploy/budgie/api/atlas_record.py#SETTLEMENT"]
+    },
+    {
+      "reason": "The model's steps in order, which docs/ops/prehistory-population.md points to; a test walks them to check each declares its sources.",
+      "items": ["footstep-generator/prehistory_population.py#STEPS"]
+    },
+    {
+      "reason": "Reads the committed files or scales back, so tests can check what was published.",
+      "items": [
+        "footstep-generator/past_water.py#load_distance",
+        "footstep-generator/water_distance.py#code_step_metres",
+        "footstep-generator/food/model.py#confidence_at"
+      ]
+    },
+    {
+      "reason": "One-point forms of the corrections, which tests compare with the app's answers (lib/worldCorrectionsCheck.json).",
+      "items": [
+        "footstep-generator/world_corrections.py#unsettled_at",
+        "footstep-generator/world_corrections.py#continent_at",
+        "footstep-generator/world_corrections.py#in_region",
+        "footstep-generator/world_corrections.py#domesticates_bits"
+      ]
+    },
+    {
+      "reason": "Re-exported: ice_sheets.py and tests read it as past_water.BP_ZERO.",
+      "items": ["footstep-generator/past_water.py#BP_ZERO"]
+    },
+    {
+      "reason": "Run by hand to redo research 0002's comparison (docs/research/0002-pre-hyde-population-model/timmermann2016/comparison.md).",
+      "items": ["footstep-generator/compare_timmermann2016.py"]
+    }
+  ]
+}

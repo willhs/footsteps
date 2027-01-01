@@ -1,4 +1,5 @@
-import { ADJUSTED_SPREAD_LABEL, ADJUSTED_SPREAD_YEARS, adjustedGridUrl, adjustedSpreadYear, spreadNote, spreadTotalOk } from './adjustedSpread';
+import { ADJUSTED_SPREAD_LABEL, adjustedGridUrl, adjustedSpreadYear, spreadNote, spreadTotalOk } from './adjustedSpread';
+import { ADJUSTED_SPREAD_YEARS } from './provenance';
 import { HYDE_TOTALS } from './time';
 import { TARGET_YEARS } from './constants';
 

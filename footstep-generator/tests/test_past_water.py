@@ -57,7 +57,8 @@ def test_a_flood_that_reaches_the_window_edge_is_an_error():
 
 @pytest.fixture(scope="module")
 def scenario():
-    patch, mask, manifest = pw.load_lake()
+    manifest = pw.load_manifest(pw.NAME)
+    patch, mask, _ = pw.load_mask(manifest["epochs"][0])
     return patch, mask, manifest
 
 

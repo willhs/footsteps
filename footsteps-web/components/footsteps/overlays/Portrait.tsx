@@ -13,9 +13,6 @@ import { portraitLooks } from '@/lib/avatar';
 import { SPINDLE_FROM } from '@/lib/avatarWork';
 import { aboutAge } from '@/lib/estimate';
 
-// The palette logic lives in lib/avatar.ts (shared with the 3D figure); these stay importable from here.
-export { hairStylesFrom, saysNone } from '@/lib/avatar';
-
 const Basket = () => <g data-tool="basket"><path d="M90 118 q14 -10 28 0 l-4 22 h-20 z" fill="#a8844f" stroke="#6e5230" /><path d="M93 124 h22 M95 131 h18" stroke="#6e5230" /></g>;
 
 /** A small object in hand that says what they do. */

@@ -189,8 +189,9 @@ def test_coverage_counts_societies_per_world_region_and_every_region_has_a_place
 def test_no_sex_division_variable_reaches_the_day_prompt_or_the_web_tables():
     import grounding
     import settlements
-    assert len(eth.SEX_DIVISION_KEYS) == 11
-    assert not set(eth.SEX_DIVISION_KEYS) & (set(grounding.TRAIT_KEYS) | set(settlements.GROUP_VALUES))
+    sex_division = {v.key for v in eth.VARIABLES if v.key.startswith("sex_")}
+    assert len(sex_division) == 11
+    assert not sex_division & (set(grounding.TRAIT_KEYS) | set(settlements.GROUP_VALUES))
 
 
 def test_way_of_life_agrees_with_the_atlas_for_every_society_it_already_uses():

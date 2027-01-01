@@ -124,10 +124,8 @@ export function overlayTint(light: Pick<SceneLight, 'sun' | 'direct' | 'ambient'
 /** deck.gl's default field of view for a map view (altitude 1.5), in degrees. */
 const FOVY = (2 * Math.atan(0.5 / 1.5) * 180) / Math.PI;
 
-/** A tilt steep enough that the horizon, and the sky above it, are in frame
- * (at lib/close3d.ts CLOSE3D_PITCH the top of the screen looks 16.6° below the horizon). */
-export const SKY_PITCH = 74;
-/** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame. */
+/** How far a hand tilt (right-drag) may go with `?sky=1`; deck.gl's own cap of 60° never brings the horizon into frame
+ * (at 55° the top of the screen still looks 16.6° below it). */
 export const SKY_MAX_PITCH = 80;
 
 /** deck.gl's default far-plane multiplier for a MapView. */

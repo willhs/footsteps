@@ -95,6 +95,3 @@ export const FLAGS = /** @type {const} */ ([
   { name: 'globe', kind: 'view', default: 'this browser’s choice; off for a link to a view',what: '`1` opens the 3D globe', doc: 'shared-links.md', reviewed: 'n/a (view)' },
 ]);
 
-/** Every name a flag can be spelled as in the URL. */
-export const FLAG_NAMES = FLAGS.flatMap((f) => [f.name, ...(f.aliases ?? [])]);
-

@@ -8,9 +8,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from food import gate  # noqa: E402
 
 
+def unrle(row: str) -> str:
+    out, n = [], ""
+    for ch in row:
+        if ch.isdigit():
+            n += ch
+        else:
+            out.append(ch * int(n))
+            n = ""
+    return "".join(out)
+
+
 def test_rle_round_trip():
     row = "." * 100 + "AAB" + "." * 257
-    assert gate.unrle(gate.rle(row)) == row
+    assert unrle(gate.rle(row)) == row
     assert gate.rle("." * 360) == "360."
 
 
@@ -19,7 +30,7 @@ def test_committed_gate_is_current_and_well_formed():
     assert committed["eras"] == gate.ERAS
     for key in ("crop", "herd"):
         assert len(committed[key]) == 180
-        assert all(len(gate.unrle(r)) == 360 for r in committed[key])
+        assert all(len(unrle(r)) == 360 for r in committed[key])
 
 
 def test_committed_gate_is_what_the_tables_give():
@@ -59,7 +70,7 @@ def test_wool_is_dated_by_llamas_and_sheep_and_a_gap_in_the_sheep_claims_by_the_
 
 
 def _livestock_era(key, lon, lat):
-    row = gate.unrle(json.loads(gate.LIVESTOCK_OUT.read_text())[key][89 - int(lat // 1)])
+    row = unrle(json.loads(gate.LIVESTOCK_OUT.read_text())[key][89 - int(lat // 1)])
     letter = row[int(lon // 1) + 180]
     return None if letter == gate.NONE else gate.ERAS[gate.LETTERS.index(letter)]
 

@@ -1,6 +1,6 @@
 import { MODELLED_YEARS, PEOPLE_YEARS, TARGET_YEARS, TERRAIN_YEARS } from './constants';
+import { HYDE_MIN } from './provenance';
 import {
-  HYDE_MIN,
   HYDE_TOTALS,
   PEOPLE_TOTALS,
   TIME_MIN,

@@ -1,4 +1,5 @@
-import { HYDE_MIN, TIME_MAX, TIME_MIN } from './time';
+import { HYDE_MIN } from './provenance';
+import { TIME_MAX, TIME_MIN } from './time';
 import {
   BAR_LABELS,
   dragMove,

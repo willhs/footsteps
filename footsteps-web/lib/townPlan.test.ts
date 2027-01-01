@@ -12,10 +12,12 @@ import {
   townPeopleDrawn,
   townPlan,
   townRadius,
-  TOWN_CORE_SHARE,
   townCoreRadius,
   townRoofSpot,
 } from './townPlan';
+
+/** The usual share of a town's roofs packed round the market; each town draws its own near it (`TownPlan.core`). */
+const TOWN_CORE_SHARE = 0.45;
 
 describe('townPeopleDrawn', () => {
   it('draws everyone in a small town and a thinned crowd in a big one, never over the cap', () => {

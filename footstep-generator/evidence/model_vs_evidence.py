@@ -56,7 +56,6 @@ TAPHO_REF_BP = 12_950  # corrected values read "as if as well preserved as at 12
 EVIDENCE_MIN_SITES = 2.0  # raw occupied-site expectation that counts as "evidence present" in a bin
 EVIDENCE_ONSET_RUN = 2  # ... held for this many consecutive 1 ka bins
 MODEL_PRESENT_SHARE = 0.02  # a region "has people" from the first bin holding this share of its own peak (the edge blur leaks a few hundred)
-WELL_SAMPLED_SITES = 100  # qualifying sites in the region older than 12 ka: below this "no evidence" is not a test
 
 
 Region = regions_mod.Region

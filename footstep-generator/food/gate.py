@@ -120,17 +120,6 @@ def rle(row: str) -> str:
     return "".join(out)
 
 
-def unrle(row: str) -> str:
-    out, n = [], ""
-    for ch in row:
-        if ch.isdigit():
-            n += ch
-        else:
-            out.append(ch * int(n))
-            n = ""
-    return "".join(out)
-
-
 def build() -> dict:
     crops = [t for t in CROPS if t.kind == "crop"]
     herds = [t for t in ANIMALS if t.id in HERD_IDS]

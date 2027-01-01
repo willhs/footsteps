@@ -38,7 +38,6 @@ class Traits:
     status: str  # IUCN code, plus EP = extinct in prehistory
     terrestrial: bool
     marine: bool
-    plant_pct: float
     vertebrate_pct: float
 
     @property
@@ -51,7 +50,7 @@ def from_row(r: dict[str, str]) -> Traits:
         binomial=r["Binomial.1.2"], order=r["Order.1.2"], family=r["Family.1.2"],
         mass_kg=float(r["Mass.g"]) / 1000, status=r["IUCN.Status.1.2"],
         terrestrial=r["Terrestrial"] == "1", marine=r["Marine"] == "1",
-        plant_pct=float(r["Diet.Plant"]), vertebrate_pct=float(r["Diet.Vertebrate"]),
+        vertebrate_pct=float(r["Diet.Vertebrate"]),
     )
 
 

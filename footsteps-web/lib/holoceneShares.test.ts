@@ -1,4 +1,4 @@
-import { continentAt, continentId, HOLOCENE_SHARE_YEARS, shareFactors } from './holoceneShares';
+import { continentAt, continentId, shareFactors } from './holoceneShares';
 import table from './holoceneShares.json';
 import { gridDataFrom } from '@/components/footsteps/hooks/gridData';
 
@@ -33,7 +33,8 @@ test('places fall in the continent a reader expects (same boxes as holocene_shar
 });
 
 test('a row for every hand-over and fade year, none from 3000 BCE', () => {
-  expect(HOLOCENE_SHARE_YEARS).toEqual([-13000, -12000, -11000, -10000, -9000, -8000, -7000, -6000, -5000, -4000]);
+  const years = Object.keys(FACTORS).map(Number).sort((a, b) => a - b);
+  expect(years).toEqual([-13000, -12000, -11000, -10000, -9000, -8000, -7000, -6000, -5000, -4000]);
   expect(shareFactors(-3000, 4320, 2160)).toBeNull();
   expect(shareFactors(-14000, WORLD_WIDTH, WORLD_HEIGHT)).toBeNull();
   expect(shareFactors(-10000, 3, 1)).toBeNull(); // not a whole-world grid

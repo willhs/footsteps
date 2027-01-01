@@ -1,6 +1,7 @@
 """Terrain detail pyramid: Mercator tile maths, which source file a tile reads, the open-ocean skip,
 the manifest's parent rule, and a full build of one synthetic quadrant set."""
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -12,10 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import terrain_tiles as tt
 
 
-def test_tile_lat_edges():
-    assert tt.tile_lat(0, 0) == pytest.approx(85.0511, abs=1e-3)
-    assert tt.tile_lat(1, 1) == pytest.approx(0.0, abs=1e-9)
-    assert tt.tile_lat(2 ** 8, 8) == pytest.approx(-85.0511, abs=1e-3)
+def tile_lat(y: float, z: int) -> float:
+    """Latitude (deg) of the top edge of XYZ tile row y, as `block_pixels` maps rows."""
+    return math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * y / 2 ** z))))
 
 
 def test_tile_lon_edges():
@@ -28,10 +28,10 @@ def test_blocks_never_straddle_two_source_files():
     # 90 deg meridians and the equator are tile edges at zoom 5, so each block reads one file.
     for bx in range(32):
         for by in range(32):
-            col, row = tt.block_quadrant(bx, by)
+            col, row = bx * 4 // 32, by * 2 // 32  # the quadrant whose `do_quadrant` loop reaches this block
             assert tt.tile_lon(bx, 5) >= -180 + 90 * col
             assert tt.tile_lon(bx + 1, 5) <= -180 + 90 * (col + 1) + 1e-9
-            assert (row == 0) == (tt.tile_lat(by + 1, 5) >= -1e-9)
+            assert (row == 0) == (tile_lat(by + 1, 5) >= -1e-9)
     assert tt.source_name(2, 0).endswith(".C1.jpg")
 
 
@@ -66,7 +66,7 @@ def test_block_pixels_maps_rows_by_latitude():
     src = np.broadcast_to(col[:, None, None], (tt.SRC, 2700, 3)).copy()
     north = tt.block_pixels(src, 0, 0, 0, 15)  # the z5 row just north of the equator: ~0..11N
     assert north.shape == (2048, 2048, 3)
-    assert north[0, 0, 0] == pytest.approx(90 - tt.tile_lat(15, 5), abs=1)
+    assert north[0, 0, 0] == pytest.approx(90 - tile_lat(15, 5), abs=1)
     assert north[-1, 0, 0] == 89
 
 

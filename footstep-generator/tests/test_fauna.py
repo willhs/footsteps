@@ -22,20 +22,24 @@ HAVE_BUILT = BUILT.exists()
 
 # --- the presence rule ---------------------------------------------------------------
 
+def is_present(last_ka: float | None, ka_step: int) -> bool:
+    return ka_step >= tm.first_present_step(last_ka)
+
+
 def test_a_species_is_shown_through_the_step_holding_its_last_record():
-    assert tm.is_present(4.0, 4) and not tm.is_present(4.0, 3)
-    assert tm.is_present(3.7, 4) and not tm.is_present(3.7, 3)  # last record in the 4 ka step's span
-    assert tm.is_present(12.5, 12) and not tm.is_present(12.5, 11)
+    assert is_present(4.0, 4) and not is_present(4.0, 3)
+    assert is_present(3.7, 4) and not is_present(3.7, 3)  # last record in the 4 ka step's span
+    assert is_present(12.5, 12) and not is_present(12.5, 11)
 
 
 def test_no_loss_means_present_at_every_step():
-    assert all(tm.is_present(None, k) for k in range(tm.MAX_KA + 1))
+    assert all(is_present(None, k) for k in range(tm.MAX_KA + 1))
 
 
 def test_younger_last_record_never_shows_earlier():
     """Monotone: a species present at step k is present at every older step."""
     for last in (0.0, 0.3, 1.0, 4.4, 10.5, 27.8, 101.0):
-        shown = [tm.is_present(last, k) for k in range(tm.MAX_KA + 1)]
+        shown = [is_present(last, k) for k in range(tm.MAX_KA + 1)]
         assert shown == sorted(shown)
 
 
@@ -45,7 +49,7 @@ def test_loss_older_than_the_series_is_never_shown():
 
 
 def test_historic_loss_in_the_last_step_still_shows_at_step_zero():
-    assert tm.is_present(tm.year_to_last_ka(1627), 0)  # aurochs, last cow 1627
+    assert is_present(tm.year_to_last_ka(1627), 0)  # aurochs, last cow 1627
     assert tm.year_to_last_ka(1938) == 0.0  # after the app's last year: alive through it
     assert tm.year_to_last_ka(1800) == pytest.approx(0.15)
 
@@ -111,13 +115,13 @@ def test_mammoth_dates_by_place():
     assert last_ka("Mammuthus_primigenius", 71.0, -178.5) == 4.0  # Wrangel, west of the antimeridian
     assert last_ka("Mammuthus_primigenius", 57.0, -170.0) == 5.6  # St Paul
     assert last_ka("Mammuthus_primigenius", 65.0, 100.0) == 10.5  # mainland Siberia
-    assert tm.is_present(10.5, 20) and not tm.is_present(10.5, 4) and not tm.is_present(10.5, 9)
+    assert is_present(10.5, 20) and not is_present(10.5, 4) and not is_present(10.5, 9)
 
 
 def test_horses_leave_north_america_but_not_eurasia():
     ka = last_ka("Equus_ferus", 41.0, -100.0, "EN")
     assert ka is not None and ka >= 10
-    assert not tm.is_present(ka, 9) and tm.is_present(ka, 14)
+    assert not is_present(ka, 9) and is_present(ka, 14)
     assert last_ka("Equus_ferus", 50.0, 70.0, "EN") is None  # Kazakh steppe: still there
     assert tm.first_present_step(last_ka("Equus_ferus", -35.0, -60.0, "EN")) > tm.MAX_KA  # never in S America
 
@@ -155,7 +159,7 @@ def test_cell_ids_round_trip_and_are_north_up():
 
 def traits(**kw) -> taxa.Traits:
     base = dict(binomial="Test_species", order="Artiodactyla", family="Bovidae", mass_kg=100.0, status="LC",
-                terrestrial=True, marine=False, plant_pct=100, vertebrate_pct=0)
+                terrestrial=True, marine=False, vertebrate_pct=0)
     return taxa.Traits(**{**base, **kw})
 
 
@@ -172,8 +176,8 @@ def test_selection_keeps_big_land_mammals_only():
 
 
 def test_roles():
-    assert taxa.role_of(traits(vertebrate_pct=100, plant_pct=0, family="Felidae")) == "predator"
-    assert taxa.role_of(traits(family="Ursidae", binomial="Ursus_arctos", plant_pct=85, vertebrate_pct=9)) == "predator"
+    assert taxa.role_of(traits(vertebrate_pct=100, family="Felidae")) == "predator"
+    assert taxa.role_of(traits(family="Ursidae", binomial="Ursus_arctos", vertebrate_pct=9)) == "predator"  # mostly plants
     assert taxa.role_of(traits(family="Ursidae", binomial="Ailuropoda_melanoleuca")) == "prey"
     assert taxa.role_of(traits(family="Bovidae", binomial="Bison_bison")) == "herd"
     assert taxa.role_of(traits(family="Equidae", binomial="Equus_ferus")) == "herd"

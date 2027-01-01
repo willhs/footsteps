@@ -20,11 +20,6 @@ const UNCHANGED = 1; // multiplier for cells outside every continent box (the re
 // Anything smaller or not 2:1 is not such an image (a test fixture, a cropped tile), so it is drawn as it is.
 const MIN_WORLD_WIDTH = 720;
 
-/** The years with a row (the rest draw their image as it is). */
-export const HOLOCENE_SHARE_YEARS: readonly number[] = Object.keys(TABLE.factors)
-  .map(Number)
-  .sort((a, b) => a - b);
-
 /** Index of the first continent whose box holds the point, else -1 (as `continent_map` in the generator). */
 export function continentAt(lon: number, lat: number): number {
   for (let index = 0; index < CONTINENTS.length; index++) {

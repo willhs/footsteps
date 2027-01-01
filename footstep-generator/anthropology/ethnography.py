@@ -20,7 +20,6 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
-import math
 import re
 import sys
 import zipfile
@@ -130,8 +129,6 @@ VARIABLES: tuple[Variable, ...] = (
     # belief row (`?lived=1`). Added with `refresh EA`, which needs only the Atlas zip.
     Variable("trance", "EA", "EA112", "Religion and ritual"),
 )
-BY_KEY = {v.key: v for v in VARIABLES}
-SEX_DIVISION_KEYS = tuple(v.key for v in VARIABLES if v.key.startswith("sex_"))
 
 # The four constants the Groups/Belief/Trade/Conflict question is about, and the variables that speak to each.
 CONSTANT_KEYS: dict[str, tuple[str, ...]] = {

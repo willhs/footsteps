@@ -32,10 +32,6 @@ def load(path: Path) -> dict:
     return data
 
 
-def _level(s: str, i: int, names: list[str]) -> str:
-    return names[int(s[i])]
-
-
 def plate(d: dict, lat: float, lon: float, year: float) -> dict:
     """Food at a point and year (any year; it uses the latest era at or before it, the first era for earlier years)."""
     if not (-90 <= lat <= 90 and -180 <= lon <= 180):

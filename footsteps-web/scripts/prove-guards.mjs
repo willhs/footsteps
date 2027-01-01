@@ -20,7 +20,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const TREE = ['footsteps-web', 'footstep-generator', 'scripts', 'deploy'];
+// The docs and workflows too: a check may read which scripts they say to run (test_unused_code.py does).
+const TREE = ['footsteps-web', 'footstep-generator', 'scripts', 'deploy', 'docs', '.github', '.gent', 'README.md'];
 const SKIP = /(^|\/)(node_modules|\.next|out|data|__pycache__|test-results|visual-out)$/;
 const COLOUR = /\x1b\[[0-9;]*m/g;
 /** The folder of codebase-wide checks: a test here with no case fails the run. */

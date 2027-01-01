@@ -45,7 +45,6 @@ NEW_ZEALAND: Box = (166, 179, -48, -34)
 # --- Europe ------------------------------------------------------------------------------
 GREECE_BALKANS: Box = (19, 30, 35, 45)
 W_MEDITERRANEAN: Box = (-10, 20, 35, 45)  # Iberia, Italy, S France
-IBERIA: Box = (-10, 3, 36, 43)
 CENTRAL_EUROPE: Box = (5, 25, 45, 55)  # LBK: Rhine to the Carpathians
 ATLANTIC_FRANCE: Box = (-5, 5, 45, 52)
 BRITAIN_IRELAND: Box = (-10, 2, 50, 59)

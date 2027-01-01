@@ -3,10 +3,13 @@
 // so a new flag cannot land unlisted and the sweep (scripts/checks/flags.mjs) cannot silently skip it. Also pins the sweep's variants and its verdicts.
 import fs from 'node:fs';
 import path from 'node:path';
-import { FLAGS, FLAG_NAMES, SCENES, canvasStats, isBlank, judge, loadUrl, variants } from '../scripts/flags-lib.mjs';
+import { SCENES, canvasStats, isBlank, judge, loadUrl, variants } from '../scripts/flags-lib.mjs';
 import sharp from 'sharp';
+import { FLAGS } from './flagRegistry';
 import { flags, parseFlags } from './flags';
 
+/** Every name a flag can be spelled as in the URL. */
+const FLAG_NAMES: string[] = FLAGS.flatMap((f) => [f.name, ...('aliases' in f ? f.aliases : [])]);
 const WEB = path.resolve(__dirname, '..');
 const DOC = fs.readFileSync(path.join(WEB, '..', 'docs', 'ops', 'flags.md'), 'utf8');
 

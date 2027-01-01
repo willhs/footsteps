@@ -1,7 +1,10 @@
-import { SKY_FAR_DISTANCES, SKY_PITCH, cameraDistanceM, cameraLift, closeUpLook, farMultiplier, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
-import { CLOSE3D_PITCH } from './close3d';
+import { SKY_FAR_DISTANCES, cameraDistanceM, cameraLift, closeUpLook, farMultiplier, horizonRow, overlayTint, sceneLight, skyBackdrop, sunVector } from './sky';
 import { CLOSE_UP_FROM_ZOOM } from './closeUp';
 import { sunPosition } from './sunTime';
+import { TOUCH_TILT_PITCH } from './touchCamera';
+
+/** A hand tilt steep enough that the horizon, and the sky above it, are in frame. */
+const SKY_PITCH = 74;
 
 // 21 June 2024 (the still day): the Nile at Luxor, local sun time = UTC + 2:10.
 const LON = 32.6;
@@ -55,7 +58,7 @@ test('the light turns smoothly through dusk: no visible jump between minutes', (
 });
 
 test('the horizon is off the top of the frame at the plain tilt and in it at the sky tilt', () => {
-  expect(horizonRow(CLOSE3D_PITCH)).toBeLessThan(0);
+  expect(horizonRow(TOUCH_TILT_PITCH)).toBeLessThan(0);
   expect(horizonRow(SKY_PITCH)).toBeGreaterThan(0.03);
   expect(horizonRow(SKY_PITCH)).toBeLessThan(0.2);
   expect(skyBackdrop(sceneLight(LON, LAT, at(9.8)), SKY_PITCH)).toMatch(/^linear-gradient\(to bottom, rgba/);

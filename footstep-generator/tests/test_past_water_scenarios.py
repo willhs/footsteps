@@ -35,6 +35,16 @@ def epoch(scenario: str, epoch_id: int) -> dict:
     return next(e for e in pw.load_manifest(scenario)["epochs"] if e["id"] == epoch_id)
 
 
+def epoch_region(epoch: dict) -> tuple[int, int, int, int]:
+    """(row0, row1, col0, col1) on the HYDE 5' grid that an epoch can change: its patches (not the ranker's extra reach)."""
+    m = epoch["mask"]
+    boxes = [(m["y0"] // pw.CELL, -(-(m["y0"] + m["height"]) // pw.CELL), m["x0"] // pw.CELL, -(-(m["x0"] + m["width"]) // pw.CELL))]
+    d = epoch.get("distance")
+    if d:
+        boxes.append((d["y0"], d["y0"] + d["height"], d["x0"], d["x0"] + d["width"]))
+    return min(b[0] for b in boxes), max(b[1] for b in boxes), min(b[2] for b in boxes), max(b[3] for b in boxes)
+
+
 # --- shared --------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name", pw.SCENARIOS)
@@ -71,7 +81,7 @@ def test_epochs_that_hold_at_the_same_time_never_reach_the_same_cell():
     for i, a in enumerate(epochs):
         for b in epochs[i + 1:]:
             if a["from_year"] <= b["to_year"] and b["from_year"] <= a["to_year"]:
-                ra, rb = pw.epoch_region(a), pw.epoch_region(b)
+                ra, rb = epoch_region(a), epoch_region(b)
                 apart = ra[1] + REACH <= rb[0] - REACH or rb[1] + REACH <= ra[0] - REACH or ra[3] + REACH <= rb[2] - REACH or rb[3] + REACH <= ra[2] - REACH
                 assert apart, (a["id"], b["id"])
 

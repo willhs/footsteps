@@ -22,8 +22,9 @@ import { Icon } from '@/components/ui/Icon';
 import { avatarCaption, avatarSpec, OTHER_HUMAN_BODY_NOTE } from '@/lib/avatarSpec';
 import { stateOf } from '@/lib/routine';
 import { solarNowMs } from '@/lib/solarClock';
-import { stillOn } from '@/lib/still';
+import { decorationStill } from '@/lib/motion';
 import { CloseIcon, ExpandIcon } from '@/components/ui/icons';
+import Dismissable from '@/components/ui/Dismissable';
 
 /** With `?routine=1`, what the person is doing now. Read once when the card opens, while the card's Now line follows the clock: they
  * disagree, left for Will (docs/tasks/0029-footsteps-lib-routine-ts-one-owner/findings.md). */
@@ -58,7 +59,7 @@ function FigureCanvas({ spec, label, onFail }: { spec: Spec; label: string; onFa
   useEffect(() => {
     if (!canvas.current) return;
     setReady(false);
-    const still = stillOn() || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    const still = decorationStill();
     let view: ReturnType<typeof mountAvatar>;
     try {
       view = mountAvatar(canvas.current, spec, { still });
@@ -104,30 +105,34 @@ function FigureCanvas({ spec, label, onFail }: { spec: Spec; label: string; onFa
 /** The figure opened large over the map: same person, bigger canvas, a one-line hint. */
 function LargeFigure({ spec, label, caption, onClose, onFail }: { spec: Spec; label: string; caption: string; onClose: () => void; onFail: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    close.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
   const height = `min(${LARGE_MAX_H}px, ${LARGE_VIEWPORT_SHARE * 100}vh)`;
   return createPortal(
+    // The dim surround: a click on it closes, as Escape does by keyboard.
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
+      role="presentation"
       data-testid="avatar-3d-large"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
       onClick={(e) => {
         // Portalled, but React still bubbles it to the card: keep it from opening the person's panel.
         e.stopPropagation();
-        onClose();
+        // Beside the figure, not on it.
+        if (e.target === e.currentTarget) onClose();
       }}
     >
-      <figure className="ov-panel ov-panel-strong relative m-0 p-3" onClick={(e) => e.stopPropagation()}>
+      <Dismissable onClose={onClose} box={() => close.current} />
+      <figure role="dialog" aria-modal="true" aria-label={label} className="ov-panel ov-panel-strong relative m-0 p-3">
         <div className="relative" style={{ height, aspectRatio: `${CARD_W} / ${CARD_H}`, maxWidth: 'calc(100vw - 56px)' }}>
           <FigureCanvas spec={spec} label={label} onFail={onFail} />
-          <button ref={close} type="button" aria-label="Close large view" title="Close" onClick={onClose} className="ov-icon-btn absolute right-1 top-1">
+          <button
+            ref={close}
+            type="button"
+            aria-label="Close large view"
+            title="Close"
+            onClick={onClose}
+            // Modal, and this is the one control in it: Tab stays here.
+            onKeyDown={(e) => e.key === 'Tab' && e.preventDefault()}
+            className="ov-icon-btn absolute right-1 top-1"
+          >
             <CloseIcon />
           </button>
         </div>

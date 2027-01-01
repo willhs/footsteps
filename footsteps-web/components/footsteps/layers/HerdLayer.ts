@@ -4,7 +4,7 @@
 // does no CPU work. Drawn to the people's scale (PeopleLayer.ts): enlarged as they are while a person is only a few pixels wide.
 import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
-import { animClock } from '@/lib/gait';
+import { decorSeconds } from '@/lib/motion';
 import { sunShadowNow } from '@/lib/sunShadow';
 import { HERD_SPECIES, ROAM_M, type Animal } from './herds';
 import { FIGURE_MIN_PX, SHOULDERS_M } from './PeopleLayer';
@@ -152,7 +152,7 @@ export default class HerdLayer extends ScatterplotLayer<unknown, HerdProps> {
   draw(params: Parameters<ScatterplotLayer['draw']>[0]) {
     const { longitude, latitude } = this.context.viewport as unknown as { longitude: number; latitude: number };
     const sun = sunShadowNow(longitude, latitude);
-    this.state.model?.shaderInputs.setProps({ herdAnim: { time: animClock(), shadowDir: [sun.east, sun.north], shadow: sun.strength } });
+    this.state.model?.shaderInputs.setProps({ herdAnim: { time: decorSeconds(100_000), shadowDir: [sun.east, sun.north], shadow: sun.strength } });
     super.draw(params);
   }
 }

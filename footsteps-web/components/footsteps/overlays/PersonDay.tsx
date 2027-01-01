@@ -93,7 +93,7 @@ function PersonDayRequest({
   if (state.kind === 'loading')
     return (
       <p role="status" className="ov-body flex items-center gap-2">
-        <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ov-warm)]" />
+        <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ov-warm)] motion-reduce:animate-none" />
         Imagining a day from these facts…
       </p>
     );

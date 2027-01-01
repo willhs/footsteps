@@ -65,7 +65,8 @@ export default function PersonPanel({
     <section
       aria-label="What we know here"
       data-testid="person-card"
-      className="ov-panel ov-panel-strong pointer-events-auto min-h-0 overflow-y-auto overscroll-contain p-0"
+      tabIndex={-1}
+      className="ov-panel ov-panel-strong pointer-events-auto min-h-0 overflow-y-auto overscroll-contain p-0 outline-none"
     >
       <header className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-[rgba(14,15,19,0.97)] py-1 pl-4 pr-2 pointer-coarse:py-0">
         <h2 className="ov-note">Someone here · imagined</h2>

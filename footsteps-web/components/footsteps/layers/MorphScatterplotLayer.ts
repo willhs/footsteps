@@ -1,7 +1,7 @@
 import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import vs from './unitMorphVertex';
-import { animSeconds } from '@/lib/still';
+import { decorSeconds } from '@/lib/motion';
 
 /** `homes`: 0..1, how much of a group's households (and a town's roofs) to draw close in; 0 where the close-up stands 3D dwellings
  * in their place (`?shelters=1`), which the flat house icons, added on top, turned into a glowing cream pancake.
@@ -192,7 +192,7 @@ export default class MorphScatterplotLayer extends ScatterplotLayer<
   draw(params: Parameters<ScatterplotLayer['draw']>[0]) {
     const { progress, brightness, settle, halo, homes, shown } = this.props;
     this.state.model?.shaderInputs.setProps({
-      morph: { progress, brightness, settle, halo, homes, shown, time: animSeconds(1000) },
+      morph: { progress, brightness, settle, halo, homes, shown, time: decorSeconds(1000) },
     });
     super.draw(params);
   }

@@ -4,7 +4,7 @@
 //   FirelightLayer one flat warm disc per hearth on the ground, additive, flickering, lit only where the local sun is down.
 // The sun is the app's sun clock (`solarNowMs`, so `?utc=` and `?warp=` bend it and `?still=1` stops it), read once a few seconds, not per hearth.
 import { ScatterplotLayer } from '@deck.gl/layers';
-import { animClock } from '@/lib/gait';
+import { decorSeconds } from '@/lib/motion';
 import { solarNowMs } from '@/lib/solarClock';
 import { sunPosition } from '@/lib/sunTime';
 import {
@@ -40,7 +40,7 @@ const NIGHT_GLSL = `
   }`;
 
 function setFx(layer: ScatterplotLayer<never>) {
-  layer.state.model?.shaderInputs.setProps({ hearthFx: { time: animClock(), sun: sunUniform() } });
+  layer.state.model?.shaderInputs.setProps({ hearthFx: { time: decorSeconds(100_000), sun: sunUniform() } });
 }
 
 /** Radius of a puff at the end of its life, metres, before its size and strength (the sprite is this at its widest). */

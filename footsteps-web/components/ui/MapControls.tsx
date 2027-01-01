@@ -2,7 +2,8 @@
 
 // The map controls (docs/design/hud.md): a strip of icons, top right, each opening one small panel beside it. On a phone the strip is a
 // single button whose panel holds them all. Which panels and buttons there are: components/footsteps/mapControls.tsx.
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useRef, type ReactNode } from 'react';
+import Dismissable from './Dismissable';
 import { CloseIcon, GlobeIcon, MapIcon } from './icons';
 import ToggleButton, { TOGGLE_CONTAINER_TW } from './ToggleButton';
 
@@ -51,6 +52,7 @@ export default function MapControls<Name extends string>({
 }) {
   const open = panels.find(({ name }) => name === panel);
   const menu = phone && open?.phoneMenu;
+  const box = useRef<HTMLElement>(null);
   const button = ({ name, icon }: ControlPanel<Name>, label: string) => (
     <button
       key={name}
@@ -80,10 +82,13 @@ export default function MapControls<Name extends string>({
     >
       {open && (
         <section
-          className={`ov-panel ov-panel-strong ${POPOVER} ${open.width}`}
+          ref={box}
+          tabIndex={-1}
+          className={`ov-panel ov-panel-strong outline-none ${POPOVER} ${open.width}`}
           aria-label={open.title}
           data-panel={open.name}
         >
+          <Dismissable onClose={() => onPanel(null)} box={() => box.current} at={open.name} />
           <header className="flex shrink-0 items-center justify-between gap-3">
             <h2 className="text-[14px] font-semibold text-[var(--ov-text)]">
               {menu ? PHONE_MENU_TITLE : open.title}

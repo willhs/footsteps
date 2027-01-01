@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MOMENTS, momentAt } from '@/lib/moments';
-import TimeReadout from './TimeReadout';
+import TimeReadout, { SETTLED_MS } from './TimeReadout';
 
 const [toba, outOfAfrica, sahul] = MOMENTS;
 
@@ -13,6 +13,36 @@ describe('the one readout', () => {
     expect(screen.queryByText('modelled')).toBeNull();
     rerender(<TimeReadout time={-20000} loading={null} note={null} />);
     expect(screen.getAllByText('modelled')).toHaveLength(1);
+  });
+});
+
+describe('what a screen reader hears', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const heard = () => screen.getByTestId('readout-spoken').textContent;
+  const wait = (ms: number) => act(() => void jest.advanceTimersByTime(ms));
+  const at = (time: number) => <TimeReadout time={time} loading={null} note={null} />;
+
+  it('is the year that has stood still, not the first one nor those passed on the way', () => {
+    const { rerender } = render(at(-1000));
+    wait(10 * SETTLED_MS);
+    expect(heard()).toBe('');
+    for (const year of [-900, -800, -700]) {
+      rerender(at(year));
+      wait(SETTLED_MS - 1);
+    }
+    expect(heard()).toBe('');
+    wait(1);
+    expect(heard()).toMatch(/years ago, 700 BCE, .*people/);
+    rerender(at(-1000)); // back where it began: that is news by now
+    wait(SETTLED_MS);
+    expect(heard()).toContain('1000 BCE');
+  });
+
+  it('is the only live region, also while data loads', () => {
+    render(<TimeReadout time={-1000} loading={[-1000, -900]} note={null} />);
+    expect(screen.getByText('Loading data')).toBeInTheDocument();
+    expect(screen.getAllByRole('status')).toEqual([screen.getByTestId('readout-spoken')]);
   });
 });
 

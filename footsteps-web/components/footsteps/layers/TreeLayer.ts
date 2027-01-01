@@ -1,5 +1,5 @@
 import { IconLayer } from '@deck.gl/layers';
-import { animSeconds } from '@/lib/still';
+import { decorSeconds } from '@/lib/motion';
 import { TREE_KINDS, type TreeInstance } from '@/lib/trees';
 import { sunShadowNow } from '@/lib/sunShadow';
 export { treesForTile, clearedMask, clearingsKey, treeLodShare } from '@/lib/trees';
@@ -124,7 +124,7 @@ export default class TreeLayer extends IconLayer<TreeInstance, TreeProps> {
     const sun = this.props.shadow ? sunShadowNow(viewport.longitude, viewport.latitude) : null;
     this.state.model?.shaderInputs.setProps({
       treeWind: {
-        time: animSeconds(600),
+        time: decorSeconds(600),
         share: this.props.lodShare ?? 1,
         topdown: pitch < TOPDOWN_BELOW_PITCH ? 1 : 0,
         shadowDir: sun ? [sun.east, sun.north] : [0, 0],

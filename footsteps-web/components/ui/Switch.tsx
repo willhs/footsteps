@@ -7,7 +7,7 @@ const ROW =
 const TRACK =
   'relative h-[18px] w-[32px] shrink-0 rounded-[var(--ov-radius-pill)] bg-[rgba(255,255,255,0.16)] [transition:background-color_var(--ov-transition)] ' +
   "after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-[14px] after:w-[14px] after:rounded-[var(--ov-radius-pill)] " +
-  'after:bg-[var(--ov-text)] after:[transition:transform_var(--ov-transition)] ' +
+  'after:bg-[var(--ov-text)] after:[transition:transform_var(--ov-transition)] motion-reduce:after:[transition:none] ' +
   'group-aria-checked:bg-[var(--ov-amber)] group-aria-checked:after:[transform:translateX(14px)] group-aria-checked:after:bg-[var(--ov-ink)]';
 
 /** One labelled switch, the whole row its target. */

@@ -2,7 +2,8 @@
 
 // Bottom left, above the time bar: one card at a time, empty until something is pointed at (docs/design/hud.md). It draws what
 // cardColumn.ts decided and fetches what only the cards need; a new card or a new "not while ..." is a line there first.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Dismissable from '@/components/ui/Dismissable';
 import PhoneSheet from '@/components/ui/PhoneSheet';
 import type { DwellingTable } from '@/lib/dwellings';
 import { prefetchAfterFirstView } from '@/lib/lazyModule';
@@ -75,10 +76,12 @@ export default function CardColumn({ map: { page: { flags: page, time, year, peo
 
   const shownYear = Math.round(time);
   const routineMs = page.routine ? view.sun.now.getTime() : undefined;
+  const box = useRef<HTMLDivElement>(null);
 
   return (
     // The variables are for the phone sheet. On a narrow screen the column spans the width, so it stops below the controls.
     <div
+      ref={box}
       className={`${column.following ? 'max-md:hidden' : ''} ov-column pointer-events-none absolute top-[var(--ov-top)] max-[640px]:top-[calc(var(--ov-top)+var(--ov-phone-controls))] z-20 flex flex-col justify-end gap-2 sm:w-[360px]`}
       style={{
         left: 'var(--ov-column-left, var(--ov-left))',
@@ -88,6 +91,7 @@ export default function CardColumn({ map: { page: { flags: page, time, year, peo
     >
       {/* A new visitor's hints (lib/hints.ts): over the column, or centred above the timeline on a wide screen. */}
       <FirstHints time={time} zoom={view.ctx.view.zoom} personOpen={column.personOpen} someoneOnScreen={featured !== null} />
+      {open && <Dismissable onClose={onClose} box={() => box.current?.querySelector<HTMLElement>('[data-testid="person-card"], [data-testid="place-card"]')} at={column.sheet.card ?? ''} />}
       {!busy && kindsInView.length > 0 && <OtherHumansKey names={kindsInView} />}
       {!busy && emptyNote && (
         <div className="ov-panel ov-note shrink-0 px-3.5 py-2.5 text-[var(--ov-text-2)]" data-testid="empty-view-note" role="status">

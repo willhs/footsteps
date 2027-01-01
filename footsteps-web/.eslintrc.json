@@ -4,9 +4,50 @@
     "next/typescript",
     "plugin:@typescript-eslint/recommended",
     "plugin:react/recommended",
+    // A keyboard or screen reader reaches what a mouse does: names, keyboard handlers, alt text (jsx-a11y).
+    "plugin:jsx-a11y/recommended",
     "prettier"
   ],
+  // An icon draws no words, but the rules take an unknown component to have some: say which are icons, so a button holding
+  // only one is caught as unnamed. lib/a11yLint.test.ts fails when an icon is missing here.
+  "settings": {
+    "jsx-a11y": {
+      "components": {
+        "Icon": "span",
+        "MapIcon": "svg",
+        "GlobeIcon": "svg",
+        "CloseIcon": "svg",
+        "ExpandIcon": "svg",
+        "SunIcon": "svg",
+        "MoonIcon": "svg",
+        "LayersIcon": "svg",
+        "HelpIcon": "svg",
+        "EarlierIcon": "svg",
+        "LaterIcon": "svg",
+        "PeopleFactIcon": "svg",
+        "LandFactIcon": "svg",
+        "IceFactIcon": "svg",
+        "ClimateFactIcon": "svg",
+        "RegionFactIcon": "svg",
+        "SettlementFactIcon": "svg",
+        "AnimalsFactIcon": "svg",
+        "FoodFactIcon": "svg",
+        "LanguageFactIcon": "svg",
+        "SiteFactIcon": "svg"
+      }
+    }
+  },
   "rules": {
+    // Not in the plugin's recommended set: a button, link or other control with no name at all. The ignore lists are the
+    // plugin's own for this rule; a text field's name is `jsx-a11y/label-has-associated-control`'s job.
+    "jsx-a11y/control-has-associated-label": [
+      "error",
+      {
+        "ignoreElements": ["audio", "canvas", "embed", "input", "textarea", "tr", "video"],
+        "ignoreRoles": ["grid", "listbox", "menu", "menubar", "radiogroup", "row", "tablist", "toolbar", "tree", "treegrid"],
+        "includeRoles": ["alert", "dialog"]
+      }
+    ],
     "react/react-in-jsx-scope": "off",
     "react/prop-types": "off",
     // Off: the map reads its address once a page load, so links to it are plain <a> (lib/guards/oneAddress.test.ts).

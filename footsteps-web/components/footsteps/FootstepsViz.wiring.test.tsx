@@ -102,7 +102,7 @@ jest.mock('./overlays/aliveLazy', () => ({
   SOUND_BUTTON: mockPart('SoundButton'),
   FOLLOW_DAY: (props: { onLayers: (l: string[]) => void; onFollow: (p: object) => void }) => {
     mockCall('FollowDay', [props]);
-    return <button data-testid="follow" onClick={() => { props.onLayers(['followed']); props.onFollow(mockFollowed); }} />;
+    return <button aria-label="follow" data-testid="follow" onClick={() => { props.onLayers(['followed']); props.onFollow(mockFollowed); }} />;
   },
 }));
 jest.mock('../ui/WhatToDraw', () => mockPart('WhatToDraw'));
@@ -197,6 +197,13 @@ test('the rings are about the band clicked, or the band of the person clicked', 
   expect(mockCalls.get('whoTheyKnew')!.args.slice(1)).toEqual([11, 21]);
   click({ coordinate: [11, 21], layer: { id: 'people-steady' }, object: { ...mockPerson, groupKind: UnitKind.Band } });
   expect(mockCalls.get('whoTheyKnew')!.args.slice(1)).toEqual([10, 20]);
+});
+
+test('Tab reaches the controls, top right, before the cards at the bottom', () => {
+  const { container } = open('');
+  const controls = container.querySelector('.ov-controls')!;
+  const column = container.querySelector('.ov-column')!;
+  expect(controls.compareDocumentPosition(column) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 test('each panel of the controls, on a screen and on a phone', () => {

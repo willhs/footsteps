@@ -1,10 +1,10 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EarlierIcon, LaterIcon } from './icons';
 import { seaLevelAt, seaLevelLabel } from '@/lib/climate';
 import { GHS_POP_FROM } from '@/lib/constants';
-import { momentsBeside, type Moment } from '@/lib/moments';
+import { momentAt, momentsBeside, type Moment } from '@/lib/moments';
 import { agoLabel, calendarLabel, worldPeople } from '@/lib/estimate';
 import { dataStatus, populationRangeAt } from '@/lib/time';
 import { tierAt, yearSource } from '@/lib/provenance';
@@ -23,6 +23,10 @@ interface Props {
 /** Sea levels closer to today's than this are not worth a word, metres. */
 const SEA_WORTH_SAYING_M = 5;
 
+/** How long the year must stand still before the readout is read out, ms. Longer than the slide to a picked year (TimeBar
+ * `GLIDE_MS`, 450) and the usual half second before a held key starts to repeat, so neither is read out on the way. */
+export const SETTLED_MS = 1000;
+
 /** The one readout, above the time bar: years ago, calendar year and people; sea level only when it differs from today; a quiet
  * note when the people are modelled or between data years, and a small dot while data loads (the bar's needle also
  * turns dashed). A moment's note takes the empty right of the same line, so the bar never changes height. On a narrow screen the
@@ -39,7 +43,20 @@ export default function TimeReadout({
   const afterHyde = yearSource(time) === 'blend' || yearSource(time) === 'ghs';
   const status = dataStatus(time);
   const sea = Math.round(seaLevelAt(time));
-  return (
+  const seaWorthSaying = Math.abs(sea) >= SEA_WORTH_SAYING_M;
+  const moment = momentAt(time);
+  // The same line as heard: the year and what the screen says of it. The moment stood on, not one the mouse passes over.
+  const spoken = [
+    agoLabel(time),
+    calendarLabel(time),
+    worldPeople(populationRangeAt(time)),
+    seaWorthSaying && seaLevelLabel(time),
+    modelled ? 'modelled' : rough ? 'rough' : !status.exact && 'estimated',
+    moment && `${moment.label}: ${moment.note}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const readout = (
     <div
       className="mb-2 flex items-baseline gap-x-3 whitespace-nowrap"
       data-testid="time-readout"
@@ -57,7 +74,7 @@ export default function TimeReadout({
       >
         {worldPeople(populationRangeAt(time))}
       </span>
-      {Math.abs(sea) >= SEA_WORTH_SAYING_M && (
+      {seaWorthSaying && (
         <span
           className="ov-tip text-[12px] text-[var(--ov-data)] tabular-nums max-sm:hidden"
           title="Global sea level relative to today. Spratt & Lisiecki v2 (2025), CC BY."
@@ -92,18 +109,40 @@ export default function TimeReadout({
         </span>
       ) : null}
       {loading && (
+        // Not a live region: it comes and goes all through a drag, and would talk over the readout.
         <span
-          role="status"
-          aria-live="polite"
           className="self-center"
           title={`Loading ${loading[0] === loading[1] ? calendarLabel(loading[0]) : `${calendarLabel(loading[0])}–${calendarLabel(loading[1])}`} data. The map shows the nearest data it has until it arrives.`}
         >
-          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ov-data)]" />
+          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--ov-data)] motion-reduce:animate-none" />
           <span className="sr-only">Loading data</span>
         </span>
       )}
       {note && <MomentNote note={note} onMoment={onMoment} />}
     </div>
+  );
+  return (
+    <>
+      {readout}
+      <Announcement text={spoken} />
+    </>
+  );
+}
+
+/** Reads `text` out once it has stood still, not on every frame of a drag or a slide. Says nothing of the year first drawn; a
+ * link's own year arrives just after that, so it is read out once. */
+function Announcement({ text }: { text: string }) {
+  const [first] = useState(text);
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    if (!said && text === first) return;
+    const timer = setTimeout(() => setSaid(text), SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [text, first, said]);
+  return (
+    <span role="status" className="sr-only" data-testid="readout-spoken">
+      {said}
+    </span>
   );
 }
 

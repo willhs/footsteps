@@ -166,7 +166,8 @@ export default function PlaceCard({
     <section
       aria-label="What we know here"
       data-testid="place-card"
-      className={`ov-panel ov-panel-strong ${SHELL} pointer-events-auto`}
+      tabIndex={-1}
+      className={`ov-panel ov-panel-strong ${SHELL} pointer-events-auto outline-none`}
     >
       {body}
     </section>

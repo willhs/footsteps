@@ -12,7 +12,7 @@ import type { DefaultProps } from '@deck.gl/core';
 import { ScatterplotLayer, type ScatterplotLayerProps } from '@deck.gl/layers';
 import type { GridData } from '../hooks/gridData';
 import { rng } from '@/lib/rng';
-import { animSeconds } from '@/lib/still';
+import { decorSeconds } from '@/lib/motion';
 import { LOOKS, type WayOfLifeValue } from '@/lib/waysOfLife';
 import { MAX_PEOPLE } from '@/lib/peopleLevels';
 import { GLOWING } from './stacking';
@@ -211,7 +211,7 @@ export default class FireLayer extends ScatterplotLayer<unknown, { visibleFracti
   draw(params: Parameters<ScatterplotLayer['draw']>[0]) {
     this.state.model?.shaderInputs.setProps({
       fire: {
-        time: animSeconds(1000),
+        time: decorSeconds(1000),
         visible: (this.props as unknown as Props).visibleFraction,
       },
     });

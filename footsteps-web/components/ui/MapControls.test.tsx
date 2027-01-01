@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import MapControls from './MapControls';
 
 const onPanel = jest.fn();
@@ -25,6 +26,33 @@ it('is a strip of four named buttons, one panel at a time', () => {
   expect(onPanel.mock.calls).toEqual([['draw'], [null]]);
   fireEvent.click(screen.getByRole('button', { name: 'Globe view' }));
   expect(onGlobe).toHaveBeenCalledWith(true);
+});
+
+it('takes the focus into its panel, and Escape closes it and gives the focus back', () => {
+  function Controls() {
+    const [panel, setPanel] = useState<string | null>(null);
+    return <MapControls phone={false} globe={false} onGlobe={onGlobe} panel={panel} onPanel={setPanel} panels={PANELS} />;
+  }
+  render(<Controls />);
+  const press = (name: string) => {
+    const button = screen.getByRole('button', { name });
+    button.focus();
+    fireEvent.click(button);
+    return button;
+  };
+  const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+  const how = press('How we know this');
+  expect(screen.getByRole('region', { name: 'How we know this' })).toHaveFocus();
+  escape();
+  expect(screen.queryByRole('region')).toBeNull();
+  expect(how).toHaveFocus();
+
+  press('How we know this');
+  const draw = press('What to draw'); // another panel in the same box
+  expect(screen.getByRole('region', { name: 'What to draw' })).toHaveFocus();
+  escape();
+  expect(draw).toHaveFocus();
 });
 
 it('is one button on a phone, whose panel holds the rest', () => {

@@ -9,6 +9,7 @@ import { HTMLAttributes, MutableRefObject, useCallback, useEffect, useMemo, useR
 import { GroundMapController } from '@/lib/groundController';
 import { lonLatAt } from '@/lib/hoverCard';
 import type { PixelRatio } from '@/lib/frameRate';
+import { prefersReducedMotion } from '@/lib/motion';
 import { drawnView, farPlane, keptLift, nextLiftAnchor, type LiftAnchor } from '@/lib/mapCamera';
 import { skyBackdrop, type SceneLight } from '@/lib/sky';
 import type { CloseUpRules } from '@/lib/closeUp';
@@ -30,6 +31,8 @@ const CONTROLLER = {
 /** How far from the pointer a pick reaches, CSS pixels. A finger: half the 44 px touch target of Apple's guidelines. */
 const MOUSE_PICKING_PX = 8;
 const TOUCH_PICKING_PX = 22;
+
+const MAP_NAME = 'Map of where people lived';
 
 /** The window height assumed where there is no window (the static HTML), for the camera distance. */
 const NO_WINDOW_HEIGHT_PX = 800;
@@ -128,6 +131,12 @@ export function MapCanvas({
   // at 2x DPR) until the window next resizes. Force one resize once loaded.
   const deckRef = useRef<DeckGLRef>(null);
   const handleLoad = useCallback(() => {
+    // To a screen reader the map is one picture with a short name. deck.gl also makes the box round it a Tab stop for keys
+    // the map does not use (`keyboard: false`), one with no name.
+    const canvas = deckRef.current?.deck?.getCanvas();
+    canvas?.setAttribute('role', 'img');
+    canvas?.setAttribute('aria-label', MAP_NAME);
+    canvas?.parentElement?.removeAttribute('tabindex');
     const ctx = (
       deckRef.current?.deck as unknown as {
         device?: { canvasContext?: { resize: () => void } };
@@ -142,6 +151,8 @@ export function MapCanvas({
     unprojectRef.current = (x, y) => lonLatAt(deckRef.current?.deck?.getViewports()[0], x, y);
   }, [unprojectRef]);
 
+  // The slide on after a drag is decoration (lib/motion.ts).
+  const controller = useMemo(() => (prefersReducedMotion() ? { ...CONTROLLER, inertia: 0 } : CONTROLLER), []);
   const globeView = useMemo(() => new GlobeView(), []);
   // `repeat`: the flat map draws the world again either side of the antimeridian, so a view centred near ±180° (Beringia, Fiji)
   // is not black past it. deck.gl draws a copy only where it is on screen, so views away from the antimeridian pay nothing.
@@ -167,7 +178,7 @@ export function MapCanvas({
         views={globe ? globeView : mapView}
         viewState={camera.viewState}
         onViewStateChange={camera.onViewStateChange as DeckGLProps['onViewStateChange']}
-        controller={CONTROLLER}
+        controller={controller}
         layers={layers}
         onClick={onClick}
         onAfterRender={onAfterRender}

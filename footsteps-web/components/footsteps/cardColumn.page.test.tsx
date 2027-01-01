@@ -129,17 +129,23 @@ jest.mock('./overlays/PersonPanel', () => ({
   __esModule: true,
   KnewBlock: () => null,
   default: ({ portrait, place, onClose }: { portrait: { person: { id: string } }; place: { point: { lon: number }; region: { people: number } | null }; onClose: () => void }) => (
-    <button data-card={`person ${portrait.person.id} at ${place.point.lon}, group of ${place.region?.people}`} data-testid="close" onClick={onClose} />
+    <section data-testid="person-card" tabIndex={-1}>
+      <button aria-label="stand-in" data-card={`person ${portrait.person.id} at ${place.point.lon}, group of ${place.region?.people}`} data-testid="close" onClick={onClose} />
+    </section>
   ),
 }));
-jest.mock('./overlays/PlaceCard', () => ({ point, open, region, largest }: { point: { lon: number }; region: { people: number } | null; largest: { people: number } | null; open?: { group: { label: string; placed: boolean } | null; onClose: () => void } }) => (
-  <button
-    data-card={`${open ? 'open' : 'hover'} place at ${point.lon}${open?.group ? `, ${open.group.label}${open.group.placed ? ' placed' : ''}` : ''}, group of ${region?.people}, town of ${largest?.people}`}
-    data-testid={open && 'close'}
-    onClick={open?.onClose}
-  />
-));
-jest.mock('./overlays/FeaturedPerson', () => ({ person, onOpen }: { person: { id: string }; onOpen: () => void }) => <button data-card={`featured ${person.id}`} data-testid="featured" onClick={onOpen} />);
+jest.mock('./overlays/PlaceCard', () => ({ point, open, region, largest }: { point: { lon: number }; region: { people: number } | null; largest: { people: number } | null; open?: { group: { label: string; placed: boolean } | null; onClose: () => void } }) => {
+  const card = (
+    <button
+      aria-label="stand-in"
+      data-card={`${open ? 'open' : 'hover'} place at ${point.lon}${open?.group ? `, ${open.group.label}${open.group.placed ? ' placed' : ''}` : ''}, group of ${region?.people}, town of ${largest?.people}`}
+      data-testid={open && 'close'}
+      onClick={open?.onClose}
+    />
+  );
+  return open ? <section data-testid="place-card" tabIndex={-1}>{card}</section> : card;
+});
+jest.mock('./overlays/FeaturedPerson', () => ({ person, onOpen }: { person: { id: string }; onOpen: () => void }) => <button aria-label="stand-in" data-card={`featured ${person.id}`} data-testid="featured" onClick={onOpen} />);
 jest.mock('./layers/personCard', () => ({ personCard: () => ({}) }));
 jest.mock('../ui/PhoneSheet', () => ({ on, card, tall, children }: { on: boolean; card: string | null; tall: boolean; children: ReactNode }) => (
   <div data-testid="sheet" data-sheet={on ? `${card}${tall ? ', tall' : ''}` : 'off'}>
@@ -229,6 +235,27 @@ describe('someone in frame', () => {
     expect(it.text('hints')).toBe('open true, on screen false');
     fireEvent.click(it.get('close'));
     expect(it.cards()).toEqual(['featured framed']);
+  });
+});
+
+describe('the keyboard focus', () => {
+  const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+  test('goes into a card that opens, and Escape gives it back to what opened it, drawn again', () => {
+    const it = page({ framed: true });
+    it.get('featured').focus();
+    fireEvent.click(it.get('featured'));
+    expect(document.activeElement).toBe(it.get('person-card'));
+    escape();
+    expect(it.cards()).toEqual(['featured framed']);
+    expect(document.activeElement).toBe(it.get('featured'));
+  });
+
+  test('goes into whatever opens in the card’s place', () => {
+    const it = page({}, PLACE_CLICK);
+    expect(document.activeElement).toBe(it.get('place-card'));
+    it.click(PERSON_CLICK);
+    expect(document.activeElement).toBe(it.get('person-card'));
   });
 });
 

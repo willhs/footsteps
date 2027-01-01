@@ -13,7 +13,7 @@
 // `?ground=1` alone and `?weather=1` alone each paint only their own part, and with neither flag no extension is attached.
 import { LayerExtension } from '@deck.gl/core';
 import { advanceWeather, newWeatherClock, type Weather, type WeatherClock } from '@/lib/weather';
-import { animSeconds, stillOn } from '@/lib/still';
+import { decorSeconds, decorationStill } from '@/lib/motion';
 import { COVER_SHADER_MODULE } from '@/lib/groundCover';
 
 /** The weather a ground tile's layer draws: `Close3DLayer` sets `current` each time the view moves (the place at the screen centre),
@@ -60,7 +60,7 @@ const originOf = (layer: Drawn) => {
  * weather (`weatherRef`, none: the weather part is off); `biome` turns the ground's biome painting on. */
 function setWeatherUniforms(layer: Drawn, weatherRef: WeatherRef | null, biome: boolean) {
   const target = weatherRef?.current ?? null;
-  if (target) advanceWeather(clock, target, animSeconds(1e9), stillOn());
+  if (target) advanceWeather(clock, target, decorSeconds(1e9), decorationStill());
   layer.state.model?.shaderInputs.setProps({
     weather: {
       on: target ? 1 : 0,

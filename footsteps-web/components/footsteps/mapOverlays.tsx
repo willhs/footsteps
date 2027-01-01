@@ -16,10 +16,12 @@ import MapLabels from './overlays/MapLabels';
 export const MAP_OVERLAYS: readonly { name: string; Overlay: MapPart }[] = [
   { name: 'names', Overlay: Names },
   { name: 'wild herd labels', Overlay: ({ map }) => map.scene.wild.labels },
+  // Here for the Tab key, which follows this list: the controls are at the top of the screen, the cards below them. Their
+  // own z-index keeps them in front.
+  { name: 'controls', Overlay: Controls },
   { name: 'followed day', Overlay: FollowedDay },
   { name: 'frame rate', Overlay: ({ map }) => (map.page.flags.fps ? <FrameRate /> : null) },
   { name: 'card', Overlay: CardColumn },
-  { name: 'controls', Overlay: Controls },
 ];
 
 export default function MapOverlays({ map }: { map: MapState }) {

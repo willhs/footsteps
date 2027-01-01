@@ -33,7 +33,7 @@ export default function useMapState(time: number): MapState {
   const page = usePage(time);
   const view = useView(page);
   useSharedAddress(page, view);
-  const opened = useOpened(page);
+  const opened = useOpened();
   const people = usePeople(page, view, opened);
   const scene = useScene(page, view, people);
   const card = useCard(page, view, opened, people, scene);

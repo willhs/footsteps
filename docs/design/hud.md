@@ -2,7 +2,7 @@
 id: design-hud
 type: design
 purpose: "What each part of the on-screen display is for (time bar, place card, controls, How we know this, phone sheet), and the rules for adding to it"
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 # The on-screen display
@@ -31,7 +31,20 @@ unless noted). It replaced a counter panel, a legend, a settlements note, an est
 - **One line a fact:** an icon, a few words, a quieter detail. How it is known is the line's hover text (a tap on a touch screen).
 - **Caveats go behind the `?`**, not on the map or in a new note. A new layer adds a line to `lib/howWeKnow.ts`, for only as long as it is drawn.
 - **Nothing pushes.** A note that comes and goes takes room already kept for it, so the panels stay still.
-- **Panels fit or scroll**, with their Close always in view. Escape closes the open panel, then the card.
+- **Panels fit or scroll**, with their Close always in view. Escape closes what was opened last, of the panel and the card.
+
+## Keyboard and screen reader
+
+- **Every control has a name, and a keyboard reaches what a mouse clicks.** `pnpm lint` checks (jsx-a11y; `lib/a11yLint.test.ts`). A new
+  icon goes in `.eslintrc.json` `settings.jsx-a11y.components`, so that a button holding only it is caught as unnamed.
+- **A card or panel that opens renders `components/ui/Dismissable.tsx` while open**: focus goes in, Escape closes the one opened last, focus
+  goes back to what opened it. No Escape handler of its own.
+- **Tab follows the screen**, and it follows the order of `MAP_OVERLAYS` (`components/footsteps/mapOverlays.tsx`).
+- **Only the time bar's readout is announced**, once the year has stood still for a second (`TimeReadout.tsx`). Nothing that changes while
+  time plays or a drag moves is a live region.
+- **The map canvas is a picture with a short name.** Its groups are not described one by one.
+- **Motion that only decorates stops under `prefers-reduced-motion`** (`lib/motion.ts`: `decorSeconds`, `decorationStill`). People walking
+  and time playing are what the map says, and keep moving.
 
 ## On a phone
 

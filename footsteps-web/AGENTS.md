@@ -170,6 +170,9 @@ production checks; `pnpm start` is not the static-export serving workflow.
 
 ## Change guidance
 
+A new control, card, panel or moving thing follows `docs/design/hud.md` "Keyboard and screen reader": names (lint checks),
+`components/ui/Dismissable.tsx` for what opens, `lib/motion.ts` (not `lib/still.ts`) for motion that only decorates.
+
 Keep view/layer/hook logic in its existing feature modules. Memoize expensive
 population transforms and layer construction. Do not add runtime server routes
 for data already served as static assets. The images encode numeric values: preserve

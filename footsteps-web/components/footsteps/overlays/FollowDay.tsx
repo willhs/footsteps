@@ -48,7 +48,8 @@ export default function FollowDay({ ctx, camera, turnDial, target, names, year, 
           <Icon name="play" /> Follow {name ? `${name}’s` : 'their'} day
         </button>
       ) : (
-        <div className="ov-panel ov-panel-strong w-[min(420px,92vw)] px-4 py-3" role="status">
+        // Not a live region: its words and hour change the whole time the day plays.
+        <div className="ov-panel ov-panel-strong w-[min(420px,92vw)] px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <p className="ov-title text-[var(--ov-warm)]">
               {name ? `${name}, ` : ''}{person.role}, {person.age}

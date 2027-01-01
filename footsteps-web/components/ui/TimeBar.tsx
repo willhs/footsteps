@@ -24,7 +24,7 @@ import {
   type Drag,
 } from '@/lib/timeScale';
 import TimeReadout from './TimeReadout';
-import { stillOn } from '@/lib/still';
+import { decorationStill } from '@/lib/motion';
 
 /** How long a click, key step or typed year takes to slide the time there, instead of jumping (Will, 2026-12-12: dragging
  * felt smooth, clicking nearby points did not). Short enough to feel immediate. */
@@ -241,8 +241,7 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
     stopGlide();
     glideTarget.current = target;
     const from = timeRef.current;
-    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (from === target || stillOn() || reduced) {
+    if (from === target || decorationStill()) {
       changeRef.current(target);
       return;
     }
@@ -371,6 +370,8 @@ export default function TimeBar({ time, onChange, loading = null }: Props) {
       </button>
     ) : (
       <input
+        // The visitor asked for this field, by the year or by Enter on the bar: it takes the focus they had there.
+        // eslint-disable-next-line jsx-a11y/no-autofocus
         autoFocus
         value={editing}
         placeholder={calendarLabel(time)}

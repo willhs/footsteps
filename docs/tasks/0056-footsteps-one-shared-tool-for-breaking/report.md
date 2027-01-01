@@ -46,8 +46,8 @@ The `jest.mock('@/…')` failure was reproduced first (`Cannot find module '@/li
 Not fixed here: this job adds tools, not coverage. All three were rechecked on 01/01/2027 with every related test run, and
 still stand.
 
-- `lib/climate.ts` `seaLevelAt`: three mistakes in the interpolation (`>=` to `>`, a squared fraction, the wrong end for a
-  year past the series) pass all 90 test files that import it, directly or not. `climate.test.ts` asserts only loose bounds.
+- `lib/climate.ts` `seaLevelAt`: two mistakes in the interpolation (a squared fraction, the wrong end for a year past the
+  series) pass all 90 test files that import it, directly or not. `climate.test.ts` asserts only loose bounds.
 - `lib/footwear.ts`: the 40° line between cold and warm country can move to 45° unnoticed.
 - `lib/touchTitle.ts`: returning an element with an empty title, or dropping `summary` from the controls, passes.
 

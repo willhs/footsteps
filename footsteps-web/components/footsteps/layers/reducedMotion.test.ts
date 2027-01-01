@@ -15,6 +15,8 @@ import HerdLayer from './HerdLayer';
 import { SmokeLayer, FirelightLayer } from './SmokeLayer';
 import MorphScatterplotLayer from './MorphScatterplotLayer';
 import { FieldDetail } from './groundDetail';
+import SkyLight from './skyLight';
+import { sceneLight } from '@/lib/sky';
 import type { Weather } from '@/lib/weather';
 
 const asks = { matches: false };
@@ -26,10 +28,12 @@ const weatherRef = { current: { cover: 0.5, wind: [1, 0] } as Weather };
 function frame(layer: { prototype: object }, seconds: number): string {
   jest.spyOn(performance, 'now').mockReturnValue(seconds * 1000);
   let sent: object = {};
+  const model = { shaderInputs: { setProps: (p: object) => (sent = p) } };
   const fake = {
-    props: { weatherRef },
-    context: { viewport: { longitude: 0, latitude: 0, pitch: 0 } },
-    state: { model: { shaderInputs: { setProps: (p: object) => (sent = p) } } },
+    props: { weatherRef, skyLight: sceneLight(0, 0, 0) },
+    context: { viewport: { longitude: 0, latitude: 0, pitch: 0, zoom: 12, projectionMatrix: new Array(16).fill(1), distanceScales: { unitsPerMeter: [1, 1, 1] } } },
+    state: { model },
+    getModels: () => [model],
   };
   (layer.prototype as { draw(this: object, params: object): void }).draw.call(fake, {});
   return JSON.stringify(sent);
@@ -48,6 +52,7 @@ test.each([
   ['firelight', FirelightLayer],
   ['the morphing marks', MorphScatterplotLayer],
   ['weather over the fields', FieldDetail],
+  ['water ripples and shore foam', SkyLight],
 ] as const)('%s move, unless the visitor asks for less motion', (_, layer) => {
   expect(frame(layer, 20)).not.toBe(frame(layer, 40));
   asks.matches = true;

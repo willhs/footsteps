@@ -10,7 +10,7 @@
 // clipping plane cuts the ground short of the top of the screen (`farFade`, the steep sky tilt), ramped to full between 55% and 97% of the
 // far plane's depth, so the mesh meets the sky backdrop (lib/sky.ts skyBackdrop) at the horizon colour instead of ending on an edge.
 import { LayerExtension, type Layer } from '@deck.gl/core';
-import { animSeconds } from '@/lib/still';
+import { decorSeconds } from '@/lib/motion';
 import { closeUpLook, farMultiplier, overlayTint, type SceneLight } from '@/lib/sky';
 import { FLAT_SEA } from '@/lib/eraGround';
 import { patternOrigin } from './groundDetail';
@@ -219,7 +219,7 @@ function setSkyUniforms(layer: Layer<SkyProps>) {
           ambient: light.ambient,
           horizon: light.horizon,
           glint: light.glint,
-          time: animSeconds(CLOCK_WRAP_S),
+          time: decorSeconds(CLOCK_WRAP_S),
           farW,
           farFade,
           mPerUnit: 1 / viewport.distanceScales.unitsPerMeter[2],

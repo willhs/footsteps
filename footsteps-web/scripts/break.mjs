@@ -8,11 +8,11 @@
 //
 // Every edit goes into a throwaway copy of the checkout (scripts/trees.mjs), so the file here is never written, however the
 // run ends. It still has to be committed: the answer is then about code that can be named.
-// TypeScript and JavaScript are tested by the Jest files that import them, directly or not: the unbroken run notes which
-// lines each one runs, and an edit is tried on those that run it, the ones importing the file first. Python is tested by
-// every pytest file that imports or names the module, directly or through other modules, whichever lines it runs; when
-// none does, by every pytest file (minutes).
-// Exit 0: every edit caught. 1: one was not. 2: nothing could be judged.
+// TypeScript and JavaScript are tested by every Jest file that imports them, directly or not: those importing the file
+// first, the rest only if these let the edit through. Python is tested by every pytest file that imports or names the
+// module, directly or through other modules; when none does, by every pytest file (minutes). Tests are not picked by the
+// lines they run: Jest's coverage mapped back to TypeScript loses statements, and a wrong pick reads as "not caught".
+// Exit 0: every edit caught. 1: one was not. 2: nothing could be judged, a crash included.
 import { spawn, execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,7 +20,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { resolveApp } from './app-modules.mjs';
-import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonTests, reaching, testEnv } from './break-lib.mjs';
+import { VERDICTS, applyEdit, checkEdits, exitCode, judgeJest, judgePytest, pythonTests, testEnv } from './break-lib.mjs';
+import { positive } from './counts.mjs';
 import { git, onStop, pythonSources, removeTree, workingCopy } from './trees.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -33,6 +34,8 @@ const stop = (message) => {
   console.error(message);
   process.exit(2);
 };
+// Anything that goes wrong is "nothing could be judged": Node's own exit 1 would read as "an edit was not caught".
+process.on('uncaughtException', (error) => stop(error?.message ?? String(error)));
 
 // ---- arguments ---------------------------------------------------------------------------------------------------------
 const argv = process.argv.slice(2).filter((a) => a !== '--');
@@ -43,7 +46,7 @@ let limit = 0;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--edit') asked.push({ find: argv[++i], replace: argv[++i] });
   else if (argv[i] === '--edits') asked.push(...JSON.parse(fs.readFileSync(argv[++i], 'utf8')));
-  else if (argv[i] === '--timeout') limit = Number(argv[++i]);
+  else if (argv[i] === '--timeout') limit = positive('--timeout', argv[++i]); // none at all would count as "caught"
   else if (argv[i] === '--tests') while (argv[i + 1] && !argv[i + 1].startsWith('--')) named.push(argv[++i]);
   else if (argv[i].startsWith('--') || target) stop(`Unknown argument ${argv[i]} (see the top of scripts/break.mjs)`);
   else target = argv[i];
@@ -112,26 +115,6 @@ onStop(() => {
 copy = workingCopy(REPO);
 const webCopy = path.join(copy, WEB);
 const inCopy = (f) => path.join(copy, f);
-const hits = path.join(copy, '.break-hits');
-
-// The copy's Jest config, with one more setup file: after a test file, note which statements of the target it ran.
-const CONFIG = 'jest.break.config.js';
-if (!python) {
-  fs.mkdirSync(hits);
-  fs.writeFileSync(path.join(webCopy, CONFIG), `const base = require('./jest.config.js');
-module.exports = async () => {
-  const config = await base();
-  return { ...config, setupFilesAfterEnv: [...config.setupFilesAfterEnv, '<rootDir>/.break-reach.js'] };
-};
-`);
-  fs.writeFileSync(path.join(webCopy, '.break-reach.js'), `afterAll(() => {
-  const file = globalThis.__coverage__?.[${JSON.stringify(inCopy(file))}];
-  if (!file) return;
-  const reach = { test: expect.getState().testPath, statementMap: file.statementMap, hit: Object.keys(file.s).filter((id) => file.s[id]) };
-  require('node:fs').writeFileSync(${JSON.stringify(hits)} + '/' + require('node:crypto').randomUUID(), JSON.stringify(reach));
-});
-`);
-}
 
 function run(command, args, cwd, timeoutS) {
   return new Promise((done) => {
@@ -169,15 +152,15 @@ async function testFiles() {
   return listed.output.split('\n').filter((line) => line.startsWith(copy)).map((line) => path.relative(copy, line));
 }
 
-/** `tests` are repository paths. `stopEarly` ends at the first failure; `extra` are Jest's own arguments. */
-async function testRun(tests, { timeoutS, stopEarly = true, extra = [] } = {}) {
+/** `tests` are repository paths. `stopEarly` ends at the first failure. */
+async function testRun(tests, { timeoutS, stopEarly = true } = {}) {
   if (python) {
     const early = stopEarly ? ['-x'] : [];
     const result = await run(PYTHON, ['-m', 'pytest', '-q', ...early, '-p', 'no:cacheprovider', '-rfE', ...tests.map(inCopy)], copy, timeoutS);
     return { ...result, judged: judgePytest(result) };
   }
   const bail = stopEarly ? ['--bail'] : [];
-  const args = ['--ci', `--config=${CONFIG}`, `--maxWorkers=${WORKERS}`, ...bail, ...extra, '--runTestsByPath', ...tests.map(inCopy)];
+  const args = ['--ci', `--maxWorkers=${WORKERS}`, ...bail, '--runTestsByPath', ...tests.map(inCopy)];
   const result = await run(jest, args, webCopy, timeoutS);
   return { ...result, judged: judgeJest(result) };
 }
@@ -188,13 +171,11 @@ const importsTarget = (test) =>
     ([, request]) => resolveApp(webCopy, request, inCopy(test)) === inCopy(file),
   );
 
-/** The test files worth running for one edit, in the order to try them: each group runs only if the last let it through. */
-function groupsFor(edit, tests, reaches) {
+/** The test files in the order to try them for an edit: each group runs only if the last let it through. */
+function inGroups(tests) {
   if (python || named.length) return [tests];
-  const found = reaching(reaches, linesOf(text, edit.find));
-  const chosen = found ? found.map((test) => path.relative(copy, test)) : tests;
-  const near = chosen.filter(importsTarget);
-  return [near, chosen.filter((test) => !near.includes(test))].filter((group) => group.length);
+  const near = tests.filter(importsTarget);
+  return [near, tests.filter((test) => !near.includes(test))].filter((group) => group.length);
 }
 
 const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
@@ -202,29 +183,29 @@ const seconds = (since) => `${((Date.now() - since) / 1000).toFixed(1)} s`;
 const tests = await testFiles();
 if (!tests.length) stop(`No test imports ${file}, so none was run and no edit is judged. --tests FILE names a test that reads it another way.`);
 let started = Date.now();
-const noting = python || named.length ? [] : ['--coverage', `--collectCoverageFrom=${file.slice(WEB.length + 1)}`, '--coverageReporters=none'];
-const unbroken = await testRun(tests, { stopEarly: false, extra: noting });
+const unbroken = await testRun(tests, { stopEarly: false });
 const chosen = unseen ? `no pytest file imports or names it, so all ${tests.length} run` : `${tests.length} test file(s) cover it`;
 if (unbroken.status !== 0) {
   stop(`${file}: ${chosen}, and they fail with nothing edited, so they cannot judge an edit:\n${unbroken.output.slice(-4000)}`);
 }
 const timeoutS = limit || Math.max(MIN_TIMEOUT_S, Math.ceil((3 * (Date.now() - started)) / 1000));
 console.log(`${file}: ${chosen}, and pass with nothing edited (${seconds(started)}).`);
-const reaches = python ? [] : fs.readdirSync(hits).map((f) => JSON.parse(fs.readFileSync(path.join(hits, f), 'utf8')));
 
+const groups = inGroups(tests);
 const verdicts = [];
 for (const [i, edit] of edits.entries()) {
   started = Date.now();
-  const groups = groupsFor(edit, tests, reaches);
   fs.writeFileSync(inCopy(file), applyEdit(text, edit));
-  let judged = { verdict: VERDICTS.missed, by: groups.length ? '' : 'no test runs this line' };
+  let judged;
+  let tried = 0;
   for (const group of groups) {
+    tried += group.length;
     judged = (await testRun(group, { timeoutS })).judged;
     if (judged.verdict !== VERDICTS.missed) break;
   }
   fs.writeFileSync(inCopy(file), text);
   verdicts.push(judged.verdict);
-  const ran = `${groups.flat().length} test file(s), ${seconds(started)}`;
+  const ran = `${tried} test file(s), ${seconds(started)}`;
   console.log(`${judged.verdict.padEnd(11)} ${String(i + 1).padStart(2)}. ${edit.name}  (${ran})${judged.by ? `\n${' '.repeat(16)}${judged.by}` : ''}`);
 }
 const count = (v) => verdicts.filter((x) => x === v).length;

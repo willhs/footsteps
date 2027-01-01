@@ -326,6 +326,7 @@ export const LIBRARIES = [
   'break-lib',
   'browser',
   'check-browser',
+  'counts',
   'first-load-markers',
   'flag-query',
   'flags-lib',

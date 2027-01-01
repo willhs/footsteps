@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { nodeApp } from './app-modules.mjs';
+import { positive } from './counts.mjs';
 import { parseArgs, places, plain, report } from './replay-lib.mjs';
 import { commitTree, onStop, removeTree } from './trees.mjs';
 import { beforeSource } from './visual-before.mjs';
@@ -71,18 +72,20 @@ if (values.case) {
   };
 }
 
+const nowApp = nodeApp(WEB);
+const asYear = (text) => (text.trim() && Number.isFinite(Number(text)) ? Number(text) : stop(`--years takes numbers with commas between, not ${values.years}`));
+const years = values.years === undefined ? nowApp('lib/constants.ts').PEOPLE_YEARS : values.years.split(',').map(asYear);
+const list = places(asked.over, { years, step: positive('--step', values.step ?? STEP_DEG) });
+if (!list.length) stop(`--step ${values.step} puts no place on the globe, so nothing would be compared`);
+const digits = Number(values.digits ?? 0);
+
 const before = beforeSource(REPO, values.against);
 if (before.kind !== 'commit') stop(before.why ?? `${values.against} is a built folder: give a commit`);
 
 let tree = null;
 onStop(() => tree && removeTree(tree));
 tree = commitTree(REPO, before.sha);
-
-const nowApp = nodeApp(WEB);
 const beforeApp = nodeApp(path.join(tree, 'footsteps-web'));
-const years = values.years ? values.years.split(',').map(Number) : nowApp('lib/constants.ts').PEOPLE_YEARS;
-const list = places(asked.over, { years, step: Number(values.step ?? STEP_DEG) });
-const digits = Number(values.digits ?? 0);
 
 /** A small seeded generator (mulberry32): each call gets the same "random" numbers on both sides. */
 const seeded = (seed) => () => {

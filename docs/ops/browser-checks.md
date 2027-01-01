@@ -3,7 +3,7 @@ id: ops-browser-checks
 datasets: []
 type: ops
 purpose: "The one command that picks and runs the browser checks a change needs, what NOT RUN means, how to add a check or a script, and the tools for breaking, replaying and timing code"
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Browser checks
@@ -19,10 +19,11 @@ node scripts/speed.mjs groups groups-again --against a310e3c                    
 ```
 
 - **Break** tries each edit (`--edits FILE.json` for many) in a throwaway copy, so the file is never written; it must be
-  committed (its tests need not be). It says `caught` or `NOT CAUGHT`. For TypeScript it runs the tests that run the edited
-  lines. For Python it cannot tell lines apart: it runs every pytest file that imports or names the module, directly or
-  through other modules, and every pytest file (minutes) when none does. A check that reads source as text is not found
-  that way: name it with `--tests`.
+  committed (its tests need not be). It says `caught` or `NOT CAUGHT`. For TypeScript it runs every Jest file that
+  imports the file, directly or not, and for Python every pytest file that imports or names the module, or every pytest
+  file (minutes) when none does. It does not pick tests by the lines they run (mapped back to TypeScript, Jest's coverage
+  loses statements, and a wrong pick reads as `NOT CAUGHT`). A check that reads source as text is not found that way:
+  name it with `--tests`. Exit 2 means nothing was judged, a crash included.
 - **Replay** calls a function on main (`--against REF` for another commit) and on this checkout over every year the app draws
   and a 10° grid, as `--args` says (`year`, `lat`, `lon` or a constant). For anything else, such as a function that takes an
   object, `--case FILE.mjs` (the shape is at the top of the script). Python is not replayed.
@@ -30,8 +31,8 @@ node scripts/speed.mjs groups groups-again --against a310e3c                    
   app picks its own numbers. A difference is called only when all six pairs of pages agree; else it says `no clear difference`. It does not
   time drawing: for frame rates, `measure-fps` and `measure-view`. A case whose code and data did not change is skipped.
 
-How long: a small file's edit takes seconds; a file that half the suite runs (`lib/climate.ts`) takes as long as that
-suite for each edit nobody catches. Speed's six cases took 3 to 5 minutes on a machine loaded past its cores; name the
+How long: a small file's edit takes seconds; a file that much of the suite imports (`lib/climate.ts`) takes as long as
+those tests for each edit nobody catches. Speed's six cases took 3 to 5 minutes on a machine loaded past its cores; name the
 cases you changed.
 
 ## The checks a change needs

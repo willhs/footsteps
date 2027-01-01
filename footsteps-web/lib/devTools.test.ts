@@ -1,12 +1,12 @@
 /** @jest-environment node */
 // The tools for breaking, replaying and timing code (scripts/break.mjs, replay.mjs, speed.mjs): what each calls a pass,
-// and that the copies they work on are never the checkout.
+// and that the copies they work on are never the checkout. Run as commands: devToolsRuns.test.ts.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { gather, installModules, nodeApp } from '../scripts/app-modules.mjs';
-import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, linesOf, pythonImporters, pythonTests, reaching, testEnv } from '../scripts/break-lib.mjs';
+import { applyEdit, checkEdits, exitCode, judgeJest, judgePytest, pythonImporters, pythonTests, testEnv } from '../scripts/break-lib.mjs';
 import { parseArgs, places, plain, report } from '../scripts/replay-lib.mjs';
 import { judge } from '../scripts/speed-lib.mjs';
 import { pythonSources, removeTree, workingCopy } from '../scripts/trees.mjs';
@@ -31,26 +31,6 @@ describe('break', () => {
 
   it('puts the replacement in as written', () => {
     expect(applyEdit('a + b', { find: 'b', replace: "'$&'" })).toBe("a + '$&'");
-  });
-
-  it('knows which lines an edit is on', () => {
-    expect(linesOf(text, 'if (a) {\n  go(a);\n')).toEqual([2, 3]);
-  });
-
-  const at = (from: number, to = from) => ({ start: { line: from }, end: { line: to } });
-  const statementMap = { whole: at(1, 9), condition: at(2, 4), body: at(3), other: at(7) };
-  const reaches = [
-    { test: 'calls.test.ts', statementMap, hit: ['whole', 'condition'] },
-    { test: 'enters.test.ts', statementMap, hit: ['whole', 'condition', 'body'] },
-    { test: 'imports.test.ts', statementMap, hit: ['whole'] },
-  ];
-
-  it('runs the test files that run the edited lines', () => {
-    expect(reaching(reaches, [3, 3])).toEqual(['enters.test.ts']);
-    expect(reaching(reaches, [2, 2])).toEqual(['calls.test.ts', 'enters.test.ts']);
-    expect(reaching(reaches, [6, 6])).toEqual(['calls.test.ts', 'enters.test.ts', 'imports.test.ts']); // inside `whole` only
-    expect(reaching(reaches, [12, 12])).toBeNull(); // no statement to go by: run everything
-    expect(reaching([], [3, 3])).toBeNull();
   });
 
   it('calls a failing test caught, a passing run not caught, and names the test', () => {

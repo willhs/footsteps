@@ -14,7 +14,7 @@
 // with that side's public/ files served to it. So it times the model and people builders, not drawing: for frame rates use
 // measure-fps and measure-view. With no real population here, both sides get the same invented one, on the real terrain.
 // A difference is called only when every pair of pages agrees (scripts/speed-lib.mjs); otherwise: no clear difference.
-// Exit 0: nothing slower. 1: something slower. 2: a case could not run.
+// Exit 0: nothing slower. 1: something slower. 2: a case could not run, or the run itself failed.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { gather, installModules, nodeApp } from './app-modules.mjs';
 import { launch } from './browser.mjs';
+import { positive } from './counts.mjs';
 import { CASES, YEAR } from './speed-cases.mjs';
 import { judge, line } from './speed-lib.mjs';
 import { serveStatic } from './static-server.mjs';
@@ -41,6 +42,9 @@ const stop = (message) => {
   console.error(message);
   process.exit(2);
 };
+// Anything that goes wrong, such as a browser that will not start, is "could not run": Node's own exit 1 would read as
+// "something is slower".
+process.on('uncaughtException', (error) => stop(error?.message ?? String(error)));
 
 const named = [];
 const values = {};
@@ -56,6 +60,8 @@ for (let i = 0; i < argv.length; i++) {
 const unknown = named.filter((id) => !CASES.some((c) => c.id === id));
 if (unknown.length) stop(`No case ${unknown.join(', ')}. Known: ${CASES.map((c) => c.id).join(', ')}`);
 const asked = named.length ? CASES.filter((c) => named.includes(c.id)) : CASES;
+const pairs = positive('--pairs', values.pairs ?? PAIRS, { whole: true });
+const budgetS = positive('--seconds', values.seconds ?? SECONDS);
 
 const before = beforeSource(REPO, values.against);
 if (before.kind !== 'commit') stop(before.why ?? `${values.against} is a built folder: give a commit`);
@@ -181,8 +187,7 @@ const sample = (page, id, forMs) =>
     { id, forMs, least: MIN_RUNS },
   );
 
-const pairs = Number(values.pairs ?? PAIRS);
-const forMs = (Number(values.seconds ?? SECONDS) * 1000) / (pairs * 2 * cases.length);
+const forMs = (budgetS * 1000) / (pairs * 2 * cases.length);
 const results = new Map(cases.map((c) => [c.id, []]));
 const started = Date.now();
 for (let i = 0; i < pairs; i++) {

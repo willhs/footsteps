@@ -3,7 +3,6 @@
 // The data shape:
 //   Edit    = { name, find, replace }           `find` is in the file exactly once, so an edit means one thing
 //   Run     = { status, timedOut, output }      one test run: exit status and what it printed
-//   Reach   = { test, statementMap, hit }       the statements of the file one test file runs (Istanbul's coverage)
 //   Verdict = { verdict: 'caught' | 'NOT CAUGHT' | 'timed out' | 'no result', by }
 import { stripVTControlCharacters } from 'node:util';
 
@@ -34,30 +33,6 @@ export function checkEdits(text, asked) {
 
 /** The text with the edit made. A function, so `$&` and the like in the replacement stay as written. */
 export const applyEdit = (text, { find, replace }) => text.replace(find, () => replace);
-
-/** The first and last line `find` is on, from 1. */
-export function linesOf(text, find) {
-  const first = text.slice(0, text.indexOf(find)).split('\n').length;
-  return [first, first + find.replace(/\n$/, '').split('\n').length - 1];
-}
-
-/**
- * The test files that run the edited lines, or null when coverage cannot say (a type, a signature), and all must run. A
- * statement counts when it starts or ends on those lines; with none, the smallest statement around them does.
- */
-export function reaching(reaches, [first, last]) {
-  if (!reaches.length) return null;
-  const statements = Object.entries(reaches[0].statementMap);
-  const on = (line) => line >= first && line <= last;
-  let ids = statements.filter(([, s]) => on(s.start.line) || on(s.end.line)).map(([id]) => id);
-  if (!ids.length) {
-    const around = statements.filter(([, s]) => s.start.line < first && s.end.line > last);
-    around.sort(([, a], [, b]) => a.end.line - a.start.line - (b.end.line - b.start.line));
-    ids = around.slice(0, 1).map(([id]) => id);
-  }
-  if (!ids.length) return null;
-  return reaches.filter((r) => ids.some((id) => r.hit.includes(id))).map((r) => r.test);
-}
 
 /**
  * The names a Python file may load another file by: every word of its import statements, a name given to `import_module`
